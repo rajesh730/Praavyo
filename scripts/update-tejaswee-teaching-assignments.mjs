@@ -26,14 +26,15 @@ import { generateStrongPassword } from '../apps/pravyo/lib/passwordGenerator.js'
  *
  * The source deliberately lists Grade 2 Nepali for BOTH Sungnima Panta and
  * Menuka Danuwar. Both rows are retained; the platform supports co-teachers.
- * Rows explicitly marked "not specified" and the blank Grade 4 Computer/G.K.
- * teacher do not create assignments.
+ * Rows explicitly marked "not specified" do not create assignments. The
+ * source's blank Grade 4 Computer/G.K. teacher was clarified by the owner on
+ * 2026-11-29: Panish Lama teaches Computer / G.K. in both Grades 4 and 5.
  *
  * Usage:
  *   node scripts/update-tejaswee-teaching-assignments.mjs --dry-run
- *   node scripts/update-tejaswee-teaching-assignments.mjs --apply --credentials C:\path\to\new-teacher-credentials.csv
+ *   node scripts/update-tejaswee-teaching-assignments.mjs --apply [--credentials C:\path\to\new-teacher-credentials.csv]
  *
- * The credentials CSV is required on apply because newly created accounts get
+ * The credentials CSV is required only when an apply run creates accounts with
  * strong random passwords. Keep it outside the repository and hand it only to
  * the authorised school administrator.
  */
@@ -81,6 +82,7 @@ const SUBJECTS = [
   { grade: GRADE_4, code: 'MATH', titleEn: 'Mathematics' },
   { grade: GRADE_4, code: 'NEP', titleEn: 'Nepali' },
   { grade: GRADE_4, code: 'SOC', titleEn: 'Social Studies and Human Value Education' },
+  { grade: GRADE_4, code: 'CGK', titleEn: 'Computer / G.K.' },
   { grade: GRADE_5, code: 'ENG', titleEn: 'English' },
   { grade: GRADE_5, code: 'SCI', titleEn: 'Science and Technology' },
   { grade: GRADE_5, code: 'HPA', titleEn: 'Health, Physical and Creative Arts' },
@@ -124,7 +126,7 @@ const ASSIGNMENTS = [
   ['Sanjita Shrestha', GRADE_3, 'MATH'], ['Menuka Danuwar', GRADE_3, 'NEP'], ['Shreesha', GRADE_3, 'COMP'],
 
   ['Sabina Khadka', GRADE_4, 'ENG'], ['Arnav Sarkar', GRADE_4, 'SCI'], ['Arnav Sarkar', GRADE_4, 'HPA'],
-  ['Youkti Upadhya', GRADE_4, 'MATH'], ['Yubina Ghimire', GRADE_4, 'NEP'], ['Ravi Magar', GRADE_4, 'SOC'],
+  ['Youkti Upadhya', GRADE_4, 'MATH'], ['Yubina Ghimire', GRADE_4, 'NEP'], ['Ravi Magar', GRADE_4, 'SOC'], ['Panish Lama', GRADE_4, 'CGK'],
 
   ['Sabina Khadka', GRADE_5, 'ENG'], ['Arnav Sarkar', GRADE_5, 'SCI'], ['Arnav Sarkar', GRADE_5, 'HPA'],
   ['Youkti Upadhya', GRADE_5, 'MATH'], ['Ravi Magar', GRADE_5, 'NEP'], ['Saraswoti Dhalkoti', GRADE_5, 'SOC'],
@@ -132,7 +134,7 @@ const ASSIGNMENTS = [
 ];
 
 function usage() {
-  throw new Error('Choose exactly one mode: --dry-run or --apply. Apply also needs --credentials <outside-repo CSV path>.');
+  throw new Error('Choose exactly one mode: --dry-run or --apply. Use --credentials <outside-repo CSV path> when the update creates teacher accounts.');
 }
 
 function parseArgs() {
@@ -145,7 +147,6 @@ function parseArgs() {
   if (at !== -1 && (!credentialsPath || credentialsPath.startsWith('--'))) usage();
   const known = new Set(['--dry-run', '--apply', '--credentials', credentialsPath]);
   if (args.some((argument) => !known.has(argument))) usage();
-  if (apply && !credentialsPath) usage();
   return { dryRun, apply, credentialsPath };
 }
 
@@ -264,7 +265,7 @@ function printPlan(school, plan, dryRun) {
   createdTeachers.forEach((row) => console.log(`  + ${row.expected.name}`));
   console.log(`Memberships: ${addedMemberships.length} to add.`);
   console.log(`Subject-teacher assignments: ${plan.assignmentPlan.length} to ensure (additive; no existing assignments removed).`);
-  console.log('Document notes retained: Grade 2 Nepali has both listed teachers; Grade 1 English and Grade 4 Computer/G.K. remain unassigned; unspecified Grade 4/5 rows remain unassigned.');
+  console.log('Source notes retained: Grade 2 Nepali has both listed teachers; Grade 1 English and unspecified Grade 4/5 rows remain unassigned. Grade 4 Computer/G.K. is assigned to Panish Lama per the owner\'s follow-up.');
 }
 
 async function applyPlan(school, plan) {
@@ -360,7 +361,6 @@ async function verify(school, expectedAssignmentCount) {
 async function main() {
   const { dryRun, apply, credentialsPath } = parseArgs();
   if (!process.env.MONGODB_URI) throw new Error('MONGODB_URI is required.');
-  const credentialOutput = apply ? outsideWorkspace(credentialsPath) : null;
   await connectDB();
   const school = await User.findOne({ _id: SCHOOL_ID, role: 'SCHOOL_ADMIN' }).select('_id schoolName').lean();
   if (!school || !SCHOOL_NAME.test(school.schoolName || '')) throw new Error('Tejaswee Pathshala was not found at the expected school ID.');
@@ -368,6 +368,12 @@ async function main() {
   const plan = await buildPlan(school);
   printPlan(school, plan, dryRun);
   if (dryRun) return;
+
+  const createsAccounts = plan.teacherPlan.some((row) => !row.current);
+  if (createsAccounts && !credentialsPath) {
+    throw new Error('This update creates teacher accounts, so --credentials <outside-repo CSV path> is required.');
+  }
+  const credentialOutput = createsAccounts ? outsideWorkspace(credentialsPath) : null;
 
   const credentials = await applyPlan(school, plan);
   if (credentials.length) {
