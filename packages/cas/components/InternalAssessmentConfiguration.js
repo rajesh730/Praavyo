@@ -159,14 +159,14 @@ export default function InternalAssessmentConfiguration() {
     const result = await run(path, {
       method: 'PUT',
       body: { revision: saved?.revision || 0, default: structure, subjects: [] },
-    }, { successMessage: t('Assessment structure saved. Every Internal Exam in every grade now uses it.', 'मूल्याङ्कन संरचना सुरक्षित भयो। सबै कक्षाका सबै आन्तरिक परीक्षामा यही लागू हुन्छ।') });
+    }, { successMessage: t('Assessment structure saved. Subjects without their own full marks now use it.', 'मूल्याङ्कन संरचना सुरक्षित भयो। आफ्नै पूर्णाङ्क नभएका विषयमा यही लागू हुन्छ।') });
     if (result.ok) query.reload();
   }
 
   return (
     <Card
       title={t('Assessment structure', 'मूल्याङ्कन संरचना')}
-      description={t('Applies to every Internal Exam in every grade.', 'सबै कक्षाका सबै आन्तरिक परीक्षामा लागू हुन्छ।')}
+      description={t('Used by every subject without its own full marks. Set a subject’s own marks in Manage Subjects; Grades 9–10 start at 75 + 25 (Computer 50 + 50). Internal fields adjust to each subject’s INT marks.', 'आफ्नै पूर्णाङ्क नभएका विषयमा लागू हुन्छ। विषयको पूर्णाङ्क विषय व्यवस्थापनमा राख्नुहोस्; कक्षा ९–१० मा ७५ + २५ (कम्प्युटर ५० + ५०)।')}
       actions={(
         <div className="flex flex-wrap items-center gap-2">
           {dirty && <span className="badge badge-warning">{t('Unsaved changes', 'सुरक्षित नभएका परिवर्तन')}</span>}

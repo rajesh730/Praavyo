@@ -170,7 +170,9 @@ Auth: `packages/auth/authOptions.js` — one credentials setup, JWT session,
 - **Inquiries & admission** — `SchoolInquiry` has `type` (GENERAL/ADMISSION)
   and `source` (PRAAVYO = public profile, WEBSITE = Website API; old rows count
   as PRAAVYO/GENERAL). Both doors go through `lib/inquiryIntake.js` (honeypot,
-  rate limits, push to the school via `pushSchoolInquiry`). Settings →
+  rate limits), then `lib/inquiryNotifications.js` tells the school: bell row,
+  device push, and an on-screen alert with sound in every open /school tab
+  (`components/school/SchoolInquiryAlert.js`, in `app/school/layout.js`). Settings →
   Admission (`SchoolAdmission`, `lib/schoolAdmission.js`, `api/school/admission`)
   opens/closes the season. The admission form is ALWAYS offered (profile
   `#admission`, websites, API): open = this year's grades; closed = "closed for
@@ -245,7 +247,8 @@ school). `npm run provision:curriculum` still exists to push to every school at 
   An exam is created once for every grade (stored as one `InternalExam` row
   per grade, grouped by year + name; each grade publishes on its own).
   Models `InternalExam`, `InternalExamMark` (TH + internal fields by id),
-  `InternalMarkScheme` (one school-wide TH/INT structure), `InternalActivitySet`
+  `InternalMarkScheme` (school-wide TH/INT structure; a subject's own split is
+  `CasSubject.internalMarks`, Grades 9–10 default 75 + 25), `InternalActivitySet`
   (the school's activities with full marks), `InternalExamRecord` (attendance +
   activity marks per exam), `InternalExamReport` (frozen snapshots);
   service `packages/cas/lib/internalExamService.js`; maths

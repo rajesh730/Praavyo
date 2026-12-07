@@ -1,4 +1,4 @@
-import { isExamined, studentTakesSubject } from "@pravyo/core/subjectScope";
+import { isExamined, isInternalExamined, studentTakesSubject } from "@pravyo/core/subjectScope";
 
 const science = { _id: "s1", kind: "COMPULSORY", sections: [] };
 const computer = { _id: "c1", kind: "OPTIONAL", optionalGroup: "Optional I", sections: [] };
@@ -27,5 +27,13 @@ describe("which subjects a student takes", () => {
   it("only reports a subject as examined unless it is switched off", () => {
     expect(isExamined({ examined: false })).toBe(false);
     expect(isExamined({ examined: true })).toBe(true);
+  });
+
+  it("keeps the internal exam switch separate from CAS, following CAS until it is set", () => {
+    expect(isInternalExamined({ _id: "old" })).toBe(true);
+    expect(isInternalExamined({ examined: false })).toBe(false);
+    expect(isInternalExamined({ examined: false, internalExamined: null })).toBe(false);
+    expect(isInternalExamined({ examined: false, internalExamined: true })).toBe(true);
+    expect(isInternalExamined({ examined: true, internalExamined: false })).toBe(false);
   });
 });

@@ -176,6 +176,8 @@ export default function InternalExamsPage() {
                       <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-muted">
                         <span>{exam.pinned && !exam.published
                           ? t('Still on the structure it was published with', 'प्रकाशन हुँदाकै संरचनामा')
+                          : exam.oldSplit
+                            ? t('Marks were entered on the earlier full marks', 'अङ्क पहिलेकै पूर्णाङ्कमा भरिएको')
                           : t('School-wide assessment structure', 'विद्यालय-व्यापी मूल्याङ्कन संरचना')}</span>
                         {exam.published
                           ? <Badge tone="success"><FaLock aria-hidden size={11} className="mr-1 inline" />{t('Published · marks locked', 'प्रकाशित · अङ्क लक')}</Badge>
@@ -202,7 +204,7 @@ export default function InternalExamsPage() {
                       ))}
                       {canEdit && !exam.published && (
                         <>
-                          {exam.pinned && (
+                          {(exam.pinned || exam.oldSplit) && (
                             <Button variant="secondary" className="btn-sm" disabled={pending} onClick={() => applyCurrentStructure(exam)}>
                               <RefreshCw size={14} aria-hidden /> {t('Use current structure', 'हालको संरचना प्रयोग')}
                             </Button>

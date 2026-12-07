@@ -9,11 +9,20 @@ import CasSubject from '@pravyo/db/models/cas/CasSubject';
 import CasExamTeacherAssignment from '@pravyo/db/models/cas/CasExamTeacherAssignment';
 import TeacherTeachingAssignment from '@pravyo/db/models/TeacherTeachingAssignment';
 import { createSubject, updateSubject, deleteSubject } from '@pravyo/cas/lib/casCurriculumService';
+import { subjectUpdateInput } from '@pravyo/cas/lib/casValidation';
+import { assertSubjectMarksFit, loadSubjectMarks } from '@pravyo/cas/lib/internalExamService';
+import { hasSubjectSplit, subjectSplit } from '@pravyo/core/internalMarkScheme';
+import { isInternalExamined } from '@pravyo/core/subjectScope';
+import { isPrimaryLevel } from '@pravyo/core/gradeLevels';
 
 /**
  * The school's subject register — the single source of truth for subjects,
- * for daily teaching and for CAS alike. A subject is taught, examined or both;
- * CAS shows only examined subjects. Optional subjects belong to a group and
+ * for daily teaching and for exams alike. Each subject has two switches:
+ * examined in CAS (`examined`, Nursery–Grade 5 only) and examined in
+ * the school's internal written exam (`internalExamined`, every grade). CAS
+ * and the internal exam each read only their own. A subject also has its
+ * internal-exam full marks, theory + practical (`internalMarks`, null = the
+ * default; not Grades 11–12). Optional subjects belong to a group and
  * the school assigns each student one per group (./choices).
  *
  * Writes go through the CAS curriculum service, so code uniqueness and the
@@ -43,8 +52,12 @@ async function gradeContext(school) {
   return { grades, sectionsFor };
 }
 
-/** Validate and normalise the usage fields against the grade's sections. */
-function usage(body, sections) {
+/**
+ * Validate and normalise the usage fields against the grade's sections.
+ * CAS runs only up to Grade 5, so above it the CAS switch is not offered and
+ * `examined` is left as it is.
+ */
+function usage(body, sections, grade) {
   const kind = body.kind === 'OPTIONAL' ? 'OPTIONAL' : 'COMPULSORY';
   const optionalGroup = kind === 'OPTIONAL' ? String(body.optionalGroup || '').trim() : '';
   if (kind === 'OPTIONAL' && !optionalGroup) {
@@ -53,10 +66,19 @@ function usage(body, sections) {
   const chosen = Array.isArray(body.sections) ? body.sections.map((value) => String(value).trim()).filter(Boolean) : [];
   const unknown = chosen.find((name) => !sections.some((section) => section.toLowerCase() === name.toLowerCase()));
   if (unknown) throw new APIError(`Section ${unknown} does not exist in this grade`, 400, 'VALIDATION_ERROR');
-  const taught = body.taught !== false;
+  const cas = isPrimaryLevel(grade);
   const examined = body.examined !== false;
-  if (!taught && !examined) throw new APIError('A subject must be taught, examined, or both', 400, 'VALIDATION_ERROR');
-  return { taught, examined, kind, optionalGroup, sections: chosen };
+  const internalExamined = body.internalExamined !== false;
+  return { ...(cas ? { examined } : {}), internalExamined, kind, optionalGroup, sections: chosen };
+}
+
+/**
+ * The full marks sent with a subject: `{ internalMarks }` when the school set
+ * them (null = back to the default), nothing when they were left alone.
+ */
+function fullMarks(body, grade) {
+  if (body.internalMarks === undefined || !hasSubjectSplit(grade)) return {};
+  return { internalMarks: body.internalMarks };
 }
 
 function suggestCode(title, taken) {
@@ -66,7 +88,7 @@ function suggestCode(title, taken) {
   return code;
 }
 
-function serialize(row, teacherCount, studentCount) {
+function serialize(row, teacherCount, studentCount, marks) {
   return {
     id: String(row._id),
     grade: row.grade,
@@ -74,8 +96,9 @@ function serialize(row, teacherCount, studentCount) {
     titleEn: row.titleEn,
     titleNe: row.titleNe || '',
     creditHours: row.creditHours ?? null,
-    taught: row.taught !== false,
     examined: row.examined !== false,
+    internalExamined: isInternalExamined(row),
+    marks,
     kind: row.kind || 'COMPULSORY',
     optionalGroup: row.optionalGroup || '',
     sections: row.sections || [],
@@ -89,7 +112,8 @@ export const GET = defineRoute({ roles: ['SCHOOL_ADMIN'] }, async ({ session }) 
   const { grades, sectionsFor } = await gradeContext(school);
   const subjects = await CasSubject.find({ school, status: 'ACTIVE' }).sort({ grade: 1, sequence: 1, titleEn: 1 }).lean();
   const ids = subjects.map((row) => row._id);
-  const [teacherRows, choiceRows] = await Promise.all([
+  const [subjectMarks, teacherRows, choiceRows] = await Promise.all([
+    loadSubjectMarks(adminActor(session)),
     TeacherTeachingAssignment.aggregate([
       { $match: { subject: { $in: ids } } },
       { $group: { _id: '$subject', count: { $sum: 1 } } },
@@ -106,9 +130,14 @@ export const GET = defineRoute({ roles: ['SCHOOL_ADMIN'] }, async ({ session }) 
   return successResponse(200, 'Subjects loaded', {
     grades: grades.map((grade) => ({
       grade,
+      // CAS (and its switch) applies to Nursery–Grade 5 only.
+      cas: isPrimaryLevel(grade),
+      // Whether subjects here carry their own full marks, and what they start with.
+      ownMarks: hasSubjectSplit(grade),
+      defaultMarks: subjectMarks.gradeDefault(grade),
       sections: sectionsFor(grade),
       subjects: subjects.filter((row) => row.grade === grade)
-        .map((row) => serialize(row, teachers.get(String(row._id)), students.get(String(row._id)))),
+        .map((row) => serialize(row, teachers.get(String(row._id)), students.get(String(row._id)), subjectMarks.marksOf(row))),
     })),
   });
 });
@@ -134,7 +163,8 @@ export const POST = defineRoute({ roles: ['SCHOOL_ADMIN'] }, async ({ request, s
       titleEn,
       titleNe: String(body.titleNe || '').trim(),
       creditHours: body.creditHours === '' || body.creditHours == null ? null : Number(body.creditHours),
-      ...usage(body, sectionsFor(grade)),
+      ...usage(body, sectionsFor(grade), grade),
+      ...fullMarks(body, grade),
     });
     return successResponse(201, `${titleEn} added to ${grade}`, { subject: created });
   } catch (error) {
@@ -149,15 +179,25 @@ export const PATCH = defineRoute({ roles: ['SCHOOL_ADMIN'] }, async ({ request, 
   const current = await CasSubject.findOne({ _id: body.id, school, status: 'ACTIVE' }).lean();
   if (!current) throw new APIError('Subject not found', 404, 'NOT_FOUND');
   const { sectionsFor } = await gradeContext(school);
-  const next = usage(body, sectionsFor(current.grade));
+  const next = usage(body, sectionsFor(current.grade), current.grade);
+  const details = {
+    titleEn: String(body.titleEn || current.titleEn).trim(),
+    titleNe: String(body.titleNe ?? current.titleNe ?? '').trim(),
+    ...fullMarks(body, current.grade),
+  };
   try {
-    await updateSubject(adminActor(session), {
+    const patch = subjectUpdateInput.parse({
       subject: String(current._id),
-      titleEn: String(body.titleEn || current.titleEn).trim(),
-      titleNe: String(body.titleNe ?? current.titleNe ?? '').trim(),
       creditHours: body.creditHours === '' || body.creditHours == null ? null : Number(body.creditHours),
+      ...details,
       ...next,
     });
+    // New full marks (or a rename that changes the default) must fit the marks already entered.
+    const after = { ...current, ...details };
+    if (JSON.stringify(subjectSplit(current)) !== JSON.stringify(subjectSplit(after))) {
+      await assertSubjectMarksFit(adminActor(session), after);
+    }
+    await updateSubject(adminActor(session), patch);
   } catch (error) {
     rethrow(error);
   }
@@ -165,8 +205,8 @@ export const PATCH = defineRoute({ roles: ['SCHOOL_ADMIN'] }, async ({ request, 
   if (current.kind === 'OPTIONAL' && next.kind !== 'OPTIONAL') {
     await Student.updateMany({ school, subjectChoices: current._id }, { $pull: { subjectChoices: current._id } });
   }
-  // A subject that is no longer examined cannot carry exam mark-entry access.
-  if (current.examined !== false && !next.examined) {
+  // A subject no longer examined in CAS cannot carry CAS mark-entry access.
+  if (current.examined !== false && next.examined === false) {
     await CasExamTeacherAssignment.deleteMany({ school, subject: current._id });
   }
   return successResponse(200, 'Subject updated', {});

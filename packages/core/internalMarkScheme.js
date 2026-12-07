@@ -1,3 +1,5 @@
+import { gradeDigits } from './gradeLevels.js';
+
 /**
  * Internal exam marks structure: how one subject's full marks split into a
  * theory paper (TH) and internal assessment (INT), and which fields the
@@ -15,7 +17,11 @@
  * is their sum and is never typed. Marks are stored by field id, so renaming
  * a field keeps its marks.
  *
- * Dependency-free: the server, the Manage Exams editor and the mark-entry grid
+ * Each subject may carry its own TH/INT split (Manage Subjects,
+ * `CasSubject.internalMarks`); see subjectSplit. The fields stay the school's
+ * one list, shared out over the subject's own INT marks (splitStructure).
+ *
+ * No database, no React: the server, the Manage Exams editor and the mark-entry grid
  * all use it.
  */
 
@@ -38,6 +44,63 @@ export function newFieldId() {
 /** The default structure before a grade saves its own assessment structure. */
 export function legacyStructure() {
   return { theoryFullMarks: 50, internalFullMarks: 50, fields: [] };
+}
+
+// ---- Per-subject TH/INT split (Manage Subjects) ----
+
+/** Grades whose subjects carry their own split. Grades 11–12: not yet (owner, 2026-12-07). */
+export function hasSubjectSplit(grade) {
+  const number = gradeDigits(grade);
+  return number === null || number <= 10;
+}
+
+const COMPUTER = /computer|कम्प्यु|कम्प्यू|कम्पु/i;
+
+/**
+ * The split a subject starts with: Grades 9–10 are 75 + 25, Computer 50 + 50
+ * (owner, 2026-12-07). null = the school's own structure (50 + 50 unless the
+ * school changed it in Manage Exams → Assessment).
+ */
+export function defaultSubjectSplit(subject) {
+  const number = gradeDigits(subject?.grade);
+  if (number !== 9 && number !== 10) return null;
+  return COMPUTER.test(`${subject?.titleEn || ''} ${subject?.titleNe || ''}`)
+    ? { theoryFullMarks: 50, internalFullMarks: 50 }
+    : { theoryFullMarks: 75, internalFullMarks: 25 };
+}
+
+/**
+ * A subject's split: what the school saved on it, else its default. An exam
+ * whose marks were entered before the defaults existed reads it with
+ * `withDefault: false`, so those marks keep the full marks they were typed for.
+ */
+export function subjectSplit(subject, { withDefault = true } = {}) {
+  const saved = subject?.internalMarks;
+  if (saved) return { theoryFullMarks: Number(saved.theoryFullMarks), internalFullMarks: Number(saved.internalFullMarks) };
+  return withDefault ? defaultSubjectSplit(subject) : null;
+}
+
+/**
+ * `base` with a subject's split. Its internal fields keep their ids and names;
+ * their full marks shrink or grow in proportion (Class Test 20 + Project 30 of
+ * 50 → 10 + 15 of 25), the last taking any rounding difference.
+ */
+export function splitStructure(base, split) {
+  const theory = Number(split.theoryFullMarks);
+  const internal = Number(split.internalFullMarks);
+  const from = Number(base?.internalFullMarks) || 0;
+  let fields = [];
+  if (internal > 0 && from > 0 && base.fields?.length) {
+    let left = internal;
+    fields = base.fields.map((field, index) => {
+      const fullMarks = index === base.fields.length - 1 ? round2(left) : round2((Number(field.fullMarks) * internal) / from);
+      left = round2(left - fullMarks);
+      return { id: field.id, name: field.name, fullMarks };
+    });
+    // Too few marks to share out: one INT mark instead.
+    if (fields.some((field) => !(field.fullMarks > 0))) fields = [];
+  }
+  return { theoryFullMarks: theory, internalFullMarks: internal, fields };
 }
 
 export function totalFullMarks(structure) {

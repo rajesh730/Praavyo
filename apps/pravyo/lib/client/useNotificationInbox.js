@@ -114,7 +114,9 @@ export default function useNotificationInbox({
               )
           );
           if (newItems.length > 0) {
-            info(toastMessageBuilderRef.current(newItems[0]), 5000);
+            // An empty message means something else already announced it.
+            const message = toastMessageBuilderRef.current(newItems[0]);
+            if (message) info(message, 5000);
             toastedItemIdsRef.current.add(
               `${newItems[0].noticeType}:${newItems[0].id}`
             );

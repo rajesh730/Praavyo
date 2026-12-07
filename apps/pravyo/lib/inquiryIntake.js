@@ -3,7 +3,7 @@ import SchoolInquiry from "@/models/SchoolInquiry";
 import { applyRateLimit } from "@/lib/rateLimit";
 import { getAdmissionSeason } from "@/lib/schoolAdmission";
 import { parseAdmissionApplication, parseInquiry, submissionType } from "@/lib/schoolInquiries";
-import { pushSchoolInquiry } from "@/lib/devicePush";
+import { notifySchoolInquiry } from "@/lib/inquiryNotifications";
 import { runAfterResponse } from "@/lib/afterResponse";
 
 const HOUR = 60 * 60 * 1000;
@@ -68,7 +68,7 @@ export async function receiveInquiry({ schoolId, body, source, visitor, visitorM
   }
 
   const inquiry = await SchoolInquiry.create({ ...data, source, school: schoolId });
-  runAfterResponse(() => pushSchoolInquiry(inquiry));
+  runAfterResponse(() => notifySchoolInquiry(inquiry));
 
   const forNextYear = Boolean(data.admission?.forNextYear);
   return {

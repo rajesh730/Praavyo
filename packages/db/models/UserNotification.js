@@ -18,6 +18,7 @@ export const USER_NOTIFICATION_TYPES = [
   "TRANSFER",
   "WRITING",
   "TRAINING",
+  "INQUIRY",
   "GENERAL",
 ];
 
@@ -221,6 +222,13 @@ UserNotificationSchema.index(
     partialFilterExpression: { dedupeKey: { $type: "string" } },
   }
 );
+
+// A dev server that loaded the model before INQUIRY existed keeps that copy
+// across hot reloads and refuses the new type; register it afresh.
+const cached = mongoose.models.UserNotification;
+if (cached && !cached.schema.path("category").enumValues.includes("INQUIRY")) {
+  delete mongoose.models.UserNotification;
+}
 
 export default mongoose.models.UserNotification ||
   mongoose.model("UserNotification", UserNotificationSchema);

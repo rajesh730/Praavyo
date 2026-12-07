@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { EXAMINED_FILTER } from '@pravyo/core/subjectScope';
+import { EXAMINED_FILTER, isInternalExamined } from '@pravyo/core/subjectScope';
 import { LIBRARY_GRADES } from '@pravyo/core/themeLibrary';
 import mongoose from 'mongoose';
 import connectDB from '@pravyo/db';
@@ -146,6 +146,7 @@ export function serializeSubject(row, outcomes = []) {
     creditHours: row.creditHours ?? null,
     taught: row.taught !== false,
     examined: row.examined !== false,
+    internalExamined: isInternalExamined(row),
     kind: row.kind || 'COMPULSORY',
     optionalGroup: row.optionalGroup || '',
     sections: row.sections || [],

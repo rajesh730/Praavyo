@@ -186,6 +186,21 @@ export async function pushEventNoticePublished(notice, event, { excludeIds = [] 
   });
 }
 
+/** What a new inquiry's alert says and opens: the device push and the bell share it. */
+export function inquiryAlert(inquiry) {
+  const admission = inquiry.type === "ADMISSION";
+  const where = inquiry.source === "WEBSITE" ? "your website" : "Praavyo";
+  return {
+    title: admission ? `New admission application (${where})` : `New inquiry (${where})`,
+    body: preview(
+      admission
+        ? `${inquiry.admission?.studentName || "A student"} · ${inquiry.admission?.grade || ""} · ${inquiry.name}`.replace(/ · $/, "")
+        : `${inquiry.name}: ${inquiry.subject}`
+    ),
+    href: `/school/dashboard?tab=inquiries${admission ? "&type=ADMISSION" : ""}`,
+  };
+}
+
 /**
  * A new inquiry or admission application has arrived (from the school's
  * Praavyo profile or its own website): ring the school's devices. Inquiries
@@ -194,21 +209,11 @@ export async function pushEventNoticePublished(notice, event, { excludeIds = [] 
 export async function pushSchoolInquiry(inquiry) {
   if (!inquiry?.school) return { sent: 0 };
   return safely("inquiry", async () => {
-    const admission = inquiry.type === "ADMISSION";
-    const where = inquiry.source === "WEBSITE" ? "your website" : "Praavyo";
-    const title = admission
-      ? `New admission application (${where})`
-      : `New inquiry (${where})`;
-    const body = admission
-      ? `${inquiry.admission?.studentName || "A student"} · ${inquiry.admission?.grade || ""} · ${inquiry.name}`.replace(/ · $/, "")
-      : `${inquiry.name}: ${inquiry.subject}`;
     return sendAccountPush(
       { role: "SCHOOL_ADMIN", accountIds: [idOf(inquiry.school)] },
       {
         notificationId: `inquiry-${idOf(inquiry._id)}`,
-        title,
-        body: preview(body),
-        href: `/school/dashboard?tab=inquiries${admission ? "&type=ADMISSION" : ""}`,
+        ...inquiryAlert(inquiry),
         schoolId: idOf(inquiry.school),
       }
     );

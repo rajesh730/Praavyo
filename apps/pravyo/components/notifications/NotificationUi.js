@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen as FaBookOpen, Megaphone as FaBullhorn, CalendarDays as FaCalendarAlt, MessageSquareText as FaCommentDots, ArrowLeftRight as FaExchangeAlt, Presentation as FaPresentation, School as FaSchool, Trophy as FaTrophy } from "lucide-react";
+import { BookOpen as FaBookOpen, Megaphone as FaBullhorn, CalendarDays as FaCalendarAlt, MessageSquareText as FaCommentDots, ArrowLeftRight as FaExchangeAlt, Inbox, Presentation as FaPresentation, School as FaSchool, Trophy as FaTrophy } from "lucide-react";
 
 // Per-type visual identity (icon + colored avatar) so each category is instantly
 // scannable, the way Instagram/Facebook colour-code notification kinds.
@@ -43,6 +43,11 @@ export const NOTIFICATION_TYPES = {
   TRAINING: {
     label: "Training",
     Icon: FaPresentation,
+    circle: "bg-success-soft text-success",
+  },
+  INQUIRY: {
+    label: "Inquiry",
+    Icon: Inbox,
     circle: "bg-success-soft text-success",
   },
   GENERAL: {
@@ -121,6 +126,7 @@ export function getNotificationTypeLabel(noticeType, { detailed = false } = {}) 
   if (noticeType === "ACHIEVEMENT") return detailed ? "Achievement" : "Achievement";
   if (noticeType === "TRANSFER") return detailed ? "Transfer Notice" : "Transfer";
   if (noticeType === "TRAINING") return detailed ? "Training" : "Training";
+  if (noticeType === "INQUIRY") return "Inquiry";
   if (noticeType === "GENERAL") return detailed ? "Platform Notice" : "Platform";
   return detailed ? "School Notice" : "School";
 }

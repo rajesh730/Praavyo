@@ -9,7 +9,7 @@ import InternalMarkScheme, { SCHOOL_WIDE_GRADE } from '@pravyo/db/models/cas/Int
 import Teacher from '@pravyo/db/models/Teacher';
 import TeacherTeachingAssignment from '@pravyo/db/models/TeacherTeachingAssignment';
 import { teacherIdsAtSchool } from '@pravyo/db/teacherMemberships';
-import { EXAMINED_FILTER, studentTakesSubject } from '@pravyo/core/subjectScope';
+import { INTERNAL_EXAMINED_FILTER, studentTakesSubject } from '@pravyo/core/subjectScope';
 import { parseBsNumeric } from '@pravyo/core/nepaliDate';
 import { normalizeAttendance, normalizeExtraActivities } from '@pravyo/core/casSupplementary';
 import InternalActivitySet from '@pravyo/db/models/cas/InternalActivitySet';
@@ -31,8 +31,10 @@ import {
   entryConflicts,
   entryFromRow,
   legacyStructure,
+  splitStructure,
   structureForSubject,
   structureProblems,
+  subjectSplit,
   totalFullMarks,
 } from '@pravyo/core/internalMarkScheme';
 import { assert, requireSchoolAdmin } from './casAccess.js';
@@ -126,8 +128,8 @@ const structureInput = z.object({
     fullMarks: z.number().min(0).max(1000),
   }).strict()).max(MAX_FIELDS).default([]),
 }).strict();
-// The structure is school-wide (every grade, every exam), so there are no
-// per-subject overrides: subjects belong to one grade. `grade` is accepted
+// The structure is school-wide (every grade, every exam); a subject's own
+// TH/INT split lives on the subject (CasSubject.internalMarks). `grade` is accepted
 // and ignored so an older open page can still save.
 const schemeInput = z.object({
   grade: grade.optional(),
@@ -218,19 +220,83 @@ async function loadScheme(actor, gradeName) {
  * How one exam reads its subjects' marks structures:
  *   - pinned (published once): the structure saved on the exam;
  *   - published before structures existed: one theory mark, as it was;
- *   - otherwise: the grade's current structure.
+ *   - otherwise: the grade's current structure, with each subject's own split.
  */
-function examStructures(exam, scheme) {
+function examStructures(exam, scheme, hasMarks) {
   if (exam.markScheme) {
     const pinned = new Map((exam.markScheme.subjects || []).map((row) => [String(row.subject), row.structure]));
-    return { structureOf: (subjectId) => pinned.get(String(subjectId)) || legacyStructure() };
+    return { structureOf: (subject) => pinned.get(String(subject._id)) || legacyStructure() };
   }
-  if (exam.publishedAt || !scheme) {
+  if (exam.publishedAt) {
     return { structureOf: () => legacyStructure() };
   }
+  // Marks typed before the default splits existed keep the school's structure.
+  const withDefault = Boolean(exam.subjectDefaults) || !hasMarks;
+  return { structureOf: (subject) => currentStructure(scheme, exam, subject, withDefault) };
+}
+
+/** The structure a subject uses now: the school's, with the subject's own TH/INT split. */
+function currentStructure(scheme, exam, subject, withDefault) {
+  const base = structureForSubject(scheme, subject._id, subjectFullMarks(exam, subject._id));
+  const split = subjectSplit(subject, { withDefault });
+  return split ? splitStructure(base, split) : base;
+}
+
+const sameSplit = (a, b) => a.theoryFullMarks === b.theoryFullMarks && a.internalFullMarks === b.internalFullMarks;
+
+/**
+ * Which of one grade's unpublished exams hold marks typed before the default
+ * splits existed, and so still use the school's structure. Manage Exams offers
+ * "Use current structure" on them.
+ */
+async function examsOnOldSplit(actor, gradeName, exams, subjects) {
+  const open = exams.filter((exam) => !exam.publishedAt && !exam.markScheme && !exam.subjectDefaults);
+  if (!open.length || !subjects.some((subject) => !subject.internalMarks && subjectSplit(subject))) return new Set();
+  const scheme = await loadScheme(actor, gradeName);
+  const differs = (exam) => subjects.some((subject) => !sameSplit(
+    currentStructure(scheme, exam, subject, false),
+    currentStructure(scheme, exam, subject, true),
+  ));
+  const changed = open.filter(differs).map((exam) => exam._id);
+  if (!changed.length) return new Set();
+  return new Set((await InternalExamMark.distinct('exam', { school: actor.school, exam: { $in: changed } })).map(String));
+}
+
+/**
+ * The internal-exam full marks of every subject, for Manage Subjects:
+ * `gradeDefault(grade)` is the school's structure for the grade, `marksOf(row)`
+ * what one subject uses (its own split, its default, or the school's).
+ */
+export async function loadSubjectMarks(actor) {
+  requireSchoolAdmin(actor);
+  await ready();
+  const schemes = await InternalMarkScheme.find({ school: actor.school }).lean();
+  const schemeFor = (gradeName) => schemes.find((row) => row.grade === SCHOOL_WIDE_GRADE)
+    || schemes.find((row) => nameKey(row.grade) === nameKey(gradeName)) || null;
+  const pick = ({ theoryFullMarks, internalFullMarks }) => ({ theoryFullMarks, internalFullMarks });
   return {
-    structureOf: (subjectId) => structureForSubject(scheme, subjectId, subjectFullMarks(exam, subjectId)),
+    gradeDefault: (gradeName) => pick(structureForSubject(schemeFor(gradeName), '')),
+    marksOf: (subject) => ({
+      ...pick(subjectSplit(subject) || structureForSubject(schemeFor(subject.grade), subject._id)),
+      custom: Boolean(subject.internalMarks),
+    }),
   };
+}
+
+/**
+ * Refuse a change to a subject's full marks while marks already entered in
+ * the grade's unpublished exams would no longer fit. `subject` is the row as
+ * it would be saved.
+ */
+export async function assertSubjectMarksFit(actor, subject) {
+  requireSchoolAdmin(actor);
+  await ready();
+  const conflicts = await schemeConflicts(actor, subject.grade, await loadScheme(actor, subject.grade), { subject });
+  assert(
+    !conflicts.length,
+    `Marks already entered would not fit these full marks. Correct or clear them first: ${conflicts.slice(0, 6).join('; ')}${conflicts.length > 6 ? '; …' : ''}`,
+    409,
+  );
 }
 
 function serializeStructure(structure) {
@@ -281,10 +347,10 @@ async function loadExam(actor, id) {
   return exam;
 }
 
-/** The grade's examined, active subjects, in register order. */
+/** The grade's active subjects switched on for the internal exam, in register order. */
 async function gradeSubjects(actor, gradeName) {
-  return CasSubject.find({ school: actor.school, grade: gradeName, status: 'ACTIVE', ...EXAMINED_FILTER })
-    .select('code titleEn titleNe sequence creditHours kind sections')
+  return CasSubject.find({ school: actor.school, grade: gradeName, status: 'ACTIVE', ...INTERNAL_EXAMINED_FILTER })
+    .select('grade code titleEn titleNe sequence creditHours kind sections internalMarks')
     .sort({ sequence: 1, titleEn: 1 })
     .lean();
 }
@@ -379,9 +445,11 @@ export async function listExams(actor, { academicYear, grade: gradeName }) {
     InternalExam.find({ school: actor.school, academicYear: year.id, grade: gradeName, ...(isTeacher ? { publishedAt: null } : {}) }).sort({ createdAt: 1 }).lean(),
     isTeacher ? [] : gradeSubjects(actor, gradeName),
   ]);
+  const oldSplit = isTeacher ? new Set() : await examsOnOldSplit(actor, gradeName, rows, subjects);
   const position = (row) => order.get(nameKey(row.name)) ?? Number.MAX_SAFE_INTEGER;
   return {
-    exams: rows.sort((a, b) => position(a) - position(b)).map(serializeExam),
+    exams: rows.sort((a, b) => position(a) - position(b))
+      .map((row) => ({ ...serializeExam(row), oldSplit: oldSplit.has(String(row._id)) })),
     subjects: subjects.map((row) => ({ id: String(row._id), code: row.code, titleEn: row.titleEn, titleNe: row.titleNe || '' })),
   };
 }
@@ -498,12 +566,12 @@ async function buildSheet(actor, exam, { section = '', subjectIds = null } = {})
     InternalExamMark.find({ school: actor.school, exam: exam._id }).select('student subject marks theory internal absent').lean(),
     loadScheme(actor, exam.grade),
   ]);
-  const structures = examStructures(exam, scheme);
+  const structures = examStructures(exam, scheme, markRows.length > 0);
   // A teacher's sheet holds only their assigned subjects (marks and results too).
   const subjectRows = subjectIds ? allSubjects.filter((row) => subjectIds.has(String(row._id))) : allSubjects;
 
   const subjects = subjectRows.map((row) => {
-    const structure = cleanStructure(structures.structureOf(row._id));
+    const structure = cleanStructure(structures.structureOf(row));
     return {
       id: String(row._id),
       code: row.code,
@@ -681,6 +749,12 @@ export async function saveMarks(actor, input) {
     });
   }
 
+  // The exam's first marks: from here on it keeps the default splits they were
+  // checked against (see InternalExam.subjectDefaults).
+  if (operations.length && !exam.markScheme && !exam.subjectDefaults
+    && !(await InternalExamMark.exists({ school: actor.school, exam: exam._id }))) {
+    await InternalExam.updateOne({ _id: exam._id, school: actor.school }, { $set: { subjectDefaults: true } });
+  }
   if (operations.length) await InternalExamMark.bulkWrite(operations, { ordered: true });
   return { saved: operations.length };
 }
@@ -718,27 +792,30 @@ export async function listExamTeachers(actor, { exam: examId }) {
 
 /**
  * Marks in unpinned, unpublished exams that a new structure would no longer
- * fit: of one grade, or of every grade when `gradeName` is null.
+ * fit: of one grade, or of every grade when `gradeName` is null. `subject`
+ * checks one subject as it would be saved; `withDefault` reads the default
+ * splits even in an exam that does not use them yet.
  */
-async function schemeConflicts(actor, gradeName, nextScheme, { examIds } = {}) {
+async function schemeConflicts(actor, gradeName, nextScheme, { examIds, subject = null, withDefault = false } = {}) {
   const exams = await InternalExam.find({
     school: actor.school, ...(gradeName ? { grade: gradeName } : {}), publishedAt: null,
     ...(examIds ? { _id: { $in: examIds } } : { markScheme: null }),
-  }).select('name grade fullMarks subjectFullMarks').lean();
+  }).select('name grade fullMarks subjectFullMarks subjectDefaults').lean();
   if (!exams.length) return [];
-  const rows = await InternalExamMark.find({ school: actor.school, exam: { $in: exams.map((exam) => exam._id) } })
+  const rows = await InternalExamMark.find({ school: actor.school, exam: { $in: exams.map((exam) => exam._id) }, ...(subject ? { subject: subject._id } : {}) })
     .select('exam subject marks theory internal absent').lean();
   if (!rows.length) return [];
   const subjectRows = await CasSubject.find({ school: actor.school, _id: { $in: [...new Set(rows.map((row) => String(row.subject)))] } })
-    .select('titleEn').lean();
+    .select('titleEn titleNe grade internalMarks').lean();
+  const subjectById = new Map(subjectRows.map((row) => [String(row._id), row]));
   const examById = new Map(exams.map((exam) => [String(exam._id), exam]));
-  const subjectTitle = new Map(subjectRows.map((row) => [String(row._id), row.titleEn]));
   const problems = new Map();
   for (const row of rows) {
     const exam = examById.get(String(row.exam));
-    const structure = structureForSubject(nextScheme, row.subject, subjectFullMarks(exam, row.subject));
+    const subjectRow = subject || subjectById.get(String(row.subject)) || { _id: row.subject };
+    const structure = currentStructure(nextScheme, exam, subjectRow, withDefault || Boolean(exam.subjectDefaults));
     for (const reason of entryConflicts(structure, entryFromRow(row))) {
-      const title = subjectTitle.get(String(row.subject)) || 'a subject';
+      const title = subjectRow.titleEn || 'a subject';
       const key = `${gradeName ? '' : `${exam.grade} `}${exam.name} · ${title}: ${reason}`;
       problems.set(key, (problems.get(key) || 0) + 1);
     }
@@ -808,7 +885,8 @@ export async function saveScheme(actor, input) {
 
 /**
  * A once-published exam keeps the structure it was published with. This
- * switches an unpublished one back to the grade's current structure, after
+ * switches an unpublished one back to the grade's current structure (and one
+ * with marks from before the default splits onto those), after
  * checking its marks fit.
  */
 export async function useCurrentScheme(actor, { exam: examId }) {
@@ -816,11 +894,11 @@ export async function useCurrentScheme(actor, { exam: examId }) {
   await ready();
   const exam = await loadExam(actor, examId);
   assert(!exam.publishedAt, 'Unpublish the results before changing the marks structure', 409);
-  if (!exam.markScheme) return serializeExam(exam);
+  if (!exam.markScheme && exam.subjectDefaults) return serializeExam(exam);
   const scheme = await loadScheme(actor, exam.grade);
-  const conflicts = await schemeConflicts(actor, exam.grade, scheme, { examIds: [exam._id] });
+  const conflicts = await schemeConflicts(actor, exam.grade, scheme, { examIds: [exam._id], withDefault: true });
   assert(!conflicts.length, `Marks already entered would not fit the current structure: ${conflicts.slice(0, 6).join('; ')}`, 409);
-  const row = await InternalExam.findOneAndUpdate({ _id: exam._id, school: actor.school, publishedAt: null }, { $set: { markScheme: null } }, { new: true }).lean();
+  const row = await InternalExam.findOneAndUpdate({ _id: exam._id, school: actor.school, publishedAt: null }, { $set: { markScheme: null, subjectDefaults: true } }, { new: true }).lean();
   assert(row, 'The exam changed while saving. Reload and try again.', 409);
   return serializeExam(row);
 }
@@ -1008,7 +1086,7 @@ export async function unpublishExam(actor, { exam: examId }) {
   if (exam.markScheme) {
     // Checked once unpublished: the conflict check reads unpublished exams only.
     const scheme = await loadScheme(actor, exam.grade);
-    if (scheme && !(await schemeConflicts(actor, exam.grade, scheme, { examIds: [exam._id] })).length) {
+    if (!(await schemeConflicts(actor, exam.grade, scheme, { examIds: [exam._id] })).length) {
       await InternalExam.updateOne({ _id: exam._id, school: actor.school, publishedAt: null }, { $set: { markScheme: null } });
       follow = true;
     }

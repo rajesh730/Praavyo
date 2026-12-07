@@ -82,6 +82,18 @@ const casSubjectSchema = new mongoose.Schema(
      */
     taught: { type: Boolean, default: true },
     examined: { type: Boolean, default: true },
+    // In the school's own written (internal) exam — a separate switch from
+    // CAS. Null = not chosen yet: follows `examined` (subjectScope.js).
+    internalExamined: { type: Boolean, default: null },
+    // The subject's own internal-exam full marks: theory (written) and INT
+    // (practical). Null = the default (core/internalMarkScheme subjectSplit).
+    internalMarks: {
+      type: new mongoose.Schema({
+        theoryFullMarks: { type: Number, required: true, min: 0, max: 1000 },
+        internalFullMarks: { type: Number, required: true, min: 0, max: 1000 },
+      }, { _id: false }),
+      default: null,
+    },
     // OPTIONAL subjects share a group ("Optional I": Computer / Accounts) and
     // the school assigns each student one subject per group.
     kind: { type: String, enum: ['COMPULSORY', 'OPTIONAL'], default: 'COMPULSORY' },
@@ -108,6 +120,12 @@ const casSubjectSchema = new mongoose.Schema(
 
 casSubjectSchema.index({ school: 1, grade: 1, code: 1 }, { unique: true });
 casSubjectSchema.index({ school: 1, grade: 1, status: 1, sequence: 1 });
+
+// A dev server that loaded the model before `internalMarks` existed keeps that
+// copy across hot reloads and silently drops the field; register it afresh.
+if (mongoose.models.CasSubject && !mongoose.models.CasSubject.schema.path('internalMarks')) {
+  delete mongoose.models.CasSubject;
+}
 
 export default mongoose.models.CasSubject ||
   mongoose.model('CasSubject', casSubjectSchema);

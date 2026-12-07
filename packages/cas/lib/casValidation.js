@@ -5,6 +5,7 @@ import {
   DEFAULT_CAS_EXAM_TERM,
   normalizeExamTitle,
 } from '@pravyo/core/casExamTerms';
+import { structureProblems } from '@pravyo/core/internalMarkScheme';
 import { parseBsNumeric } from '@pravyo/core/nepaliDate';
 
 /**
@@ -89,9 +90,24 @@ export const examUpdateInput = z.object({
 }).strict();
 
 // How a subject is used — the register is shared by daily teaching and CAS.
+// A subject's own internal-exam full marks; null goes back to the default.
+const internalMarks = z
+  .object({
+    theoryFullMarks: z.number().min(0).max(1000),
+    internalFullMarks: z.number().min(0).max(1000),
+  })
+  .strict()
+  .superRefine((marks, context) => {
+    const [problem] = structureProblems(marks);
+    if (problem) context.addIssue({ code: 'custom', message: problem });
+  })
+  .nullable();
+
 const subjectUsage = {
   taught: z.boolean().optional(),
   examined: z.boolean().optional(),
+  internalExamined: z.boolean().optional(),
+  internalMarks: internalMarks.optional(),
   kind: z.enum(['COMPULSORY', 'OPTIONAL']).optional(),
   optionalGroup: z.string().trim().max(60).optional(),
   sections: z.array(z.string().trim().min(1).max(40)).max(50).optional(),

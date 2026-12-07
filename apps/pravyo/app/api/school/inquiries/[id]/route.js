@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { defineRoute } from "@/lib/routeHandler";
 import SchoolInquiry from "@/models/SchoolInquiry";
+import { markInquiryNotificationRead } from "@/lib/inquiryNotifications";
 import { serializeInquiry } from "@/lib/schoolInquiries";
 import { errorResponse, successResponse, validationError } from "@/lib/apiResponse";
 
@@ -32,6 +33,8 @@ export const PATCH = defineRoute(
       { new: true }
     ).lean();
     if (!inquiry) return errorResponse(404, "Inquiry not found.");
+
+    if (status !== "NEW") await markInquiryNotificationRead(params.id, session.user.id);
 
     return successResponse(200, "Inquiry updated", { inquiry: serializeInquiry(inquiry) });
   }

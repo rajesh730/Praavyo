@@ -11,6 +11,7 @@ import {
   RefreshCw as FaSyncAlt,
   Search as FaSearch,
   ArrowRight,
+  Inbox,
   Presentation,
   X,
 } from "lucide-react";
@@ -30,6 +31,7 @@ const TYPES = {
   EVENT: { label: "Event", from: "Event team", icon: FaBullhorn, badge: "badge-danger", open: "Open event" },
   MAGAZINE: { label: "Magazine", from: "Magazine desk", icon: FaBookOpen, badge: "badge-warning", open: "Open magazine" },
   TRAINING: { label: "Training", from: "Praavyo", icon: Presentation, badge: "badge-success", open: "Register" },
+  INQUIRY: { label: "Inquiry", from: "Public page or website", icon: Inbox, badge: "badge-success", open: "Open inquiries" },
 };
 const typeOf = (value) => TYPES[value] || TYPES.GENERAL;
 

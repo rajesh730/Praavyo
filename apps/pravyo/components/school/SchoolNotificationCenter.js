@@ -10,11 +10,14 @@ export default function SchoolNotificationCenter() {
       realtimeChannel="school-notifications"
       limit={15}
       title="Notifications"
-      subtitle="Event notices & platform updates"
+      subtitle="Notices, inquiries & updates"
       viewAllHref="/school/dashboard?tab=notices&section=received"
       viewAllLabel="See all notifications"
       toastMessageBuilder={(notification) =>
-        notification.noticeType === "MAGAZINE"
+        // SchoolInquiryAlert announces inquiries on every school page.
+        notification.noticeType === "INQUIRY"
+          ? ""
+          : notification.noticeType === "MAGAZINE"
           ? `Magazine update: ${notification.title}`
           : notification.noticeType === "EVENT"
           ? `New event notice: ${notification.title}`

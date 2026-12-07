@@ -20,6 +20,7 @@ import AlertBanner from "@/components/ui/AlertBanner";
 import DateTile from "@/components/common/DateTile";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
 import { formatRelativeDateTime } from "@/lib/nepaliDate";
+import { INQUIRY_EVENT } from "@/components/school/SchoolInquiryAlert";
 import { reloadWorkIndicators } from "@/lib/client/workIndicatorsStore";
 import { useSession } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
@@ -119,8 +120,8 @@ export default function SchoolInquiryInbox() {
   const [openId, setOpenId] = useState("");
   const [busyId, setBusyId] = useState("");
 
-  const load = useCallback(async (status, from, kind) => {
-    setState((current) => ({ ...current, loading: true, error: "" }));
+  const load = useCallback(async (status, from, kind, { silent = false } = {}) => {
+    if (!silent) setState((current) => ({ ...current, loading: true, error: "" }));
     try {
       const query = new URLSearchParams({ status });
       if (from) query.set("source", from);
@@ -144,6 +145,13 @@ export default function SchoolInquiryInbox() {
   useEffect(() => {
     const timer = setTimeout(() => load(tab, source, type), 0);
     return () => clearTimeout(timer);
+  }, [load, tab, source, type]);
+
+  // A new inquiry appears in the open list straight away.
+  useEffect(() => {
+    const onInquiry = () => load(tab, source, type, { silent: true });
+    window.addEventListener(INQUIRY_EVENT, onInquiry);
+    return () => window.removeEventListener(INQUIRY_EVENT, onInquiry);
   }, [load, tab, source, type]);
 
   async function setStatus(inquiry, status) {

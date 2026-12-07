@@ -37,3 +37,18 @@ export function isExamined(subject) {
 
 /** Mongo filter for examined subjects, tolerant of rows without the flag. */
 export const EXAMINED_FILTER = { examined: { $ne: false } };
+
+/**
+ * The school's own written (internal) exam has its own switch, separate from
+ * CAS (`examined`). Rows saved before the switch existed (null/missing) keep
+ * following `examined`, which is what the internal exam read until then.
+ */
+export function isInternalExamined(subject) {
+  const flag = subject?.internalExamined;
+  return flag === true || flag === false ? flag : isExamined(subject);
+}
+
+/** Mongo filter for subjects in the internal exam; same fallback as above. */
+export const INTERNAL_EXAMINED_FILTER = {
+  $or: [{ internalExamined: true }, { internalExamined: null, examined: { $ne: false } }],
+};

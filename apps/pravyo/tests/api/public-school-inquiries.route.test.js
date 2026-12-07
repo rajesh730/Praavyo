@@ -3,14 +3,14 @@ jest.mock("@/models/User", () => ({ __esModule: true, default: { exists: jest.fn
 jest.mock("@/models/SchoolInquiry", () => ({ __esModule: true, default: { create: jest.fn() } }));
 jest.mock("@/lib/rateLimit", () => ({ applyRateLimit: jest.fn() }));
 jest.mock("@/lib/schoolAdmission", () => ({ getAdmissionSeason: jest.fn() }));
-jest.mock("@/lib/devicePush", () => ({ pushSchoolInquiry: jest.fn() }));
+jest.mock("@/lib/inquiryNotifications", () => ({ notifySchoolInquiry: jest.fn() }));
 jest.mock("@/lib/afterResponse", () => ({ runAfterResponse: (task) => task() }));
 
 import User from "@/models/User";
 import SchoolInquiry from "@/models/SchoolInquiry";
 import { applyRateLimit } from "@/lib/rateLimit";
 import { getAdmissionSeason } from "@/lib/schoolAdmission";
-import { pushSchoolInquiry } from "@/lib/devicePush";
+import { notifySchoolInquiry } from "@/lib/inquiryNotifications";
 import { POST } from "@/app/api/public/schools/[id]/inquiries/route";
 
 const SCHOOL_ID = "65f0c0ffee0000000000abcd";
@@ -59,7 +59,7 @@ describe("public school inquiry route", () => {
     expect(User.exists).toHaveBeenCalledWith(
       expect.objectContaining({ _id: SCHOOL_ID, role: "SCHOOL_ADMIN", status: { $in: ["APPROVED", "SUBSCRIBED"] } })
     );
-    expect(pushSchoolInquiry).toHaveBeenCalledWith(expect.objectContaining({ school: SCHOOL_ID, type: "GENERAL" }));
+    expect(notifySchoolInquiry).toHaveBeenCalledWith(expect.objectContaining({ school: SCHOOL_ID, type: "GENERAL" }));
   });
 
   it("quietly drops a submission that filled the hidden bot field", async () => {

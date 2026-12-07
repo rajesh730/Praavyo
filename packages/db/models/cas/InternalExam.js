@@ -53,6 +53,11 @@ const internalExamSchema = new mongoose.Schema({
     }, { _id: false }),
     default: null,
   },
+  // Marks in this exam were entered against the Grade 9–10 default splits
+  // (75 + 25, Computer 50 + 50). Set with the first mark saved. An exam that
+  // already had marks before those defaults existed stays false and keeps the
+  // school's structure, so its percentages never move on their own.
+  subjectDefaults: { type: Boolean, default: false },
   // Set while results are published; marks are locked until unpublished.
   publishedAt: { type: Date, default: null },
   publishedBy: refId('User'),
@@ -69,7 +74,7 @@ internalExamSchema.index({ school: 1, academicYear: 1, grade: 1, term: 1 });
 // still required) keeps that stale copy across hot reloads and refuses the
 // new field; drop it so the current schema is registered.
 const cached = mongoose.models.InternalExam;
-if (cached && (!cached.schema.path('reportTitle') || cached.schema.path('term')?.isRequired)) {
+if (cached && (!cached.schema.path('reportTitle') || !cached.schema.path('subjectDefaults') || cached.schema.path('term')?.isRequired)) {
   delete mongoose.models.InternalExam;
 }
 
