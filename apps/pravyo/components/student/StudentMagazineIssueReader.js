@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect -- these effects start async issue/article loading. */
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { BellOff, CheckCheck } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
+import TranslatableNotice from "@/components/notices/TranslatableNotice";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 import { formatRelativeTime, getNotificationType, getNotificationTypeLabel } from "@/components/notifications/NotificationUi";
 
@@ -94,26 +95,36 @@ export default function TeacherNoticeList() {
             const type = getNotificationType(item.noticeType);
             const Icon = type.Icon;
             return (
-              <li key={`${item.noticeType}:${item.id}`}>
-                <button
-                  type="button"
-                  onClick={() => open(item)}
-                  className={`card flex w-full items-start gap-3 p-4 text-left transition-colors hover:bg-surface-2 ${item.isRead ? "" : "border-brand-line bg-brand-soft/40"}`}
-                >
-                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${type.circle}`}>
-                    <Icon aria-hidden />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-ink">{item.title}</span>
-                      {!item.isRead && <span className="badge badge-brand text-2xs">New</span>}
-                    </span>
-                    {item.message && <span className="mt-1 block whitespace-pre-wrap text-sm leading-6 text-muted">{item.message}</span>}
-                    <span className="mt-1.5 block text-xs font-semibold text-subtle">
-                      {getNotificationTypeLabel(item.noticeType)} · {formatRelativeTime(item.publishedAt)}
-                    </span>
-                  </span>
-                </button>
+              <li
+                key={`${item.noticeType}:${item.id}`}
+                className={`card p-4 transition-colors hover:bg-surface-2 ${item.isRead ? "" : "border-brand-line bg-brand-soft/40"}`}
+              >
+                <TranslatableNotice title={item.title} body={item.message}>
+                  {(text) => (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => open(item)}
+                        className="flex w-full items-start gap-3 text-left"
+                      >
+                        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${type.circle}`}>
+                          <Icon aria-hidden />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold text-ink" lang={text.lang}>{text.title}</span>
+                            {!item.isRead && <span className="badge badge-brand text-2xs">New</span>}
+                          </span>
+                          {text.body && <span className="mt-1 block whitespace-pre-wrap text-sm leading-6 text-muted" lang={text.lang}>{text.body}</span>}
+                          <span className="mt-1.5 block text-xs font-semibold text-subtle">
+                            {getNotificationTypeLabel(item.noticeType)} · {formatRelativeTime(item.publishedAt)}
+                          </span>
+                        </span>
+                      </button>
+                      {text.control && <div className="pl-[3.25rem]">{text.control}</div>}
+                    </>
+                  )}
+                </TranslatableNotice>
               </li>
             );
           })}

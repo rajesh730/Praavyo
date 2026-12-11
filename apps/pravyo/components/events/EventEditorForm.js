@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect -- effects hydrate the editor from changing server/route inputs. */
 
 import { useEffect, useMemo, useState } from "react";
 import { buildGradeLabels, normalizeGradeValue, sortGrades } from "@/lib/schoolGrades";

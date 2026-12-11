@@ -13,7 +13,7 @@ export const options = publicReadOptions([
   { duration: "2m", target: 0 },
 ]);
 
-export default function () {
+export default function publicRead100() {
   browseRandomRoute(BASE_URL);
 }
 

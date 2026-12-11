@@ -370,3 +370,91 @@ export async function sendNoticeEmail({
     ),
   });
 }
+
+// User-written text placed in an email body.
+function escapeEmailText(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Ask an organisation to confirm an entry in someone's Praavyo portfolio.
+ * `link` opens /portfolio/verify/<token>, which works without an account.
+ */
+export async function sendPortfolioVerificationEmail({ to, issuerName, ownerName, entryTitle, entryDetails, link, expiresInDays }) {
+  const greeting = issuerName ? `Dear ${escapeEmailText(issuerName)},` : 'Hello,';
+  return deliver({
+    to,
+    subject: `Please confirm: ${String(entryTitle || '').slice(0, 80)} (${String(ownerName || '').slice(0, 60)})`,
+    html: wrapEmailBody(
+      'Please confirm a record',
+      `
+        <p>${greeting}</p>
+        <p>
+          <strong>${escapeEmailText(ownerName)}</strong> added this to their Praavyo portfolio
+          and named you as the one who can confirm it:
+        </p>
+        <p style="background:#f5f7fa;border-radius:6px;padding:12px;">
+          <strong>${escapeEmailText(entryTitle)}</strong><br />
+          ${escapeEmailText(entryDetails)}
+        </p>
+        <p>If it is true, please confirm it. If it is not, you can decline. Either takes one click.</p>
+        <p style="text-align:center;">
+          <a class="button" href="${escapeEmailText(link)}">Review and confirm</a>
+        </p>
+        <p style="color:#666;font-size:13px;">
+          This link works for ${Number(expiresInDays) || 14} days. If you do not know this person, you can ignore this email.
+        </p>
+      `
+    ),
+  });
+}
+
+/**
+ * "Forgot password": the one-time link to choose a new password.
+ */
+export async function sendPasswordResetEmail({ to, name, link, minutes }) {
+  return deliver({
+    to,
+    subject: 'Reset your Praavyo password',
+    html: wrapEmailBody(
+      'Reset your password',
+      `
+        <p>Hello ${escapeEmailText(name || '')},</p>
+        <p>Someone asked to reset the password of your Praavyo account. If it was you, choose a new password:</p>
+        <p style="text-align:center;">
+          <a class="button" href="${escapeEmailText(link)}">Choose a new password</a>
+        </p>
+        <p style="color:#666;font-size:13px;">
+          The link works once, for ${Number(minutes) || 30} minutes. If you did not ask for this, ignore this email:
+          your password stays the same.
+        </p>
+      `
+    ),
+  });
+}
+
+/**
+ * The code a student types in Settings to confirm their recovery email.
+ */
+export async function sendRecoveryCodeEmail({ to, name, code, minutes }) {
+  return deliver({
+    to,
+    subject: `${code} is your Praavyo confirmation code`,
+    html: wrapEmailBody(
+      'Confirm your recovery email',
+      `
+        <p>Hello ${escapeEmailText(name || '')},</p>
+        <p>Enter this code in Praavyo Settings to use this email for recovering your account:</p>
+        <p style="text-align:center;font-size:28px;font-weight:bold;letter-spacing:6px;">${escapeEmailText(code)}</p>
+        <p style="color:#666;font-size:13px;">
+          The code works for ${Number(minutes) || 15} minutes. If you did not ask for this, ignore this email.
+        </p>
+      `
+    ),
+  });
+}

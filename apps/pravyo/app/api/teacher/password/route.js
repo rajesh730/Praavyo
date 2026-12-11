@@ -31,7 +31,7 @@ export const POST = defineRoute({ roles: ["TEACHER"] }, async ({ request, sessio
   }
 
   const hashed = await bcrypt.hash(newPassword, 10);
-  await Teacher.updateOne({ _id: teacher._id }, { $set: { password: hashed } });
+  await Teacher.updateOne({ _id: teacher._id }, { $set: { password: hashed }, $inc: { authVersion: 1 } });
   // Older teachers also had a shadow User login; keep it from accepting the old password.
   await User.updateOne({ email: teacher.email, role: "TEACHER" }, { $set: { password: hashed } });
 

@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import EmptyState from "@/components/EmptyState";
+import TranslatableNotice from "@/components/notices/TranslatableNotice";
 import DateTile from "@/components/common/DateTile";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
 import useNotificationInbox from "@/lib/client/useNotificationInbox";
@@ -215,19 +216,26 @@ export default function SchoolNoticeBoard() {
                       {!notification.isRead && <span className="badge badge-brand">New</span>}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => toggle(key)}
-                      aria-expanded={open}
-                      className="mt-1 block w-full text-left"
-                    >
-                      <h4 className={`text-base font-semibold text-ink hover:text-brand-strong ${open ? "" : "line-clamp-1"}`}>
-                        {notification.title}
-                      </h4>
-                      <p className={`mt-0.5 whitespace-pre-wrap text-sm text-muted ${open ? "" : "line-clamp-2"}`}>
-                        {notification.message}
-                      </p>
-                    </button>
+                    <TranslatableNotice title={notification.title} body={notification.message}>
+                      {(text) => (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => toggle(key)}
+                            aria-expanded={open}
+                            className="mt-1 block w-full text-left"
+                          >
+                            <h4 className={`text-base font-semibold text-ink hover:text-brand-strong ${open ? "" : "line-clamp-1"}`} lang={text.lang}>
+                              {text.title}
+                            </h4>
+                            <p className={`mt-0.5 whitespace-pre-wrap text-sm text-muted ${open ? "" : "line-clamp-2"}`} lang={text.lang}>
+                              {text.body}
+                            </p>
+                          </button>
+                          {text.control}
+                        </>
+                      )}
+                    </TranslatableNotice>
 
                     <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
                       <span lang={nepali ? "ne" : undefined}>{formatRelativeDateTime(notification.publishedAt, calendar)}</span>

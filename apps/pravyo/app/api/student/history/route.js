@@ -10,7 +10,7 @@ import {
   internalServerError,
 } from "@/lib/apiResponse";
 import { requireApiSession } from "@/lib/authz";
-import { buildStudentLookupForSession } from "@/lib/studentIdentity";
+import { buildOwnRecordsLookupForSession } from "@/lib/studentIdentity";
 import { academicYearDisplayLabel } from "@pravyo/core/nepaliDate";
 
 function displayAcademicYear(year, yearStart) {
@@ -55,7 +55,8 @@ export async function GET() {
     // Was a hand-rolled copy of this query that omitted both status: "ACTIVE"
     // and the userId branch, so an inactive student could still read their
     // history and a userId-linked student could not. One canonical lookup now.
-    const student = await Student.findOne(buildStudentLookupForSession(session))
+    // Lifelong students (graduated / transferred out) keep their journey too.
+    const student = await Student.findOne(buildOwnRecordsLookupForSession(session))
       .select("name grade school status enrollments platformStudentId")
       .lean();
 

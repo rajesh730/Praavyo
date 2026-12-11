@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect -- this effect starts async academic-year loading. */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CircleArrowUp as FiArrowUpCircle, Calendar as FiCalendar, CircleCheck as FiCheckCircle, Clock as FiClock, Save as FiSave, Undo2 } from "lucide-react";

@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect -- this effect starts the initial settings/admin data loads. */
 
 import { useEffect, useState } from "react";
 import { CircleAlert as FiAlertCircle, CircleCheck as FiCheckCircle, Globe as FiGlobe, Layers as FiLayers, Lock as FiLock, RotateCcw as FiRotateCcw, Save as FiSave, Settings as FiSettings, Shield as FiShield, UserPlus as FiUserPlus, UserX as FiUserX } from "lucide-react";

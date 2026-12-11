@@ -107,6 +107,7 @@ export default function DevicePushBanner({ role, variant = "banner" }) {
   };
 
   const { phase, message, busy, reason } = state;
+  const needsPersistentAlerts = ["PARENT", "TEACHER", "SCHOOL_ADMIN", "ORGANIZER"].includes(role);
   // The banner stays silent when push is unavailable; settings explain why.
   if (phase === "loading" || (phase === "unconfigured" && variant === "banner")) return null;
 
@@ -114,19 +115,44 @@ export default function DevicePushBanner({ role, variant = "banner" }) {
     // The banner only asks; once on (or unsupported) it gets out of the way,
     // apart from the confirmation right after turning it on.
     const asking = phase === "ask" || phase === "blocked" || phase === "ios";
-    if (!(asking && !dismissed) && !(phase === "on" && message)) return null;
+    if (!(asking && (needsPersistentAlerts || !dismissed)) && !(phase === "on" && message)) return null;
   }
 
+  const isParent = role === "PARENT";
+  const isStudent = role === "STUDENT";
+  const isTeacher = role === "TEACHER";
+  const isOrganizer = role === "ORGANIZER";
+  const isSchool = role === "SCHOOL_ADMIN";
   const copy = {
     ask: {
       icon: BellRing,
-      title: "Turn on notifications on this device",
-      text: "Get a sound and a notification that stays on this phone or laptop for every new notice.",
+      title: isParent
+        ? "Enable family alerts on this device"
+        : isStudent
+          ? "Enable student alerts on this device"
+          : isTeacher
+            ? "Enable teacher alerts on this device"
+            : isOrganizer
+        ? "Enable Talent Discovery alerts"
+        : isSchool
+          ? "Enable school alerts on this device"
+          : "Turn on notifications on this device",
+      text: isParent
+        ? "Get timely alerts about your children’s notices, messages and important updates."
+        : isStudent
+          ? "Get timely alerts about opportunities, notices and important updates in your journey."
+          : isTeacher
+            ? "Get timely alerts about school notices, messages and work that needs your attention."
+            : isOrganizer
+        ? "Get a notification when a school reviews your talent request or a student responds."
+        : isSchool
+          ? "Get a notification when an organiser sends your school a talent opportunity request."
+          : "Get a sound and a notification that stays on this phone or laptop for every new Praavyo alert.",
     },
     on: {
       icon: BellRing,
       title: "Notifications are on for this device",
-      text: "Every new notice rings this device and stays in its notifications until you open it.",
+      text: "Every new Praavyo alert rings this device and stays in its notifications until you open it.",
     },
     blocked: {
       icon: BellOff,
@@ -180,7 +206,7 @@ export default function DevicePushBanner({ role, variant = "banner" }) {
               {busy ? "Sending…" : "Send a test"}
             </button>
           )}
-          {variant === "banner" && (
+          {variant === "banner" && (phase === "on" || !needsPersistentAlerts) && (
             <button type="button" onClick={phase === "on" ? () => set({ message: "" }) : dismiss} className="btn btn-ghost btn-sm" aria-label="Close">
               {phase === "on" ? <X size={16} aria-hidden /> : "Not now"}
             </button>

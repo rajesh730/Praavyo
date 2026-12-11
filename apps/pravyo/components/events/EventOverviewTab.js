@@ -1,10 +1,11 @@
 "use client";
 
 import { CalendarDays as FaCalendarAlt, Eye as FaEye, School as FaSchool, Trophy as FaTrophy } from "lucide-react";
-import { formatShortDate, getEventStage, isDatePast } from "@/lib/eventUiStatus";
+import { formatShortDate, getEventStage } from "@/lib/eventUiStatus";
 import AppDate from "@/components/common/AppDate";
 import {
   formatEventWorkflowStatus,
+  getRegistrationCloseReason,
   getEventNextActionLabel,
   getEventWorkflowStatus,
 } from "@/lib/eventWorkflow";
@@ -33,7 +34,8 @@ export default function EventOverviewTab({
   const workflowStatus = getEventWorkflowStatus(event);
   const nextAction = getEventNextActionLabel(event);
   const pendingCount = countRequestUnits(requests.PENDING || []);
-  const registrationClosed = isDatePast(event.registrationDeadline);
+  const registrationCloseReason = getRegistrationCloseReason(event);
+  const registrationClosed = Boolean(registrationCloseReason);
   const stageTone =
     stage.tone === "emerald" || event.resultsPublished
       ? "border-success-line bg-success-soft text-success"
@@ -60,7 +62,8 @@ export default function EventOverviewTab({
         : "Visible to all grades",
       FaEye,
     ],
-    ["Created On", formatShortDate(event.createdAt || event.date), FaCalendarAlt],
+    ["Event Date", formatShortDate(event.date), FaCalendarAlt],
+    ["Created On", formatShortDate(event.createdAt), FaCalendarAlt],
   ];
 
   return (
@@ -78,7 +81,7 @@ export default function EventOverviewTab({
             <p className="mt-2 text-sm opacity-90">{nextAction}</p>
           </div>
           <div className="card px-4 py-3 text-sm font-semibold">
-            Deadline: <AppDate value={event.registrationDeadline} fallback="Not set" />
+            Register by: <AppDate value={event.registrationDeadline || event.date} fallback="Event date" />
           </div>
         </div>
       </div>
@@ -120,9 +123,13 @@ export default function EventOverviewTab({
                     {label === "Registration Closed" && (
                       <p className="mt-1 text-xs text-muted">
                         {complete
-                          ? "Closed"
+                          ? registrationCloseReason === "EVENT_DATE"
+                            ? "Expired after the event date"
+                            : "Closed"
                           : registrationClosed
-                          ? "Closed"
+                          ? registrationCloseReason === "EVENT_DATE"
+                            ? "Expired after the event date"
+                            : "Closed"
                           : "Still accepting entries"}
                       </p>
                     )}

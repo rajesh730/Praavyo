@@ -1,3 +1,5 @@
+import { getRegistrationCloseReason } from "@/lib/eventWorkflow";
+
 export function isDatePast(value, options = {}) {
   if (!value) return false;
   const date = new Date(value);
@@ -74,6 +76,15 @@ export function getEventPublicStatus(event = {}) {
     };
   }
 
+  const registrationCloseReason = getRegistrationCloseReason(event);
+  if (["EVENT_DATE", "DEADLINE", "ORGANIZER"].includes(registrationCloseReason)) {
+    return {
+      key: "registration-closed",
+      label: registrationCloseReason === "EVENT_DATE" ? "Registration Expired" : "Registration Closed",
+      className: "bg-amber-50 text-amber-800",
+    };
+  }
+
   if (registrationDeadline && !isDatePast(registrationDeadline, { endOfDay: true })) {
     return {
       key: "registration-open",
@@ -110,9 +121,8 @@ export function getEventStage(event = {}, options = {}) {
   const requests = options.requests || {};
   const participationStatus = options.participationStatus || event.participationStatus;
   const invitationStatus = options.invitationStatus || event.schoolInvitationStatus;
-  const registrationClosed = isDatePast(event.registrationDeadline || event.deadline, {
-    endOfDay: true,
-  });
+  const registrationCloseReason = getRegistrationCloseReason(event);
+  const registrationClosed = Boolean(registrationCloseReason);
   const eventPassed = isDatePast(event.date, { endOfDay: true });
   const pendingCount =
     capacityInfo.pending ??

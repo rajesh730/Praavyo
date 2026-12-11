@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Download } from "lucide-react";
+import Modal from "./Modal";
 import CSVUploader from "./CSVUploader";
 import { DEFAULT_STUDENT_PASSWORD } from "@/lib/passwordGenerator";
 import {
@@ -33,6 +34,7 @@ const EnhancedStudentRegistration = ({ schoolId, onSuccess }) => {
   const [sectionsByGrade, setSectionsByGrade] = useState({});
   
   const [editingId, setEditingId] = useState(null);
+  const [duplicateWarning, setDuplicateWarning] = useState(null);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -89,7 +91,7 @@ const EnhancedStudentRegistration = ({ schoolId, onSuccess }) => {
 
   const gradeSectionOptions = sectionsByGrade[formData.grade] || [];
 
-  const handleSubmit = async () => {
+  const handleSubmit = async ({ duplicateConfirmed = false } = {}) => {
     setError("");
     setSuccess("");
     
@@ -134,6 +136,7 @@ const EnhancedStudentRegistration = ({ schoolId, onSuccess }) => {
         parentContactNumber: formData.parentContactNumber || "To be added",
         parentEmail: formData.parentEmail,
         parentAlternativeContact: formData.parentAlternativeContact,
+        duplicateConfirmed,
         
         school: schoolId,
       };
@@ -163,6 +166,13 @@ const EnhancedStudentRegistration = ({ schoolId, onSuccess }) => {
       const data = await response.json();
 
       if (!response.ok) {
+        if (data.code === "POSSIBLE_STUDENT_DUPLICATE" || data.code === "STUDENT_ALREADY_REGISTERED") {
+          setDuplicateWarning({
+            message: data.message,
+            details: data.details || {},
+          });
+          return;
+        }
         throw new Error(data.message || "Registration failed");
       }
 
@@ -431,6 +441,64 @@ const EnhancedStudentRegistration = ({ schoolId, onSuccess }) => {
 
   return (
     <div className="card text-ink p-4 sm:p-5 max-w-4xl mx-auto">
+      <Modal
+        isOpen={Boolean(duplicateWarning)}
+        onClose={() => {
+          if (!loading) setDuplicateWarning(null);
+        }}
+        title={duplicateWarning?.details?.canConfirmDifferent ? "Possible duplicate student" : "Student already registered"}
+        panelClassName="max-w-xl"
+      >
+        <div className="space-y-4">
+          <div className="rounded-control border border-warning-line bg-warning-soft p-4 text-sm text-warning-strong">
+            <p className="font-semibold">{duplicateWarning?.message}</p>
+            <p className="mt-1">Please check whether this is the same student before creating another account.</p>
+          </div>
+
+          {duplicateWarning?.details?.matches?.map((match) => (
+            <div key={match.id} className="rounded-control border border-line p-4 text-sm">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="font-semibold text-ink">{match.name}</p>
+                <span className="badge badge-neutral">Already registered</span>
+              </div>
+              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-muted">
+                <div><dt className="text-xs text-subtle">Grade</dt><dd>{match.grade || "—"}</dd></div>
+                <div><dt className="text-xs text-subtle">Section</dt><dd>{match.section || "—"}</dd></div>
+                <div><dt className="text-xs text-subtle">Roll number</dt><dd>{match.rollNumber || "—"}</dd></div>
+                <div><dt className="text-xs text-subtle">Registration no.</dt><dd>{match.registrationNumber || "—"}</dd></div>
+              </dl>
+              <p className="mt-3 text-xs text-subtle">Matched: {match.matchingFields.join(", ")}</p>
+            </div>
+          ))}
+
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={loading}
+              onClick={() => {
+                setDuplicateWarning(null);
+                setError("Registration cancelled. Use the existing student record if this is the same student.");
+              }}
+            >
+              Yes, this is the same student
+            </button>
+            {duplicateWarning?.details?.canConfirmDifferent && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={loading}
+                onClick={() => {
+                  setDuplicateWarning(null);
+                  handleSubmit({ duplicateConfirmed: true });
+                }}
+              >
+                No, register a different student
+              </button>
+            )}
+          </div>
+        </div>
+      </Modal>
       <div className="flex justify-between items-center mb-4">
       <h2 className="font-semibold text-ink">Add New Student</h2>
       <div className="flex gap-2 bg-brand-soft p-1 rounded-card">

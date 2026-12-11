@@ -3,7 +3,7 @@ import connectDB from "@/lib/db";
 import Teacher from "@/models/Teacher";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
 import bcrypt from "bcryptjs";
-import { getSessionSchoolId, requireApiSession } from "@/lib/authz";
+import { getSessionSchoolId, requireInstitutionRegistrationSession } from "@/lib/authz";
 import { generateStrongPassword } from "@/lib/passwordGenerator";
 import {
   assertEmailAvailable,
@@ -15,7 +15,7 @@ import {
 
 export async function POST(req) {
   try {
-    const { session, error } = await requireApiSession(["SCHOOL_ADMIN"]);
+    const { session, error } = await requireInstitutionRegistrationSession();
     if (error) return error;
 
     const schoolId = getSessionSchoolId(session);

@@ -151,6 +151,8 @@ function AdminDashboardContent() {
   }, [status, router]);
 
   useEffect(() => {
+    // Reset any open editor when the dashboard section changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     closeOverlays();
   }, [activeTab]);
 
@@ -165,7 +167,7 @@ function AdminDashboardContent() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const fetchData = async () => {
+  async function fetchData() {
     setLoading(true);
     setLoadError("");
 
@@ -199,7 +201,7 @@ function AdminDashboardContent() {
     } finally {
       setLoading(false);
     }
-  };
+  }
 
   const requestSchoolStatusUpdate = (school, newStatus) => {
     setConfirmState({
@@ -325,6 +327,39 @@ function AdminDashboardContent() {
       tone: "danger",
       busy: false,
     });
+  };
+
+  const requestEventApproval = (event, status) => {
+    const approving = status === "APPROVED";
+    setConfirmState({
+      type: "event-approval",
+      event,
+      newStatus: status,
+      title: approving ? "Approve this event?" : "Reject this event?",
+      message: approving
+        ? `${event.title} will be sent to matching schools. They will receive an in-app alert and push notification.`
+        : `${event.title} will stay hidden from schools. The organiser will receive a push notification.`,
+      confirmLabel: approving ? "Approve & notify schools" : "Reject event",
+      tone: approving ? "info" : "danger",
+      busy: false,
+    });
+  };
+
+  const reviewEvent = async (event, status) => {
+    try {
+      setConfirmState((current) => (current ? { ...current, busy: true } : current));
+      const res = await fetch(`/api/events/${event._id}/status`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || data.message || "Could not review event");
+      setEvents((current) => current.map((item) => item._id === event._id ? { ...item, ...data, status } : item));
+      setActionFeedback({ type: "success", title: status === "APPROVED" ? "Event approved" : "Event rejected", message: status === "APPROVED" ? "Matching schools have been notified." : "The organiser has been notified." });
+    } catch (error) {
+      setActionFeedback({ type: "error", title: "Event review failed", message: error.message });
+    } finally { setConfirmState(null); }
   };
 
   const cancelEvent = async (id) => {
@@ -518,6 +553,7 @@ function AdminDashboardContent() {
         (event) => !isTerminalEvent(event) && isCompletedEvent(event)
       ).length,
       cancelled: platformEvents.filter(isTerminalEvent).length,
+      pendingApproval: platformEvents.filter((event) => String(event.status || "").toUpperCase() === "PENDING" && event.ownerType === "ORGANIZER").length,
       activeRecords: activeRecords.length,
     };
   }, [platformEvents]);
@@ -543,6 +579,14 @@ function AdminDashboardContent() {
     platformEvents,
   ]);
   const eventMetricCards = [
+    {
+      key: "PENDING_APPROVAL",
+      label: "Needs Review",
+      value: eventMetrics.pendingApproval,
+      note: "Organiser events waiting for approval",
+      icon: FaCheckCircle,
+      tone: "amber",
+    },
     {
       key: "LIVE",
       label: "Live",
@@ -580,8 +624,10 @@ function AdminDashboardContent() {
     blue: "border-brand-line bg-brand-soft text-brand-strong",
     emerald: "border-success-line bg-success-soft text-success",
     slate: "border-line-strong bg-surface-2 text-ink",
+    amber: "border-warning-line bg-warning-soft text-warning",
   };
   const eventFilterTabs = [
+    ["PENDING_APPROVAL", "Needs Review", FaCheckCircle, eventMetrics.pendingApproval],
     ["LIVE", "Live", FaCircle, eventMetrics.live],
     ["REGISTRATION", "Registration Open", FaUsers, eventMetrics.registrationOpen],
     ["ALL", "All Events", FaCalendarAlt, eventMetrics.activeRecords],
@@ -913,7 +959,7 @@ function AdminDashboardContent() {
             />
           ) : (
             <>
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
                 {eventMetricCards.map((card) => {
                   const Icon = card.icon;
                   return (
@@ -1075,6 +1121,7 @@ function AdminDashboardContent() {
                           onCancel={() => requestCancelEvent(event)}
                           onPermanentDelete={() => requestPermanentDeleteEvent(event)}
                           onUpdateStatus={updateEventStatus}
+                          onApproval={requestEventApproval}
                           isDeleting={deletingId === event._id}
                           onEdit={(selectedEvent) => setEditingEvent(selectedEvent)}
                           actionMode={
@@ -1153,6 +1200,8 @@ function AdminDashboardContent() {
             cancelEvent(confirmState.event._id);
           } else if (confirmState?.type === "event-permanent-delete") {
             permanentlyDeleteEvent(confirmState.event._id);
+          } else if (confirmState?.type === "event-approval") {
+            reviewEvent(confirmState.event, confirmState.newStatus);
           }
         }}
       />

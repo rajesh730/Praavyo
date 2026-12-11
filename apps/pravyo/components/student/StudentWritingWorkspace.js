@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect -- this effect starts async writing data loading. */
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowLeft as FaArrowLeft, ArrowRight as FaArrowRight, BookOpen as FaBookOpen, CalendarDays as FaCalendarAlt, CircleCheck as FaCheckCircle, Clock as FaClock, Cloud as FaCloud, SquarePen as FaEdit, EllipsisVertical as FaEllipsisV, Eye as FaEye, Feather as FaFeatherAlt, FileText as FaFileAlt, Earth as FaGlobeAsia, Heart as FaHeart, House as FaHome, Image as FaImage, Layers as FaLayerGroup, Lightbulb as FaLightbulb, Lock as FaLock, Send as FaPaperPlane, PenTool as FaPenNib, Plus as FaPlus, File as FaRegFileAlt, School as FaSchool, Star as FaStar, Tags as FaTags, X as FaTimes, Trash2 as FaTrash, Trophy as FaTrophy } from "lucide-react";

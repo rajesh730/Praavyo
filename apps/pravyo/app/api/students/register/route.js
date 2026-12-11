@@ -8,7 +8,7 @@ import { successResponse, errorResponse } from "../../../../lib/apiResponse.js";
 import {
   getSessionSchoolId,
   isActiveStudentQuery,
-  requireApiSession,
+  requireInstitutionRegistrationSession,
 } from "../../../../lib/authz.js";
 import {
   generatePlatformStudentId,
@@ -21,10 +21,12 @@ import {
 } from "../../../../lib/studentEnrollment.js";
 import { checkStudentIemis } from "@/lib/iemisRegistry";
 import { OFF_ROSTER_STATUSES } from "@pravyo/db/studentStatus";
+import { DEFAULT_STUDENT_PASSWORD } from "@/lib/passwordGenerator";
+import { findStudentDuplicateMatches } from "@/lib/studentDuplicateCheck";
 
 export async function POST(req) {
   try {
-    const { session, error } = await requireApiSession(["SCHOOL_ADMIN"]);
+    const { session, error } = await requireInstitutionRegistrationSession();
     if (error) return error;
 
     const schoolId = getSessionSchoolId(session);
@@ -37,6 +39,7 @@ export async function POST(req) {
     const {
       // Login credentials
       password,
+      duplicateConfirmed = false,
 
       // Student details
       firstName,
@@ -65,7 +68,6 @@ export async function POST(req) {
 
     // Validate only required fields (parent details are now optional)
     const requiredFields = [
-      { value: password, name: "password" },
       { value: firstName, name: "firstName" },
       { value: lastName, name: "lastName" },
       { value: grade, name: "grade" },
@@ -82,6 +84,41 @@ export async function POST(req) {
     const normalizedGrade = normalizeGradeValue(grade);
     const normalizedRollNumber = String(rollNumber).trim();
 
+    const duplicateMatches = await findStudentDuplicateMatches({
+      schoolId,
+      input: {
+        firstName,
+        lastName,
+        name: `${firstName || ""} ${lastName || ""}`.trim(),
+        dateOfBirth,
+        grade: normalizedGrade,
+        registrationNumber,
+        iemisNumber,
+        parentName,
+        parentContactNumber,
+        parentEmail,
+      },
+    });
+    if (duplicateMatches.length) {
+      const hardDuplicate = duplicateMatches.find((match) => match.hard);
+      if (hardDuplicate || !duplicateConfirmed) {
+        return errorResponse(
+          409,
+          hardDuplicate
+            ? "This student is already registered here. Do not create another account."
+            : "A student with this information already exists here. Is this the same student?",
+          hardDuplicate ? "STUDENT_ALREADY_REGISTERED" : "POSSIBLE_STUDENT_DUPLICATE",
+          {
+            requiresConfirmation: !hardDuplicate,
+            canConfirmDifferent: !hardDuplicate,
+            matches: duplicateMatches.slice(0, 3),
+          }
+        );
+      }
+    }
+
+    const initialPassword = String(password || "").trim() || DEFAULT_STUDENT_PASSWORD;
+
     // A grade with configured sections needs every student placed in one.
     const schoolConfig = await SchoolConfig.findOne({ school: schoolId }).select("gradeSections").lean();
     const placement = resolveStudentSection(normalizedGrade, section, schoolConfig?.gradeSections || []);
@@ -90,7 +127,7 @@ export async function POST(req) {
     }
 
     // Hash password
-    const hashedPassword = await hashPassword(password);
+    const hashedPassword = await hashPassword(initialPassword);
 
     // Check if roll number is already used by an on-roster student in this grade.
     // Graduated/transferred/inactive students release their roll number.
@@ -214,7 +251,7 @@ export async function POST(req) {
         id: newStudent._id,
         platformStudentId: newStudent.platformStudentId,
         username: newStudent.username,
-        password,
+        password: initialPassword,
         name: newStudent.name,
         grade: newStudent.grade,
         parentName: newStudent.parentName,

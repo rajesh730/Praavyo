@@ -39,6 +39,8 @@ export function isLiveEvent(event) {
 
 export function matchesEventListFilter(event, filter, { isMine } = {}) {
   switch (filter) {
+    case "PENDING_APPROVAL":
+      return String(event?.status || "").toUpperCase() === "PENDING" && event?.ownerType === "ORGANIZER";
     case "LIVE":
       return isLiveEvent(event);
     case "REGISTRATION":

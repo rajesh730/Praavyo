@@ -6,9 +6,10 @@ import DateTile from '@/components/common/DateTile';
 
 /**
  * The teacher's own certificates — Praavyo trainings their school registered
- * them for. Hidden until there is at least one, so it never shows an empty box.
+ * them for, from every school. Hidden until there is at least one, so it never
+ * shows an empty box, unless `emptyMessage` asks for a placeholder (My Journey).
  */
-export default function TeacherCertificates() {
+export default function TeacherCertificates({ emptyMessage = '' }) {
   const [certificates, setCertificates] = useState(null);
 
   useEffect(() => {
@@ -22,6 +23,16 @@ export default function TeacherCertificates() {
     };
   }, []);
 
+  if (certificates?.length === 0 && emptyMessage) {
+    return (
+      <section className="card p-4">
+        <h2 className="flex items-center gap-2 font-semibold text-ink">
+          <BadgeCheck className="text-success" aria-hidden /> My certificates
+        </h2>
+        <p className="mt-1 text-sm text-muted">{emptyMessage}</p>
+      </section>
+    );
+  }
   if (!certificates?.length) return null;
 
   return (

@@ -9,6 +9,7 @@ import {
 } from "@/components/notifications/NotificationUi";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
+import TranslatableNotice from "@/components/notices/TranslatableNotice";
 import PageHeader from "@/components/ui/PageHeader";
 import AppDate from "@/components/common/AppDate";
 import DateTile from "@/components/common/DateTile";
@@ -69,8 +70,15 @@ export default function StudentNoticeBoard() {
                   <NotificationTypeBadge noticeType={notification.noticeType} detailed />
                   {!notification.isRead && <NotificationNewBadge isRead={notification.isRead} />}
                 </div>
-                <h3 className="mt-1.5 text-base font-semibold text-ink">{notification.title}</h3>
-                <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-body">{notification.message}</p>
+                <TranslatableNotice title={notification.title} body={notification.message}>
+                  {(text) => (
+                    <>
+                      <h3 className="mt-1.5 text-base font-semibold text-ink" lang={text.lang}>{text.title}</h3>
+                      <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-body" lang={text.lang}>{text.body}</p>
+                      {text.control}
+                    </>
+                  )}
+                </TranslatableNotice>
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                   <span className="inline-flex items-center gap-1.5">
                     <FaCalendarAlt aria-hidden />

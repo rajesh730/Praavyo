@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element -- portfolio media URLs are runtime-controlled media endpoints. */
 import Link from "next/link";
 import mongoose from "mongoose";
 import { notFound } from "next/navigation";
@@ -7,6 +8,8 @@ import User from "@/models/User";
 import Achievement from "@/models/Achievement";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
+import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
+import "@/models/MediaAsset";
 import "@/models/Event";
 import { getActiveCertificateFilter } from "@/lib/certificates";
 import { WritingPreview } from "@/components/WritingContent";
@@ -28,6 +31,8 @@ import SchoolLogoMark from "@/components/public/SchoolLogoMark";
 import StatTile from "@/components/ui/StatTile";
 import { ArrowRight as FaArrowRight, BookOpen as FaBookOpen, BadgeCheck as FaCertificate, CircleCheck as FaCheckCircle, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, Medal as FaMedal, PenTool as FaPenNib, Trophy as FaTrophy } from "lucide-react";
 import { academicYearDisplayLabel } from "@pravyo/core/nepaliDate";
+import { serializeStudentPublicProfile } from "@/lib/studentPublicProfile";
+import { PORTFOLIO_KIND_LABELS } from "@/lib/portfolio";
 
 export const revalidate = 60;
 
@@ -96,7 +101,7 @@ async function getPortfolioData(id) {
     isDeleted: { $ne: true },
     status: { $ne: "INACTIVE" },
   })
-    .select("name firstName lastName grade school createdAt enrollments")
+    .select("name firstName lastName grade school createdAt enrollments publicProfile")
     .populate("school", "schoolName schoolLocation")
     .lean();
 
@@ -104,7 +109,7 @@ async function getPortfolioData(id) {
 
   const schoolObjectId = student.school?._id || student.school;
 
-  const [achievementsRaw, writingsRaw, schoolProfile] = await Promise.all([
+  const [achievementsRaw, writingsRaw, schoolProfile, portfolioRaw] = await Promise.all([
     Achievement.find({
       student: id,
       isPublic: true,
@@ -138,6 +143,12 @@ async function getPortfolioData(id) {
           .select("logoUrl coverImageUrl")
           .lean()
       : null,
+    PortfolioEntry.find({ student: id, ownerType: "STUDENT", visibility: "PUBLIC", isDeleted: { $ne: true } })
+      .select("kind title organisation description skills startDate endDate link videoUrl media verification createdAt")
+      .populate("media", "_id")
+      .sort({ startDate: -1, createdAt: -1 })
+      .limit(60)
+      .lean(),
   ]);
 
   // Only surface achievements tied to genuinely public, published events.
@@ -148,11 +159,27 @@ async function getPortfolioData(id) {
       achievement.event?.resultsPublished
   );
 
-  // Privacy gate: do not create browsable profiles for students who have no
-  // publicly published footprint of their own.
-  if (achievements.length === 0 && writingsRaw.length === 0) {
+  const publicProfile = serializeStudentPublicProfile(student);
+  // A public achievement or writing never publishes a student's identity by
+  // itself. The student must explicitly publish this profile.
+  if (publicProfile.visibility !== "PUBLIC") {
     return null;
   }
+
+  const portfolio = portfolioRaw.map((entry) => ({
+    id: String(entry._id),
+    kind: entry.kind || "OTHER",
+    title: entry.title || "",
+    organisation: entry.organisation || "",
+    description: entry.description || "",
+    skills: Array.isArray(entry.skills) ? entry.skills : [],
+    startDate: entry.startDate || null,
+    endDate: entry.endDate || null,
+    link: entry.link || "",
+    videoUrl: entry.videoUrl || "",
+    media: Array.isArray(entry.media) ? entry.media.map((asset) => ({ id: String(asset?._id || asset), url: `/api/media/r2/${asset?._id || asset}` })) : [],
+    trust: entry.verification?.status === "VERIFIED" ? "VERIFIED" : "SELF_ADDED",
+  }));
 
   const eventIds = new Set(
     achievements.map((a) => String(a.event?._id || a.event)).filter(Boolean)
@@ -195,6 +222,8 @@ async function getPortfolioData(id) {
 
   return {
     student,
+    publicProfile,
+    portfolio,
     schoolProfile: schoolProfile || null,
     achievements,
     writings: writingsRaw.map((writing) => ({
@@ -208,6 +237,7 @@ async function getPortfolioData(id) {
       wins: achievements.filter((a) => a.placement === "WINNER").length,
       certificates: achievements.filter((a) => a.certificateUrl).length,
       writings: writingsRaw.length,
+      portfolio: portfolio.length,
       competitions: eventIds.size,
       schools: schoolsCount,
     },
@@ -347,13 +377,35 @@ function WritingCard({ writing }) {
   );
 }
 
+function PortfolioCard({ entry }) {
+  const start = entry.startDate ? new Date(entry.startDate).toLocaleDateString("en", { month: "short", year: "numeric" }) : "";
+  const end = entry.endDate ? new Date(entry.endDate).toLocaleDateString("en", { month: "short", year: "numeric" }) : "";
+  return (
+    <article className="card h-full p-4">
+      <div className="flex flex-wrap gap-2">
+        <span className="badge badge-brand text-xs">{PORTFOLIO_KIND_LABELS[entry.kind] || "Portfolio"}</span>
+        <span className={entry.trust === "VERIFIED" ? "badge badge-success text-xs" : "badge badge-neutral text-xs"}>{entry.trust === "VERIFIED" ? "Verified" : "Self-added"}</span>
+      </div>
+      <h3 className="mt-2 font-semibold text-ink">{entry.title}</h3>
+      <p className="mt-1 text-sm text-muted">{[entry.organisation, start && end && start !== end ? `${start} – ${end}` : start || end].filter(Boolean).join(" · ")}</p>
+      {entry.description && <p className="mt-3 whitespace-pre-line text-sm leading-6 text-body">{entry.description}</p>}
+      {entry.skills.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{entry.skills.map((skill) => <span key={skill} className="badge badge-neutral text-xs">{skill}</span>)}</div>}
+      {entry.media.length > 0 && <div className="mt-3 grid grid-cols-2 gap-2">{entry.media.map((media) => <img key={media.id} src={media.url} alt={`${entry.title} evidence`} className="h-28 w-full rounded-control object-cover" loading="lazy" />)}</div>}
+      <div className="mt-3 flex flex-wrap gap-3">
+        {entry.link && <a href={entry.link} target="_blank" rel="noreferrer nofollow" className="text-sm font-semibold text-brand-strong">Evidence link</a>}
+        {entry.videoUrl && <a href={entry.videoUrl} target="_blank" rel="noreferrer nofollow" className="text-sm font-semibold text-brand-strong">Watch video</a>}
+      </div>
+    </article>
+  );
+}
+
 export default async function StudentPortfolioPage({ params }) {
   const resolvedParams = await params;
   const data = await getPortfolioData(resolvedParams.id);
 
   if (!data) notFound();
 
-  const { student, schoolProfile, achievements, writings, journey, stats } = data;
+  const { student, publicProfile, schoolProfile, achievements, writings, portfolio, journey, stats } = data;
   const hasJourney = Array.isArray(journey) && journey.length > 0;
   const writingGroups = groupWritingsBySchool(writings, journey);
   // Only split into per-school chapters when the work actually spans schools.
@@ -403,7 +455,7 @@ export default async function StudentPortfolioPage({ params }) {
                 Verified student portfolio
               </span>
               <span className="text-sm font-semibold">
-                {stats.achievements + stats.writings} public records
+                {stats.achievements + stats.writings + stats.portfolio} public records
               </span>
             </div>
           </div>
@@ -482,13 +534,31 @@ export default async function StudentPortfolioPage({ params }) {
           </div>
         </section>
 
+        {(publicProfile.headline || publicProfile.bio) && (
+          <section className="card p-5 sm:p-6">
+            {publicProfile.headline && <p className="font-semibold text-ink">{publicProfile.headline}</p>}
+            {publicProfile.bio && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-body">{publicProfile.bio}</p>}
+          </section>
+        )}
+
         {/* stats */}
         <section className="grid grid-cols-2 gap-3 px-4 sm:gap-4 sm:px-0 md:grid-cols-4">
           <StatTile icon={FaTrophy} accent="amber" label="Achievements" value={stats.achievements} />
           <StatTile icon={FaMedal} accent="amber" label="Wins" value={stats.wins} />
           <StatTile icon={FaCertificate} accent="purple" label="Certificates" value={stats.certificates} />
           <StatTile icon={FaFeatherAlt} accent="purple" label="Published Writing" value={stats.writings} />
+          <StatTile icon={FaGraduationCap} accent="purple" label="Portfolio" value={stats.portfolio} />
         </section>
+
+        {portfolio.length > 0 && (
+          <section className="card p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-ink"><FaGraduationCap className="text-brand-strong" /> Portfolio</h2>
+              <span className="badge badge-brand text-xs">{portfolio.length} records</span>
+            </div>
+            <div className="mt-5 grid gap-4 md:grid-cols-2">{portfolio.map((entry) => <PortfolioCard key={entry.id} entry={entry} />)}</div>
+          </section>
+        )}
 
         {/* school journey */}
         {hasJourney && journey.length > 1 && (

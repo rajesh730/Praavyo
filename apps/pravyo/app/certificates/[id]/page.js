@@ -137,6 +137,29 @@ export default async function CertificatePage({ params, searchParams }) {
           : achievement?.event?.resultsPublished
     );
 
+  // A revoked certificate: whoever could see it is told it was revoked, and
+  // why, instead of meeting a missing page (lib/certificateRevocation.js).
+  if (achievement?.certificateRevokedAt && !isPreviewMode) {
+    const allowed = isProgramCertificate
+      ? await canViewProgramCertificate({ achievement, session })
+      : canViewCertificate({ achievement, session });
+    if (!allowed) notFound();
+    return (
+      <main className="min-h-screen bg-surface-2 px-4 py-8 text-ink">
+        <div className="mx-auto max-w-xl rounded-card border border-danger-line bg-danger-soft p-5">
+          <p className="font-semibold text-danger">This certificate was revoked</p>
+          <p className="mt-2 text-sm leading-6 text-danger">
+            Code {achievement.certificateCode} no longer stands for a valid certificate.
+            {achievement.certificateRevokedReason ? ` Reason: ${achievement.certificateRevokedReason}` : ""}
+          </p>
+          {!isEmbedded && (
+            <Link href="/" className="mt-4 inline-block text-sm font-semibold text-ink">← Back to platform</Link>
+          )}
+        </div>
+      </main>
+    );
+  }
+
   if (
     !achievement ||
     (!certificateActive && (!isPreviewMode || !canPreviewCertificate))

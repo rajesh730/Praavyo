@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect -- this effect starts async promotion data loading. */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Megaphone as FaBullhorn, Pause as FaPause, Play as FaPlay, Search as FaSearch, Star as FaStar, RefreshCw as FaSyncAlt } from "lucide-react";

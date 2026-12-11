@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect -- this effect starts async notice delivery data loading. */
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";

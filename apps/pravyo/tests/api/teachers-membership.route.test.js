@@ -38,7 +38,7 @@ function teacherAtSchool(status) {
 describe("teacher membership administration", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    getServerSession.mockResolvedValue({ user: { id: "school-a", role: "SCHOOL_ADMIN" } });
+    getServerSession.mockResolvedValue({ user: { id: "school-a", role: "SCHOOL_ADMIN", status: "APPROVED" } });
   });
 
   it("marks a teacher as left at this school only, archiving their work", async () => {

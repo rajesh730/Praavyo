@@ -10,6 +10,7 @@ import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 import User from "@/models/User";
 import "@/models/Event";
 import { buildStudentLookupForSession } from "@/lib/studentIdentity";
+import { serializeStudentPublicProfile } from "@/lib/studentPublicProfile";
 
 function buildStudentLookup(session) {
   return {
@@ -32,7 +33,7 @@ export async function GET() {
     await connectDB();
 
     const student = await Student.findOne(buildStudentLookup(session))
-      .select("name firstName lastName grade rollNumber username email school iemisNumber")
+      .select("name firstName lastName grade rollNumber username email school iemisNumber publicProfile")
       .lean();
 
     if (!student) {
@@ -114,16 +115,8 @@ export async function GET() {
       }
     );
 
-    // Mirrors the public portfolio gate at /students/[id]: a profile is public
-    // only if there is at least one publicly-published achievement or writing.
-    const publicAchievementsCount = achievements.filter(
-      (achievement) =>
-        achievement.event?.eventScope === "PLATFORM" &&
-        achievement.event?.publicResultsEnabled &&
-        achievement.event?.resultsPublished
-    ).length;
-    const publicProfileAvailable =
-      publicAchievementsCount > 0 || writingSummary.destinations.homepage > 0;
+    const publicProfile = serializeStudentPublicProfile(student);
+    const publicProfileAvailable = publicProfile.visibility === "PUBLIC";
 
     const winsCount = achievements.filter((achievement) =>
       ["WINNER", "RUNNER_UP", "THIRD_PLACE"].includes(
@@ -152,6 +145,7 @@ export async function GET() {
             schoolName: school?.schoolName || "School",
             schoolLocation: school?.schoolLocation || "",
             schoolLogoUrl: schoolProfile?.logoUrl || schoolProfile?.coverImageUrl || "",
+            publicProfile,
           },
           publicProfileAvailable,
           metrics: {

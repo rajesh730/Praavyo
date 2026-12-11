@@ -22,6 +22,21 @@ const scorecardCriterionSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const eventTargetingSchema = new mongoose.Schema(
+  {
+    reachType: {
+      type: String,
+      enum: ["NATIONWIDE", "PROVINCE", "DISTRICT", "MUNICIPALITY", "SELECTED_SCHOOLS"],
+      default: "NATIONWIDE",
+    },
+    province: { type: String, trim: true, maxlength: 120, default: "" },
+    district: { type: String, trim: true, maxlength: 120, default: "" },
+    municipality: { type: String, trim: true, maxlength: 120, default: "" },
+    selectedSchools: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+  },
+  { _id: false }
+);
+
 const EventSchema = new mongoose.Schema(
   {
     title: {
@@ -80,7 +95,7 @@ const EventSchema = new mongoose.Schema(
     },
     ownerType: {
       type: String,
-      enum: ["SCHOOL", "PLATFORM"],
+      enum: ["SCHOOL", "PLATFORM", "ORGANIZER"],
       default: function () {
         return this?.school ? "SCHOOL" : "PLATFORM";
       },
@@ -92,7 +107,7 @@ const EventSchema = new mongoose.Schema(
     },
     eventOwnershipType: {
       type: String,
-      enum: ["SCHOOL_EVENT", "PLATFORM_EVENT"],
+      enum: ["SCHOOL_EVENT", "PLATFORM_EVENT", "ORGANIZER_EVENT"],
       default: function () {
         return this?.eventScope === "SCHOOL" ? "SCHOOL_EVENT" : "PLATFORM_EVENT";
       },
@@ -109,6 +124,12 @@ const EventSchema = new mongoose.Schema(
         "OTHER",
       ],
       default: "COMPETITION",
+    },
+    // Platform events may be sent to every school or to a geographic/school
+    // audience. Empty targeting on older events means nationwide.
+    targeting: {
+      type: eventTargetingSchema,
+      default: () => ({ reachType: "NATIONWIDE" }),
     },
     visibility: {
       type: String,
@@ -153,6 +174,23 @@ const EventSchema = new mongoose.Schema(
     registrationDeadline: {
       type: Date,
       default: null, // null = no deadline
+    },
+    // An organizer may close registration before the deadline. Automatic
+    // expiry is derived from registrationDeadline/event date; these fields are
+    // only the auditable manual override and never trust the client alone.
+    registrationClosedAt: {
+      type: Date,
+      default: null,
+    },
+    registrationClosedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    registrationClosedReason: {
+      type: String,
+      enum: ["", "ORGANIZER"],
+      default: "",
     },
     maxParticipants: {
       type: Number,
@@ -243,14 +281,18 @@ EventSchema.pre("validate", function () {
     this.publicResultsEnabled = false;
   } else {
     this.school = null;
-    this.ownerType = "PLATFORM";
+    if (this.ownerType !== "ORGANIZER") this.ownerType = "PLATFORM";
     if (!this.ownerId) {
       this.ownerId = this.createdBy || null;
     }
   }
 
   this.eventOwnershipType =
-    this.eventScope === "SCHOOL" ? "SCHOOL_EVENT" : "PLATFORM_EVENT";
+    this.eventScope === "SCHOOL"
+      ? "SCHOOL_EVENT"
+      : this.ownerType === "ORGANIZER"
+        ? "ORGANIZER_EVENT"
+        : "PLATFORM_EVENT";
 
   const currentWorkflowStatus = normalizeEventWorkflowStatus(
     this.eventWorkflowStatus

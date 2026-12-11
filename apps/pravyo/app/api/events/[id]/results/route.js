@@ -16,6 +16,7 @@ import {
   sanitizeScorecardCriteria,
 } from "@/lib/results";
 import { publishEventRealtimeUpdate } from "@/lib/eventRealtime";
+import { planRepublishedCertificates, retireCertificateCodes } from "@/lib/certificateRevocation";
 import { syncAchievementNotifications } from "@/lib/achievementNotifications";
 // Result computation lives in the domain layer; this route only handles HTTP.
 import {
@@ -224,7 +225,7 @@ async function upsertResults(req, props) {
 
     const [existingAchievements, roundContext] = await Promise.all([
       Achievement.find({ event: params.id })
-        .select("_id student school teamName captainStudent certificateCode certificateRecipientName recipientType parentAchievement")
+        .select("_id student school teamName captainStudent certificateCode certificateRecipientName recipientType parentAchievement placement title certificateIssuedAt certificateRevokedAt certificateRevokedReason issuedPlacement")
         .lean(),
       getRoundResultContext(event),
     ]);
@@ -407,6 +408,14 @@ async function upsertResults(req, props) {
       }
     }
 
+    // Corrected results must not leave old printouts verifying: changed
+    // placements get new codes, removed winners are revoked, and revoked
+    // certificates stay revoked (lib/certificateRevocation.js).
+    const certificatePlan = await planRepublishedCertificates(existingAchievements, nextAchievements, {
+      resultsPublished,
+      now,
+    });
+
     event.scorecardCriteria = scorecardCriteria;
     event.publicResultsEnabled = publishPublicly;
     event.resultsPublished = resultsPublished;
@@ -439,6 +448,15 @@ async function upsertResults(req, props) {
       });
     } finally {
       await dbSession.endSession();
+    }
+
+    {
+      const actor = { id: session.user.id, role: session.user.role };
+      const why = correctionReason || (resultsPublished ? "Results corrected" : "Results reopened for correction");
+      await retireCertificateCodes(certificatePlan.replaced, { kind: "REPLACED", reason: why, actor });
+      // A removed winner's certificate is gone after this save even while the
+      // results are a draft again, so retire it now.
+      await retireCertificateCodes(certificatePlan.removed, { kind: "REVOKED", reason: `Removed from the results: ${why}`, actor });
     }
 
     if (resultsPublished) {

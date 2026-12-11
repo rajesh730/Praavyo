@@ -3,6 +3,7 @@ import { defineRoute } from "@/lib/routeHandler";
 import { successResponse, APIError } from "@/lib/apiResponse";
 import Student from "@/models/Student";
 import { DEFAULT_STUDENT_PASSWORD } from "@/lib/passwordGenerator";
+import { STUDENT_SIGN_IN_STATUSES } from "@pravyo/db/studentStatus";
 
 /**
  * A student changes their own password, away from the `password@123` every
@@ -29,7 +30,8 @@ export const POST = defineRoute({ roles: ["STUDENT"] }, async ({ request, sessio
   const student = await Student.findOne({
     _id: session.user.id,
     isDeleted: { $ne: true },
-    status: "ACTIVE",
+    // Lifelong students (graduated / transferred out) manage their own password.
+    status: { $in: STUDENT_SIGN_IN_STATUSES },
   }).select("password");
   if (!student) throw new APIError("Student account not found", 404, "NOT_FOUND");
   if (!student.password || !(await bcrypt.compare(currentPassword, student.password))) {
@@ -40,7 +42,7 @@ export const POST = defineRoute({ roles: ["STUDENT"] }, async ({ request, sessio
   }
 
   const hashed = await bcrypt.hash(newPassword, 10);
-  await Student.updateOne({ _id: student._id }, { $set: { password: hashed } });
+  await Student.updateOne({ _id: student._id }, { $set: { password: hashed }, $inc: { authVersion: 1 } });
 
   return successResponse(200, "Password changed");
 });

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
+import { requireApiSession, requireInstitutionRegistrationSession } from "@/lib/authz";
 import connectDB from "@/lib/db";
 import Student from "@/models/Student";
 import {
@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req) {
   try {
-    const { session, error: authError } = await requireApiSession();
+    const { session, error: authError } = await requireInstitutionRegistrationSession();
     if (authError) return authError;
     if (!session || session.user.role !== "SCHOOL_ADMIN") {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });

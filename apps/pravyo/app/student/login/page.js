@@ -98,9 +98,14 @@ export default function StudentLogin() {
       title="Student portal"
       description="Sign in with your IEMIS number and password. It stays the same if you change school."
       footer={
-        <p className="text-center text-sm text-muted">
-          Need help? Contact your school administrator for account support.
-        </p>
+        <div className="space-y-2 text-center text-sm text-muted">
+          <p>
+            <Link href="/forgot-password?as=student" className="font-semibold text-brand hover:underline">
+              Forgot your password?
+            </Link>
+          </p>
+          <p>Need help? Contact your school administrator for account support.</p>
+        </div>
       }
     >
       {error && (

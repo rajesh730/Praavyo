@@ -4,9 +4,9 @@ import { useState, useEffect, memo, useCallback } from "react";
 import { School as FaSchool, Search as FaSearch, X as FaTimes, Check as FaCheck, Users as FaUsers } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { gradeListContains, normalizeGradeValue } from "@/lib/schoolGrades";
-import { isDatePast } from "@/lib/eventUiStatus";
 import AppDate from "@/components/common/AppDate";
 import { isTeamEventLike } from "@/lib/eventParticipationFormat";
+import { getRegistrationLockMessage } from "@/lib/eventWorkflow";
 import AlertBanner from "@/components/ui/AlertBanner";
 
 function normalizeSchoolTeamBaseName(schoolName = "") {
@@ -88,28 +88,13 @@ const EventParticipationForm = memo(function EventParticipationForm({
 
   const [interestedStudents, setInterestedStudents] = useState([]);
   const [interestedFilter, setInterestedFilter] = useState("all"); // all, pending, approved, rejected
-  const registrationDeadline = event.registrationDeadline || event.deadline;
   const isTeamEvent = isTeamEventLike(event);
   const minTeamSize = Number(event.minTeamSize || 0) || 0;
   const maxTeamSize = Number(event.maxTeamSize || 0) || 0;
   const schoolDisplayName =
     session?.user?.schoolName || session?.user?.name || "";
-  const lifecycleStatus = String(event.lifecycleStatus || "ACTIVE").toUpperCase();
-  const isRegistrationClosed = Boolean(
-    registrationDeadline && isDatePast(registrationDeadline, { endOfDay: true })
-  );
-  const isEventLocked =
-    lifecycleStatus === "COMPLETED" ||
-    lifecycleStatus === "ARCHIVED" ||
-    isRegistrationClosed;
-  const lockReason =
-    lifecycleStatus === "ARCHIVED"
-      ? "This event is archived. Registration changes are locked."
-      : lifecycleStatus === "COMPLETED"
-      ? "This event is completed. Teams are locked; use rounds/results for final work."
-      : isRegistrationClosed
-      ? "Registration deadline has passed. Team changes are locked."
-      : "";
+  const lockReason = getRegistrationLockMessage(event, "change team registration");
+  const isEventLocked = Boolean(lockReason);
 
   const loadSchoolParticipationDetails = useCallback(async () => {
     try {

@@ -1,10 +1,4 @@
-function isEndOfDayPast(value) {
-  if (!value) return false;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return false;
-  date.setHours(23, 59, 59, 999);
-  return date < new Date();
-}
+import { getRegistrationCloseReason } from "@/lib/eventWorkflow";
 
 export function buildEventPresentationState(event = {}, options = {}) {
   const lifecycleStatus = String(event.lifecycleStatus || "ACTIVE").toUpperCase();
@@ -15,7 +9,7 @@ export function buildEventPresentationState(event = {}, options = {}) {
     Number(options.studentCount ?? event.studentCount ?? 0) || 0;
   const registrationLocked =
     ["COMPLETED", "ARCHIVED"].includes(lifecycleStatus) ||
-    isEndOfDayPast(event.registrationDeadline || event.deadline);
+    Boolean(getRegistrationCloseReason(event));
   const finalOutcomeReady =
     Boolean(event.resultsPublished) ||
     ["COMPLETED", "ARCHIVED"].includes(lifecycleStatus);

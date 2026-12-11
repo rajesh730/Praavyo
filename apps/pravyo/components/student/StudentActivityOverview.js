@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect -- this effect restores a local dismissal preference. */
 
 import Link from "next/link";
 import { useEffect, useState } from "react";

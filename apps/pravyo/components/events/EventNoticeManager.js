@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect -- this effect starts async notice loading. */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Bell as FaBell, CalendarDays as FaCalendarAlt, SquarePen as FaEdit, Ellipsis as FaEllipsisH, Eye as FaEye, FileText as FaFileAlt, ListFilter as FaFilter, Globe as FaGlobe, Send as FaPaperPlane, Plus as FaPlus, Save as FaSave, Search as FaSearch, Trash2 as FaTrash } from "lucide-react";

@@ -14,7 +14,7 @@ import InstallAppButton from '@pravyo/ui/installApp';
 import TeacherNotificationCenter from '@/components/teacher/TeacherNotificationCenter';
 import { getRoleNavigationLinks, isNavLinkActive } from '@/components/navigation/appNavigation';
 
-const DEVICE_PUSH_ROLES = new Set(['STUDENT', 'TEACHER', 'SCHOOL_ADMIN']);
+const DEVICE_PUSH_ROLES = new Set(['STUDENT', 'TEACHER', 'SCHOOL_ADMIN', 'ORGANIZER']);
 
 export default function DashboardLayout({ children }) {
   const { data: session } = useSession();
@@ -70,8 +70,10 @@ export default function DashboardLayout({ children }) {
   const userName = session?.user?.name || session?.user?.email || 'Dashboard';
   const userRole = String(session?.user?.role || 'User').replaceAll('_', ' ');
   const role = session?.user?.role || 'SCHOOL_ADMIN';
-  const navLinks = getRoleNavigationLinks(role);
+  const navLinks = getRoleNavigationLinks(role, { lifelong: Boolean(session?.user?.lifelong) });
   const isTeacher = role === 'TEACHER';
+  // Lifelong accounts (left the school) have no school notices to ring.
+  const isLifelong = Boolean(session?.user?.lifelong);
 
   return (
     <div className="min-h-dvh">
@@ -109,7 +111,7 @@ export default function DashboardLayout({ children }) {
             <p className="truncate text-2xs font-medium capitalize leading-tight text-muted">{userRole.toLowerCase()}</p>
           </div>
           <InstallAppButton />
-          {isTeacher && !session?.error && <TeacherNotificationCenter />}
+          {isTeacher && !isLifelong && !session?.error && <TeacherNotificationCenter />}
           <button
             type="button"
             id="dashboard-mobile-nav-toggle"
@@ -124,9 +126,9 @@ export default function DashboardLayout({ children }) {
 
         <main className="min-h-dvh overflow-x-hidden">
           <div className="app-frame">
-            {/* Roles whose notices ring the device (lib/devicePush.js). */}
+            {/* Roles whose alerts ring the device (lib/devicePush.js). */}
             {/* Not on the pages that show the full notifications card. */}
-            {DEVICE_PUSH_ROLES.has(role) && !session?.error &&
+            {DEVICE_PUSH_ROLES.has(role) && !isLifelong && !session?.error &&
               pathname !== '/student/account' && currentTab !== 'settings' &&
               !(pathname === '/teacher/dashboard' && currentTab === 'profile') && <DevicePushBanner role={role} />}
             {children}

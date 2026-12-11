@@ -15,7 +15,7 @@ export const options = {
   summaryTrendStats: ["avg", "med", "p(90)", "p(95)", "p(99)", "max"],
 };
 
-export default function () {
+export default function smokeTest() {
   for (const route of PUBLIC_ROUTES) {
     requestRoute(BASE_URL, route);
     sleep(1);

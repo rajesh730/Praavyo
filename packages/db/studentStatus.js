@@ -19,6 +19,22 @@ export const STUDENT_STATUSES = ["ACTIVE", "SUSPENDED", "INACTIVE", "TRANSFERRED
 /** Students in these states no longer hold a place (roll number, class lists). */
 export const OFF_ROSTER_STATUSES = ["ALUMNI", "GRADUATED", "INACTIVE", "TRANSFERRED_OUT"];
 
+/**
+ * Lifelong mode: the student has left the school (finished its last grade, or
+ * moved to a school outside Praavyo) but the account is theirs for life. They
+ * still sign in and reach their own records (journey, published results,
+ * certificates, account); nothing tied to the old school's daily life.
+ * INACTIVE (reason unknown) and SUSPENDED stay out on purpose.
+ */
+export const LIFELONG_STATUSES = ["ALUMNI", "GRADUATED", "TRANSFERRED_OUT"];
+
+/** Every state in which a student may sign in. */
+export const STUDENT_SIGN_IN_STATUSES = ["ACTIVE", ...LIFELONG_STATUSES];
+
+export function isLifelongStudentStatus(status) {
+  return LIFELONG_STATUSES.includes(String(status || "").toUpperCase());
+}
+
 /** States in which the school can no longer change the student's record. */
 export const SCHOOL_READ_ONLY_STATUSES = ["TRANSFERRED_OUT"];
 

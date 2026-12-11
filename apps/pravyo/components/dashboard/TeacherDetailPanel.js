@@ -9,6 +9,7 @@ const TABS = [
   { id: "responsibilities", label: "Responsibilities" },
   { id: "exams", label: "Exam access" },
   { id: "details", label: "Details" },
+  { id: "portfolio", label: "Portfolio" },
   { id: "account", label: "Status & login" },
 ];
 
@@ -66,7 +67,7 @@ export default function TeacherDetailPanel({ teacherId, onClose, onChanged }) {
   };
 
   const left = teacher?.status === "LEFT";
-  const tabs = left ? TABS.filter((item) => ["responsibilities", "account"].includes(item.id)) : TABS;
+  const tabs = left ? TABS.filter((item) => ["responsibilities", "portfolio", "account"].includes(item.id)) : TABS;
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-scrim" role="dialog" aria-modal="true" aria-label="Manage teacher">
@@ -107,9 +108,48 @@ export default function TeacherDetailPanel({ teacherId, onClose, onChanged }) {
             : <Responsibilities teacher={teacher} onSaved={changed} onError={reportError} />)}
           {teacher && tab === "exams" && <ExamAccess teacher={teacher} onSaved={changed} onError={reportError} />}
           {teacher && tab === "details" && <Details teacher={teacher} onSaved={changed} onError={reportError} />}
+          {teacher && tab === "portfolio" && <TeacherPortfolioReview teacher={teacher} onSaved={changed} onError={reportError} />}
           {teacher && tab === "account" && <Account teacher={teacher} onSaved={changed} onError={reportError} />}
         </div>
       </section>
+    </div>
+  );
+}
+
+function TeacherPortfolioReview({ teacher, onSaved, onError }) {
+  const [entries, setEntries] = useState(null);
+  const [notes, setNotes] = useState({});
+  const [busyId, setBusyId] = useState("");
+
+  const load = useCallback(() => api(`/api/school/teacher-portfolio/${teacher._id}`).then((payload) => setEntries(payload.data?.entries || [])).catch((reason) => onError(reason.message)), [teacher._id, onError]);
+  useEffect(() => { load(); }, [load]);
+
+  const answer = async (entry, decision) => {
+    setBusyId(entry.id);
+    try {
+      await api(`/api/school/teacher-portfolio/${teacher._id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ entryId: entry.id, decision, note: notes[entry.id] || "" }) });
+      await load();
+      await onSaved(decision === "VERIFY" ? "Teacher portfolio entry verified" : "Entry declined");
+    } catch (reason) {
+      onError(reason.message);
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  if (!entries) return <p className="py-8 text-sm text-muted">Loading portfolio entries...</p>;
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted">Review only what your school can honestly confirm. A verified entry becomes part of the teacher&apos;s shareable professional record.</p>
+      {entries.length === 0 && <p className="rounded-control border border-dashed border-line p-4 text-sm text-muted">This teacher has not added any portfolio entries yet.</p>}
+      {entries.map((entry) => (
+        <article key={entry.id} className="rounded-card border border-line p-3">
+          <div className="flex flex-wrap items-start justify-between gap-2"><div><span className="badge badge-brand text-xs">{String(entry.kind || "OTHER").replaceAll("_", " ")}</span><p className="mt-1 font-semibold text-ink">{entry.title}</p><p className="text-sm text-muted">{entry.organisation}</p></div><span className={entry.trust === "VERIFIED" ? "badge badge-success text-xs" : "badge badge-neutral text-xs"}>{entry.trust === "VERIFIED" ? "Verified" : "Self-added"}</span></div>
+          {entry.description && <p className="mt-2 whitespace-pre-line text-sm text-body">{entry.description}</p>}
+          {entry.skills?.length > 0 && <p className="mt-2 text-xs font-semibold text-muted">Skills: {entry.skills.join(", ")}</p>}
+          {entry.verification?.status !== "VERIFIED" && <div className="mt-3 flex flex-wrap items-end gap-2"><input className="input min-w-0 flex-1" maxLength={300} value={notes[entry.id] || ""} onChange={(event) => setNotes((current) => ({ ...current, [entry.id]: event.target.value }))} placeholder="Note if declining (optional)" disabled={busyId === entry.id} /><button type="button" onClick={() => answer(entry, "VERIFY")} disabled={busyId === entry.id} className="btn btn-primary btn-sm">Verify</button><button type="button" onClick={() => answer(entry, "DECLINE")} disabled={busyId === entry.id} className="btn btn-secondary btn-sm">Decline</button></div>}
+        </article>
+      ))}
     </div>
   );
 }

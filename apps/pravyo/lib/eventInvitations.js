@@ -5,6 +5,53 @@ import { sendAccountPush } from "@pravyo/core/webPush";
 
 const ACTIVE_SCHOOL_STATUSES = ["APPROVED", "SUBSCRIBED"];
 const OPEN_INVITATION_STATUSES = ["PENDING", "APPROVED", "DISAPPROVED"];
+const text = (value) => String(value || "").trim().toLowerCase();
+const escapeRegex = (value) => String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export async function notifyOrganizerEventUpdate(event, { kind = "SCHOOL_APPROVED", schoolName = "A school" } = {}) {
+  if (event?.ownerType !== "ORGANIZER") return { sent: 0 };
+  const organizerId = String(event.ownerId || event.createdBy || "");
+  if (!organizerId) return { sent: 0 };
+
+  const reviewApproved = kind === "REVIEW_APPROVED";
+  const reviewRejected = kind === "REVIEW_REJECTED";
+  const declined = kind === "SCHOOL_DISAPPROVED";
+  return sendAccountPush(
+    { role: "ORGANIZER", accountIds: [organizerId] },
+    {
+      notificationId: `organizer-event-${kind.toLowerCase()}-${String(event._id)}-${organizerId}-${schoolName}`,
+      title: reviewApproved
+        ? "Your event was approved"
+        : declined
+        ? `${schoolName} declined your event`
+        : reviewRejected
+        ? "Your event needs changes"
+        : `${schoolName} accepted your event`,
+      body: reviewApproved
+        ? "Matching schools can now see the invitation and respond."
+        : declined
+        ? "Open your event page to review the school response."
+        : reviewRejected
+        ? "Praavyo has not approved this event. Open your event page for the next step."
+        : "A school accepted your invitation. Open your event page to see the update.",
+      href: "/organizer/events",
+      schoolId: null,
+    }
+  );
+}
+
+export function eventTargetsSchool(event, school) {
+  const targeting = event?.targeting || {};
+  const reachType = String(targeting.reachType || "NATIONWIDE").toUpperCase();
+  const schoolId = String(school?._id || school || "");
+  if (reachType === "SELECTED_SCHOOLS") {
+    return (targeting.selectedSchools || []).some((id) => String(id) === schoolId);
+  }
+  if (reachType === "PROVINCE") return text(school?.province) === text(targeting.province);
+  if (reachType === "DISTRICT") return text(school?.district) === text(targeting.district);
+  if (reachType === "MUNICIPALITY") return text(school?.municipality) === text(targeting.municipality);
+  return true;
+}
 
 export function isPublishablePlatformEvent(event) {
   if (!event) return false;
@@ -18,11 +65,17 @@ export function isPublishablePlatformEvent(event) {
 
 async function getTargetSchoolIds(event) {
   if (!isPublishablePlatformEvent(event)) return [];
-
-  const schools = await User.find({
+  const targeting = event.targeting || {};
+  const reachType = String(targeting.reachType || "NATIONWIDE").toUpperCase();
+  const query = {
     role: "SCHOOL_ADMIN",
     status: { $in: ACTIVE_SCHOOL_STATUSES },
-  })
+  };
+  if (reachType === "SELECTED_SCHOOLS") query._id = { $in: targeting.selectedSchools || [] };
+  if (reachType === "PROVINCE" && targeting.province) query.province = { $regex: `^${escapeRegex(targeting.province)}$`, $options: "i" };
+  if (reachType === "DISTRICT" && targeting.district) query.district = { $regex: `^${escapeRegex(targeting.district)}$`, $options: "i" };
+  if (reachType === "MUNICIPALITY" && targeting.municipality) query.municipality = { $regex: `^${escapeRegex(targeting.municipality)}$`, $options: "i" };
+  const schools = await User.find(query)
     .select("_id")
     .lean();
 
@@ -111,7 +164,7 @@ export async function syncEventSchoolInvitations(eventOrId, options = {}) {
       { role: "SCHOOL_ADMIN", accountIds: [...new Set(newlyInvited)] },
       {
         notificationId: `event-invitation-${String(event._id)}`,
-        title: `New platform competition: ${event.title || "Competition"}`,
+        title: `New platform event: ${event.title || "Event"}`,
         body: "Your school is invited. Open Platform Events to accept or decline.",
         href: "/school/dashboard?tab=platform-events",
       }
@@ -141,21 +194,27 @@ export async function syncEventSchoolInvitations(eventOrId, options = {}) {
 export async function ensureSchoolInvitationsForPublishedEvents(schoolId) {
   if (!schoolId) return { ensured: 0 };
 
-  const events = await Event.find({
-    eventScope: "PLATFORM",
-    status: "APPROVED",
-    lifecycleStatus: "ACTIVE",
-    visibility: { $ne: "PRIVATE" },
-  })
-    .select("_id title createdBy")
-    .lean();
+  const [school, events] = await Promise.all([
+    User.findOne({ _id: schoolId, role: "SCHOOL_ADMIN" })
+      .select("_id province district municipality")
+      .lean(),
+    Event.find({
+      eventScope: "PLATFORM",
+      status: "APPROVED",
+      lifecycleStatus: "ACTIVE",
+      visibility: { $ne: "PRIVATE" },
+    })
+      .select("_id title createdBy targeting")
+      .lean(),
+  ]);
+  const targetedEvents = events.filter((event) => eventTargetsSchool(event, school));
 
-  if (events.length === 0) return { ensured: 0 };
+  if (targetedEvents.length === 0) return { ensured: 0 };
 
   const now = new Date();
 
   await EventSchoolInvitation.bulkWrite(
-    events.map((event) => ({
+    targetedEvents.map((event) => ({
       updateOne: {
         filter: { event: event._id, school: schoolId },
         update: {
@@ -175,7 +234,7 @@ export async function ensureSchoolInvitationsForPublishedEvents(schoolId) {
     }))
   );
 
-  return { ensured: events.length };
+  return { ensured: targetedEvents.length };
 }
 
 /**

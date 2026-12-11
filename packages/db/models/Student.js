@@ -117,6 +117,33 @@ const StudentSchema = new mongoose.Schema(
       type: String, // Hashed password
       required: [true, "Please provide password"],
     },
+    // Bumped whenever a password is changed so every older JWT is rejected.
+    authVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    // Account recovery ("Forgot password"): an email the student confirmed
+    // with a code in Settings. It is not a login and not the school's contact,
+    // so a student who left the school can still recover their account.
+    recoveryEmail: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: "",
+    },
+    recoveryEmailVerifiedAt: {
+      type: Date,
+      default: null,
+    },
+    // A recovery email waiting for its code; only the code's hash is kept.
+    recoveryPending: {
+      email: { type: String, trim: true, lowercase: true, default: "" },
+      // Never sent with ordinary student reads (school lists, exports).
+      codeHash: { type: String, default: "", select: false },
+      expiresAt: { type: Date, default: null },
+      attempts: { type: Number, default: 0 },
+    },
     
     // Student Details
     dateOfBirth: {
@@ -213,6 +240,14 @@ const StudentSchema = new mongoose.Schema(
       type: String,
       default: "",
       trim: true,
+    },
+    // Explicit profile-level visibility. Existing and new students are private
+    // until the owner opts in; public records alone must not create a profile.
+    publicProfile: {
+      visibility: { type: String, enum: ["PRIVATE", "PUBLIC"], default: "PRIVATE" },
+      headline: { type: String, trim: true, maxlength: 160, default: "" },
+      bio: { type: String, trim: true, maxlength: 800, default: "" },
+      updatedAt: { type: Date, default: null },
     },
     bloodGroup: {
       type: String,

@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect -- this effect synchronizes the reading surface with the server. */
 
 import { useCallback, useEffect, useState } from "react";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";

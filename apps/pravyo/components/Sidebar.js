@@ -111,7 +111,8 @@ export default function Sidebar({
   const searchParams = useSearchParams();
   const currentTab = searchParams?.get("tab");
   const { getIndicator, markSurfaceSeen } = useWorkIndicators({
-    enabled: Boolean(role && !isPending),
+    // Lifelong accounts (left the school) have no school work to flag.
+    enabled: Boolean(role && !isPending && !session?.user?.lifelong),
   });
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef(null);
@@ -160,7 +161,7 @@ export default function Sidebar({
     };
   }, [accountMenuOpen]);
 
-  let links = getRoleNavigationLinks(role);
+  let links = getRoleNavigationLinks(role, { lifelong: Boolean(session?.user?.lifelong) });
 
   if (isPending) {
     links = [];

@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { defineRoute } from "@/lib/routeHandler";
 import { successResponse, APIError } from "@/lib/apiResponse";
+import { requireInstitutionRegistrationSession } from "@/lib/authz";
 import Teacher from "@/models/Teacher";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
 import { ensureTeacherIndexes } from "@pravyo/db/teacherMemberships";
@@ -33,6 +34,8 @@ function membershipFields(body) {
  *                     only. Their login and password stay their own.
  */
 export const POST = defineRoute({ roles: ["SCHOOL_ADMIN"] }, async ({ request, session }) => {
+  const institution = await requireInstitutionRegistrationSession(session);
+  if (institution.error) return institution.error;
   const school = session.user.id;
   await ensureTeacherIndexes();
   const body = await request.json().catch(() => null);

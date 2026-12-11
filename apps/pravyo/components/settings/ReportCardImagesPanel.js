@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect -- this effect mirrors the server-provided image into editable local state. */
 
 import { useEffect, useState } from "react";
 import Link from "next/link";

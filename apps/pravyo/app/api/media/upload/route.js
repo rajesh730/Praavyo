@@ -4,6 +4,7 @@ import connectDB from "@/lib/db";
 import { bucketForVisibility, isR2Configured, putR2Object } from "@/lib/r2Storage";
 import MediaAsset from "@/models/MediaAsset";
 import Student from "@/models/Student";
+import Teacher from "@/models/Teacher";
 import { buildStudentLookupForSession } from "@/lib/studentIdentity";
 import { errorResponse, successResponse, validationError } from "@/lib/apiResponse";
 
@@ -13,6 +14,7 @@ const PURPOSES = {
   // Printed on the right of every report card; guardians load it too.
   REPORT_CARD_IMAGE: { role: "SCHOOL_ADMIN", visibility: "PUBLIC", maxBytes: 800_000 },
   WRITING_IMAGE: { role: "STUDENT", visibility: "PRIVATE", maxBytes: 1_200_000 },
+  PORTFOLIO_IMAGE: { role: "STUDENT_OR_TEACHER", visibility: "PRIVATE", maxBytes: 1_500_000 },
   // School Gallery photos, served to the school's own website.
   GALLERY_IMAGE: { role: "SCHOOL_ADMIN", visibility: "PUBLIC", maxBytes: 1_200_000 },
 };
@@ -93,7 +95,8 @@ export async function POST(request) {
 
     const purpose = String(form.get("purpose") || "").toUpperCase();
     const policy = PURPOSES[purpose];
-    if (!policy || session.user.role !== policy.role) {
+    const portfolioUpload = purpose === "PORTFOLIO_IMAGE";
+    if (!policy || (portfolioUpload ? !["STUDENT", "TEACHER"].includes(session.user.role) : session.user.role !== policy.role)) {
       return errorResponse(403, "You cannot upload this type of image.", "FORBIDDEN");
     }
     if (!isR2Configured()) {
@@ -114,6 +117,7 @@ export async function POST(request) {
     await connectDB();
     let school = session.user.id;
     let ownerStudent = null;
+    let ownerTeacher = null;
     if (session.user.role === "STUDENT") {
       const student = await Student.findOne(buildStudentLookupForSession(session))
         .select("_id school")
@@ -121,6 +125,13 @@ export async function POST(request) {
       if (!student) return errorResponse(404, "Student profile not found.");
       school = student.school;
       ownerStudent = student._id;
+    } else if (portfolioUpload && session.user.role === "TEACHER") {
+      const teacher = await Teacher.findOne({ _id: session.user.id, isDeleted: { $ne: true } })
+        .select("_id school")
+        .lean();
+      if (!teacher) return errorResponse(404, "Teacher profile not found.");
+      school = teacher.school || null;
+      ownerTeacher = teacher._id;
     }
 
     const extension = "webp";
@@ -135,6 +146,7 @@ export async function POST(request) {
     const asset = await MediaAsset.create({
       school,
       ownerStudent,
+      ownerTeacher,
       purpose,
       visibility: policy.visibility,
       storageKey: key,

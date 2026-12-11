@@ -88,8 +88,17 @@ export async function PATCH(req, props) {
       achievement.certificateCode = buildCertificateCode(achievement._id, new Date());
     }
 
+    if (achievement.certificateRevokedAt && (isPublishingAction || action === "draft")) {
+      return NextResponse.json(
+        { success: false, message: "This certificate is revoked. Reissue it to give it a new code." },
+        { status: 409 }
+      );
+    }
+
     if (action === "publish" || action === "issue" || action === "send_to_school") {
       achievement.certificateIssuedAt = new Date();
+      // What the printed certificate shows (lib/certificateRevocation.js).
+      achievement.issuedPlacement = achievement.placement || "";
       achievement.certificateUrl = buildCertificatePath(achievement._id);
       achievement.certificateState = "CERTIFICATE_ACTIVE";
       achievement.schoolSharedAt = new Date();
@@ -114,6 +123,7 @@ export async function PATCH(req, props) {
       if (!achievement.certificateIssuedAt) {
         achievement.certificateIssuedAt = new Date();
         achievement.certificateUrl = buildCertificatePath(achievement._id);
+        achievement.issuedPlacement = achievement.placement || "";
       }
       achievement.certificateState = "CERTIFICATE_ACTIVE";
       achievement.isPublic = true;

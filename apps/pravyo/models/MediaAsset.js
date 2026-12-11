@@ -9,6 +9,12 @@ const MediaAssetSchema = new mongoose.Schema(
       default: null,
       index: true,
     },
+    ownerTeacher: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Teacher",
+      default: null,
+      index: true,
+    },
     writing: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "SchoolMagazineArticle",
@@ -17,7 +23,7 @@ const MediaAssetSchema = new mongoose.Schema(
     },
     purpose: {
       type: String,
-      enum: ["SCHOOL_LOGO", "SCHOOL_COVER", "REPORT_CARD_IMAGE", "WRITING_IMAGE", "GALLERY_IMAGE"],
+      enum: ["SCHOOL_LOGO", "SCHOOL_COVER", "REPORT_CARD_IMAGE", "WRITING_IMAGE", "PORTFOLIO_IMAGE", "GALLERY_IMAGE"],
       required: true,
       index: true,
     },
@@ -50,6 +56,7 @@ const MediaAssetSchema = new mongoose.Schema(
 );
 
 MediaAssetSchema.index({ ownerStudent: 1, purpose: 1, createdAt: -1 });
+MediaAssetSchema.index({ ownerTeacher: 1, purpose: 1, createdAt: -1 });
 
 export default mongoose.models.MediaAsset ||
   mongoose.model("MediaAsset", MediaAssetSchema);

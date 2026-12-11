@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect -- this effect starts async certificate loading. */
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";

@@ -9,6 +9,7 @@ const DASHBOARD_BY_ROLE = {
     TEACHER: '/teacher/dashboard',
     STUDENT: '/student/dashboard',
     PARENT: '/parent',
+    ORGANIZER: '/organizer/talent-discovery',
 };
 
 // Parent Access Card entry points. A guardian reaches these holding a printed
@@ -20,11 +21,30 @@ const PARENT_PUBLIC_PATHS = new Set([
     '/parent/access',
     '/parent/activate',
 ]);
+const ORGANIZER_PUBLIC_PATHS = new Set(['/organizer/apply']);
 
 // `/school` must not catch the public `/schools` pages (nor `/student` the
 // public `/students` profiles): area checks match whole path segments.
 function inArea(pathname, prefix) {
     return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
+// The student pages a lifelong student (graduated / transferred out) may open:
+// their journey, their published results and their account.
+const LIFELONG_STUDENT_AREAS = ['/student/journey', '/student/learning/cas', '/student/account'];
+function isLifelongStudentPath(pathname) {
+    return LIFELONG_STUDENT_AREAS.some((area) => inArea(pathname, area));
+}
+
+// A teacher who left every school (lifelong mode) keeps only My Journey: the
+// schools they taught at, their certificates and their profile.
+const TEACHER_JOURNEY_PATH = '/teacher/journey';
+
+// Where "home" is for a token: lifelong accounts land on their journey.
+function dashboardForToken(token) {
+    if (token?.lifelong && token.role === 'STUDENT') return '/student/journey';
+    if (token?.lifelong && token.role === 'TEACHER') return TEACHER_JOURNEY_PATH;
+    return DASHBOARD_BY_ROLE[token?.role];
 }
 
 export default withAuth(
@@ -35,7 +55,7 @@ export default withAuth(
         // Redirect authenticated users before rendering the public homepage.
         // This keeps `/` cacheable and avoids a session-backed DB lookup.
         if (pathname === '/' && token?.role && !token?.error) {
-            const destination = DASHBOARD_BY_ROLE[token.role];
+            const destination = dashboardForToken(token);
             if (destination) {
                 return NextResponse.redirect(new URL(destination, req.url));
             }
@@ -73,13 +93,30 @@ export default withAuth(
             return NextResponse.redirect(new URL('/parent/login', req.url));
         }
 
+        if (inArea(pathname, '/organizer') && !ORGANIZER_PUBLIC_PATHS.has(pathname) && token?.role !== 'ORGANIZER') {
+            return NextResponse.redirect(new URL('/login', req.url));
+        }
+
+        // A teacher who left every school (lifelong mode) reaches only My
+        // Journey; every school page sends them there.
+        if (
+            token?.role === 'TEACHER' &&
+            token?.lifelong &&
+            (inArea(pathname, '/teacher') || inArea(pathname, '/school')) &&
+            !inArea(pathname, TEACHER_JOURNEY_PATH)
+        ) {
+            return NextResponse.redirect(new URL(TEACHER_JOURNEY_PATH, req.url));
+        }
+
         // A teacher at several schools signs in without a school and must pick
-        // one before any school-scoped page loads.
+        // one before any school-scoped page loads. My Journey is their own
+        // record, not a school's, so it opens without a school.
         if (
             token?.role === 'TEACHER' &&
             !token?.schoolId &&
             (inArea(pathname, '/teacher') || inArea(pathname, '/school')) &&
-            pathname !== '/teacher/select-school'
+            pathname !== '/teacher/select-school' &&
+            !inArea(pathname, TEACHER_JOURNEY_PATH)
         ) {
             return NextResponse.redirect(new URL('/teacher/select-school', req.url));
         }
@@ -131,6 +168,12 @@ export default withAuth(
                 }
                 return NextResponse.redirect(new URL('/login', req.url));
             }
+            // Lifelong mode: a student who left the school (graduated, or moved
+            // outside Praavyo) reaches only their own records. Everything tied
+            // to the old school's daily life sends them to My Journey.
+            if (token?.lifelong && !isLifelongStudentPath(pathname)) {
+                return NextResponse.redirect(new URL('/student/journey', req.url));
+            }
         }
     },
     {
@@ -152,6 +195,9 @@ export default withAuth(
                 if (PARENT_PUBLIC_PATHS.has(req.nextUrl.pathname)) {
                     return true;
                 }
+                if (ORGANIZER_PUBLIC_PATHS.has(req.nextUrl.pathname)) {
+                    return true;
+                }
                 // Require token for all other matched routes
                 return !!token;
             },
@@ -168,6 +214,7 @@ export const config = {
         '/trainings/:path*',
         '/schools/:path*',
         '/students/:path*',
+        '/teachers/:path*',
         '/writings/:path*',
         '/magazines/:path*',
         '/winners',
@@ -179,5 +226,6 @@ export const config = {
         '/teacher/:path*',
         '/student/:path*',
         '/parent/:path*',
+        '/organizer/:path*',
     ],
 };

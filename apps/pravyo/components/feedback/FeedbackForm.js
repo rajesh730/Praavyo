@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect -- this effect hydrates the form from persisted feedback state. */
 
 import { useEffect, useState } from "react";
 import { Send as FaPaperPlane, Star as FaStar } from "lucide-react";

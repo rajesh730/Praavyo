@@ -7,6 +7,7 @@ import { requireParentChild } from "@/lib/parentAccess";
 import { gradeListContains } from "@/lib/schoolGrades";
 import { isEventLive } from "@/lib/parentHome";
 import { isActiveCertificateRecord } from "@/lib/certificates";
+import { getRegistrationCloseReason } from "@/lib/eventWorkflow";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,7 @@ export async function GET(request) {
         .sort({ date: -1 })
         .limit(80)
         .select(
-          "title description date eventType eventScope registrationDeadline eligibleGrades school lifecycleStatus participationFormat resultsPublished"
+          "title description date eventType eventScope registrationDeadline registrationClosedAt registrationClosedReason eligibleGrades school lifecycleStatus participationFormat resultsPublished"
         )
         .lean(),
 
@@ -145,14 +146,13 @@ export async function GET(request) {
         return;
       }
 
-      const deadline = event.registrationDeadline
-        ? new Date(event.registrationDeadline)
-        : null;
-      const stillOpen = deadline ? deadline > now : new Date(event.date) > now;
+      const closeReason = getRegistrationCloseReason(event, now);
+      const stillOpen = !closeReason;
 
       if (stillOpen && eligible) {
         const closingSoon =
-          deadline && (deadline - now) / (1000 * 60 * 60) <= 48;
+          event.registrationDeadline &&
+          (new Date(event.registrationDeadline) - now) / (1000 * 60 * 60) <= 48;
         openForRegistration.push({
           ...card,
           status: closingSoon ? "ACTION_REQUIRED" : "NEEDS_ATTENTION",

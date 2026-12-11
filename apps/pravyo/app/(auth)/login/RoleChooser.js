@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Users as FaUserFriends, GraduationCap as FaUserGraduate, Presentation as FaChalkboardTeacher, School as FaSchool, ChevronRight } from "lucide-react";
+import { Users as FaUserFriends, GraduationCap as FaUserGraduate, Presentation as FaChalkboardTeacher, School as FaSchool, Search as FaSearch, ChevronRight } from "lucide-react";
 
 /**
  * "Who is signing in?" — the first thing anyone sees at /login.
@@ -56,6 +56,16 @@ const ROLES = [
     titleNe: "विद्यालय",
     description: "School administrators",
     hint: "Use the school's email address and password",
+    tone: "",
+  },
+  {
+    href: "/login?as=organizer",
+    icon: FaSearch,
+    emoji: "🔎",
+    title: "Club / organiser",
+    titleNe: "आयोजक",
+    description: "Find opted-in student talent",
+    hint: "For verified clubs and organisations",
     tone: "",
   },
 ];

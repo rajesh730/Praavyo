@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect -- this effect starts async dashboard data loading. */
 
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, TriangleAlert as FaExclamationTriangle, Layers as FaLayerGroup, GraduationCap as FaUserGraduate } from "lucide-react";

@@ -1,4 +1,4 @@
-import { Bell as FaBell, BookOpen as FaBookOpen, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, PieChart as FaChartPie, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, MessageSquareText as FaCommentDots, Feather as FaFeatherAlt, ArrowLeftRight as FaExchangeAlt, Globe as FaGlobe, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, House as FaHome, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, LayoutGrid as FaThLarge, Inbox as FaInbox, Images, UserRound } from "lucide-react";
+import { Bell as FaBell, BookOpen as FaBookOpen, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, PieChart as FaChartPie, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, MessageSquareText as FaCommentDots, Feather as FaFeatherAlt, ArrowLeftRight as FaExchangeAlt, Globe as FaGlobe, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, House as FaHome, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, LayoutGrid as FaThLarge, Inbox as FaInbox, Images, UserRound, Search as FaSearch } from "lucide-react";
 
 export const PUBLIC_NAV_LINKS = [
   { label: "Home", href: "/", key: "home", icon: FaHome },
@@ -11,6 +11,7 @@ export const PUBLIC_NAV_LINKS = [
 export const ADMIN_NAV_LINKS = [
   { name: "Approvals", href: "/admin/dashboard?tab=approvals", icon: FaCheckCircle },
   { name: "Schools", href: "/admin/dashboard?tab=schools", icon: FaSchool },
+  { name: "Talent Organisers", href: "/admin/talent-organizers", icon: FaSearch },
   { name: "Platform Events", href: "/admin/dashboard?tab=events", icon: FaCalendarAlt },
   { name: "Notices", href: "/admin/dashboard?tab=notices", icon: FaBullhorn },
   { name: "School Spotlight", href: "/admin/dashboard?tab=spotlight", icon: FaBullseye },
@@ -40,6 +41,7 @@ export const SCHOOL_NAV_LINKS = [
   // Questions from visitors on the school's public page (not signed in).
   { name: "Inquiries", href: "/school/dashboard?tab=inquiries", icon: FaInbox },
   { name: "Teachers", href: "/school/dashboard?tab=teachers", icon: FaChalkboardTeacher },
+  { name: "Talent Discovery", href: "/school/dashboard?tab=talent-discovery", icon: FaSearch },
   { name: "School Events", href: "/school/dashboard?tab=school-events", icon: FaCalendarAlt },
   { name: "Platform Events", href: "/school/dashboard?tab=platform-events", icon: FaGlobe },
   // Every notice in one place: to students, teachers and/or parents (grades
@@ -74,8 +76,16 @@ export const TEACHER_NAV_LINKS = [
   { name: "School Magazine", href: "/teacher/magazine", icon: FaBookOpen },
   // Feedback to the current school; it lands in the school's Feedback inbox.
   { name: "Feedback", href: "/teacher/feedback", icon: FaCommentDots },
+  // Students' portfolio entries waiting for this teacher to confirm.
+  { name: "Verifications", href: "/teacher/verifications", icon: FaCertificate },
+  // The teacher's own record across every school: schools, certificates.
+  { name: "My Journey", href: "/teacher/journey", icon: FaGraduationCap },
   { name: "My Profile", href: "/teacher/dashboard?tab=profile", icon: UserRound },
 ];
+
+// Lifelong mode: a teacher who left every school keeps only My Journey
+// (TEACHER_JOURNEY_PATH in proxy.js), which also holds their profile.
+export const LIFELONG_TEACHER_NAV_LINKS = TEACHER_NAV_LINKS.filter((link) => link.href === "/teacher/journey");
 
 export const STUDENT_NAV_LINKS = [
   { name: "My Result", href: "/student/learning/cas", icon: FaGraduationCap },
@@ -91,6 +101,18 @@ export const STUDENT_NAV_LINKS = [
   { name: "Settings", href: "/student/account", icon: FaCog },
 ];
 
+export const ORGANIZER_NAV_LINKS = [
+  { name: "Talent Discovery", href: "/organizer/talent-discovery", icon: FaSearch },
+  { name: "Create Event", href: "/organizer/events", icon: FaCalendarAlt },
+];
+
+// Lifelong mode: a student who left the school (graduated, or moved outside
+// Praavyo) keeps only their own records. Matches LIFELONG_STUDENT_AREAS in
+// proxy.js.
+export const LIFELONG_STUDENT_NAV_LINKS = STUDENT_NAV_LINKS.filter((link) =>
+  ["/student/journey", "/student/learning/cas", "/student/account"].includes(link.href)
+);
+
 export const STUDENT_QUICK_NAV_LINKS = STUDENT_NAV_LINKS.filter((link) =>
   ["/student/learning/cas", "/student/school-wall", "/student/magazine", "/student/writing", "/student/events"].includes(
     link.href
@@ -102,11 +124,14 @@ export const STUDENT_QUICK_NAV_LINKS = STUDENT_NAV_LINKS.filter((link) =>
   icon: link.icon,
 }));
 
-export function getRoleNavigationLinks(role) {
+export function getRoleNavigationLinks(role, { lifelong = false } = {}) {
+  if (role === "STUDENT" && lifelong) return LIFELONG_STUDENT_NAV_LINKS;
+  if (role === "TEACHER" && lifelong) return LIFELONG_TEACHER_NAV_LINKS;
   if (role === "SUPER_ADMIN") return ADMIN_NAV_LINKS;
   if (role === "SCHOOL_ADMIN") return SCHOOL_NAV_LINKS;
   if (role === "TEACHER") return TEACHER_NAV_LINKS;
   if (role === "STUDENT") return STUDENT_NAV_LINKS;
+  if (role === "ORGANIZER") return ORGANIZER_NAV_LINKS;
   return [];
 }
 

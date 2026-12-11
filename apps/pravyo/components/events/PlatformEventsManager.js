@@ -14,6 +14,7 @@ import useWorkIndicators from "@/lib/client/useWorkIndicators";
 import { isTeamEventLike } from "@/lib/eventParticipationFormat";
 import {
   formatEventWorkflowStatus,
+  getRegistrationCloseReason,
   getEventWorkflowStatus,
   isRegistrationOpen,
 } from "@/lib/eventWorkflow";
@@ -88,6 +89,12 @@ function getDisplayStatus(event) {
   if (status === "WITHDRAWN") {
     return { label: "Closed", classes: "bg-surface-2 text-muted" };
   }
+  if (getRegistrationCloseReason(event) === "EVENT_DATE") {
+    return { label: "Registration Expired", classes: "bg-surface-2 text-muted" };
+  }
+  if (getEventWorkflowStatus(event) === "REGISTRATION_CLOSED") {
+    return { label: "Registration Closed", classes: "bg-surface-2 text-muted" };
+  }
   // PENDING
   if (isJoinable(event)) {
     return { label: "Invitation", classes: "bg-warning-soft text-warning" };
@@ -146,6 +153,8 @@ export default function PlatformEventsManager() {
   }, []);
 
   useEffect(() => {
+    // Initial data load synchronizes this screen with the API.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadEvents();
   }, [loadEvents]);
 
@@ -821,7 +830,9 @@ export default function PlatformEventsManager() {
                         ) : (
                           <span className="inline-flex min-h-10 items-center justify-center rounded-control bg-surface-2 px-4 text-center text-2xs font-semibold text-muted">
                             {registrationClosedForJoin
-                              ? "Registration closed"
+                              ? getRegistrationCloseReason(event) === "EVENT_DATE"
+                                ? "Registration expired"
+                                : "Registration closed"
                               : "View only"}
                           </span>
                         )}

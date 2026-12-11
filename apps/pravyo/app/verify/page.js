@@ -3,6 +3,7 @@ import connectDB from "@/lib/db";
 import Achievement from "@/models/Achievement";
 import { getActiveCertificateFilter } from "@/lib/certificates";
 import { formatPlacementLabel } from "@/lib/results";
+import { findRetiredCertificateCode } from "@/lib/certificateRevocation";
 import PublicSiteNav from "@/components/public/PublicSiteNav";
 import AppDate from "@/components/common/AppDate";
 import { ArrowRight as FaArrowRight, CircleCheck as FaCheckCircle, Shield as FaShieldAlt, CircleX as FaTimesCircle } from "lucide-react";
@@ -47,6 +48,21 @@ async function verifyCode(rawCode) {
       ? Boolean(achievement.program.certificatesPublishedAt)
       : Boolean(achievement?.event?.resultsPublished);
   if (!achievement || !published) {
+    // A code that was revoked or replaced says so, with the reason, instead
+    // of reading like a typo (lib/certificateRevocation.js).
+    const retired = await findRetiredCertificateCode(code);
+    if (retired) {
+      return {
+        state: retired.kind === "REPLACED" ? "REPLACED" : "REVOKED",
+        code,
+        retired: {
+          recipient: retired.recipientName || "",
+          title: retired.title || "",
+          reason: retired.reason || "",
+          retiredAt: retired.retiredAt,
+        },
+      };
+    }
     return { state: "INVALID", code };
   }
 
@@ -171,6 +187,30 @@ export default async function VerifyCertificatePage({ searchParams }) {
                 </Link>
               </div>
             )}
+          </section>
+        )}
+
+        {(result.state === "REVOKED" || result.state === "REPLACED") && (
+          <section className="mt-4 rounded-card border border-danger-line bg-danger-soft p-4">
+            <div className="flex items-start gap-3">
+              <FaTimesCircle className="mt-0.5 text-xl text-danger" />
+              <div>
+                <p className="text-sm font-semibold text-danger">
+                  {result.state === "REPLACED" ? "This certificate was replaced" : "This certificate was revoked"}
+                </p>
+                <p className="mt-1 text-sm leading-6 text-danger">
+                  {result.state === "REPLACED"
+                    ? <>Code <span className="font-semibold">{result.code}</span> is no longer valid: a corrected certificate was issued under a new code. Ask the holder for the new certificate.</>
+                    : <>Code <span className="font-semibold">{result.code}</span> is no longer valid. It was withdrawn by its issuer.</>}
+                </p>
+              </div>
+            </div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {result.retired.recipient && <Field label="Was issued to" value={result.retired.recipient} />}
+              {result.retired.title && <Field label="Certificate" value={result.retired.title} />}
+              <Field label={result.state === "REPLACED" ? "Replaced on" : "Revoked on"} value={<AppDate value={result.retired.retiredAt} />} />
+              {result.retired.reason && <Field label="Reason" value={result.retired.reason} />}
+            </div>
           </section>
         )}
 

@@ -13,6 +13,7 @@ import useWorkIndicators from "@/lib/client/useWorkIndicators";
 import { isTeamEventLike } from "@/lib/eventParticipationFormat";
 import {
   formatEventWorkflowStatus,
+  getRegistrationLockMessage,
   getEventNextActionLabel,
   getEventWorkflowStatus,
 } from "@/lib/eventWorkflow";
@@ -96,6 +97,8 @@ function getStudentNextAction(event) {
   if (event.isGradeEligible === false) {
     return event.ineligibilityReason || "This event is outside your grade eligibility.";
   }
+  const registrationLock = getRegistrationLockMessage(event, "register");
+  if (registrationLock) return registrationLock.replace(/^Cannot register\.\s*/i, "");
   if (event.canRequest) return "Enroll before registration closes.";
   return "Your school manages registration for this event.";
 }
@@ -135,6 +138,8 @@ export default function StudentEventsManager() {
   }, []);
 
   useEffect(() => {
+    // Initial data load synchronizes this screen with the API.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadEvents();
   }, [loadEvents]);
 

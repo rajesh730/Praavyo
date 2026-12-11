@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/refs -- refs are intentionally passed to Panel for deep-link scrolling. */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";

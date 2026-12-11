@@ -83,6 +83,9 @@ const SchoolInquiryInbox = dynamic(
     ),
   }
 );
+const SchoolTalentDiscoveryManager = dynamic(() => import("@/components/school/SchoolTalentDiscoveryManager"), {
+  loading: () => <LoadingState title="Loading talent discovery" message="Preparing student approvals and opportunity requests." />,
+});
 const FeedbackForm = dynamic(
   () => import("@/components/feedback/FeedbackForm"),
   {
@@ -201,12 +204,7 @@ function SchoolDashboardContent() {
   const isPending = session?.user?.status === "PENDING";
   const isRestricted = isPending;
 
-  useEffect(() => {
-    if (status === "unauthenticated") router.push("/login");
-    if (status === "authenticated") fetchData();
-  }, [status, router]);
-
-  const fetchData = async () => {
+  async function fetchData() {
     try {
       // The config call also creates the school's SchoolConfig on first visit.
       const [, gradesRes] = await Promise.all([
@@ -228,7 +226,15 @@ function SchoolDashboardContent() {
     } catch (error) {
       console.error("Error fetching data", error);
     }
-  };
+  }
+
+  useEffect(() => {
+    if (status === "unauthenticated") router.push("/login");
+    // This effect starts an asynchronous server refresh; state changes occur
+    // in the fetch callbacks, not during the effect body itself.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (status === "authenticated") fetchData();
+  }, [status, router]);
 
   if (status === "loading") {
     return (
@@ -350,6 +356,7 @@ function SchoolDashboardContent() {
             )}
 
             {activeTab === "teachers" && <TeacherManager />}
+            {activeTab === "talent-discovery" && <SchoolTalentDiscoveryManager />}
             {activeTab === "showcase" && <ShowcaseProfileManager />}
             {activeTab === "feedback" && <SchoolFeedbackInbox />}
             {activeTab === "inquiries" && <SchoolInquiryInbox />}

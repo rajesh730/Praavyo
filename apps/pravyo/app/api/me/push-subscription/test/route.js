@@ -10,6 +10,7 @@ const HOME = {
   TEACHER: "/teacher/dashboard",
   SCHOOL_ADMIN: "/school/dashboard?tab=notices&section=received",
   SUPER_ADMIN: "/admin/dashboard",
+  ORGANIZER: "/organizer/talent-discovery",
 };
 
 /**
@@ -24,7 +25,7 @@ export const POST = defineRoute(
     const delivery = {
       notificationId: `test-${Date.now()}`,
       title: "Praavyo notifications are on",
-      body: "This device will ring and keep every new notice here until you open it.",
+      body: "This device will ring and keep every new Praavyo alert here until you open it.",
       href: HOME[role],
     };
     const { sent } =

@@ -6,11 +6,11 @@ import Student from "@/models/Student";
 import ParticipationRequest from "@/models/ParticipationRequest";
 import EventNotice from "@/models/EventNotice";
 import EventSchoolInvitation from "@/models/EventSchoolInvitation";
-import { isAfterEndOfDay } from "@/lib/eventDates";
 import { buildEventPresentationState } from "@/lib/eventPresentation";
 import { isTeamEventLike } from "@/lib/eventParticipationFormat";
 import { getEquivalentGradeValues } from "@/lib/schoolGrades";
 import { buildStudentLookupForSession } from "@/lib/studentIdentity";
+import { getRegistrationCloseReason } from "@/lib/eventWorkflow";
 
 /**
  * GET /api/events/hub/available
@@ -343,16 +343,9 @@ function getEventStatus(event, requests = []) {
   const now = new Date();
   const filled = getParticipationCounts(event, requests).capacityUnits;
 
-  if (event.date < now) {
-    return "ENDED";
-  }
-
-  if (
-    event.registrationDeadline &&
-    isAfterEndOfDay(event.registrationDeadline)
-  ) {
-    return "CLOSED";
-  }
+  const closeReason = getRegistrationCloseReason(event, now);
+  if (closeReason === "EVENT_DATE") return "REGISTRATION_EXPIRED";
+  if (["DEADLINE", "ORGANIZER"].includes(closeReason)) return "REGISTRATION_CLOSED";
 
   if (
     event.maxParticipants &&

@@ -26,6 +26,7 @@ function destinationForRole(role) {
     TEACHER: "/teacher/dashboard",
     STUDENT: "/student/dashboard",
     PARENT: "/parent",
+    ORGANIZER: "/organizer/talent-discovery",
   };
   return destinations[role] || "/school/dashboard";
 }
@@ -47,7 +48,7 @@ function LoginContent() {
   // carries a username also opens the teacher form.
   const as = searchParams.get("as");
   const asTeacher = as === "teacher" || (as === "school" && Boolean(searchParams.get("user")));
-  const showStaffForm = asTeacher || as === "school";
+  const showStaffForm = asTeacher || as === "school" || as === "organizer";
 
   // A Teacher Login Card's QR opens /login?as=teacher&card=<token> and signs
   // the teacher straight in; a photo of the card does the same. Username-only
@@ -206,12 +207,21 @@ function LoginContent() {
   return (
     <AuthShell
       links={AUTH_LINKS}
-      title={asTeacher ? "Teacher sign in" : "School sign in"}
-      description={asTeacher ? "Sign in with the username or email your school gave you." : "For school administrators."}
+      title={asTeacher ? "Teacher sign in" : as === "organizer" ? "Club / organiser sign in" : "School sign in"}
+      description={asTeacher ? "Sign in with the username or email your school gave you." : as === "organizer" ? "For verified clubs and opportunity organisers." : "For school administrators."}
       footer={
         <div className="space-y-3 text-center text-sm text-muted">
           {asTeacher ? (
-            <p>Forgot your password? Ask your school office.</p>
+            <p>
+              <Link href="/forgot-password?as=teacher" className="font-semibold text-brand hover:underline">
+                Forgot your password?
+              </Link>{" "}
+              We email you a reset link, or ask your school office.
+            </p>
+          ) : as === "organizer" ? (
+            <p>
+              Organiser accounts are created by Praavyo after verification. <Link href="/organizer/apply" className="font-semibold text-brand hover:underline">Apply as an organiser</Link>
+            </p>
           ) : (
             <p>
               Don&apos;t have an account?{" "}

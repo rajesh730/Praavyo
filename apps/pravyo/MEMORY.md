@@ -52,8 +52,9 @@ extend Grades 1–5 logic to them). Details: repo-root `memory.md`.
 
 ## Roles and auth
 
-Four roles on the `User` model: `SUPER_ADMIN`, `SCHOOL_ADMIN`, `TEACHER`,
-`STUDENT`. Students are a separate `Student` collection with their own login
+Five operational roles on the `User` model: `SUPER_ADMIN`, `SCHOOL_ADMIN`,
+`TEACHER`, `STUDENT`, and verified `ORGANIZER` accounts for talent discovery.
+Students are a separate `Student` collection with their own login
 surface (`/student/login`) — `User` and `Student` are distinct, which is the
 single most common source of confusion when reading auth code.
 
@@ -134,6 +135,38 @@ role dashboard, which keeps the public homepage cacheable.
   `deliver()` in `lib/emailService.js` never throws, so a mail outage can't fail
   a registration or an approval. Keep that contract when adding new mail.
 
+## External organizer events and registration lifecycle
+
+External organizations use `/organizer/events` to submit platform events through
+four clear steps: event details, audience, eligibility, and review. An event can
+target all Nepal, a province, district, municipality, or selected schools. The
+event starts `PENDING` and schools are not notified until a `SUPER_ADMIN`
+approves it. Matching schools then receive an in-app invitation and Web Push;
+school approval creates the normal event notice path for students, teachers and
+parents, while organizer and school decisions are pushed back to the relevant
+side.
+
+Registration has one server-side source of truth in `lib/eventWorkflow.js`:
+
+- `date` is the event date and is always required.
+- `registrationDeadline` is optional; when present, registration closes at the
+  end of that day.
+- With no earlier deadline, registration automatically expires at the end of the
+  event date.
+- An organizer may close registration early through
+  `PUT /api/events/[id]/registration` with `close`; only the owning organizer or
+  `SUPER_ADMIN` may do this.
+- Reopening is allowed only when the organizer closed it early and neither the
+  deadline nor event date has passed.
+- UI/API labels distinguish `Registration open`, `Registration closed`, and
+  `Registration expired`; participation and parent-registration routes enforce
+  the same rule even if the client is bypassed.
+- Closing or reopening pushes the affected school administrators. The action is
+  persisted before notification delivery is attempted.
+
+The event lifecycle work was checked with synthetic music and AI/programming
+organizer scenarios; no real external organization was contacted or modified.
+
 ## School signup and approval emails
 
 Already wired, both in `lib/emailService.js`:
@@ -198,6 +231,12 @@ with no path, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PRIVATE_BUCKET`,
 `R2_PUBLIC_BUCKET`; token scope Object Read & Write on those two buckets, no IP
 filter; both buckets stay private — media is served through `/api/media/r2/[id]`).
 R2 verified working with the local credentials on 2026-11-01.
+Notice translation (`ANTHROPIC_API_KEY`): the "Translate" button on every notice
+(English ↔ Nepali) calls Claude from `lib/noticeTranslation.js` through
+`POST /api/notices/translate`. Without the key the button answers "Translation
+is not set up yet" and nothing else changes. Translations are cached per exact
+text in `NoticeTranslation` (180-day TTL); only fresh ones count against a
+reader's 60-per-hour allowance.
 
 **Domain.** The owner confirmed on 2026-11-01 that the official site is
 **`https://www.praavyo.com`** (with www). Vercel serves www for Production
@@ -276,6 +315,26 @@ npm run lint             # eslint
 npm run db:ensure-indexes
 npm run load:smoke       # k6, needs BASE_URL or defaults to prod
 ```
+
+## Verification snapshot — 2026-12-11
+
+- `npm test`: **147 suites passed, 1,159 tests passed**.
+- `npm run build`: passed; `/api/events/[id]/registration` and the organizer
+  event routes compile in the production route manifest.
+- Targeted ESLint for the event lifecycle, organizer, school, parent and test
+  files: passed.
+- Full `npm run lint`: passed with zero errors and zero warnings after adding
+  narrow, documented exceptions for intentional legacy client data-loading
+  effects.
+- Mobile browser check: unauthenticated `/organizer/events` redirects to the
+  login role chooser and visibly offers `Club / organiser`. An authenticated
+  organizer/school/student/parent click-through with real push-enabled devices
+  still requires staging credentials and device permissions; it was not claimed
+  as complete here.
+
+Remaining release work is operational: authenticated role-by-role staging UAT,
+real Android/iPhone Web Push verification, and confirmation of Vercel
+production configuration (MongoDB, Redis, VAPID, mail, domain and indexes).
 
 ## Housekeeping
 

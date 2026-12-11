@@ -167,8 +167,28 @@ const AchievementSchema = new mongoose.Schema(
     },
     certificateState: {
       type: String,
-      enum: ["CERTIFICATE_PREVIEW", "CERTIFICATE_ACTIVE"],
+      enum: ["CERTIFICATE_PREVIEW", "CERTIFICATE_ACTIVE", "CERTIFICATE_REVOKED"],
       default: "CERTIFICATE_PREVIEW",
+    },
+    // Set when the organiser revokes this certificate. It stays revoked (and
+    // /verify says so, see RetiredCertificateCode) until it is reissued, which
+    // gives it a new code.
+    certificateRevokedAt: {
+      type: Date,
+      default: null,
+    },
+    certificateRevokedReason: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    // The placement printed on the last ISSUED certificate. It survives
+    // "Reopen for correction" (results back to draft), so republishing a
+    // changed placement can retire the old code (lib/certificateRevocation.js).
+    issuedPlacement: {
+      type: String,
+      default: "",
+      trim: true,
     },
     scorecard: {
       type: [scorecardEntrySchema],
@@ -197,9 +217,11 @@ const AchievementSchema = new mongoose.Schema(
 );
 
 AchievementSchema.pre("validate", function () {
-  this.certificateState = this.certificateIssuedAt
-    ? "CERTIFICATE_ACTIVE"
-    : "CERTIFICATE_PREVIEW";
+  this.certificateState = this.certificateRevokedAt
+    ? "CERTIFICATE_REVOKED"
+    : this.certificateIssuedAt
+      ? "CERTIFICATE_ACTIVE"
+      : "CERTIFICATE_PREVIEW";
 });
 
 AchievementSchema.index({ school: 1, awardedAt: -1 });
@@ -227,7 +249,8 @@ if (
   (!existingAchievementModel.schema.path("recipientType") ||
     !existingAchievementModel.schema.path("parentAchievement") ||
     !existingAchievementModel.schema.path("program") ||
-    !existingAchievementModel.schema.path("training"))
+    !existingAchievementModel.schema.path("training") ||
+    !existingAchievementModel.schema.path("certificateRevokedAt"))
 ) {
   delete mongoose.models.Achievement;
 }

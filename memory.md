@@ -2,6 +2,47 @@
 
 Newest sections first. Where sections disagree, the newer one wins.
 
+## Release-readiness check and external event registration - 2026-12-11
+
+The external-organization event flow now requires an event date, supports an
+optional registration deadline, and lets the owning organizer or a
+`SUPER_ADMIN` close registration early. Registration automatically expires at
+the end of the deadline day, or at the end of the event date when no earlier
+deadline is set. Organizers can reopen only their own manual closure while both
+dates are still active. UI labels distinguish open, closed, and expired states;
+the server enforces the same rule for participation, parent registration, and
+school approval requests. Closing or reopening is persisted before affected
+school administrators are notified by Web Push.
+
+Organizer events use a four-step submission flow and can target all Nepal,
+province, district, municipality, or selected schools. Events remain pending
+until super-admin approval, after which matching schools receive invitations.
+The lifecycle was checked against synthetic music and AI/programming organizer
+scenarios; no real external organization was contacted or modified.
+
+Verification on 2026-12-11:
+
+- `npm test`: **147 suites passed, 1,159 tests passed**.
+- `npm run build`: passed, including `/api/events/[id]/registration` and the
+  organizer event routes.
+- Targeted ESLint for changed event, organizer, school, parent, and test files:
+  passed.
+- Full `npm run lint`: passed with zero errors and zero warnings. Legacy client
+  data-loading effects now have narrow, documented rule exceptions where the
+  React Compiler rule conflicts with intentional server-to-local-state hydration.
+- Mobile browser check reached the unauthenticated role chooser for
+  `/organizer/events`, showing `Club / organiser`. Authenticated multi-role
+  click-through and real push-device permission testing still require staging
+  credentials and devices.
+
+Remaining release work is operational rather than a failing local build: run
+authenticated role-by-role staging UAT, verify Web Push on real Android/iPhone
+devices, and confirm Vercel production configuration (MongoDB, Redis, VAPID,
+mail, domain and indexes). The repository still has longer-term architecture
+backlog around route-boundary validation, pagination/analytics scale, and
+merging duplicate Wall/Magazine surfaces; these are not blockers for the
+external-event registration lifecycle itself.
+
 ## Internal Exam completed, CAS corrections, maps - 2026-11-18 to 2026-11-20 (read first)
 
 Everything decided and built since the 2026-11-17 section. It replaces the

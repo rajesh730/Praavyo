@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 // Accounts that can receive phone/laptop push. Parents keep using the `parent`
 // field (every subscription saved before 2026-11-22 is a parent one, with no
 // accountRole); every other account is `account` + `accountRole`.
-export const PUSH_ACCOUNT_ROLES = ["PARENT", "STUDENT", "TEACHER", "SCHOOL_ADMIN", "SUPER_ADMIN"];
+export const PUSH_ACCOUNT_ROLES = ["PARENT", "STUDENT", "TEACHER", "SCHOOL_ADMIN", "SUPER_ADMIN", "ORGANIZER"];
 
 const PushSubscriptionSchema = new mongoose.Schema(
   {

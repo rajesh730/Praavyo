@@ -23,6 +23,44 @@ export async function requireApiSession(allowedRoles = []) {
   return { session };
 }
 
+/**
+ * The only runtime authority allowed to create student or teacher identities.
+ *
+ * A student, parent, teacher, organiser, or public visitor may interact with
+ * existing records, but cannot create an institutional identity. The school
+ * account must also still be approved or subscribed; a stale session from a
+ * school that has been suspended must not keep provisioning accounts.
+ */
+export async function requireInstitutionRegistrationSession(existingSession = null) {
+  const result = existingSession
+    ? { session: existingSession }
+    : await requireApiSession(["SCHOOL_ADMIN"]);
+  if (result.error) return result;
+
+  if (result.session?.user?.role !== "SCHOOL_ADMIN") {
+    return {
+      error: errorResponse(
+        403,
+        "Only an institution administrator can register students or teachers.",
+        "FORBIDDEN"
+      ),
+    };
+  }
+
+  const status = String(result.session?.user?.status || "").toUpperCase();
+  if (!["APPROVED", "SUBSCRIBED"].includes(status)) {
+    return {
+      error: errorResponse(
+        403,
+        "Only an approved or subscribed institution can register students or teachers.",
+        "INSTITUTION_REGISTRATION_UNAVAILABLE"
+      ),
+    };
+  }
+
+  return result;
+}
+
 export function getSessionSchoolId(session) {
   if (!session?.user) return null;
   if (session.user.role === "SCHOOL_ADMIN") return session.user.id;

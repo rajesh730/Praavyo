@@ -6,6 +6,7 @@ import MediaAsset from "@/models/MediaAsset";
 import ParentStudentLink from "@/models/ParentStudentLink";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import Student from "@/models/Student";
+import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
 import { buildStudentLookupForSession } from "@/lib/studentIdentity";
 
 async function canReadPrivate(session, asset) {
@@ -23,6 +24,9 @@ async function canReadPrivate(session, asset) {
         (String(asset.ownerStudent) === String(student._id) ||
           String(asset.school) === String(student.school))
     );
+  }
+  if (session.user.role === "TEACHER") {
+    return Boolean(String(asset.ownerTeacher) === String(session.user.id));
   }
   if (session.user.role === "PARENT" && asset.ownerStudent) {
     return Boolean(
@@ -64,7 +68,15 @@ export async function GET(_request, { params }) {
         }))
     );
     const permanentlyPublic = asset.visibility === "PUBLIC";
-    const publicAccess = permanentlyPublic || publiclyPublished;
+    const portfolioPublished = Boolean(
+      asset.purpose === "PORTFOLIO_IMAGE" &&
+        (await PortfolioEntry.exists({
+          media: asset._id,
+          visibility: "PUBLIC",
+          isDeleted: { $ne: true },
+        }))
+    );
+    const publicAccess = permanentlyPublic || publiclyPublished || portfolioPublished;
 
     if (!publicAccess) {
       const { session, error } = await requireApiSession();
@@ -87,7 +99,7 @@ export async function GET(_request, { params }) {
             ? "public, max-age=31536000, immutable"
             // A writing asset can be public only because its article is
             // published. Its access must be rechecked after an unpublish.
-            : publicAccess
+          : publicAccess
               ? "public, max-age=0, must-revalidate"
             : "private, no-store",
         "X-Content-Type-Options": "nosniff",

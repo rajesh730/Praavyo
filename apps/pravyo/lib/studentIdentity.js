@@ -1,3 +1,5 @@
+import { STUDENT_SIGN_IN_STATUSES } from "@pravyo/db/studentStatus";
+
 export async function generatePlatformStudentId(StudentModel) {
   const year = new Date().getFullYear();
 
@@ -80,5 +82,20 @@ export function buildStudentLookupForSession(session) {
       { email: session.user.email },
       { username: session.user.email },
     ],
+  };
+}
+
+/**
+ * The same lookup for a student's OWN records only: their journey, published
+ * results, certificates and account. It also matches students in lifelong mode
+ * (graduated, or transferred out of Praavyo), whose account stays theirs for
+ * life. Never use it for anything tied to a school's daily life (events,
+ * walls, notices, magazine): those keep buildStudentLookupForSession, which
+ * matches ACTIVE students only.
+ */
+export function buildOwnRecordsLookupForSession(session) {
+  return {
+    ...buildStudentLookupForSession(session),
+    status: { $in: STUDENT_SIGN_IN_STATUSES },
   };
 }

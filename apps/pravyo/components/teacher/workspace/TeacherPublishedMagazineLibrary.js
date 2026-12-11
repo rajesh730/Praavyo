@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable react-hooks/set-state-in-effect -- these effects start async magazine loading. */
 
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, BookOpen, ChevronRight, Feather, X } from 'lucide-react';

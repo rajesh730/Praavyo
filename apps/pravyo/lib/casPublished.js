@@ -5,6 +5,7 @@ import connectDB from '@/lib/db';
 import { requireParentChild } from '@/lib/parentAccess';
 import Student from '@/models/Student';
 import { withBranding } from '@pravyo/cas/lib/casBranding';
+import { STUDENT_SIGN_IN_STATUSES } from '@pravyo/db/studentStatus';
 
 // Read the same CAS collection; never copy results into the main application.
 export async function publishedCas(request) {
@@ -23,7 +24,8 @@ export async function publishedCas(request) {
     student = access.student._id;
   } else if (session.user.role === 'STUDENT') {
     await connectDB();
-    const row = await Student.findOne({ _id: session.user.id, status: 'ACTIVE', isDeleted: { $ne: true } }).select('_id').lean();
+    // Lifelong students (graduated / transferred out) keep every published result.
+    const row = await Student.findOne({ _id: session.user.id, status: { $in: STUDENT_SIGN_IN_STATUSES }, isDeleted: { $ne: true } }).select('_id').lean();
     if (!row) return Response.json({ error: 'Student access unavailable' }, { status: 403 });
     student = row._id;
   } else return Response.json({ error: 'Student or parent access required' }, { status: 403 });

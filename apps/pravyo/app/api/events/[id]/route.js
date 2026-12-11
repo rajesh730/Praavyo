@@ -133,7 +133,12 @@ export async function PUT(req, props) {
       resolvedSchool = null;
     }
 
-    const resolvedVisibility = event.status === "APPROVED" ? "PUBLIC" : "INVITED";
+    const resolvedVisibility =
+      event.ownerType === "ORGANIZER"
+        ? "INVITED"
+        : event.status === "APPROVED"
+        ? "PUBLIC"
+        : "INVITED";
 
     if (resultsPublished !== undefined && Boolean(resultsPublished) && event.status !== "APPROVED") {
       return NextResponse.json(
@@ -185,8 +190,16 @@ export async function PUT(req, props) {
     event.date = date ?? event.date;
     event.eventScope = requestedScope;
     event.school = resolvedSchool;
-    event.ownerType = requestedScope === "SCHOOL" ? "SCHOOL" : "PLATFORM";
-    event.ownerId = requestedScope === "SCHOOL" ? resolvedSchool : session.user.id;
+    event.ownerType = requestedScope === "SCHOOL"
+      ? "SCHOOL"
+      : event.ownerType === "ORGANIZER"
+      ? "ORGANIZER"
+      : "PLATFORM";
+    event.ownerId = requestedScope === "SCHOOL"
+      ? resolvedSchool
+      : event.ownerType === "ORGANIZER"
+      ? event.ownerId
+      : session.user.id;
     event.eventType = isSchoolOwnedEvent
       ? "COMPETITION"
       : eventType || event.eventType;

@@ -37,6 +37,7 @@ export const PUBLIC_PAGE_PREFIXES = [
   "/trainings",
   "/schools",
   "/students",
+  "/teachers",
   "/writings",
   "/magazines",
   "/winners",
@@ -166,6 +167,8 @@ export function dashboardHrefForPublicPath(path, { role, userId, hash = "" } = {
       return ROLE_NOTICES[role];
     case "students":
       return id ? ROLE_STUDENT_PROFILE[role] : home;
+    case "teachers":
+      return home;
     case "writings":
       if (role === "STUDENT" && id) return `/student/school-wall/${encodeURIComponent(decodeURIComponent(id))}`;
       return ROLE_WRITING[role];

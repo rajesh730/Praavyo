@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect -- this effect hydrates the selected card data. */
 
 import { useCallback, useEffect, useState } from "react";
 import { X as FaTimes, QrCode as FaQrcode, TriangleAlert as FaExclamationTriangle } from "lucide-react";

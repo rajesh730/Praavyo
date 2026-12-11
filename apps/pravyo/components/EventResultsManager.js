@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect -- this effect starts async event-result data loading. */
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Award as FaAward, BadgeCheck as FaCertificate, CircleCheck as FaCheckCircle, Download as FaDownload, Ellipsis as FaEllipsisH, Eye as FaEye, Medal as FaMedal, Search as FaSearch, Trophy as FaTrophy, Undo2 as FaUndo, Users as FaUsers } from "lucide-react";
@@ -52,6 +53,9 @@ export default function EventResultsManager({
   const [reopenOpen, setReopenOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [publishPublicly, setPublishPublicly] = useState(true);
+  // Revoke or reissue one certificate: { result, action }.
+  const [statusChange, setStatusChange] = useState(null);
+  const [statusReason, setStatusReason] = useState("");
 
   const eventId = fixedEventId;
 
@@ -208,6 +212,37 @@ export default function EventResultsManager({
         result.student?.name ||
         "Student"
     );
+  };
+
+  const openStatusChange = (result, action) => {
+    setStatusChange({ result, action });
+    setStatusReason("");
+  };
+
+  // Revoke stops a certificate verifying; reissue gives it a new code and
+  // retires the old one (/api/certificates/[id]/status).
+  const changeCertificateStatus = async () => {
+    if (!statusChange) return;
+    try {
+      setSaving(true);
+      setError("");
+      setMessage("");
+      const targetId = statusChange.result.resultId || statusChange.result._id;
+      const res = await fetch(`/api/certificates/${targetId}/status`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: statusChange.action, reason: statusReason }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || "The certificate could not be changed.");
+      setStatusChange(null);
+      setMessage(data.message || "Certificate updated.");
+      await loadDetail();
+    } catch (statusError) {
+      setError(statusError.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const updateCertificateName = async () => {
@@ -552,8 +587,8 @@ export default function EventResultsManager({
                         <td className="px-4 py-2.5 text-sm font-semibold text-brand-strong">
                           {formatStatus(team.finalStatus || team.placement)}
                         </td>
-                        <td className="px-4 py-2.5 text-sm font-semibold text-success">
-                          {team.certificateIssuedAt ? "Issued" : "Preparing"}
+                        <td className="px-4 py-2.5 text-sm font-semibold">
+                          <CertificateStatus result={team} />
                         </td>
                         <td className="px-4 py-2.5">
                           <CertificateActions
@@ -563,6 +598,7 @@ export default function EventResultsManager({
                             memberCount={members.length}
                             expanded={expandedTeams[String(team._id)]}
                             canEdit={!readOnly}
+                            onChangeStatus={openStatusChange}
                           />
                         </td>
                       </tr>
@@ -578,11 +614,11 @@ export default function EventResultsManager({
                             <td className="px-4 py-2.5 text-sm font-semibold text-brand-strong">
                               {formatStatus(member.finalStatus || member.placement)}
                             </td>
-                            <td className="px-4 py-2.5 text-sm font-semibold text-success">
-                              {member.certificateIssuedAt ? "Issued" : "Preparing"}
+                            <td className="px-4 py-2.5 text-sm font-semibold">
+                              <CertificateStatus result={member} />
                             </td>
                             <td className="px-4 py-2.5">
-                              <CertificateActions result={member} onEdit={openCertificateEditor} canEdit={!readOnly} />
+                              <CertificateActions result={member} onEdit={openCertificateEditor} canEdit={!readOnly} onChangeStatus={openStatusChange} />
                             </td>
                           </tr>
                         ))}
@@ -610,11 +646,11 @@ export default function EventResultsManager({
                     <td className="px-4 py-2.5 text-sm font-semibold text-brand-strong">
                       {formatStatus(result.finalStatus || result.placement)}
                     </td>
-                    <td className="px-4 py-2.5 text-sm font-semibold text-success">
-                      {result.certificateIssuedAt ? "Issued" : "Preparing"}
+                    <td className="px-4 py-2.5 text-sm font-semibold">
+                      <CertificateStatus result={result} />
                     </td>
                     <td className="px-4 py-2.5">
-                      <CertificateActions result={result} onEdit={openCertificateEditor} canEdit={!readOnly} />
+                      <CertificateActions result={result} onEdit={openCertificateEditor} canEdit={!readOnly} onChangeStatus={openStatusChange} />
                     </td>
                   </tr>
                 ))
@@ -660,6 +696,33 @@ export default function EventResultsManager({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(statusChange)}
+        title={statusChange?.action === "revoke" ? "Revoke this certificate?" : "Reissue this certificate?"}
+        message={
+          statusChange?.action === "revoke"
+            ? "It stops being valid at once. Anyone checking its code on /verify sees that it was revoked, with your reason."
+            : "It gets a new certificate code, issued today. The old code, and any printout of it, will show as replaced."
+        }
+        confirmLabel={statusChange?.action === "revoke" ? "Revoke certificate" : "Reissue with a new code"}
+        tone={statusChange?.action === "revoke" ? "danger" : "info"}
+        busy={saving}
+        confirmDisabled={statusReason.trim().length < 3}
+        onClose={() => setStatusChange(null)}
+        onConfirm={changeCertificateStatus}
+      >
+        <label className="mt-4 block">
+          <span className="label">Reason (required, shown on /verify for a revoked code)</span>
+          <input
+            value={statusReason}
+            onChange={(event) => setStatusReason(event.target.value)}
+            maxLength={300}
+            className="input w-full"
+            placeholder={statusChange?.action === "revoke" ? "e.g. Issued to the wrong student" : "e.g. Name spelling corrected"}
+          />
+        </label>
+      </ConfirmDialog>
 
       <ConfirmDialog
         open={publishOpen}
@@ -713,15 +776,26 @@ export default function EventResultsManager({
   );
 }
 
+function CertificateStatus({ result }) {
+  if (result.certificateRevokedAt) {
+    return <span className="text-danger" title={result.certificateRevokedReason || undefined}>Revoked</span>;
+  }
+  return result.certificateIssuedAt
+    ? <span className="text-success">Issued</span>
+    : <span className="text-muted">Preparing</span>;
+}
+
 function CertificateActions({
   result,
   onEdit,
   onToggleMembers,
+  onChangeStatus,
   memberCount = 0,
   expanded = false,
   canEdit = true,
 }) {
   const targetId = result.resultId || result._id;
+  const canChangeStatus = canEdit && typeof onChangeStatus === "function" && Boolean(result.resultId || result._id);
 
   return (
     <div className="flex justify-end gap-2">
@@ -751,6 +825,16 @@ function CertificateActions({
         >
           <FaDownload />
         </PdfDownloadLink>
+      )}
+      {canChangeStatus && result.certificateIssuedAt && !result.certificateRevokedAt && (
+        <button type="button" onClick={() => onChangeStatus(result, "revoke")} className="btn btn-ghost btn-sm text-danger" title="Revoke certificate">
+          Revoke
+        </button>
+      )}
+      {canChangeStatus && (result.certificateIssuedAt || result.certificateRevokedAt) && (
+        <button type="button" onClick={() => onChangeStatus(result, "reissue")} className="btn btn-ghost btn-sm" title="Reissue with a new code">
+          Reissue
+        </button>
       )}
       {canEdit && (
         <button

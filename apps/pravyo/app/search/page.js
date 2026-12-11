@@ -73,6 +73,7 @@ async function runSearch(q) {
       name: rx,
       isDeleted: { $ne: true },
       status: { $ne: "INACTIVE" },
+      "publicProfile.visibility": "PUBLIC",
     })
       .select("name grade school")
       .populate("school", "schoolName")
@@ -173,8 +174,8 @@ export default async function SearchPage({ searchParams }) {
                 No matches for “{q}”
               </h2>
               <p className="mt-2 text-sm font-semibold text-muted">
-                Try a different name. Only students with public published work and
-                schools with public profiles appear here.
+                Try a different name. Only students who made their public profile
+                visible and schools with public profiles appear here.
               </p>
             </section>
           )}

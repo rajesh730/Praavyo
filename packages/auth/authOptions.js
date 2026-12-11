@@ -19,7 +19,8 @@ import User from "@pravyo/db/models/User";
 import Teacher from "@pravyo/db/models/Teacher";
 import Student from "@pravyo/db/models/Student";
 import Parent from "@pravyo/db/models/Parent";
-import { findActiveStudentsByIemis } from "@pravyo/db/iemis";
+import { findSignInStudentsByIemis } from "@pravyo/db/iemis";
+import { STUDENT_SIGN_IN_STATUSES, isLifelongStudentStatus } from "@pravyo/db/studentStatus";
 import {
   activeSchoolsForTeacher,
   backfillTeacherMemberships,
@@ -94,12 +95,11 @@ function loginAccountKey(credentials) {
 async function teacherSessionUser(teacher) {
   await backfillTeacherMemberships({ _id: teacher._id });
   const schools = await activeSchoolsForTeacher(teacher._id);
-  if (!schools.length) {
-    throw new Error("Your teacher account is not active at any school. Contact your school.");
-  }
 
   // One school: go straight in. Several: schoolId stays empty and the
-  // teacher picks one at /teacher/select-school.
+  // teacher picks one at /teacher/select-school. None (they left every
+  // school): lifelong mode, where they keep their own record (My Journey:
+  // schools, certificates, profile) but see no school's data.
   return {
     id: teacher._id.toString(),
     email: teacher.email,
@@ -107,8 +107,10 @@ async function teacherSessionUser(teacher) {
     role: "TEACHER",
     name: teacher.name,
     status: "APPROVED",
+    authVersion: teacher.authVersion || 0,
     schoolId: schools.length === 1 ? schools[0].id : null,
     schoolName: schools.length === 1 ? schools[0].name : null,
+    lifelong: schools.length === 0,
   };
 }
 
@@ -125,7 +127,11 @@ async function teacherSessionUser(teacher) {
  */
 async function findStudentForLogin(identifier) {
   // The shared IEMIS rules (packages/db/iemis.js): same cleanup as registration.
-  const matches = await findActiveStudentsByIemis(identifier, { limit: 2 });
+  // ACTIVE records come first. Students who left (graduated, or moved to a
+  // school outside Praavyo) still sign in, to lifelong mode.
+  const found = await findSignInStudentsByIemis(identifier);
+  const active = found.filter((row) => row.status === "ACTIVE");
+  const matches = active.length ? active : found.slice(0, 1);
   if (matches.length > 1) {
     throw new Error(
       "This IEMIS number is registered to more than one student. Ask your school to correct it."
@@ -139,8 +145,8 @@ async function findStudentForLogin(identifier) {
   return Student.findOne({
     $or: [{ username: normalized }, { email: normalized }],
     isDeleted: { $ne: true },
-    status: "ACTIVE",
-  });
+    status: { $in: STUDENT_SIGN_IN_STATUSES },
+  }).sort({ status: 1 });
 }
 
 /** The session user for a verified student. */
@@ -154,9 +160,12 @@ async function studentSessionUser(student, password) {
     email: student.email || student.username, // Use username if email missing
     role: "STUDENT",
     name: student.name,
-    status: "ACTIVE", // Default to active as status management is removed
+    status: student.status || "ACTIVE",
+    // Lifelong mode: the student left the school; the account stays theirs.
+    lifelong: isLifelongStudentStatus(student.status),
     schoolId: student.school?.toString(),
     calendarPreference: student.calendarPreference || "BS",
+    authVersion: student.authVersion || 0,
   };
 }
 
@@ -375,11 +384,12 @@ async function verifyCredentials(credentials) {
       email: user.email,
       role: user.role,
       name:
-        user.role === "SUPER_ADMIN"
-          ? user.name || user.email
+        user.role === "SUPER_ADMIN" || user.role === "ORGANIZER"
+          ? user.name || user.organizationName || user.email
           : user.schoolName || "Admin",
       schoolName:
-        user.role === "SUPER_ADMIN" ? null : user.schoolName || null,
+        ["SUPER_ADMIN", "ORGANIZER"].includes(user.role) ? null : user.schoolName || null,
+      organizationName: user.organizationName || null,
       status: user.status,
       schoolId,
       authVersion: user.authVersion || 0,
@@ -460,8 +470,10 @@ export const authOptions = {
         token.role = user.role;
         token.id = user.id;
         token.status = user.status;
+        token.lifelong = Boolean(user.lifelong);
         token.schoolId = user.schoolId || null;
         token.schoolName = user.schoolName || null;
+        token.organizationName = user.organizationName || null;
         token.authVersion = user.authVersion || 0;
         token.calendarPreference = user.calendarPreference || "BS";
         token.lastValidatedAt = Date.now();
@@ -485,9 +497,9 @@ export const authOptions = {
         token.lastValidatedAt = Date.now();
         const role = String(token.role || "");
 
-        if (["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(role)) {
+        if (["SUPER_ADMIN", "SCHOOL_ADMIN", "ORGANIZER"].includes(role)) {
           const currentUser = await User.findById(token.id).select(
-            "authVersion status role schoolName email calendarPreference"
+            "authVersion status role schoolName email calendarPreference organizationName"
           );
 
           if (!currentUser) {
@@ -498,7 +510,8 @@ export const authOptions = {
             token.status = currentUser.status;
             token.calendarPreference = currentUser.calendarPreference || "BS";
             token.schoolName =
-              role === "SUPER_ADMIN" ? null : currentUser.schoolName || null;
+              ["SUPER_ADMIN", "ORGANIZER"].includes(role) ? null : currentUser.schoolName || null;
+            token.organizationName = currentUser.organizationName || null;
             if (role === "SCHOOL_ADMIN") {
               token.name = currentUser.schoolName || "Admin";
               token.email = currentUser.email;
@@ -510,7 +523,7 @@ export const authOptions = {
             }
           }
         } else if (role === "TEACHER") {
-          const currentTeacher = await Teacher.findById(token.id).select("name email").lean();
+          const currentTeacher = await Teacher.findById(token.id).select("name email authVersion").lean();
           // A teacher choosing or switching school sends { schoolId } through
           // session.update(); it is honoured only for an ACTIVE membership.
           const requested =
@@ -526,22 +539,24 @@ export const authOptions = {
             // A teacher can edit their own name and email (My Profile).
             if (currentTeacher.name) token.name = currentTeacher.name;
             if (currentTeacher.email) token.email = currentTeacher.email;
+            if ((currentTeacher.authVersion || 0) !== (token.authVersion || 0)) {
+              token.error = "SessionRevoked";
+              delete token.role;
+              delete token.schoolId;
+            }
             await backfillTeacherMemberships({ _id: token.id });
             const wanted = requested ?? token.schoolId;
             if (wanted && (await isActiveTeacherMember(token.id, wanted))) {
+              token.lifelong = false;
               await syncSchoolOnToken(token, wanted);
             } else {
               // Marked Left/Inactive at the current school (or never chose).
               // With exactly one school left, move there; with several, send
-              // them to choose; with none, the session ends.
+              // them to choose; with none, lifelong mode (no school) until a
+              // school adds them again.
               const schools = await activeSchoolsForTeacher(token.id);
-              if (!schools.length) {
-                token.error = "SessionRevoked";
-                delete token.role;
-                delete token.schoolId;
-              } else {
-                await syncSchoolOnToken(token, schools.length === 1 ? schools[0].id : null);
-              }
+              token.lifelong = schools.length === 0;
+              await syncSchoolOnToken(token, schools.length === 1 ? schools[0].id : null);
             }
           }
         } else if (role === "PARENT") {
@@ -570,19 +585,28 @@ export const authOptions = {
           }
         } else if (role === "STUDENT") {
           const currentStudent = await Student.findById(token.id).select(
-            "status isDeleted school calendarPreference"
+            "status isDeleted school calendarPreference authVersion"
           );
 
           if (
             !currentStudent ||
             currentStudent.isDeleted ||
-            currentStudent.status !== "ACTIVE"
+            !STUDENT_SIGN_IN_STATUSES.includes(currentStudent.status)
           ) {
             token.error = "SessionRevoked";
             delete token.role;
             delete token.schoolId;
           } else {
+            if ((currentStudent.authVersion || 0) !== (token.authVersion || 0)) {
+              token.error = "SessionRevoked";
+              delete token.role;
+              delete token.schoolId;
+            }
             token.calendarPreference = currentStudent.calendarPreference || "BS";
+            // Graduating or being transferred out mid-session moves the
+            // student to lifelong mode on the next check.
+            token.status = currentStudent.status;
+            token.lifelong = isLifelongStudentStatus(currentStudent.status);
             await syncSchoolOnToken(token, currentStudent.school);
           }
         }
@@ -596,9 +620,11 @@ export const authOptions = {
         session.user.status = token.status;
         session.user.schoolId = token.schoolId || null;
         session.user.schoolName = token.schoolName || null;
+        session.user.organizationName = token.organizationName || null;
         session.user.authVersion = token.authVersion || 0;
         session.user.calendarPreference = token.calendarPreference || "BS";
         session.user.deviceMode = token.deviceMode || "PERSONAL";
+        session.user.lifelong = Boolean(token.lifelong);
         session.user.signedInAt = token.signedInAt || null;
         if (token.error) {
           session.error = token.error;

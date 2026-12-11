@@ -29,12 +29,13 @@ export function successResponse(
   );
 }
 
-export function errorResponse(status = 400, message = "Error", code = "ERROR") {
+export function errorResponse(status = 400, message = "Error", code = "ERROR", details = null) {
   return NextResponse.json(
     {
       success: false,
       message,
       code,
+      ...(details ? { details } : {}),
       timestamp: new Date().toISOString(),
     },
     { status }

@@ -1,0 +1,64 @@
+import {
+  LIFELONG_STATUSES,
+  STUDENT_SIGN_IN_STATUSES,
+  isLifelongStudentStatus,
+} from "@pravyo/db/studentStatus";
+import { buildOwnRecordsLookupForSession, buildStudentLookupForSession } from "@/lib/studentIdentity";
+import {
+  getRoleNavigationLinks,
+  LIFELONG_STUDENT_NAV_LINKS,
+  STUDENT_NAV_LINKS,
+} from "@/components/navigation/appNavigation";
+
+const session = { user: { id: "s1", email: "s1@example.com" } };
+
+describe("lifelong student statuses", () => {
+  it("covers graduated and transferred-out students, not suspended or inactive", () => {
+    expect(LIFELONG_STATUSES).toEqual(["ALUMNI", "GRADUATED", "TRANSFERRED_OUT"]);
+    expect(isLifelongStudentStatus("ALUMNI")).toBe(true);
+    expect(isLifelongStudentStatus("transferred_out")).toBe(true);
+    expect(isLifelongStudentStatus("ACTIVE")).toBe(false);
+    expect(isLifelongStudentStatus("SUSPENDED")).toBe(false);
+    expect(isLifelongStudentStatus("INACTIVE")).toBe(false);
+  });
+
+  it("lets active and lifelong students sign in", () => {
+    expect(STUDENT_SIGN_IN_STATUSES).toEqual(["ACTIVE", "ALUMNI", "GRADUATED", "TRANSFERRED_OUT"]);
+  });
+});
+
+describe("own-records lookup", () => {
+  it("matches lifelong students for their own records only", () => {
+    expect(buildOwnRecordsLookupForSession(session).status).toEqual({ $in: STUDENT_SIGN_IN_STATUSES });
+    expect(buildOwnRecordsLookupForSession(session).$or).toEqual(buildStudentLookupForSession(session).$or);
+  });
+
+  it("keeps school-life lookups to ACTIVE students", () => {
+    expect(buildStudentLookupForSession(session).status).toBe("ACTIVE");
+  });
+});
+
+describe("lifelong student navigation", () => {
+  it("shows only journey, results and settings", () => {
+    expect(LIFELONG_STUDENT_NAV_LINKS.map((link) => link.href).sort()).toEqual(
+      ["/student/account", "/student/journey", "/student/learning/cas"].sort()
+    );
+    expect(getRoleNavigationLinks("STUDENT", { lifelong: true })).toBe(LIFELONG_STUDENT_NAV_LINKS);
+  });
+
+  it("leaves active students' menu unchanged", () => {
+    expect(getRoleNavigationLinks("STUDENT")).toBe(STUDENT_NAV_LINKS);
+    expect(getRoleNavigationLinks("STUDENT", { lifelong: false })).toBe(STUDENT_NAV_LINKS);
+  });
+});
+
+describe("lifelong teacher navigation", () => {
+  it("keeps only My Journey for a teacher who left every school", async () => {
+    const { LIFELONG_TEACHER_NAV_LINKS, TEACHER_NAV_LINKS } = await import("@/components/navigation/appNavigation");
+    expect(LIFELONG_TEACHER_NAV_LINKS.map((link) => link.href)).toEqual(["/teacher/journey"]);
+    expect(getRoleNavigationLinks("TEACHER", { lifelong: true })).toBe(LIFELONG_TEACHER_NAV_LINKS);
+    expect(getRoleNavigationLinks("TEACHER")).toBe(TEACHER_NAV_LINKS);
+    // Working teachers see My Journey too, beside their workspace.
+    expect(TEACHER_NAV_LINKS.some((link) => link.href === "/teacher/journey")).toBe(true);
+  });
+});

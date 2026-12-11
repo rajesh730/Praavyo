@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect -- effects synchronize route params and async event data into the dashboard. */
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Phone / laptop notifications for this browser (every role).
+ * Phone / laptop notifications for this browser (every supported role).
  *
  * Parents register through /api/parent/push-subscription (it enforces the
  * shared-phone rule); students, teachers and schools through

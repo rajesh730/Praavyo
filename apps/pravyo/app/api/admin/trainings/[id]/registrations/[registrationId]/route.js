@@ -63,7 +63,7 @@ export const POST = defineRoute({ roles: ["SUPER_ADMIN"], errorMessage: "Failed 
     message = sent ? "Reminder sent to the school" : "Already reminded today";
   } else if (body.action === "reopen") {
     if (registration.status !== "COMPLETED") throw new APIError("This school's certificates are not issued yet.", 409, "INVALID_STATE");
-    await reopenRegistration(registration);
+    await reopenRegistration(registration, { actor: { id: session.user.id, role: session.user.role } });
     message = "Certificates withdrawn";
     notice = () => withdrawTrainingCompletion(training, registration);
   } else {

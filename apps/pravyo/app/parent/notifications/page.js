@@ -5,6 +5,7 @@ import { useDashboardLink } from "@/components/dashboard/DashboardLinkProvider";
 import { useParentApp } from "@/components/parent/ParentAppContext";
 import { useParentNotifications } from "@/components/parent/ParentNotificationContext";
 import ParentEmptyState from "@/components/parent/ParentEmptyState";
+import TranslatableNotice from "@/components/notices/TranslatableNotice";
 import { notificationStatus } from "@/lib/parentStatus";
 import { formatRelativeShort } from "@/lib/parentFormat";
 
@@ -105,6 +106,9 @@ export default function ParentNotificationsPage() {
 
             return (
               <li key={notification.id}>
+                <TranslatableNotice title={notification.title} body={notification.body}>
+                {(text) => (
+                <>
                 <button
                   type="button"
                   onClick={() => void openNotification(notification)}
@@ -130,11 +134,11 @@ export default function ParentNotificationsPage() {
                         {notification.school ? ` • ${notification.school.name}` : ""}
                       </span>
                     ) : null}
-                    <span className="block break-words font-semibold leading-snug text-ink">
-                      {notification.title}
+                    <span className="block break-words font-semibold leading-snug text-ink" lang={text.lang}>
+                      {text.title}
                     </span>
-                    <span className="mt-0.5 block break-words text-sm leading-relaxed text-muted">
-                      {notification.body}
+                    <span className="mt-0.5 block break-words text-sm leading-relaxed text-muted" lang={text.lang}>
+                      {text.body}
                     </span>
                     <span className="mt-1 block text-2xs text-muted">
                       {formatRelativeShort(notification.createdAt)}
@@ -148,6 +152,10 @@ export default function ParentNotificationsPage() {
                     />
                   ) : null}
                 </button>
+                {text.control && <div className="px-3">{text.control}</div>}
+                </>
+                )}
+                </TranslatableNotice>
               </li>
             );
           })}

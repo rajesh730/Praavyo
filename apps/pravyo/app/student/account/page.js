@@ -10,6 +10,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import PermissionsSection from "@/components/notifications/PermissionsSection";
+import RecoveryEmailCard from "@/components/student/RecoveryEmailCard";
 
 /** The student's settings: change the starting password (password@123) and Permissions. */
 export default function StudentAccountPage() {
@@ -53,6 +54,8 @@ export default function StudentAccountPage() {
           endpoint="/api/student/password"
           note="Your starting password is password@123, and it goes back to that if your school resets it. Choose your own: at least 8 characters."
         />
+        {/* Lets "Forgot password" work, also after leaving the school. */}
+        <RecoveryEmailCard />
         {/* Turn on, check, or test phone/laptop notifications. */}
         <PermissionsSection role="STUDENT" className="card p-4" />
       </div>

@@ -11,6 +11,7 @@ import ParentEmptyState from "@/components/parent/ParentEmptyState";
 import { getStatus } from "@/lib/parentStatus";
 import { formatParentDate } from "@/lib/parentFormat";
 import DateTile from "@/components/common/DateTile";
+import TranslatableNotice from "@/components/notices/TranslatableNotice";
 
 /**
  * Notice detail (§11).
@@ -108,6 +109,9 @@ export default function ParentNoticeDetailPage() {
         {t("notices.title")}
       </button>
 
+      <TranslatableNotice title={notice.title} body={notice.content}>
+      {(text) => (
+      <>
       <header className={`card p-4 ${descriptor.classes.card}`}>
         <div className="flex items-center gap-2">
           <span
@@ -126,8 +130,8 @@ export default function ParentNoticeDetailPage() {
         <div className="mt-3 flex items-start gap-3.5">
           {notice.publishedAt && <DateTile value={notice.publishedAt} calendar={calendar} size="lg" />}
           <div className="min-w-0">
-            <h1 className="break-words font-semibold leading-snug text-ink">
-              {notice.title}
+            <h1 className="break-words font-semibold leading-snug text-ink" lang={text.lang}>
+              {text.title}
             </h1>
             <p className="mt-1 text-xs text-muted">
               {formatParentDate(notice.publishedAt, { calendar, relative: false })}
@@ -136,9 +140,15 @@ export default function ParentNoticeDetailPage() {
         </div>
       </header>
 
-      <div className="whitespace-pre-wrap break-words text-base leading-relaxed text-ink">
-        {notice.content}
+      <div>
+        <div className="whitespace-pre-wrap break-words text-base leading-relaxed text-ink" lang={text.lang}>
+          {text.body}
+        </div>
+        {text.control}
       </div>
+      </>
+      )}
+      </TranslatableNotice>
 
       {notice.attachments?.length > 0 ? (
         <ul className="space-y-2">

@@ -15,6 +15,7 @@ const HOME_BY_ROLE = {
   TEACHER: "/teacher/dashboard",
   SCHOOL_ADMIN: "/school/dashboard?tab=notices&section=received",
   SUPER_ADMIN: "/admin/dashboard",
+  ORGANIZER: "/organizer/talent-discovery",
 };
 
 function configuration() {
@@ -213,7 +214,7 @@ async function liveAccounts(role, ids) {
   const rows = await User.find({
     _id: { $in: ids },
     role,
-    ...(role === "SCHOOL_ADMIN" ? { status: { $in: ["APPROVED", "SUBSCRIBED"] } } : {}),
+    ...(role === "SCHOOL_ADMIN" || role === "ORGANIZER" ? { status: { $in: ["APPROVED", "SUBSCRIBED"] } } : {}),
   })
     .select("_id authVersion")
     .lean();

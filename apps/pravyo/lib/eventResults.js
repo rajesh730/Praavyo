@@ -398,6 +398,8 @@ export function mergeAchievements(entries, achievements) {
       isPublicResult: Boolean(achievement?.isPublic),
       resultId: achievement?._id || null,
       certificateIssuedAt: achievement?.certificateIssuedAt || null,
+      certificateRevokedAt: achievement?.certificateRevokedAt || null,
+      certificateRevokedReason: achievement?.certificateRevokedReason || "",
     };
   });
 }
@@ -434,6 +436,8 @@ export function achievementsToParticipantEntries(achievements = []) {
     isPublicResult: Boolean(achievement.isPublic),
     resultId: achievement._id || null,
     certificateIssuedAt: achievement.certificateIssuedAt || null,
+    certificateRevokedAt: achievement.certificateRevokedAt || null,
+    certificateRevokedReason: achievement.certificateRevokedReason || "",
   }));
 }
 

@@ -16,7 +16,7 @@ export const options = publicReadOptions([
   { duration: "5m", target: 0 },
 ]);
 
-export default function () {
+export default function publicRead900() {
   browseRandomRoute(BASE_URL);
 }
 

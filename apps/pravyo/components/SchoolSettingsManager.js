@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/immutability -- the initial loader is declared below the effects to keep the settings sections together. */
 
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";

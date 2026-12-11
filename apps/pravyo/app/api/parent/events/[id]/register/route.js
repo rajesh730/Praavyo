@@ -10,6 +10,7 @@ import {
 import { requireParentChild } from "@/lib/parentAccess";
 import { gradeListContains } from "@/lib/schoolGrades";
 import { notifyGuardians } from "@/lib/parentNotifications";
+import { getRegistrationLockMessage } from "@/lib/eventWorkflow";
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +49,7 @@ export async function POST(request, { params }) {
       ],
     })
       .select(
-        "title date registrationDeadline eligibleGrades school participationFormat eventScope"
+        "title date registrationDeadline registrationClosedAt registrationClosedReason eligibleGrades school participationFormat eventScope lifecycleStatus status"
       )
       .lean();
 
@@ -56,17 +57,15 @@ export async function POST(request, { params }) {
       return errorResponse(404, "Event not found", "NOT_FOUND");
     }
 
-    const now = new Date();
-    const deadline = event.registrationDeadline
-      ? new Date(event.registrationDeadline)
-      : null;
+    // The query already enforces APPROVED; keep the domain helper compatible
+    // with lean projections and older records that omit the status field.
+    const lockMessage = getRegistrationLockMessage(
+      { ...event, status: event.status || "APPROVED" },
+      "register"
+    );
+    if (lockMessage) return validationError(lockMessage);
 
-    if (deadline && deadline < now) {
-      return validationError("Registration for this event has closed");
-    }
-    if (!deadline && new Date(event.date) < now) {
-      return validationError("This event has already taken place");
-    }
+    const now = new Date();
 
     if (!gradeListContains(event.eligibleGrades, student.grade)) {
       return validationError(

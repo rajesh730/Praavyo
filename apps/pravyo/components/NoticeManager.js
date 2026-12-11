@@ -24,6 +24,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import NoticeFamilyPicker from "@/components/notices/NoticeFamilyPicker";
+import TranslatableNotice from "@/components/notices/TranslatableNotice";
 import { buildGradeLabels, normalizeGradeValue } from "@/lib/schoolGrades";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
 import { formatDate, formatRelativeDateTime, formatWeekday } from "@/lib/nepaliDate";
@@ -451,6 +452,8 @@ export default function NoticeManager({
           <ArrowLeft aria-hidden /> All notices
         </button>
 
+        <TranslatableNotice title={notice.title} body={notice.content}>
+        {(text) => (
         <article className="card overflow-hidden">
           <header className={`flex gap-4 border-b border-line p-4 sm:p-5 ${isUrgent(notice) ? "bg-danger-soft" : "bg-surface-2"}`}>
             <DateTile value={tileDate(notice)} tone={tileTone(notice)} size="lg" />
@@ -464,7 +467,7 @@ export default function NoticeManager({
                 {notice.priority === "URGENT" && <span className="badge badge-danger"><CircleAlert /> Urgent</span>}
                 {notice.expiryDate && <span className="badge badge-warning" lang={nepali ? "ne" : undefined}><Clock /> {untilLabel(notice.expiryDate)}</span>}
               </div>
-              <h1 className="mt-2 text-xl font-semibold text-ink sm:text-2xl">{notice.title}</h1>
+              <h1 className="mt-2 text-xl font-semibold text-ink sm:text-2xl" lang={text.lang}>{text.title}</h1>
               <p className="mt-1 text-sm text-muted">
                 {notice.author?.name || "School"} ·{" "}
                 <span lang={nepali ? "ne" : undefined}>
@@ -477,7 +480,10 @@ export default function NoticeManager({
           </header>
 
           <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[1fr_17rem]">
-            <p className="whitespace-pre-wrap text-base leading-7 text-body">{notice.content}</p>
+            <div>
+              <p className="whitespace-pre-wrap text-base leading-7 text-body" lang={text.lang}>{text.body}</p>
+              {text.control}
+            </div>
 
             <aside className="space-y-4 lg:border-l lg:border-line lg:pl-5">
               <div>
@@ -540,6 +546,8 @@ export default function NoticeManager({
             </aside>
           </div>
         </article>
+        )}
+        </TranslatableNotice>
 
         <ConfirmDialog
           open={Boolean(deleteTarget)}

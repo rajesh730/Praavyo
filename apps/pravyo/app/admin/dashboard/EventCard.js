@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Ban as FaBan, Bell as FaBell, CalendarDays as FaCalendarAlt, Circle as FaCircle, Download as FaDownload, SquarePen as FaEdit, History as FaHistory, Trash2 as FaTrash, Trophy as FaTrophy, Users as FaUsers } from "lucide-react";
+import { Ban as FaBan, Bell as FaBell, CalendarDays as FaCalendarAlt, Circle as FaCircle, Check as FaCheck, Download as FaDownload, SquarePen as FaEdit, History as FaHistory, Trash2 as FaTrash, Trophy as FaTrophy, Users as FaUsers, X as FaX } from "lucide-react";
 import { isTeamEventLike } from "@/lib/eventParticipationFormat";
 import {
   getEventNextActionLabel,
@@ -41,11 +41,13 @@ export default function EventCard({
   isDeleting,
   onEdit,
   onUpdateStatus,
+  onApproval,
   actionMode = "manage",
 }) {
   const isTeamEvent = isTeamEventLike(event);
   const eventState = String(event.lifecycleStatus || "ACTIVE").toUpperCase();
   const isCancelledState = eventState === "CANCELLED";
+  const isOrganizerPending = event.status === "PENDING" && event.ownerType === "ORGANIZER";
   // Archived and cancelled are both terminal: managed the same way (restore /
   // permanently delete), and never editable.
   const isArchivedMode =
@@ -165,6 +167,7 @@ export default function EventCard({
                   {isCancelledState ? "Cancelled" : "Archived"}
                 </span>
               )}
+              {isOrganizerPending && <span className="badge bg-warning-soft text-warning uppercase">Waiting for review</span>}
               <span
                 title={gradeTitle}
                 className="badge badge-brand max-w-[180px] truncate uppercase"
@@ -270,6 +273,19 @@ export default function EventCard({
         </div>
 
         <div className="relative flex flex-col gap-2 border-l border-line pl-4">
+          {isOrganizerPending && (
+            <>
+              <p className="text-xs text-muted">Approve to notify the matching schools.</p>
+              <button type="button" onClick={() => onApproval?.(event, "APPROVED")} className="btn btn-primary btn-sm inline-flex items-center justify-center gap-2">
+                <FaCheck /> Approve &amp; notify schools
+              </button>
+              <button type="button" onClick={() => onApproval?.(event, "REJECTED")} className="btn btn-secondary btn-sm inline-flex items-center justify-center gap-2">
+                <FaX /> Reject event
+              </button>
+            </>
+          )}
+          {!isOrganizerPending && (
+          <>
           {isArchivedMode ? (
             <button
               type="button"
@@ -305,6 +321,8 @@ export default function EventCard({
               <FaBell />
               Event Notices
             </Link>
+          )}
+          </>
           )}
         </div>
       </div>

@@ -24,6 +24,7 @@ import mongoose from "mongoose";
 import Student from "./models/Student.js";
 import SchoolConfig from "./models/SchoolConfig.js";
 import { isValidIemisNumber, normalizeIemisNumber } from "./iemisFormat.js";
+import { STUDENT_SIGN_IN_STATUSES } from "./studentStatus.js";
 
 // The format rules are pure (no database), so browser code can import them
 // from "@pravyo/db/iemisFormat" without pulling in Mongoose.
@@ -45,6 +46,26 @@ export async function findActiveStudentsByIemis(value, { limit = 2, session = nu
   return Student.find({ iemisNumber, isDeleted: { $ne: true }, status: "ACTIVE" })
     .limit(limit)
     .session(session);
+}
+
+/**
+ * Students an IEMIS number may sign in as: ACTIVE ones and lifelong ones
+ * (graduated, or transferred out of Praavyo). ACTIVE records come first, then
+ * the most recently changed, so a student who left and later re-joined a
+ * Praavyo school signs in to the current record. Registration and duplicate
+ * checks keep using findActiveStudentsByIemis.
+ */
+export async function findSignInStudentsByIemis(value, { limit = 5 } = {}) {
+  const iemisNumber = normalizeIemisNumber(value);
+  if (!iemisNumber || !isValidIemisNumber(iemisNumber)) return [];
+  const rows = await Student.find({
+    iemisNumber,
+    isDeleted: { $ne: true },
+    status: { $in: STUDENT_SIGN_IN_STATUSES },
+  })
+    .sort({ statusChangedAt: -1, updatedAt: -1 })
+    .limit(limit);
+  return rows.sort((a, b) => (a.status === "ACTIVE" ? 0 : 1) - (b.status === "ACTIVE" ? 0 : 1));
 }
 
 /** The school (User id) registered with an IEMIS number, or null. */

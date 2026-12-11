@@ -8,6 +8,7 @@ import Teacher from "@/models/Teacher";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
 import { APIError } from "@/lib/apiResponse";
 import { buildCertificateCode, buildCertificatePath } from "@/lib/results";
+import { retireCertificateCodes } from "@/lib/certificateRevocation";
 
 /**
  * Praavyo trainings (models/Training.js):
@@ -409,7 +410,13 @@ export async function completeRegistration(training, registration, { trainingDat
  * Undo a completion (a mistake): the certificates are withdrawn and the
  * school's attendance is back with Praavyo, ready to issue again.
  */
-export async function reopenRegistration(registration) {
+export async function reopenRegistration(registration, { actor = null } = {}) {
+  // Withdrawn certificates may already be printed: /verify must say "revoked",
+  // not "not found" (RetiredCertificateCode).
+  const withdrawn = await Achievement.find({ trainingRegistration: registration._id, certificateIssuedAt: { $ne: null } })
+    .select("certificateCode certificateRecipientName title certificateIssuedAt")
+    .lean();
+  await retireCertificateCodes(withdrawn, { kind: "REVOKED", reason: "Training certificates withdrawn by Praavyo", actor });
   await Achievement.deleteMany({ trainingRegistration: registration._id });
   registration.status = "SUBMITTED";
   registration.completedAt = null;

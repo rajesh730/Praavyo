@@ -12,7 +12,7 @@ import { normalizeGradeValue } from "../../../../lib/schoolGrades.js";
 import {
   getSessionSchoolId,
   isActiveStudentQuery,
-  requireApiSession,
+  requireInstitutionRegistrationSession,
 } from "../../../../lib/authz.js";
 import {
   ensureActiveAcademicYear,
@@ -23,10 +23,11 @@ import { DEFAULT_STUDENT_PASSWORD } from "../../../../lib/passwordGenerator.js";
 import { linkGuardianFromStudentRecord } from "../../../../lib/guardianLinking.js";
 import { checkStudentIemis } from "@/lib/iemisRegistry";
 import { OFF_ROSTER_STATUSES } from "@pravyo/db/studentStatus";
+import { findStudentDuplicateMatches } from "@/lib/studentDuplicateCheck";
 
 export async function POST(req) {
   try {
-    const { session, error } = await requireApiSession(["SCHOOL_ADMIN"]);
+    const { session, error } = await requireInstitutionRegistrationSession();
     if (error) return error;
 
     const schoolId = getSessionSchoolId(session);
@@ -86,6 +87,22 @@ export async function POST(req) {
         // Generate credentials
         const normalizedGrade = normalizeGradeValue(studentData.grade);
         const normalizedRollNumber = String(studentData.rollNumber).trim();
+        const duplicateMatches = await findStudentDuplicateMatches({
+          schoolId,
+          input: {
+            ...studentData,
+            name: `${studentData.firstName || ""} ${studentData.lastName || ""}`.trim(),
+            grade: normalizedGrade,
+          },
+        });
+        if (duplicateMatches.length) {
+          const hardDuplicate = duplicateMatches.find((match) => match.hard);
+          throw new Error(
+            hardDuplicate
+              ? `This student is already registered here: ${hardDuplicate.name}`
+              : `Possible duplicate: ${duplicateMatches[0].name} already exists here. Confirm the student details before uploading this row.`
+          );
+        }
         const placement = resolveStudentSection(normalizedGrade, studentData.section, schoolConfig?.gradeSections || []);
         if (placement.error) throw new Error(placement.error);
         const username = await generateUniqueStudentUsername(Student, {

@@ -1,0 +1,719 @@
+PRAAVYO - BEST SOLUTION FOR EACH OF THE 69 QUESTIONS
+Source: Praavyo_Founder_Discussion_and_Product_Record.pdf (9 December 2026)
+Prepared: 9 December 2026
+
+Each question below is from the founder discussion record. The solution is
+what Praavyo should adopt, whatever the product does today. "Today" notes
+reflect a check of the code on 9 December 2026.
+
+PRODUCT DIRECTION: A LIFELONG, GROWING PORTFOLIO
+The portfolio is not a record that schools write and then close. It belongs
+to the person and keeps growing for life: school, +2, university, work.
+
+  1. The account never ends; it changes stage. Leaving a school leads to
+     "your portfolio continues", not to a read-only archive. Only what a
+     school issued is locked. The person can keep adding to it forever.
+
+  2. Every entry shows how far it can be trusted:
+       ISSUED      - created by a school or organiser, with a QR code
+                     (results, event certificates). Nobody else can edit it.
+       VERIFIED    - added by the person, then confirmed by a teacher or the
+                     issuer (an outside award). Changes need re-verification.
+       SELF-ADDED  - added by the person (skills, hobbies, personal
+                     projects). The owner can edit it.
+
+  3. What people can add themselves: outside achievements and certificates,
+     projects (photos, video links, descriptions), writing after school,
+     skills and languages (a teacher can endorse them), volunteering, clubs,
+     sports, leadership, and later +2, university, internships and jobs.
+
+  4. Verification without Praavyo staff: inside school, the class teacher
+     confirms with one tap; outside school, the issuer confirms through an
+     email or SMS link without an account. Unconfirmed entries stay
+     "Self-added" - labelled honestly, never deleted.
+
+  5. The owner controls what is shown: each entry is private, visible to
+     schools they apply to, or public. A resettable share link. One-click
+     export as a portfolio PDF or a CV, with QR codes on issued items.
+
+  6. Rules for children: under 16 the guardian sees everything the child
+     adds; while at school, uploads go through teacher approval like writing;
+     each person has a storage limit; at 18 full control passes to the
+     student.
+
+  7. Money: viewing and adding to the portfolio stays free for life. Charge
+     only for extras (more storage, a personal web address), never for
+     access to records a school issued.
+
+PRIORITY LABELS
+  Now      - already promised to schools, or a trust risk. Fix in 4-6 weeks.
+  Next     - clear value at modest cost. Build next quarter.
+  Phase 2  - needs the core stable and a privacy model in place first.
+  Policy   - mainly a written rule or decision, with little code.
+  Keep     - the product already does the right thing; only a test or polish.
+
+TOP 10 PIECES OF WORK, IN ORDER
+  1. Backups and tested restore (34, 35)
+  2. Lifelong mode for people who leave: graduates, students moved out,
+     former teachers keep access and keep adding (03, 06, 17, 62, 66, 67)
+  3. "Add to my portfolio" with ISSUED / VERIFIED / SELF-ADDED labels and
+     verification by teacher tap or issuer link (07)
+  4. Self-service account recovery (28)
+  5. One written data-access and consent model (04, 18, 29, 65)
+  6. Certificate revoke and reissue (11, 69)
+  7. Tenant-isolation tests for every API route (31)
+  8. Admission form to student in one step (53)
+  9. Load test and scaling runbook (36, 37)
+ 10. The Portfolio feature: projects, after-school stages, public link and
+     PDF/CV export (64, 15, 04, 24)
+  After these: named staff accounts with roles and a full audit log (32, 33).
+  Cheapest wins: leadership roles (27), clubs (60), rule-based progress
+  alerts (43).
+
+
+======================================================================
+SECTION 1 - IDENTITY, CONTINUITY AND OWNERSHIP (01-07)
+======================================================================
+
+01 / Account transfer
+Question: Does a student keep the same Praavyo account when moving between
+schools?
+Best solution: Keep one Student record per person; a transfer closes one
+enrolment and opens the next, as today. When a school registers an IEMIS
+number that already exists, stop and offer "Request transfer" instead of
+creating a second student.
+Priority: Keep
+
+02 / Complete history
+Question: Do previous results, certificates, awards, writing and competition
+records stay accessible after transfer?
+Best solution: Records point to the student and to the school that issued
+them; nothing is copied. Add an automated test that transfers a student and
+checks that results, CAS reports, certificates, writing and participation are
+all still visible.
+Priority: Keep
+
+03 / After graduation
+Question: Can a graduate or a student leaving school still log in, view
+records and share their portfolio?
+Best solution: Graduates (ALUMNI) and students moved out (TRANSFERRED_OUT)
+sign in with IEMIS to lifelong mode. Everything the school issued (results,
+certificates, journey) is locked and downloadable. Their portfolio stays open:
+they keep adding achievements, projects, skills, writing and later +2,
+university and work. They cannot join the old school's events or post to its
+wall.
+Today: sign-in accepts only ACTIVE students, so graduates are locked out.
+Priority: Now
+
+04 / Public profile
+Question: Can a student share a public link without login, and choose what is
+private or public?
+Best solution: Part of one Portfolio feature (with question 24). The public
+portfolio is off by default. The owner turns it on (a guardian too while
+under 16) and chooses entry by entry, across ISSUED, VERIFIED and SELF-ADDED
+items: private, visible to schools they apply to, or public. Each public entry
+shows its trust label. Results show as a summary, never full marks. Use an
+unguessable link the owner can reset, and keep it out of search engines unless
+they opt in.
+Today: /students/[id] shows public achievements with no student control.
+Priority: Next
+
+05 / Identity identifiers
+Question: Is identity based on IEMIS or an independent Praavyo ID?
+Best solution: Keep IEMIS as the government identity and add a permanent
+Praavyo ID (for example PRV-S-7K3Q9A) shown on cards and the profile. A child
+without IEMIS yet (Nursery, newly arrived) is registered as "IEMIS pending"
+with only the Praavyo ID; when IEMIS arrives it is attached after a duplicate
+check. Sign-in accepts either.
+Priority: Next
+
+06 / School subscription ends
+Question: Can students keep accessing their history when a school stops
+subscribing?
+Best solution: Separate school access from personal access. When a school
+unsubscribes, its staff lose access. Its students, parents and former
+teachers keep access to everything issued up to that date, and students and
+teachers move to lifelong mode (question 03), so their portfolios keep
+growing. The school's records are frozen, never deleted, under a published
+retention policy (at least 10 years).
+Priority: Now
+
+07 / External achievements
+Question: Can students submit achievements earned outside school and have
+them verified?
+Best solution: This is the heart of a growing portfolio. "Add to my
+portfolio" lets a student (or a parent, for a younger child) add an outside
+achievement with evidence: certificate photo, issuer name and issuer contact.
+It appears as SELF-ADDED at once. The owner can then request verification:
+the class teacher confirms with one tap, or the issuer confirms through an
+email or SMS link without needing an account. A confirmed entry becomes
+VERIFIED and shows who confirmed it and when. Unconfirmed entries stay
+SELF-ADDED, never deleted. Neither level ever looks like an ISSUED
+certificate. While the student is at school, uploads go through teacher
+approval; under 16, the guardian sees every addition.
+Priority: Now
+
+
+======================================================================
+SECTION 2 - CONNECTED SCHOOLS AND EXPOSURE (08-15)
+======================================================================
+
+08 / Inter-school collaboration
+Question: Can schools create competitions and invite other schools, or only
+Praavyo administration?
+Best solution: Keep school-led groups that can be kept or dissolved. Add
+reusable groups (for example "Bhaktapur Science Circle"), host and member
+roles, and a group history page listing past events.
+Priority: Keep
+
+09 / External organisers
+Question: Can companies, universities, associations or municipalities run
+events or issue certificates?
+Best solution: Organiser accounts, approved by Praavyo after an identity
+check. They invite schools; each school chooses to join and registers its own
+students. Organisers never receive student lists or contact details.
+Certificates name both the organiser and Praavyo.
+Priority: Phase 2
+
+10 / Publications across schools
+Question: Do student publications stay in the profile across transfers and
+after graduation?
+Best solution: The writing stays with its author. A published magazine issue
+keeps a reference, so a piece the author deletes shows as "Withdrawn by the
+author". Write down that copies already printed or shared outside Praavyo
+cannot be recalled.
+Priority: Keep
+
+11 / Certificate verification
+Question: Can anyone verify a certificate without login, and can the school
+revoke an incorrect one?
+Best solution: The public check shows only: Valid, Revoked or Not found, plus
+recipient name, title, issuer and date. Limit lookups per visitor and keep
+codes long enough that they cannot be guessed. The Revoked state comes with
+question 69.
+Priority: Now
+
+12 / Website integration
+Question: Can school content and admissions connect to the school website
+through an API without duplicate uploads?
+Best solution: Keep the API keys and the downloadable kit. Add webhooks (for
+example "new notice published"), cached responses and documented rate limits.
+Every public item still obeys the school's own publish setting.
+Priority: Keep
+
+13 / School discovery
+Question: Can non-members search schools, view public profiles and approved
+content, and send inquiries?
+Best solution: Keep, and add search by district, grade range and "admission
+open", a page per school that search engines can index, and a "Verified
+school" badge for approved schools.
+Priority: Next
+
+14 / Talent discovery
+Question: Can organisers find students across schools by talents,
+achievements or interests?
+Best solution: Students are never searchable by default. Students aged 13 and
+over, with guardian consent, may opt in to "Open to opportunities" by interest
+area. Organisers see only anonymous counts by school and interest, and send an
+invitation through the school. The student's identity is shared only when the
+student accepts.
+Priority: Phase 2
+
+15 / Post-school profile growth
+Question: Can graduates add university qualifications, skills, projects and
+professional achievements?
+Best solution: The same account carries on through every stage. In lifelong
+mode (question 03) alumni add new stages: +2, bachelor's, master's, courses,
+internships, jobs, volunteering, each with dates and evidence. They start as
+SELF-ADDED and can be VERIFIED through the same link-based confirmation as
+question 07 (a college office or an employer confirms). ISSUED school records
+stay in their own locked section. Later, universities and employers issue
+entries directly through organiser accounts (question 09).
+Priority: Next
+
+
+======================================================================
+SECTION 3 - FAMILY AND TEACHER IDENTITY (16-27)
+======================================================================
+
+16 / One parent account
+Question: Can a parent see children at different participating schools
+through one account?
+Best solution: Keep one parent account per guardian, linked to each child,
+with each link controlled by that child's school. Keep the child switcher.
+Priority: Keep
+
+17 / Teacher continuity
+Question: Can a teacher keep the same account, teaching history and training
+records across schools?
+Best solution: The teacher account stands on its own and memberships only
+grant school access. A teacher with no active school signs in to lifelong
+mode: teaching history, trainings and certificates are locked and
+downloadable, and the teacher keeps adding their own entries (outside
+trainings, research, awards, new qualifications) to a growing professional
+portfolio.
+Today: sign-in stops with "not active at any school".
+Priority: Now
+
+18 / Teacher history sharing
+Question: Can a new school see a teacher's previous experience and training
+records?
+Best solution: The teacher shares it. "Share my record" makes a link, or a
+direct share with a named school, showing a verified service record (school,
+years, grades, subjects, class-teacher roles) and training certificates. The
+teacher can withdraw it at any time.
+Priority: Next
+
+19 / Previous-school record integrity
+Question: Can a receiving school change records issued by the previous
+school?
+Best solution: Every issued record stores the issuing school, and every write
+checks that the acting school is that school. Add an automated test per record
+type.
+Priority: Keep
+
+20 / Broader collaboration
+Question: Can school groups jointly publish magazines, run research projects
+or collaborate beyond events?
+Best solution: Extend groups to joint magazine issues first: each school's
+teachers approve their own students' pieces, and the issue lists every
+school. Joint research projects come after organiser accounts (question 09).
+Priority: Phase 2
+
+21 / Automatic skill identification
+Question: Does Praavyo automatically infer a student's strengths from
+activities, writing and achievements?
+Best solution: Do not label children by algorithm. Show a plain activity
+summary instead ("12 writing pieces, 3 science events, 2 debate rounds") that
+the student can see, with no scores or rankings.
+Priority: Policy
+
+22 / Academic history across years
+Question: Can a student compare subject-wise performance over years and
+schools in one dashboard?
+Best solution: Keep, and compare like with like across schools: match
+subjects by a standard subject code and show grade letters and grade points,
+not raw percentages, so CAS levels and marks-based results line up.
+Priority: Keep
+
+23 / Migration from an existing system
+Question: Can existing student and academic records be imported through CSV,
+Excel or an API?
+Best solution: Ready import templates (CSV or Excel) for students, teachers,
+guardians and past results by year, each with a preview that shows errors
+before saving. Imported history is labelled "Imported, issued before
+Praavyo". Messy data stays a paid, company-assisted service.
+Priority: Next
+
+24 / Record export
+Question: Can the student export the whole portfolio in one file, or only
+download records separately?
+Best solution: Part of one Portfolio feature (with question 04). One click
+makes "My Portfolio" as a PDF or a CV, built from the whole growing
+portfolio: schools and later stages, results summary, ISSUED certificates with
+QR codes, VERIFIED and SELF-ADDED entries with their labels, projects and
+writing. The owner picks which entries go in, so one portfolio makes a
+different CV for each application. Add a ZIP of every original PDF and a JSON
+copy of the data.
+Priority: Next
+
+25 / Discovering opportunities
+Question: Can students see opportunities from all schools, or only from
+schools in their group?
+Best solution: Keep group-only discovery as the default. Add "Open event": a
+host may open an event to a whole district or province, and eligible students
+see it filtered by grade.
+Priority: Next
+
+26 / Participation history
+Question: Is participation and progression kept even when a student does not
+win?
+Best solution: Keep, and show each event as a progress line (entered, round
+reached, result) on the journey.
+Priority: Keep
+
+27 / Student leadership roles
+Question: Can schools record captain, monitor, club president and other
+leadership roles over time?
+Best solution: Add Responsibilities: the school records a role (captain,
+monitor, prefect, club president), the academic year(s) and who appointed the
+student. It appears on the journey, with an optional certificate.
+Priority: Next
+
+
+======================================================================
+SECTION 4 - ARCHITECTURE, SECURITY AND RELIABILITY (28-39)
+======================================================================
+Target for a platform that promises lifelong records: at most 1 hour of lost
+data and 4 hours of downtime in a disaster.
+
+28 / Account recovery
+Question: Can alumni recover access without contacting a former school?
+Best solution: "Forgot password" for every role, by a one-time code to a
+recovery contact stored at registration: the guardian's phone for students,
+the person's own phone or email for teachers and parents. Alumni with no
+working contact apply to Praavyo support with IEMIS and an ID document. Limit
+attempts.
+Today: only the school can reset a password.
+Priority: Now
+
+29 / Historical data permissions
+Question: Does a receiving school need student or parent permission to see
+previous records?
+Best solution: One written access matrix. On an approved transfer the new
+school automatically sees what admission needs: past grades and final
+results. Everything else (writing, private certificates, participation) stays
+student-owned and is shared only with consent.
+Priority: Now
+
+30 / Database architecture
+Question: Does each school have its own database, or is there one central
+database?
+Best solution: Keep the central database. Every query on school data goes
+through one shared helper that adds the school filter, with indexes that start
+with the school. Plan sharding by school only when size demands it.
+Priority: Keep
+
+31 / Tenant isolation
+Question: Does the backend stop one school from reading another school's
+private data?
+Best solution: An automated test for every API route: an account from school
+A asks for school B's records and must get 403 or 404. Run it on every
+change. Commission an outside penetration test before a national launch.
+Priority: Now
+
+32 / Role-based access
+Question: Can schools set permissions for principals, exam coordinators,
+teachers and event coordinators?
+Best solution: Named staff accounts under the school instead of one shared
+login, with preset roles (Principal, Exam coordinator, Office, Event
+coordinator) and custom roles later. Every action is recorded against the
+person.
+Today: one school admin account, plus class and subject teacher roles.
+Priority: Next
+
+33 / Audit history
+Question: Can administrators see who changed a record, when, and the previous
+value?
+Best solution: One append-only audit log for every change to records: who,
+when, what, the value before and after. Keep it 7 years, with a school-facing
+viewer filtered by student, person and date.
+Today: about ten kinds of action are logged, plus CAS score corrections.
+Priority: Next
+
+34 / Backup design
+Question: What protects records against server failure, corruption or
+deletion?
+Best solution: MongoDB Atlas continuous backup with point-in-time restore
+(needs an M10 or larger cluster). Add a nightly encrypted dump to storage in a
+separate cloud account, and turn on R2 object versioning with a 30-day
+lifecycle. A second live database is not a backup: it copies mistakes
+instantly.
+Priority: Now
+
+35 / Backup synchronisation and recovery
+Question: Are backups scheduled or synchronised, and is point-in-time restore
+possible?
+Best solution: Target at most 1 hour of lost data and 4 hours to recover. A
+written restore runbook, a restore drill every quarter into a separate
+cluster, and an alert when a backup fails.
+Priority: Now
+
+36 / Load testing
+Question: How many simultaneous users has Praavyo been tested with?
+Best solution: k6 scripts for real peaks against a copy of the data, never the
+live database: 2,000 parents opening results within 10 minutes, 100 teachers
+entering marks, a login rush. Record p95 latency and error rate, and repeat
+before every exam season.
+Today: no load-test scripts in the repository.
+Priority: Now
+
+37 / Infrastructure scaling
+Question: Does the system scale automatically under sudden traffic, or is it
+upgraded by hand?
+Best solution: The app layer on Vercel already scales by itself; the database
+is the limit. Turn on Atlas auto-scaling, cache published results (they never
+change after publishing) and pool database connections. Keep a one-page
+"result day" runbook.
+Priority: Next
+
+38 / Application format
+Question: Is Praavyo a native mobile app or a Progressive Web App?
+Best solution: Keep the PWA. Add a clear install prompt, and list it on Google
+Play as a Trusted Web Activity: the same code, found in the Play Store, with
+more reliable notifications on Android.
+Priority: Next
+
+39 / Offline access
+Question: Can people use Praavyo without an internet connection?
+Best solution: Not full offline. Cache the last published results, notices and
+certificates so they open without signal, and save teachers' mark entry on the
+device until it syncs.
+Priority: Next
+
+
+======================================================================
+SECTION 5 - ACADEMIC WORKFLOWS AND PUBLICATION (40-54)
+======================================================================
+
+40 / Language support
+Question: Is every screen in both Nepali and English, or only for some roles?
+Best solution: Full Nepali and English for every role: students and the school
+office next, using one translation file per area. Report cards are already
+bilingual.
+Priority: Next
+
+41 / Curriculum and grading
+Question: Can schools customise curriculum, grading and assessment structure
+themselves?
+Best solution: Praavyo maintains the grading scale to national rules,
+versioned by academic year so old results keep the scale they were issued
+under. Schools set curriculum, subjects and internal components within allowed
+limits.
+Priority: Policy
+
+42 / Institutional analytics
+Question: Can management compare results across years, grades, subjects and
+batches?
+Best solution: Keep, and add batch-to-batch comparison, subject trends over
+years and a CAS outcome heatmap per grade.
+Priority: Keep
+
+43 / Early intervention alerts
+Question: Does the system find struggling students and suggest action?
+Best solution: Fixed rules, not AI: a drop of 15 points or more in a subject,
+repeated level-1 CAS scores, exam attendance under 75%. Only the class teacher
+sees the flag, records the action taken, and closes it. Students never see a
+label.
+Priority: Next
+
+44 / Automatic parent notifications
+Question: Are parents notified automatically about results, certificates,
+achievements and publications?
+Best solution: Keep, and let parents choose alert types, set quiet hours and
+receive a daily digest.
+Priority: Keep
+
+45 / Student creative ownership
+Question: Does student writing stay credited to its author after a transfer?
+Best solution: The student owns it; a guardian can ask the school to take down
+a minor's piece. Withdrawn magazine pieces follow question 10.
+Priority: Policy
+
+46 / Editorial re-approval
+Question: Does editing approved work need fresh teacher approval, or does it
+appear straight away?
+Best solution: Keep the current flow: published work is made private, edited,
+then resubmitted for review. Show "edited since first approval" with the date
+on the piece.
+Priority: Keep
+
+47 / Institutional branding
+Question: Can report cards, certificates and publications use the school's
+logo, colours and signatures?
+Best solution: Keep logo and signature. Allow one accent colour from a fixed
+accessible palette on certificates and the public page only; report cards keep
+one standard look so every card is trusted.
+Priority: Policy
+
+48 / Independent student registration
+Question: Can a student join directly without a school?
+Best solution: Students join only through a school, which keeps identities
+trustworthy. Self-registration opens only for the lifelong learner profile in
+Phase 2 (question 15).
+Priority: Policy
+
+49 / Duplicate prevention
+Question: Does the system detect existing students and prevent duplicate
+accounts?
+Best solution: Keep IEMIS uniqueness. Where IEMIS is missing, warn on a close
+match of name, date of birth and guardian phone, and give Praavyo support a
+merge tool.
+Priority: Next
+
+50 / Transfer approvals
+Question: Do parent, old school and new school all approve a transfer? Can it
+be refused, and how is that resolved?
+Best solution: A clear sequence: the parent requests; the old school releases
+(or refuses, with a reason); the new school admits (or declines, with a
+reason). A request left 7 days gets a reminder, and 14 days escalates to
+Praavyo support.
+Priority: Next
+
+51 / Academic automation
+Question: Does Praavyo calculate grades, GPA and report cards and publish
+results in bulk?
+Best solution: Keep automatic calculation, the missing-marks check and
+whole-grade publishing. Add a preview of the cards before publishing.
+Priority: Keep
+
+52 / Parent communication
+Question: Can parents contact teachers directly, or only through the school
+office?
+Best solution: Keep the school office inbox as the front door. Let the office
+hand a conversation to a teacher, who replies in the school's name; every
+message stays in the school's record.
+Priority: Next
+
+53 / Admission conversion
+Question: Can an approved online admission become a student registration
+without re-typing?
+Best solution: An "Admit" button on an admission form opens registration
+pre-filled with name, date of birth, guardian, IEMIS and grade. One save
+creates the student, the guardian link and a parent card, and marks the form
+"Admitted".
+Today: forms can only be marked New, Read or Archived.
+Priority: Now
+
+54 / Exam configuration
+Question: Can schools set exam structure by grade and subject, including
+theory and internal parts?
+Best solution: Keep one school-wide exam with per-subject theory and internal
+marks. Allow a per-grade override only where a grade truly differs.
+Priority: Keep
+
+
+======================================================================
+SECTION 6 - EVENTS, SCHOOL REPUTATION AND COMMUNITY (55-64)
+======================================================================
+
+55 / Configurable events
+Question: Can schools set up competitions, workshops and performances with
+eligibility, teams and rounds?
+Best solution: Keep competitions, performances and trainings with
+eligibility, teams and rounds.
+Priority: Keep
+
+56 / Bulk certificate generation
+Question: Can schools generate branded, verifiable certificates in bulk?
+Best solution: Keep, and add one-click download of all certificates for an
+event as a single PDF or ZIP.
+Priority: Keep
+
+57 / Individual and institutional recognition
+Question: Can results and certificates show both school and individual
+performance?
+Best solution: Keep the school's winner certificate and each student's own.
+Add an optional points table per event group so schools can see a group
+standing.
+Priority: Next
+
+58 / Institutional portfolio
+Question: Can a school keep its history of competitions, awards, events and
+publications across years?
+Best solution: A "School history" page per academic year: events hosted,
+awards won, magazine issues, achievements. The school chooses what is public.
+Priority: Next
+
+59 / Shared content feed
+Question: Can students follow other schools and discover writing through a
+common feed?
+Best solution: No open social feed. A curated "Featured writing" page instead,
+picked by teachers from work the authors made public, with no comments and no
+like counts on minors' work.
+Priority: Phase 2
+
+60 / Student clubs
+Question: Can schools keep permanent clubs and record contributions over
+time?
+Best solution: Add Clubs: name, teacher in charge, members per year, an
+activity log and roles (linked to question 27). Club membership appears on
+the journey.
+Priority: Next
+
+61 / Central management dashboard
+Question: Can school management see academics, engagement, events and other
+activity in one place?
+Best solution: Keep, with a fixed set of measures: results by grade, exam
+attendance, event participation, share of parents who have joined, notice
+read rate. No teacher league tables.
+Priority: Keep
+
+62 / Teacher development
+Question: Do training attendance and certificates become part of a teacher's
+continuing profile?
+Best solution: Keep, and make them reachable after the teacher leaves a school
+(question 17).
+Priority: Now
+
+63 / Broader teacher achievements
+Question: Can mentoring, research, teaching awards and competition leadership
+go on a teacher's profile?
+Best solution: Credit mentors automatically: the teacher in charge of a
+winning team gets a school-issued mentor recognition. Teachers may add
+research or awards as self-reported entries.
+Priority: Next
+
+64 / Student project portfolios
+Question: Can students show multimedia projects, experiments, artwork or
+robotics work?
+Best solution: Add Projects to the portfolio: title, description, photos,
+video links, the skills used, and team members (who can be tagged with their
+consent). While at school, a project goes through teacher approval like
+writing, and the teacher can mark it VERIFIED. After school, people keep
+adding projects in lifelong mode as SELF-ADDED. Each person gets a storage
+limit; video is linked (YouTube or Drive), not uploaded.
+Priority: Next
+
+
+======================================================================
+SECTION 7 - LIFETIME ACCESS AND CREDENTIAL TRUST (65-69)
+======================================================================
+
+65 / Adult account ownership
+Question: At adulthood, can students take control of their account and manage
+parental access?
+Best solution: At 18 (from date of birth) the student is notified that the
+account is now theirs. Guardian access becomes "view only with the student's
+consent", and the student can remove it. Build it later, but design it into
+the consent model now (question 29).
+Priority: Phase 2
+
+66 / Free student access
+Question: Is access to historical records free after the school stops
+subscribing?
+Best solution: Write it into the Terms: issued records stay free to view and
+download for life, and adding to the portfolio stays free for life, paid for
+by school subscriptions. Only extras (more storage, a personal web address)
+may ever be charged. It works only once lifelong mode exists (question 03).
+Priority: Now
+
+67 / Free teacher access
+Question: Can teachers keep free access to their professional history after
+leaving or retiring?
+Best solution: The same commitment for teachers: free access to their history
+and free additions to their professional portfolio for life, delivered by
+lifelong mode for teachers with no active school (question 17).
+Priority: Now
+
+68 / Platform-wide winners
+Question: Does an inter-school win appear publicly across Praavyo as well as
+on the school and student profile?
+Best solution: School-only by default. The host may publish an event's
+winners on the public winners page, but a student's name appears there only
+with guardian consent; otherwise it shows the school and "Student of Grade 9".
+Priority: Policy
+
+69 / Certificate revocation
+Question: Can a school revoke an incorrect certificate, reissue it, and have
+the old QR show as invalid?
+Best solution: Revoke with a reason: the old code then shows "Revoked on ...",
+never "Not found". A reissue gets a new code marked "Replaces certificate
+...", and the verify page links the two.
+Today: unpublishing invalidates a code, but a reissue brings back the same
+code.
+Priority: Now
+
+
+======================================================================
+COUNT BY PRIORITY
+======================================================================
+  Now      16  (03, 06, 07, 11, 17, 28, 29, 31, 34, 35, 36, 53, 62, 66, 67,
+                69)
+  Next     24  (04, 05, 13, 15, 18, 23, 24, 25, 27, 32, 33, 37, 38, 39, 40,
+                43, 49, 50, 52, 57, 58, 60, 63, 64)
+  Phase 2   5  (09, 14, 20, 59, 65)
+  Policy    6  (21, 41, 45, 47, 48, 68)
+  Keep     18  (01, 02, 08, 10, 12, 16, 19, 22, 26, 30, 42, 44, 46, 51, 54,
+                55, 56, 61)
+  Total    69

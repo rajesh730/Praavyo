@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect -- this effect starts async diagnostics loading. */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Bell as FaBell, RadioTower as FaBroadcastTower, CircleCheck as FaCheckCircle, TriangleAlert as FaExclamationTriangle, HeartPulse as FaHeartbeat, RotateCw as FaRedoAlt, SatelliteDish as FaSatelliteDish } from "lucide-react";

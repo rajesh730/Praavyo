@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/immutability, react-hooks/set-state-in-effect -- the loader is intentionally recursive and starts async data synchronization. */
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";

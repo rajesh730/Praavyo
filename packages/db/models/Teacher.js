@@ -20,6 +20,14 @@ const TeacherSchema = new mongoose.Schema({
     maxlength: 40,
     sparse: true,
   },
+  // Explicit profile-level visibility. Teachers control their own public
+  // profile; the school cannot publish it on their behalf.
+  publicProfile: {
+    visibility: { type: String, enum: ["PRIVATE", "PUBLIC"], default: "PRIVATE" },
+    headline: { type: String, trim: true, maxlength: 160, default: "" },
+    bio: { type: String, trim: true, maxlength: 800, default: "" },
+    updatedAt: { type: Date, default: null },
+  },
   phone: {
     type: String,
   },
@@ -48,6 +56,12 @@ const TeacherSchema = new mongoose.Schema({
   },
   password: {
     type: String, // Hashed password for authentication
+  },
+  // Bumped whenever a password is changed so every older JWT is rejected.
+  authVersion: {
+    type: Number,
+    default: 0,
+    min: 0,
   },
   // Bumped to invalidate every printed login card (see @pravyo/auth/teacherCardToken).
   cardVersion: {

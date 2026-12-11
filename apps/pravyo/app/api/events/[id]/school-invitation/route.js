@@ -4,12 +4,14 @@ import connectDB from "@/lib/db";
 import Event from "@/models/Event";
 import EventSchoolInvitation from "@/models/EventSchoolInvitation";
 import ParticipationRequest from "@/models/ParticipationRequest";
-import { ensureSchoolInvitationForEvent } from "@/lib/eventInvitations";
+import { ensureSchoolInvitationForEvent, notifyOrganizerEventUpdate } from "@/lib/eventInvitations";
 import { isAfterEndOfDay, isBeforeToday } from "@/lib/eventDates";
 import { buildInvitationLifecycle, recordLifecycleAudit } from "@/lib/lifecycle";
 import { publishWorkIndicatorsUpdate } from "@/lib/workIndicatorRealtime";
 import { publishEventRealtimeUpdate } from "@/lib/eventRealtime";
 import { ensureEventNotice } from "@/lib/eventNotices";
+import { runAfterResponse } from "@/lib/afterResponse";
+import { getRegistrationLockMessage } from "@/lib/eventWorkflow";
 
 export const dynamic = "force-dynamic";
 
@@ -166,7 +168,7 @@ export async function PUT(req, props) {
     }
 
     const event = await Event.findById(params.id).select(
-      "title date registrationDeadline eligibleGrades eventScope lifecycleStatus status"
+      "title date registrationDeadline registrationClosedAt registrationClosedReason eligibleGrades eventScope lifecycleStatus status ownerType ownerId createdBy"
     );
     if (!event) {
       return NextResponse.json({ message: "Event not found" }, { status: 404 });
@@ -177,10 +179,11 @@ export async function PUT(req, props) {
       ? isAfterEndOfDay(event.registrationDeadline)
       : false;
 
-    if (action === "approve" && (isEventPassed || isRegistrationClosed)) {
+    const registrationLockMessage = getRegistrationLockMessage(event, "join");
+    if (action === "approve" && (isEventPassed || isRegistrationClosed || registrationLockMessage)) {
       return NextResponse.json(
         {
-          message:
+          message: registrationLockMessage ||
             "This event can no longer be approved because the event date or registration deadline has passed.",
         },
         { status: 400 }
@@ -259,13 +262,22 @@ export async function PUT(req, props) {
           event,
           schoolId: session.user.id,
           authorId: session.user.id,
-          title: `New platform competition: ${event.title}`,
+          title: `New platform event: ${event.title}`,
           content:
-            "Your school has approved a platform competition. Open Student Events to view the details and follow updates.",
+            "Your school has approved a platform event. Open Student Events to view the details and follow updates.",
         });
       } catch (noticeError) {
         console.error("Create Platform Event Student Notice Error:", noticeError);
       }
+    }
+
+    if (event.ownerType === "ORGANIZER") {
+      runAfterResponse(() =>
+        notifyOrganizerEventUpdate(event, {
+          kind: invitation.status === "APPROVED" ? "SCHOOL_APPROVED" : "SCHOOL_DISAPPROVED",
+          schoolName: session.user.schoolName || session.user.name || "A school",
+        })
+      );
     }
 
     publishEventRealtimeUpdate("school-event-invitation-updated", {
@@ -282,7 +294,7 @@ export async function PUT(req, props) {
       .populate({
         path: "event",
         select:
-          "title description date eventType visibility registrationDeadline maxParticipants maxParticipantsPerSchool participationFormat minTeamSize maxTeamSize eligibleGrades eventScope lifecycleStatus status",
+          "title description date eventType visibility registrationDeadline registrationClosedAt registrationClosedReason maxParticipants maxParticipantsPerSchool participationFormat minTeamSize maxTeamSize eligibleGrades eventScope lifecycleStatus status",
       })
       .lean();
 

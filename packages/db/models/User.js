@@ -19,7 +19,7 @@ const UserSchema = new mongoose.Schema(
       // PARENT is accepted here for legacy/compat only — real guardian accounts
       // live in the `Parent` collection (see models/Parent.js), the same way
       // teachers live in `Teacher`. Nothing creates a PARENT User today.
-      enum: ["SUPER_ADMIN", "SCHOOL_ADMIN", "TEACHER", "STUDENT", "PARENT"],
+      enum: ["SUPER_ADMIN", "SCHOOL_ADMIN", "TEACHER", "STUDENT", "PARENT", "ORGANIZER"],
       default: "SCHOOL_ADMIN",
     },
     schoolName: {
@@ -28,6 +28,18 @@ const UserSchema = new mongoose.Schema(
     },
     name: {
       type: String, // Generic name for Students/Teachers
+    },
+    organizationName: {
+      type: String,
+      trim: true,
+      maxlength: 160,
+      default: "",
+    },
+    organizationType: {
+      type: String,
+      trim: true,
+      maxlength: 80,
+      default: "",
     },
     isDefaultAdmin: {
       type: Boolean,

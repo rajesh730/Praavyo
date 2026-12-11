@@ -7,7 +7,7 @@ import PushSubscription from "@/models/PushSubscription";
 export const dynamic = "force-dynamic";
 
 // Parents register through /api/parent/push-subscription (shared-phone rules).
-const ROLES = ["STUDENT", "TEACHER", "SCHOOL_ADMIN", "SUPER_ADMIN"];
+const ROLES = ["STUDENT", "TEACHER", "SCHOOL_ADMIN", "SUPER_ADMIN", "ORGANIZER"];
 const ANY_ROLE = [...ROLES, "PARENT"];
 
 /** This device's phone/laptop alerts for the signed-in student, teacher or school. */

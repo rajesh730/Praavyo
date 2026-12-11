@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect -- this effect hydrates the list and subscribes to realtime updates. */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNotification } from "@/components/NotificationSystem";
