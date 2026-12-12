@@ -1,91 +1,96 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import DashboardLayout from "@/components/DashboardLayout";
 import AlertBanner from "@/components/ui/AlertBanner";
 
 function statusClass(status) {
-  if (status === "APPROVED") return "badge badge-success";
-  if (status === "UNSUBSCRIBED" || status === "REJECTED") return "badge badge-warning";
-  return "badge";
+  return ["APPROVED", "SUBSCRIBED"].includes(status)
+    ? "badge badge-success"
+    : "badge badge-warning";
+}
+
+function locationOf(row) {
+  return [row.municipality, row.district, row.province].filter(Boolean).join(", ") || "Not provided";
 }
 
 export default function TalentOrganizersPage() {
   const [rows, setRows] = useState([]);
   const [applications, setApplications] = useState([]);
+  const [search, setSearch] = useState("");
+  const [province, setProvince] = useState("All Provinces");
+  const [district, setDistrict] = useState("All Districts");
   const [editForm, setEditForm] = useState({});
+  const [editingId, setEditingId] = useState("");
+  const [reviewingId, setReviewingId] = useState("");
+  const [reviewPassword, setReviewPassword] = useState("");
+  const [busyId, setBusyId] = useState("");
   const [message, setMessage] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [reviewing, setReviewing] = useState("");
-  const [reviewPassword, setReviewPassword] = useState("");
-  const [resettingId, setResettingId] = useState("");
-  const [updatingId, setUpdatingId] = useState("");
-  const [deletingId, setDeletingId] = useState("");
-  const [editingId, setEditingId] = useState("");
 
-  const load = () =>
-    Promise.all([
-      fetch("/api/admin/talent-organizers", { cache: "no-store" }),
-      fetch("/api/admin/talent-organizer-applications", { cache: "no-store" }),
-    ])
-      .then(async ([organizersRes, applicationsRes]) => {
-        const [organizersPayload, applicationsPayload] = await Promise.all([
-          organizersRes.json(),
-          applicationsRes.json(),
-        ]);
-        setRows(organizersPayload.data?.organisers || []);
-        setApplications(applicationsPayload.data?.applications || []);
-      })
-      .catch(() => setMessage({ type: "error", message: "Could not load organiser records." }))
-      .finally(() => setLoading(false));
+  const load = async () => {
+    setLoading(true);
+    try {
+      const [organizersResponse, applicationsResponse] = await Promise.all([
+        fetch("/api/admin/talent-organizers", { cache: "no-store" }),
+        fetch("/api/admin/talent-organizer-applications", { cache: "no-store" }),
+      ]);
+      const [organizersPayload, applicationsPayload] = await Promise.all([
+        organizersResponse.json(),
+        applicationsResponse.json(),
+      ]);
+      if (!organizersResponse.ok) throw new Error(organizersPayload.message || "Could not load organiser accounts.");
+      if (!applicationsResponse.ok) throw new Error(applicationsPayload.message || "Could not load organiser applications.");
+      setRows(organizersPayload.data?.organisers || []);
+      setApplications(applicationsPayload.data?.applications || []);
+    } catch (error) {
+      setMessage({ type: "error", message: error.message || "Could not load organiser records." });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
+    // Initial data loading intentionally hydrates the table from the API.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, []);
 
-  const reviewApplication = async (id, decision) => {
-    setMessage(null);
-    const res = await fetch("/api/admin/talent-organizer-applications/" + id, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ decision, password: reviewPassword }),
+  const provinces = useMemo(() => ["All Provinces", ...new Set(rows.map((row) => row.province).filter(Boolean).sort())], [rows]);
+  const districts = useMemo(() => {
+    const source = province === "All Provinces" ? rows : rows.filter((row) => row.province === province);
+    return ["All Districts", ...new Set(source.map((row) => row.district).filter(Boolean).sort())];
+  }, [province, rows]);
+  const filteredRows = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return rows.filter((row) => {
+      const searchable = [row.organizationName, row.organizationType, row.name, row.email, row.phone, row.province, row.district, row.municipality, row.status].join(" ").toLowerCase();
+      return (!query || searchable.includes(query)) &&
+        (province === "All Provinces" || row.province === province) &&
+        (district === "All Districts" || row.district === district);
     });
-    const payload = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setMessage({ type: "error", message: payload.message || "Could not review application." });
-      return;
-    }
-    setMessage({ type: "success", message: payload.message || "Application reviewed." });
-    setReviewing("");
-    setReviewPassword("");
-    load();
-  };
+  }, [district, province, rows, search]);
 
-  const resetPassword = async (organizer) => {
-    if (
-      !window.confirm(
-        "Reset " + (organizer.organizationName || "this organiser") + "'s password to password@123? Their current password will stop working."
-      )
-    ) {
-      return;
-    }
-    setResettingId(organizer.id);
+  const reviewApplication = async (id, decision) => {
+    setBusyId(id);
     setMessage(null);
     try {
-      const res = await fetch("/api/admin/talent-organizers/" + organizer.id + "/password", {
-        method: "POST",
+      const response = await fetch(`/api/admin/talent-organizer-applications/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision, password: reviewPassword }),
       });
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(payload.message || "Could not reset organiser password.");
-      setMessage({
-        type: "success",
-        message: (organizer.organizationName || "Organiser") + "'s password is now password@123. Ask them to change it in Settings.",
-      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.message || "Could not review application.");
+      setMessage({ type: "success", message: payload.message || "Application reviewed." });
+      setReviewingId("");
+      setReviewPassword("");
+      await load();
     } catch (error) {
       setMessage({ type: "error", message: error.message });
     } finally {
-      setResettingId("");
+      setBusyId("");
     }
   };
 
@@ -95,7 +100,6 @@ export default function TalentOrganizersPage() {
       name: row.name || "",
       organizationName: row.organizationName || "",
       organizationType: row.organizationType || "",
-      email: row.email || "",
       phone: row.phone || "",
       province: row.province || "",
       district: row.district || "",
@@ -106,237 +110,120 @@ export default function TalentOrganizersPage() {
 
   const saveEdit = async (event, row) => {
     event.preventDefault();
-    setUpdatingId(row.id);
+    setBusyId(row.id);
     setMessage(null);
     try {
-      const res = await fetch("/api/admin/talent-organizers/" + row.id, {
+      const response = await fetch(`/api/admin/talent-organizers/${row.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(editForm),
       });
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(payload.message || "Could not update organiser.");
-      setMessage({ type: "success", message: "Organiser company information updated." });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.message || "Could not update organiser.");
+      setMessage({ type: "success", message: "Organiser details updated." });
       setEditingId("");
-      load();
+      await load();
     } catch (error) {
       setMessage({ type: "error", message: error.message });
     } finally {
-      setUpdatingId("");
+      setBusyId("");
     }
   };
 
-  const updateStatus = async (row) => {
-    const nextStatus = row.status === "APPROVED" ? "UNSUBSCRIBED" : "APPROVED";
-    if (
-      nextStatus === "UNSUBSCRIBED" &&
-      !window.confirm("Deactivate " + (row.organizationName || "this organiser") + "? They will not be able to sign in.")
-    ) {
-      return;
-    }
-    setUpdatingId(row.id);
+  const resetPassword = async (row) => {
+    if (!window.confirm(`Reset ${row.organizationName || "this organiser"}'s password to password@123?`)) return;
+    setBusyId(row.id);
     setMessage(null);
     try {
-      const res = await fetch("/api/admin/talent-organizers/" + row.id, {
+      const response = await fetch(`/api/admin/talent-organizers/${row.id}/password`, { method: "POST" });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.message || "Could not reset organiser password.");
+      setMessage({ type: "success", message: `${row.organizationName || "Organiser"}'s password is now password@123.` });
+    } catch (error) {
+      setMessage({ type: "error", message: error.message });
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  const toggleStatus = async (row) => {
+    const active = ["APPROVED", "SUBSCRIBED"].includes(row.status);
+    const nextStatus = active ? "UNSUBSCRIBED" : "APPROVED";
+    if (active && !window.confirm(`Deactivate ${row.organizationName || "this organiser"}? They will not be able to sign in.`)) return;
+    setBusyId(row.id);
+    setMessage(null);
+    try {
+      const response = await fetch(`/api/admin/talent-organizers/${row.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: nextStatus }),
       });
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(payload.message || "Could not update organiser status.");
-      setMessage({
-        type: "success",
-        message: nextStatus === "APPROVED" ? "Organiser activated." : "Organiser deactivated.",
-      });
-      load();
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.message || "Could not update organiser status.");
+      setMessage({ type: "success", message: active ? "Organiser deactivated." : "Organiser activated." });
+      await load();
     } catch (error) {
       setMessage({ type: "error", message: error.message });
     } finally {
-      setUpdatingId("");
+      setBusyId("");
     }
   };
 
   const deleteOrganizer = async (row) => {
-    if (
-      !window.confirm(
-        "Delete " + (row.organizationName || "this organiser") + " permanently? This is allowed only when it has no linked events, requests, or training records."
-      )
-    ) {
-      return;
-    }
-    setDeletingId(row.id);
+    if (!window.confirm(`Delete ${row.organizationName || "this organiser"} permanently? This is allowed only when there is no linked history.`)) return;
+    setBusyId(row.id);
     setMessage(null);
     try {
-      const res = await fetch("/api/admin/talent-organizers/" + row.id, { method: "DELETE" });
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(payload.message || "Could not delete organiser.");
+      const response = await fetch(`/api/admin/talent-organizers/${row.id}`, { method: "DELETE" });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.message || "Could not delete organiser.");
       setMessage({ type: "success", message: "Organiser account deleted." });
-      load();
+      await load();
     } catch (error) {
       setMessage({ type: "error", message: error.message });
     } finally {
-      setDeletingId("");
+      setBusyId("");
     }
   };
 
   return (
     <DashboardLayout>
-      <div className="mx-auto max-w-6xl space-y-5">
-        <div>
-          <h1 className="text-2xl font-semibold text-ink">Talent organisers</h1>
-          <p className="mt-1 text-sm text-muted">
-            Manage verified company and organisation accounts. A phone number is required before an organiser can use the account.
-          </p>
-        </div>
+      <main className="mx-auto max-w-7xl space-y-5">
         {message && <AlertBanner type={message.type} message={message.message} />}
 
-        <section className="card border-brand/20 bg-brand-soft p-5">
-          <h2 className="font-semibold text-ink">Organisation registration</h2>
-          <p className="mt-1 max-w-3xl text-sm text-muted">
-            External organisations apply from the public registration page. Super Admin reviews the application and creates the account only after approval. Do not create organisation accounts directly from this page.
-          </p>
-          <Link href="/organizer/apply" className="btn btn-primary mt-4 inline-flex">
-            Open public application page
-          </Link>
+        <section className="card overflow-hidden">
+          <div className="flex flex-col gap-2 border-b border-line p-4 sm:flex-row sm:items-end sm:justify-between">
+            <div><p className="text-xs font-semibold uppercase tracking-wide text-muted">Network</p><h1 className="mt-2 text-xl font-semibold text-ink">Registered Talent Organisers</h1></div>
+            <div className="flex flex-wrap items-center gap-3"><p className="text-sm text-muted">Manage approved organisation access.</p><Link href="/organizer/apply" className="btn btn-secondary btn-sm">View registration page</Link></div>
+          </div>
+          <div className="flex flex-col gap-3 border-b border-line p-4 md:flex-row md:items-end">
+            <label className="block min-w-0 flex-1"><span className="mb-1.5 block text-2xs font-semibold uppercase text-muted">Search organiser</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search organisation, contact, email, phone, status, or location..." className="input w-full" /></label>
+            <label className="block min-w-0 md:w-56"><span className="mb-1.5 block text-2xs font-semibold uppercase text-muted">Province</span><select value={province} onChange={(event) => { setProvince(event.target.value); setDistrict("All Districts"); }} className="input w-full">{provinces.map((value) => <option key={value}>{value}</option>)}</select></label>
+            <label className="block min-w-0 md:w-56"><span className="mb-1.5 block text-2xs font-semibold uppercase text-muted">District</span><select value={district} onChange={(event) => setDistrict(event.target.value)} className="input w-full">{districts.map((value) => <option key={value}>{value}</option>)}</select></label>
+            {(search || province !== "All Provinces" || district !== "All Districts") && <button type="button" onClick={() => { setSearch(""); setProvince("All Provinces"); setDistrict("All Districts"); }} className="btn btn-secondary">Clear</button>}
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[980px] text-left text-sm text-ink">
+              <thead className="bg-surface text-xs uppercase text-subtle"><tr><th className="p-3">Organisation</th><th className="p-3">Contact</th><th className="p-3">Email</th><th className="p-3">Phone</th><th className="p-3">Location</th><th className="p-3">Status</th><th className="p-3">Support</th><th className="p-3">Account</th></tr></thead>
+              <tbody>
+                {filteredRows.map((row) => {
+                  const active = ["APPROVED", "SUBSCRIBED"].includes(row.status);
+                  return <tr key={row.id} className="border-b border-line hover:bg-surface-2"><td className="p-3 font-medium">{row.organizationName || "Unnamed organisation"}<span className="mt-1 block text-xs font-normal text-muted">{row.organizationType || "Organisation"}</span></td><td className="p-3">{row.name || "-"}</td><td className="p-3">{row.email}</td><td className="p-3">{row.phone || <span className="font-semibold text-danger">Missing</span>}</td><td className="p-3">{locationOf(row)}</td><td className="p-3"><span className={statusClass(row.status)}>{row.status}</span></td><td className="p-3"><button type="button" onClick={() => resetPassword(row)} disabled={busyId === row.id} className="btn btn-primary btn-sm">Reset password</button></td><td className="p-3"><div className="flex flex-wrap gap-2"><button type="button" onClick={() => toggleStatus(row)} disabled={busyId === row.id} className={active ? "btn btn-danger btn-sm" : "btn btn-secondary btn-sm"}>{active ? "Deactivate" : "Activate"}</button><button type="button" onClick={() => startEdit(row)} className="btn btn-secondary btn-sm">Edit details</button><button type="button" onClick={() => deleteOrganizer(row)} disabled={busyId === row.id} className="btn btn-danger btn-sm">Delete</button></div></td></tr>;
+                })}
+              </tbody>
+            </table>
+            {!loading && filteredRows.length === 0 && <p className="p-5 text-sm text-muted">No organisers match your search.</p>}
+            {loading && <p className="p-5 text-sm text-muted">Loading organisers...</p>}
+          </div>
         </section>
 
-        <section className="card overflow-hidden">
-          <div className="border-b border-line p-4">
-            <h2 className="font-semibold text-ink">Pending applications</h2>
-            <p className="mt-1 text-sm text-muted">Website and registration evidence are optional during review.</p>
-          </div>
-          {applications.length === 0 ? (
-            <p className="p-4 text-sm text-muted">No pending applications.</p>
-          ) : (
-            <div className="divide-y divide-line">
-              {applications.map((row) => (
-                <div key={row.id} className="space-y-3 p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="font-semibold text-ink">
-                        {row.organizationName} <span className="font-normal text-muted">({row.organizationType})</span>
-                      </p>
-                      <p className="text-sm text-muted">
-                        {row.contactName} · {row.email} · {row.phone} · {row.district}
-                      </p>
-                      <p className="mt-2 text-sm text-body">{row.purpose}</p>
-                      <p className="mt-1 text-xs text-muted">
-                        Interests: {row.interests.map((item) => item.item).join(", ")}
-                      </p>
-                      {(row.website || row.evidenceUrl) && (
-                        <p className="mt-2 flex flex-wrap gap-3 text-xs font-semibold text-brand">
-                          {row.website && <a href={row.website} target="_blank" rel="noreferrer">Website</a>}
-                          {row.evidenceUrl && <a href={row.evidenceUrl} target="_blank" rel="noreferrer">Evidence</a>}
-                        </p>
-                      )}
-                    </div>
-                    <span className="badge badge-warning">PENDING</span>
-                  </div>
-                  {reviewing === row.id ? (
-                    <div className="flex flex-wrap items-end gap-2 rounded-card border border-line bg-surface-2 p-3">
-                      <label className="text-sm font-semibold text-ink">
-                        Temporary password
-                        <input
-                          className="input mt-1 w-64"
-                          type="password"
-                          value={reviewPassword}
-                          onChange={(event) => setReviewPassword(event.target.value)}
-                          placeholder="Leave blank for password@123"
-                        />
-                      </label>
-                      <button type="button" className="btn btn-primary btn-sm" onClick={() => reviewApplication(row.id, "APPROVE")}>
-                        Approve &amp; create account
-                      </button>
-                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => reviewApplication(row.id, "DECLINE")}>
-                        Decline
-                      </button>
-                    </div>
-                  ) : (
-                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setReviewing(row.id)}>
-                      Review application
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+        {editingId && <section className="card p-5"><h2 className="font-semibold text-ink">Edit organiser details</h2><p className="mt-1 text-sm text-muted">Company phone is required before saving or activating an organiser.</p><form onSubmit={(event) => saveEdit(event, rows.find((row) => row.id === editingId))} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{[["name", "Contact name", true], ["organizationName", "Organisation name", true], ["organizationType", "Type", false], ["phone", "Company phone", true], ["province", "Province", false], ["district", "District", false], ["municipality", "Municipality", false], ["website", "Website", false]].map(([key, label, required]) => <label key={key} className="text-sm font-semibold text-ink">{label}<input className="input mt-1 w-full" type={key === "website" ? "url" : "text"} value={editForm[key] || ""} onChange={(event) => setEditForm((current) => ({ ...current, [key]: event.target.value }))} required={required} /></label>)}<div className="flex items-end gap-2 sm:col-span-2 lg:col-span-4"><button type="submit" className="btn btn-primary" disabled={busyId === editingId}>{busyId === editingId ? "Saving..." : "Save details"}</button><button type="button" className="btn btn-secondary" onClick={() => setEditingId("")}>Cancel</button></div></form></section>}
 
         <section className="card overflow-hidden">
-          <div className="border-b border-line p-4">
-            <h2 className="font-semibold text-ink">Existing organiser accounts</h2>
-            <p className="mt-1 text-sm text-muted">
-              Edit company information, reset credentials, deactivate access, or delete an account with no linked history.
-            </p>
-          </div>
-          {loading ? (
-            <p className="p-4 text-sm text-muted">Loading…</p>
-          ) : rows.length === 0 ? (
-            <p className="p-4 text-sm text-muted">No organiser accounts yet.</p>
-          ) : (
-            <div className="divide-y divide-line">
-              {rows.map((row) => (
-                <div key={row.id} className="space-y-4 p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="font-semibold text-ink">{row.organizationName || "Unnamed organisation"}</p>
-                      <p className="text-sm text-muted">{row.organizationType || "Organisation"} · {row.name || "No contact name"}</p>
-                    </div>
-                    <span className={statusClass(row.status)}>{row.status}</span>
-                  </div>
-                  <div className="grid gap-3 rounded-card border border-line bg-surface-2 p-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                    <div><p className="text-xs font-semibold uppercase tracking-wide text-muted">Login email</p><p className="mt-1 text-ink">{row.email}</p></div>
-                    <div><p className="text-xs font-semibold uppercase tracking-wide text-muted">Company phone</p><p className="mt-1 text-ink">{row.phone || "Missing — account blocked"}</p></div>
-                    <div><p className="text-xs font-semibold uppercase tracking-wide text-muted">Location</p><p className="mt-1 text-ink">{[row.municipality, row.district, row.province].filter(Boolean).join(", ") || "Not provided"}</p></div>
-                    <div><p className="text-xs font-semibold uppercase tracking-wide text-muted">Website</p><p className="mt-1 text-ink">{row.website || "Not provided"}</p></div>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => startEdit(row)}>Edit company information</button>
-                    <button type="button" className="btn btn-secondary btn-sm" disabled={resettingId === row.id} onClick={() => resetPassword(row)}>
-                      {resettingId === row.id ? "Resetting…" : "Reset password"}
-                    </button>
-                    <button type="button" className="btn btn-secondary btn-sm" disabled={updatingId === row.id} onClick={() => updateStatus(row)}>
-                      {updatingId === row.id ? "Updating…" : row.status === "APPROVED" ? "Deactivate" : "Activate"}
-                    </button>
-                    <button type="button" className="btn btn-danger btn-sm" disabled={deletingId === row.id} onClick={() => deleteOrganizer(row)}>
-                      {deletingId === row.id ? "Deleting…" : "Delete"}
-                    </button>
-                  </div>
-                  {editingId === row.id && (
-                    <form onSubmit={(event) => saveEdit(event, row)} className="grid gap-3 rounded-card border border-brand/30 bg-surface-2 p-4 sm:grid-cols-2 lg:grid-cols-3">
-                      {[
-                        ["name", "Contact name"],
-                        ["organizationName", "Organisation name"],
-                        ["organizationType", "Type"],
-                        ["phone", "Company phone"],
-                        ["province", "Province"],
-                        ["district", "District"],
-                        ["municipality", "Municipality"],
-                        ["website", "Website"],
-                      ].map(([key, label]) => (
-                        <label key={key} className="text-sm font-semibold text-ink">
-                          {label}
-                          <input
-                            className="input mt-1 w-full"
-                            type={key === "website" ? "url" : "text"}
-                            value={editForm[key]}
-                            onChange={(event) => setEditForm((old) => ({ ...old, [key]: event.target.value }))}
-                            required={["name", "organizationName", "phone"].includes(key)}
-                          />
-                        </label>
-                      ))}
-                      <div className="flex items-end gap-2 lg:col-span-3">
-                        <button type="submit" className="btn btn-primary btn-sm" disabled={updatingId === row.id}>{updatingId === row.id ? "Saving…" : "Save changes"}</button>
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditingId("")}>Cancel</button>
-                      </div>
-                    </form>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
+          <div className="border-b border-line p-4"><h2 className="font-semibold text-ink">Pending organiser applications</h2><p className="mt-1 text-sm text-muted">Review the organisation details before creating an approved account. Website and registration evidence are optional.</p></div>
+          {applications.length === 0 ? <p className="p-4 text-sm text-muted">No pending applications.</p> : <div className="divide-y divide-line">{applications.map((application) => <div key={application.id} className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between"><div><p className="font-semibold text-ink">{application.organizationName} <span className="font-normal text-muted">({application.organizationType})</span></p><p className="text-sm text-muted">{application.contactName} · {application.email} · {application.phone} · {application.district}</p><p className="mt-1 text-sm text-body">{application.purpose}</p><p className="mt-1 text-xs text-muted">Interests: {application.interests.map((item) => item.item).join(", ")}</p></div>{reviewingId === application.id ? <div className="flex flex-wrap items-end gap-2"><label className="text-sm font-semibold text-ink">Temporary password<input className="input mt-1 w-56" type="password" value={reviewPassword} onChange={(event) => setReviewPassword(event.target.value)} placeholder="Blank = password@123" /></label><button type="button" className="btn btn-primary btn-sm" disabled={busyId === application.id} onClick={() => reviewApplication(application.id, "APPROVE")}>Approve</button><button type="button" className="btn btn-secondary btn-sm" disabled={busyId === application.id} onClick={() => reviewApplication(application.id, "DECLINE")}>Decline</button></div> : <button type="button" className="btn btn-secondary btn-sm self-start" onClick={() => setReviewingId(application.id)}>Review application</button>}</div>)}</div>}
         </section>
-      </div>
+      </main>
     </DashboardLayout>
   );
 }

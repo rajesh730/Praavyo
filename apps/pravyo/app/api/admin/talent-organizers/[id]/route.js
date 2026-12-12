@@ -8,6 +8,7 @@ import EventRound from "@/models/EventRound";
 import EventSchoolInvitation from "@/models/EventSchoolInvitation";
 import Training from "@/models/Training";
 import TalentDiscoveryRequest from "@pravyo/db/models/TalentDiscoveryRequest";
+import TalentOpportunity from "@pravyo/db/models/TalentOpportunity";
 
 export const dynamic = "force-dynamic";
 
@@ -106,13 +107,14 @@ export const DELETE = defineRoute(
   async ({ params }) => {
     const organizer = await findOrganizer(params.id);
     const organizerId = organizer._id;
-    const [events, notices, rounds, invitations, trainings, talentRequests] = await Promise.all([
+    const [events, notices, rounds, invitations, trainings, talentRequests, talentOpportunities] = await Promise.all([
       Event.countDocuments({ $or: [{ createdBy: organizerId }, { ownerId: organizerId }] }),
       EventNotice.countDocuments({ createdBy: organizerId }),
       EventRound.countDocuments({ createdBy: organizerId }),
       EventSchoolInvitation.countDocuments({ createdBy: organizerId }),
       Training.countDocuments({ createdBy: organizerId }),
       TalentDiscoveryRequest.countDocuments({ organizer: organizerId }),
+      TalentOpportunity.countDocuments({ organizer: organizerId }),
     ]);
 
     const blockers = [
@@ -122,6 +124,7 @@ export const DELETE = defineRoute(
       ["school invitations", invitations],
       ["training records", trainings],
       ["talent discovery requests", talentRequests],
+      ["talent opportunities", talentOpportunities],
     ].filter(([, count]) => count > 0);
 
     if (blockers.length) {

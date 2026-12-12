@@ -102,7 +102,7 @@ export const STUDENT_NAV_LINKS = [
 ];
 
 export const ORGANIZER_NAV_LINKS = [
-  { name: "Opportunities", href: "/organizer/talent-discovery", icon: FaSearch },
+  { name: "Talent & opportunities", href: "/organizer/talent-discovery", icon: FaSearch },
   { name: "Events", href: "/organizer/events", icon: FaCalendarAlt },
   { name: "Settings", href: "/organizer/settings", icon: FaCog },
 ];

@@ -42,11 +42,18 @@ export default function OrganizerTalentDiscoveryPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [closingId, setClosingId] = useState("");
+  const [requests, setRequests] = useState([]);
+  const [searchForm, setSearchForm] = useState({ category: "", item: "", district: "", grade: "" });
+  const [searchResults, setSearchResults] = useState(null);
+  const [searchingTalent, setSearchingTalent] = useState(false);
+  const [requestForm, setRequestForm] = useState(null);
+  const [sendingRequest, setSendingRequest] = useState(false);
   const [schools, setSchools] = useState([]);
   const [schoolQuery, setSchoolQuery] = useState("");
   const [searchingSchools, setSearchingSchools] = useState(false);
 
   const activeCategory = useMemo(() => categories.find((row) => row.value === form.category), [categories, form.category]);
+  const activeSearchCategory = useMemo(() => categories.find((row) => row.value === searchForm.category), [categories, searchForm.category]);
 
   const load = async () => {
     const response = await fetch("/api/organizer/opportunities", { cache: "no-store" });
@@ -55,16 +62,25 @@ export default function OrganizerTalentDiscoveryPage() {
     setOpportunities(payload.data?.opportunities || []);
   };
 
+  const loadRequests = async () => {
+    const response = await fetch("/api/talent-discovery/requests", { cache: "no-store" });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.message || "Could not load talent requests.");
+    setRequests(payload.data?.requests || []);
+  };
+
   useEffect(() => {
     Promise.all([
       fetch("/api/talent-discovery/categories", { cache: "no-store" }),
       fetch("/api/organizer/opportunities", { cache: "no-store" }),
+      fetch("/api/talent-discovery/requests", { cache: "no-store" }),
     ])
-      .then(async ([categoryResponse, opportunityResponse]) => {
-        const [categoryPayload, opportunityPayload] = await Promise.all([categoryResponse.json(), opportunityResponse.json()]);
+      .then(async ([categoryResponse, opportunityResponse, requestResponse]) => {
+        const [categoryPayload, opportunityPayload, requestPayload] = await Promise.all([categoryResponse.json(), opportunityResponse.json(), requestResponse.json()]);
         if (!opportunityResponse.ok) throw new Error(opportunityPayload.message || "Could not load opportunities.");
         setCategories(categoryPayload.data?.categories || []);
         setOpportunities(opportunityPayload.data?.opportunities || []);
+        if (requestResponse.ok) setRequests(requestPayload.data?.requests || []);
       })
       .catch((error) => setMessage({ type: "error", message: error.message || "Could not load opportunities." }))
       .finally(() => setLoading(false));
@@ -97,6 +113,48 @@ export default function OrganizerTalentDiscoveryPage() {
   const toggleSchool = (school) => {
     const selected = form.selectedSchools.some((item) => item.id === school.id);
     update("selectedSchools", selected ? form.selectedSchools.filter((item) => item.id !== school.id) : [...form.selectedSchools, school]);
+  };
+
+  const updateSearch = (key, value) => setSearchForm((current) => ({ ...current, [key]: value }));
+
+  const searchTalent = async (event) => {
+    event.preventDefault();
+    setSearchingTalent(true);
+    setMessage(null);
+    try {
+      const params = new URLSearchParams(Object.entries(searchForm).filter(([, value]) => value));
+      const response = await fetch(`/api/talent-discovery/search?${params.toString()}`, { cache: "no-store" });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.message || "Talent search failed.");
+      setSearchResults(payload.data || {});
+    } catch (error) {
+      setMessage({ type: "error", message: error.message });
+    } finally {
+      setSearchingTalent(false);
+    }
+  };
+
+  const sendTalentRequest = async (event) => {
+    event.preventDefault();
+    if (!requestForm) return;
+    setSendingRequest(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/talent-discovery/requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(requestForm),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.message || "Talent request could not be sent.");
+      setMessage({ type: "success", message: "Request sent. The school or student will decide whether to continue." });
+      setRequestForm(null);
+      await loadRequests();
+    } catch (error) {
+      setMessage({ type: "error", message: error.message });
+    } finally {
+      setSendingRequest(false);
+    }
   };
 
   const submit = async (event) => {
@@ -153,11 +211,28 @@ export default function OrganizerTalentDiscoveryPage() {
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-brand-strong">Organisation workspace</p>
             <h1 className="mt-1 text-3xl font-semibold text-ink">Talent opportunities</h1>
-            <p className="mt-2 max-w-3xl text-sm text-muted">Publish what you are looking for. Schools choose and register students; you never search or select a child directly.</p>
+            <p className="mt-2 max-w-3xl text-sm text-muted">Search for anonymous talent matches, request an introduction, or publish an opportunity for schools to manage.</p>
           </div>
           <Link href="/organizer/events" className="btn btn-secondary">Create an event</Link>
         </div>
         {message && <AlertBanner type={message.type} message={message.message} />}
+
+        <section className="card p-4 sm:p-6">
+          <div className="mb-5">
+            <h2 className="text-lg font-semibold text-ink">Search talent</h2>
+            <p className="mt-1 text-sm text-muted">Search only approved talent matches. Student names and contact details stay hidden until the school or student approves the introduction.</p>
+          </div>
+          <form onSubmit={searchTalent} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <label><span className="label">Talent category</span><select className="input w-full" value={searchForm.category} onChange={(event) => setSearchForm((current) => ({ ...current, category: event.target.value, item: "" }))}><option value="">All categories</option>{categories.map((row) => <option key={row.value} value={row.value}>{row.label}</option>)}</select></label>
+            <label><span className="label">Talent</span><select className="input w-full" value={searchForm.item} onChange={(event) => updateSearch("item", event.target.value)} disabled={!activeSearchCategory}><option value="">All talents</option>{activeSearchCategory?.items?.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+            <label><span className="label">District <span className="font-normal text-muted">(optional)</span></span><input className="input w-full" value={searchForm.district} onChange={(event) => updateSearch("district", event.target.value)} placeholder="Example: Bhaktapur" /></label>
+            <label><span className="label">Grade <span className="font-normal text-muted">(optional)</span></span><input className="input w-full" value={searchForm.grade} onChange={(event) => updateSearch("grade", event.target.value)} placeholder="Example: Class 8" /></label>
+            <div className="sm:col-span-2 lg:col-span-4"><button type="submit" className="btn btn-primary" disabled={searchingTalent}>{searchingTalent ? "Searching..." : "Search talent"}</button></div>
+          </form>
+          {searchResults && <div className="mt-5 space-y-3"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold text-ink">{searchResults.total || 0} anonymous matches</h3><span className="text-sm text-muted">Choose a talent area to request an introduction.</span></div>{searchResults.matches?.length ? searchResults.matches.map((match) => <article key={match.id} className="rounded-card border border-line p-4"><div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><p className="font-semibold text-ink">Anonymous student · {match.gradeBand || "Grade not listed"}</p><p className="mt-1 text-sm text-muted">{match.school?.name || "School not listed"}{match.school?.district ? ` · ${match.school.district}` : ""}</p><div className="mt-2 flex flex-wrap gap-2">{(match.talentAreas || []).map((area) => <span key={`${area.category}:${area.item}`} className="badge badge-neutral">{area.item}</span>)}</div></div><div className="flex flex-wrap gap-2">{(match.talentAreas || []).map((area) => <button key={`${area.category}:${area.item}`} type="button" className="btn btn-secondary btn-sm" onClick={() => setRequestForm({ profileId: match.id, category: area.category, item: area.item, opportunityTitle: "", message: "" })}>Request introduction</button>)}</div></div></article>) : <p className="rounded-card border border-line p-4 text-sm text-muted">No approved matches found. Try a wider search.</p>}</div>}
+          {requestForm && <form onSubmit={sendTalentRequest} className="mt-5 rounded-card border border-brand/30 bg-brand-soft p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold text-ink">Request an introduction</h3><p className="mt-1 text-sm text-muted">The student remains anonymous until the required school/student approval is complete.</p></div><button type="button" className="btn btn-secondary btn-sm" onClick={() => setRequestForm(null)}>Cancel</button></div><div className="mt-4 grid gap-4 sm:grid-cols-2"><label><span className="label">Opportunity title</span><input className="input w-full" value={requestForm.opportunityTitle} onChange={(event) => setRequestForm((current) => ({ ...current, opportunityTitle: event.target.value }))} placeholder="Example: Singing audition" required /></label><label className="sm:col-span-2"><span className="label">Message <span className="font-normal text-muted">(optional)</span></span><textarea className="input min-h-24 w-full" value={requestForm.message} onChange={(event) => setRequestForm((current) => ({ ...current, message: event.target.value }))} placeholder="Tell the school what you are offering." /></label></div><button type="submit" className="btn btn-primary mt-4" disabled={sendingRequest}>{sendingRequest ? "Sending..." : "Send request"}</button></form>}
+          {requests.length > 0 && <div className="mt-5"><h3 className="font-semibold text-ink">Your talent requests</h3><div className="mt-2 divide-y divide-line rounded-card border border-line">{requests.map((request) => <div key={request.id} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm"><div><p className="font-semibold text-ink">{request.opportunityTitle || "Talent request"}</p><p className="text-muted">{request.item} · {request.school?.name || "School review"}</p></div><span className="badge badge-neutral">{String(request.status || "PENDING").replaceAll("_", " ")}</span></div>)}</div></div>}
+        </section>
 
         <section className="card p-4 sm:p-6">
           <div className="mb-5">
@@ -166,7 +241,6 @@ export default function OrganizerTalentDiscoveryPage() {
           </div>
           <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
             <label className="sm:col-span-2"><span className="label">Opportunity title</span><input className="input w-full" value={form.title} onChange={(event) => update("title", event.target.value)} placeholder="Example: Student singers for national showcase" required /></label>
-            <label><span className="label">What are you organising?</span><select className="input w-full" value={form.opportunityType} onChange={(event) => update("opportunityType", event.target.value)}><option value="TALENT_REQUEST">Looking for talent</option><option value="AUDITION">Audition</option><option value="SCHOLARSHIP">Scholarship</option><option value="WORKSHOP">Workshop</option><option value="OTHER">Other opportunity</option></select></label>
             <label><span className="label">Talent category</span><select className="input w-full" value={form.category} onChange={(event) => setForm((current) => ({ ...current, category: event.target.value, talent: "" }))} required><option value="">Choose category</option>{categories.map((row) => <option key={row.value} value={row.value}>{row.label}</option>)}</select></label>
             <label><span className="label">Talent needed</span><select className="input w-full" value={form.talent} onChange={(event) => update("talent", event.target.value)} disabled={!activeCategory} required><option value="">{activeCategory ? "Choose talent" : "Choose category first"}</option>{activeCategory?.items?.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
             <label><span className="label">Registration deadline <span className="font-normal text-muted">(optional)</span></span><input type="date" className="input w-full" value={form.registrationDeadline} onChange={(event) => update("registrationDeadline", event.target.value)} /></label>

@@ -360,6 +360,13 @@ production configuration (MongoDB, Redis, VAPID, mail, domain and indexes).
 - Organisation events publish immediately, sync school invitations, and add student/parent audience notifications. Registration can be stopped manually and expires after the deadline or event date.
 - Latest verification: full workspace lint passed; production build passed; `npm run test:pravyo` passed with 148 suites / 1,162 tests; root `npm test` passed with 95 CAS tests. Authenticated staging UAT with real push-enabled devices remains operational follow-up.
 
+## Lean talent organiser model - 2026-12-12
+
+- Organisers have only Events, Talent search, Opportunities, and Settings.
+- Super Admin organiser management mirrors the school table with search, province/district filters, application approval, reset password, edit, deactivate/activate, and guarded delete. Direct account creation is not shown.
+- Talent search is anonymous and privacy-safe. Organisers can request an introduction, but student identity stays hidden until the existing school/student approval flow permits it.
+- Opportunities keep only the practical fields: title, talent/category, description, date, deadline, and audience. Notifications, school nomination, and student confirmation remain enforced by the server.
+
 ## Housekeeping
 
 `NEXTAUTH_SECRET` and the Atlas URI in `.env.local` were exposed in a chat

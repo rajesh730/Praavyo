@@ -63,6 +63,7 @@ export const GET = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to 
       gradeBand: profile.student.grade || "",
       school: profile.student.school ? { name: profile.student.school.schoolName || "School", district: profile.student.school.district || "" } : null,
       talents: talentLabels(profile.categories || []),
+      talentAreas: (profile.categories || []).map((area) => ({ category: area.category, item: area.item })),
     })),
   });
 });

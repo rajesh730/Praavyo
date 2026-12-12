@@ -1089,3 +1089,9 @@ School must confirm curriculum source and actual dates. No unverified publisher 
 - Schools do not expose anonymous student search to organisers. A school selects a matching student only when the talent profile is discoverable through school approval plus student permission, then the student confirms participation.
 - Organisation events are published immediately, sync school invitations, and notify the targeted student and linked-parent audience. Event registration can be stopped manually and expires at the configured deadline/event date.
 - Verification after this change: full workspace lint passed; production build passed; `npm run test:pravyo` passed with 148 suites / 1,162 tests; root `npm test` passed with 95 CAS tests. Authenticated role-by-role staging UAT with real push-enabled devices remains operational follow-up.
+
+## Lean talent organiser model - 2026-12-12
+- The organiser scope is intentionally limited to Events, Talent search, Opportunities, and Settings.
+- Super Admin organiser management now follows the registered-school pattern: searchable/filterable table, pending application review, reset password, edit, deactivate/activate, and guarded delete. There is no direct account-creation workflow in the admin UI.
+- Organiser talent search is privacy-safe: matches are anonymous, showing approved talent areas, grade, and school/district context. The organiser can request an introduction; student identity remains hidden until the existing school/student approval flow allows it.
+- Organiser opportunities use the simple publish flow: title, talent/category, description, date, deadline, and audience. Existing notification, school nomination, and student confirmation safeguards remain server-enforced.
