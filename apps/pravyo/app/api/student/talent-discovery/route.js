@@ -3,7 +3,8 @@ import { successResponse, APIError } from "@/lib/apiResponse";
 import { buildOwnRecordsLookupForSession } from "@/lib/studentIdentity";
 import Student from "@/models/Student";
 import StudentTalentProfile from "@pravyo/db/models/StudentTalentProfile";
-import { cleanTalentCategories, serializeTalentProfile } from "@/lib/talentDiscovery";
+import { serializeTalentProfile } from "@/lib/talentDiscovery";
+import { resolveTalentCategories } from "@/lib/talentCatalog";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,7 @@ export const GET = defineRoute({ roles: ["STUDENT"], errorMessage: "Failed to lo
 export const PATCH = defineRoute({ roles: ["STUDENT"], errorMessage: "Failed to save talent settings" }, async ({ request, session }) => {
   const student = await ownStudent(session);
   const body = await request.json().catch(() => null);
-  const categories = cleanTalentCategories(body?.categories);
+  const categories = await resolveTalentCategories(body?.categories);
   const studentOptIn = body?.studentOptIn === true;
   if (studentOptIn && categories.length === 0) {
     throw new APIError("Choose at least one talent before opening opportunities", 400, "VALIDATION_ERROR");

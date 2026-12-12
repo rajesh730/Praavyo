@@ -12,7 +12,7 @@ export async function PATCH(req, props) {
     if (authError) return authError;
     if (
       !session ||
-      !["SUPER_ADMIN", "SCHOOL_ADMIN", "TEACHER"].includes(session.user.role)
+      !["SUPER_ADMIN", "SCHOOL_ADMIN", "TEACHER", "ORGANIZER"].includes(session.user.role)
     ) {
       return NextResponse.json(
         { success: false, message: "Unauthorized" },

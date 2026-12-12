@@ -26,6 +26,7 @@ import {
   validateTeamRules,
 } from "@/lib/eventCatalog";
 import { publishEventRealtimeUpdate } from "@/lib/eventRealtime";
+import { loadOrganizerBrands, organizerBrandFor } from "@/lib/organizerBranding";
 import { ensureEventNotice } from "@/lib/eventNotices";
 import { ensureActiveAcademicYear } from "@/lib/studentEnrollment";
 import { activeSchoolTeacherIds } from "@/lib/eventManagers";
@@ -464,9 +465,13 @@ export async function GET(req) {
       approvedInvitationSchoolsByEvent.get(eventId).add(schoolId);
     });
 
+    // Talent organisers' names and logos, for "Hosted by" on their events.
+    const organizerBrands = await loadOrganizerBrands(events);
+
     // Add computed fields for frontend compatibility
     const eventsWithParticipation = events.map((event) => {
         const eventObj = { ...event };
+        eventObj.organizerBrand = organizerBrandFor(event, organizerBrands);
 
         // The same rule the manage page enforces, so a teacher is only offered
         // "Manage Event" on events their school gave them (or they created).

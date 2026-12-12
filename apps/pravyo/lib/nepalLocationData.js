@@ -77,6 +77,8 @@ export const nepalLocationData = {
       { id: 51, name: "Gulmi" },
       { id: 52, name: "Kapilvastu" },
       { id: 53, name: "Palpa" },
+      // Nawalparasi (Bardaghat Susta West); Nawalpur is the eastern half, in Gandaki.
+      { id: 77, name: "Parasi" },
       { id: 54, name: "Pyuthan" },
       { id: 55, name: "Rolpa" },
       { id: 56, name: "Rukum East" },

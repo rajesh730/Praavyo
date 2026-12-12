@@ -170,6 +170,8 @@ export default function EventDetailDashboard() {
       ? "/student/events"
       : session?.user?.role === "TEACHER"
       ? "/teacher/dashboard?tab=events"
+      : session?.user?.role === "ORGANIZER"
+      ? "/organizer/events"
       : "/school/dashboard?tab=school-events";
   const backLabel =
     session?.user?.role === "SUPER_ADMIN"
@@ -219,7 +221,9 @@ export default function EventDetailDashboard() {
           certificatesIssued={certificatesIssued}
           event={event}
           currentUserRole={session?.user?.role}
-          canManagePlatformOperations={session?.user?.role === "SUPER_ADMIN"}
+          // The manage API only serves an organiser their own events, so an
+          // organiser here runs it like the super admin runs a platform event.
+          canManagePlatformOperations={["SUPER_ADMIN", "ORGANIZER"].includes(session?.user?.role)}
           activeTab={activeTab}
           setActiveTab={setActiveTab}
           onDataChange={fetchEventData}

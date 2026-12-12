@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { loadOrganizerBrands, organizerBrandFor } from "@/lib/organizerBranding";
 import { requireApiSession } from "@/lib/authz";
 import dbConnect from "@/lib/db";
 import Event from "@/models/Event";
@@ -25,6 +26,12 @@ function canManageEvent(session, event) {
   if (!session?.user || !event) return false;
 
   if (session.user.role === "SUPER_ADMIN") return true;
+
+  if (session.user.role === "ORGANIZER") {
+    return event.eventScope === "PLATFORM" &&
+      event.ownerType === "ORGANIZER" &&
+      String(event.ownerId || event.createdBy || "") === String(session.user.id);
+  }
 
   if (session.user.role === "SCHOOL_ADMIN") {
     const schoolId = session.user.schoolId || session.user.id;
@@ -252,6 +259,8 @@ export async function GET(req, context) {
         .length,
     };
 
+    const organizerBrand = organizerBrandFor(event, await loadOrganizerBrands([event]));
+
     return NextResponse.json(
       {
         event: {
@@ -277,6 +286,10 @@ export async function GET(req, context) {
           maxParticipants: event.maxParticipants,
           maxParticipantsPerSchool: event.maxParticipantsPerSchool,
           assignedMentors: event.assignedMentors,
+          ownerType: event.ownerType,
+          eventOwnershipType: event.eventOwnershipType,
+          targeting: event.targeting,
+          organizerBrand,
         },
         requests: {
           PENDING: organized.PENDING,

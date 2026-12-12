@@ -85,6 +85,12 @@ export function canManageEventRecord(session, event) {
 
   if (session.user.role === "SUPER_ADMIN") return true;
 
+  if (session.user.role === "ORGANIZER") {
+    return event.eventScope === "PLATFORM" &&
+      event.ownerType === "ORGANIZER" &&
+      sameId(event.ownerId || event.createdBy, session.user.id);
+  }
+
   const schoolId = getSessionSchoolId(session);
   const eventSchoolId = event.school?._id || event.school || null;
 

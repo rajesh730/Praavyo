@@ -65,33 +65,82 @@ function getCurrentStageLabel(event) {
   return formatEventWorkflowStatus(getEventWorkflowStatus(event));
 }
 
+// One list for every event owner that runs its own events end to end. A
+// talent organiser's list is the school list, plus the schools it reached and
+// a stop/reopen registration switch.
+const VARIANTS = {
+  school: {
+    storagePrefix: "school-events",
+    scope: "SCHOOL",
+    title: "School Events",
+    description:
+      "Manage school-created events, student registration, rounds, results, and certificates.",
+    createLabel: "Create School Event",
+    loadingTitle: "Loading school events",
+    loadingMessage: "Preparing your school-created events and registration status.",
+    emptyTitle: "No school events found",
+    emptyDescription: "Create a school event or adjust filters to see more records.",
+    manageHref: (id, tab) => `/school/events/${id}/manage?tab=${tab}`,
+  },
+  organizer: {
+    storagePrefix: "organizer-events",
+    scope: "PLATFORM",
+    title: "My Events",
+    description:
+      "Manage your events, the schools you reached, student registration, rounds, results, and certificates.",
+    createLabel: "Create Event",
+    loadingTitle: "Loading your events",
+    loadingMessage: "Preparing your events and school responses.",
+    emptyTitle: "No events found",
+    emptyDescription: "Create an event or adjust filters to see more records.",
+    manageHref: (id, tab) => `/organizer/events/${id}/manage?tab=${tab}`,
+  },
+};
+
 export default function SchoolOwnedEventsManager({
   teachers = [],
   refreshKey = 0,
   onCreate,
   onChanged,
+  variant = "school",
+  notice = null,
 }) {
+  const config = VARIANTS[variant] || VARIANTS.school;
+  const isOrganizer = variant === "organizer";
   const { data: session } = useSession();
-  const { getIndicator, markSurfaceSeen } = useWorkIndicators();
+  const { getIndicator, markSurfaceSeen } = useWorkIndicators({ enabled: !isOrganizer });
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeFilter, setActiveFilter] = useRememberedState("school-events:status", "ALL");
-  const [search, setSearch] = useRememberedState("school-events:search", "");
-  const [typeFilter, setTypeFilter] = useRememberedState("school-events:type", "");
-  const [gradeFilter, setGradeFilter] = useRememberedState("school-events:grade", "");
-  const [visibilityFilter, setVisibilityFilter] = useRememberedState("school-events:visibility", "");
-  const [showFilters, setShowFilters] = useRememberedState("school-events:show-filters", true);
+  const [activeFilter, setActiveFilter] = useRememberedState(`${config.storagePrefix}:status`, "ALL");
+  const [search, setSearch] = useRememberedState(`${config.storagePrefix}:search`, "");
+  const [typeFilter, setTypeFilter] = useRememberedState(`${config.storagePrefix}:type`, "");
+  const [gradeFilter, setGradeFilter] = useRememberedState(`${config.storagePrefix}:grade`, "");
+  const [visibilityFilter, setVisibilityFilter] = useRememberedState(`${config.storagePrefix}:visibility`, "");
+  const [showFilters, setShowFilters] = useRememberedState(`${config.storagePrefix}:show-filters`, true);
   const [editingEvent, setEditingEvent] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [clearTarget, setClearTarget] = useState(null);
   const [clearAllRequested, setClearAllRequested] = useState(false);
+  const [registrationTarget, setRegistrationTarget] = useState(null);
+
+  useEffect(() => {
+    if (notice) setFeedback(notice);
+  }, [notice]);
 
   const loadEvents = useCallback(async ({ silent = false } = {}) => {
     try {
       if (!silent) {
         setLoading(true);
       }
+      if (isOrganizer) {
+        const res = await fetch("/api/organizer/events", { cache: "no-store" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || "Could not load events");
+        setEvents(data.data?.events || data.events || []);
+        return;
+      }
+
       const res = await fetch("/api/events", { cache: "no-store" });
       if (!res.ok) {
         setEvents([]);
@@ -111,10 +160,10 @@ export default function SchoolOwnedEventsManager({
 
       setEvents(schoolEvents);
     } catch (error) {
-      console.error("Failed to load school-owned events", error);
+      console.error("Failed to load events", error);
       setFeedback({
         type: "error",
-        title: "School events could not be loaded",
+        title: isOrganizer ? "Events could not be loaded" : "School events could not be loaded",
         message: "Please retry or check the server connection.",
       });
       setEvents([]);
@@ -123,7 +172,7 @@ export default function SchoolOwnedEventsManager({
         setLoading(false);
       }
     }
-  }, [session?.user?.id, session?.user?.schoolId]);
+  }, [isOrganizer, session?.user?.id, session?.user?.schoolId]);
 
   useEffect(() => {
     loadEvents();
@@ -134,12 +183,42 @@ export default function SchoolOwnedEventsManager({
     useCallback(
       (message) => {
         const payload = message?.payload || {};
-        if (payload.eventScope && payload.eventScope !== "SCHOOL") return;
+        if (payload.eventScope && payload.eventScope !== config.scope) return;
         void loadEvents({ silent: true });
       },
-      [loadEvents]
+      [config.scope, loadEvents]
     )
   );
+
+  const changeRegistration = async () => {
+    if (!registrationTarget) return;
+    const { event, action } = registrationTarget;
+    const close = action === "close";
+    try {
+      const res = await fetch(`/api/events/${event._id}/registration`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || "Registration could not be updated");
+      setFeedback({
+        type: "success",
+        title: close ? "Registration closed" : "Registration reopened",
+        message: close ? "Schools have been notified." : "Schools can register participants again.",
+      });
+      await loadEvents();
+      onChanged?.();
+    } catch (error) {
+      setFeedback({
+        type: "error",
+        title: "Registration update failed",
+        message: error.message,
+      });
+    } finally {
+      setRegistrationTarget(null);
+    }
+  };
 
   const eventTypes = useMemo(
     () => Array.from(new Set(events.map((event) => event.eventType).filter(Boolean))),
@@ -313,7 +392,7 @@ export default function SchoolOwnedEventsManager({
 
   const filterTabs = [
     { key: "LIVE", label: "Live", icon: FaCircle, count: eventMetrics.live },
-    { key: "REGISTRATION", label: "Registration Open", icon: FaUsers, count: eventMetrics.registrationOpen, surface: TAB_SEEN_SURFACE.REGISTRATION },
+    { key: "REGISTRATION", label: "Registration Open", icon: FaUsers, count: eventMetrics.registrationOpen, surface: isOrganizer ? undefined : TAB_SEEN_SURFACE.REGISTRATION },
     { key: "ALL", label: "All Events", icon: FaCalendarAlt, count: eventMetrics.activeRecords },
     { key: "COMPLETED", label: "Completed", icon: FaCheckCircle, count: eventMetrics.completed },
     { key: "ARCHIVED", label: "Archived", icon: FaBan, count: eventMetrics.archived },
@@ -323,11 +402,8 @@ export default function SchoolOwnedEventsManager({
     <div className="space-y-4">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="font-semibold text-ink">School Events</h1>
-          <p className="mt-1 text-sm text-muted">
-            Manage school-created events, student registration, rounds, results,
-            and certificates.
-          </p>
+          <h1 className="font-semibold text-ink">{config.title}</h1>
+          <p className="mt-1 text-sm text-muted">{config.description}</p>
         </div>
         <button
           type="button"
@@ -335,7 +411,7 @@ export default function SchoolOwnedEventsManager({
           className="btn btn-primary inline-flex items-center justify-center gap-2 transition-colors"
         >
           <FaPlus />
-          Create School Event
+          {config.createLabel}
         </button>
       </div>
 
@@ -404,15 +480,12 @@ export default function SchoolOwnedEventsManager({
           )}
 
           {loading ? (
-            <LoadingState
-              title="Loading school events"
-              message="Preparing your school-created events and registration status."
-            />
+            <LoadingState title={config.loadingTitle} message={config.loadingMessage} />
           ) : filteredEvents.length === 0 ? (
             <EmptyState
               icon={FaCalendarAlt}
-              title="No school events found"
-              description="Create a school event or adjust filters to see more records."
+              title={config.emptyTitle}
+              description={config.emptyDescription}
             />
           ) : (
             <div className="space-y-3">
@@ -438,7 +511,13 @@ export default function SchoolOwnedEventsManager({
                 const nextAction = getEventNextActionLabel(event);
                 const rowStats = [
                   ["Registrations", registered, getEventUnitLabel(event)],
-                  ["Schools", event.schoolCount || 1, "School"],
+                  isOrganizer
+                    ? [
+                        "Schools",
+                        event.schoolCounts?.approved || 0,
+                        `${event.schoolCounts?.pending || 0} awaiting`,
+                      ]
+                    : ["Schools", event.schoolCount || 1, "School"],
                   ["Status", currentStage, isFinished ? "Finished" : "Needs action"],
                   [
                     "Results",
@@ -632,9 +711,10 @@ export default function SchoolOwnedEventsManager({
 
                       <div className="relative flex flex-col gap-2 border-l border-line pl-4">
                         <Link
-                          href={`/school/events/${event._id}/manage?tab=${
+                          href={config.manageHref(
+                            event._id,
                             isFinished ? "results" : "registrations"
-                          }`}
+                          )}
                           className="btn btn-primary btn-sm inline-flex items-center justify-center gap-2 transition-colors"
                         >
                           {isFinished ? "Results" : "Continue Management"}
@@ -647,6 +727,29 @@ export default function SchoolOwnedEventsManager({
                           >
                             <FaEdit />
                             Edit Event
+                          </button>
+                        )}
+                        {isOrganizer &&
+                          !terminal &&
+                          event.registrationStatus !== "REGISTRATION_CLOSED" &&
+                          ["DRAFT", "OPEN_FOR_REGISTRATION"].includes(workflowStatus) && (
+                            <button
+                              type="button"
+                              onClick={() => setRegistrationTarget({ event, action: "close" })}
+                              className="btn btn-ghost btn-sm inline-flex items-center gap-2 transition-colors"
+                            >
+                              <FaBan />
+                              Stop Registration
+                            </button>
+                          )}
+                        {isOrganizer && !terminal && event.canReopenRegistration && (
+                          <button
+                            type="button"
+                            onClick={() => setRegistrationTarget({ event, action: "reopen" })}
+                            className="btn btn-ghost btn-sm inline-flex items-center gap-2 transition-colors"
+                          >
+                            <FaUndo />
+                            Reopen Registration
                           </button>
                         )}
                         </div>
@@ -666,7 +769,7 @@ export default function SchoolOwnedEventsManager({
             <div className="p-1">
               <EventEditorForm
                 teachers={teachers}
-                ownerMode="school"
+                ownerMode={isOrganizer ? "organizer" : "school"}
                 initialData={editingEvent}
                 onEventCreated={async () => {
                   setEditingEvent(null);
@@ -716,6 +819,27 @@ export default function SchoolOwnedEventsManager({
         tone="danger"
         onClose={() => setClearAllRequested(false)}
         onConfirm={handleClearAll}
+      />
+      <ConfirmDialog
+        open={Boolean(registrationTarget)}
+        title={
+          registrationTarget?.action === "close"
+            ? "Stop registration now?"
+            : "Reopen registration?"
+        }
+        message={
+          registrationTarget
+            ? registrationTarget.action === "close"
+              ? `Schools will not be able to add new students or teams to ${registrationTarget.event.title}.`
+              : `Schools will be able to register participants for ${registrationTarget.event.title} again.`
+            : ""
+        }
+        confirmLabel={
+          registrationTarget?.action === "close" ? "Stop registration" : "Reopen registration"
+        }
+        tone={registrationTarget?.action === "close" ? "danger" : "info"}
+        onClose={() => setRegistrationTarget(null)}
+        onConfirm={changeRegistration}
       />
     </div>
   );

@@ -4,6 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import DashboardLayout from "@/components/DashboardLayout";
 import AlertBanner from "@/components/ui/AlertBanner";
+import TalentPicker from "@/components/talent/TalentPicker";
+import { AudienceLocationFields, DistrictSelect, ProvinceSelect } from "@/components/location/NepalLocationFields";
+import { describeAudience, provinceOfDistrict } from "@/lib/nepalLocations";
+import { buildGradeLabels } from "@/lib/schoolGrades";
 
 const EMPTY_FORM = {
   title: "",
@@ -43,7 +47,7 @@ export default function OrganizerTalentDiscoveryPage() {
   const [submitting, setSubmitting] = useState(false);
   const [closingId, setClosingId] = useState("");
   const [requests, setRequests] = useState([]);
-  const [searchForm, setSearchForm] = useState({ category: "", item: "", district: "", grade: "" });
+  const [searchForm, setSearchForm] = useState({ category: "", item: "", province: "", district: "", grade: "" });
   const [searchResults, setSearchResults] = useState(null);
   const [searchingTalent, setSearchingTalent] = useState(false);
   const [requestForm, setRequestForm] = useState(null);
@@ -52,8 +56,19 @@ export default function OrganizerTalentDiscoveryPage() {
   const [schoolQuery, setSchoolQuery] = useState("");
   const [searchingSchools, setSearchingSchools] = useState(false);
 
-  const activeCategory = useMemo(() => categories.find((row) => row.value === form.category), [categories, form.category]);
-  const activeSearchCategory = useMemo(() => categories.find((row) => row.value === searchForm.category), [categories, searchForm.category]);
+  const grades = useMemo(() => buildGradeLabels(), []);
+
+  // A talent added from the picker joins this page's copy of the catalogue
+  // (before the category's "Other …" entry), so both forms can use it at once.
+  const addToCatalog = (category, item) =>
+    setCategories((current) =>
+      current.map((row) => {
+        if (row.value !== category || row.items.includes(item)) return row;
+        const otherIndex = row.items.findIndex((entry) => /^other\b/i.test(entry));
+        const items = otherIndex === -1 ? [...row.items, item] : [...row.items.slice(0, otherIndex), item, ...row.items.slice(otherIndex)];
+        return { ...row, items, addedItems: [...(row.addedItems || []), item] };
+      })
+    );
 
   const load = async () => {
     const response = await fetch("/api/organizer/opportunities", { cache: "no-store" });
@@ -223,13 +238,19 @@ export default function OrganizerTalentDiscoveryPage() {
             <p className="mt-1 text-sm text-muted">Search only approved talent matches. Student names and contact details stay hidden until the school or student approves the introduction.</p>
           </div>
           <form onSubmit={searchTalent} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <label><span className="label">Talent category</span><select className="input w-full" value={searchForm.category} onChange={(event) => setSearchForm((current) => ({ ...current, category: event.target.value, item: "" }))}><option value="">All categories</option>{categories.map((row) => <option key={row.value} value={row.value}>{row.label}</option>)}</select></label>
-            <label><span className="label">Talent</span><select className="input w-full" value={searchForm.item} onChange={(event) => updateSearch("item", event.target.value)} disabled={!activeSearchCategory}><option value="">All talents</option>{activeSearchCategory?.items?.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
-            <label><span className="label">District <span className="font-normal text-muted">(optional)</span></span><input className="input w-full" value={searchForm.district} onChange={(event) => updateSearch("district", event.target.value)} placeholder="Example: Bhaktapur" /></label>
-            <label><span className="label">Grade <span className="font-normal text-muted">(optional)</span></span><input className="input w-full" value={searchForm.grade} onChange={(event) => updateSearch("grade", event.target.value)} placeholder="Example: Class 8" /></label>
-            <div className="sm:col-span-2 lg:col-span-4"><button type="submit" className="btn btn-primary" disabled={searchingTalent}>{searchingTalent ? "Searching..." : "Search talent"}</button></div>
+            <TalentPicker
+              categories={categories}
+              value={{ category: searchForm.category, item: searchForm.item }}
+              onChange={({ category, item }) => setSearchForm((current) => ({ ...current, category, item }))}
+              emptyCategoryLabel="All categories"
+              emptyTalentLabel="All talents"
+            />
+            <label><span className="label">Province <span className="font-normal text-muted">(optional)</span></span><ProvinceSelect value={searchForm.province} emptyLabel="All provinces" onChange={(province) => setSearchForm((current) => ({ ...current, province, district: province && provinceOfDistrict(current.district) !== province ? "" : current.district }))} /></label>
+            <label><span className="label">District <span className="font-normal text-muted">(optional)</span></span><DistrictSelect value={searchForm.district} province={searchForm.province} emptyLabel="All districts" onChange={(district) => setSearchForm((current) => ({ ...current, district, province: district ? provinceOfDistrict(district) : current.province }))} /></label>
+            <label><span className="label">Grade <span className="font-normal text-muted">(optional)</span></span><select className="input w-full" value={searchForm.grade} onChange={(event) => updateSearch("grade", event.target.value)}><option value="">All grades</option>{grades.map((grade) => <option key={grade} value={grade}>{grade}</option>)}</select></label>
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-4"><button type="submit" className="btn btn-primary" disabled={searchingTalent}>{searchingTalent ? "Searching..." : "Search talent"}</button>{Object.values(searchForm).some(Boolean) && <button type="button" className="btn btn-ghost" onClick={() => { setSearchForm({ category: "", item: "", province: "", district: "", grade: "" }); setSearchResults(null); }}>Clear filters</button>}</div>
           </form>
-          {searchResults && <div className="mt-5 space-y-3"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold text-ink">{searchResults.total || 0} anonymous matches</h3><span className="text-sm text-muted">Choose a talent area to request an introduction.</span></div>{searchResults.matches?.length ? searchResults.matches.map((match) => <article key={match.id} className="rounded-card border border-line p-4"><div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><p className="font-semibold text-ink">Anonymous student · {match.gradeBand || "Grade not listed"}</p><p className="mt-1 text-sm text-muted">{match.school?.name || "School not listed"}{match.school?.district ? ` · ${match.school.district}` : ""}</p><div className="mt-2 flex flex-wrap gap-2">{(match.talentAreas || []).map((area) => <span key={`${area.category}:${area.item}`} className="badge badge-neutral">{area.item}</span>)}</div></div><div className="flex flex-wrap gap-2">{(match.talentAreas || []).map((area) => <button key={`${area.category}:${area.item}`} type="button" className="btn btn-secondary btn-sm" onClick={() => setRequestForm({ profileId: match.id, category: area.category, item: area.item, opportunityTitle: "", message: "" })}>Request introduction</button>)}</div></div></article>) : <p className="rounded-card border border-line p-4 text-sm text-muted">No approved matches found. Try a wider search.</p>}</div>}
+          {searchResults && <div className="mt-5 space-y-3"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold text-ink">{searchResults.total || 0} anonymous matches</h3><span className="text-sm text-muted">Choose a talent area to request an introduction.</span></div>{searchResults.matches?.length ? searchResults.matches.map((match) => <article key={match.id} className="rounded-card border border-line p-4"><div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><p className="font-semibold text-ink">Anonymous student · {match.gradeBand || "Grade not listed"}</p><p className="mt-1 text-sm text-muted">{match.school?.name || "School not listed"}{match.school?.district ? ` · ${match.school.district}` : ""}{match.school?.province ? `, ${match.school.province}` : ""}</p><div className="mt-2 flex flex-wrap gap-2">{(match.talentAreas || []).map((area) => <span key={`${area.category}:${area.item}`} className="badge badge-neutral">{area.item}</span>)}</div></div><div className="flex flex-wrap gap-2">{(match.talentAreas || []).map((area) => <button key={`${area.category}:${area.item}`} type="button" className="btn btn-secondary btn-sm" onClick={() => setRequestForm({ profileId: match.id, category: area.category, item: area.item, opportunityTitle: "", message: "" })}>Request introduction</button>)}</div></div></article>) : <p className="rounded-card border border-line p-4 text-sm text-muted">No approved matches found. Try a wider search.</p>}</div>}
           {requestForm && <form onSubmit={sendTalentRequest} className="mt-5 rounded-card border border-brand/30 bg-brand-soft p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold text-ink">Request an introduction</h3><p className="mt-1 text-sm text-muted">The student remains anonymous until the required school/student approval is complete.</p></div><button type="button" className="btn btn-secondary btn-sm" onClick={() => setRequestForm(null)}>Cancel</button></div><div className="mt-4 grid gap-4 sm:grid-cols-2"><label><span className="label">Opportunity title</span><input className="input w-full" value={requestForm.opportunityTitle} onChange={(event) => setRequestForm((current) => ({ ...current, opportunityTitle: event.target.value }))} placeholder="Example: Singing audition" required /></label><label className="sm:col-span-2"><span className="label">Message <span className="font-normal text-muted">(optional)</span></span><textarea className="input min-h-24 w-full" value={requestForm.message} onChange={(event) => setRequestForm((current) => ({ ...current, message: event.target.value }))} placeholder="Tell the school what you are offering." /></label></div><button type="submit" className="btn btn-primary mt-4" disabled={sendingRequest}>{sendingRequest ? "Sending..." : "Send request"}</button></form>}
           {requests.length > 0 && <div className="mt-5"><h3 className="font-semibold text-ink">Your talent requests</h3><div className="mt-2 divide-y divide-line rounded-card border border-line">{requests.map((request) => <div key={request.id} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm"><div><p className="font-semibold text-ink">{request.opportunityTitle || "Talent request"}</p><p className="text-muted">{request.item} · {request.school?.name || "School review"}</p></div><span className="badge badge-neutral">{String(request.status || "PENDING").replaceAll("_", " ")}</span></div>)}</div></div>}
         </section>
@@ -241,8 +262,15 @@ export default function OrganizerTalentDiscoveryPage() {
           </div>
           <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
             <label className="sm:col-span-2"><span className="label">Opportunity title</span><input className="input w-full" value={form.title} onChange={(event) => update("title", event.target.value)} placeholder="Example: Student singers for national showcase" required /></label>
-            <label><span className="label">Talent category</span><select className="input w-full" value={form.category} onChange={(event) => setForm((current) => ({ ...current, category: event.target.value, talent: "" }))} required><option value="">Choose category</option>{categories.map((row) => <option key={row.value} value={row.value}>{row.label}</option>)}</select></label>
-            <label><span className="label">Talent needed</span><select className="input w-full" value={form.talent} onChange={(event) => update("talent", event.target.value)} disabled={!activeCategory} required><option value="">{activeCategory ? "Choose talent" : "Choose category first"}</option>{activeCategory?.items?.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+            <TalentPicker
+              categories={categories}
+              value={{ category: form.category, item: form.talent }}
+              onChange={({ category, item }) => setForm((current) => ({ ...current, category, talent: item }))}
+              onCatalogAdd={addToCatalog}
+              allowAdd
+              required
+              talentLabel="Talent needed"
+            />
             <label><span className="label">Registration deadline <span className="font-normal text-muted">(optional)</span></span><input type="date" className="input w-full" value={form.registrationDeadline} onChange={(event) => update("registrationDeadline", event.target.value)} /></label>
             <label><span className="label">Opportunity date <span className="font-normal text-muted">(optional)</span></span><input type="date" className="input w-full" value={form.eventDate} onChange={(event) => update("eventDate", event.target.value)} /></label>
             <label className="sm:col-span-2"><span className="label">Explain the opportunity</span><textarea className="input min-h-32 w-full" value={form.description} onChange={(event) => update("description", event.target.value)} placeholder="Explain what students will do, what you offer, and what schools should prepare." required /></label>
@@ -251,9 +279,13 @@ export default function OrganizerTalentDiscoveryPage() {
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 {REACH_OPTIONS.map(([value, label, description]) => <label key={value} className={"flex cursor-pointer gap-3 rounded-card border p-3 " + (form.reachType === value ? "border-brand bg-brand-soft" : "border-line")}><input type="radio" name="reachType" checked={form.reachType === value} onChange={() => update("reachType", value)} /><span><span className="block text-sm font-semibold text-ink">{label}</span><span className="mt-1 block text-xs text-muted">{description}</span></span></label>)}
               </div>
-              {form.reachType === "PROVINCE" && <input className="input mt-3 w-full" value={form.province} onChange={(event) => update("province", event.target.value)} placeholder="Province name" required />}
-              {form.reachType === "DISTRICT" && <input className="input mt-3 w-full" value={form.district} onChange={(event) => update("district", event.target.value)} placeholder="District name" required />}
-              {form.reachType === "MUNICIPALITY" && <input className="input mt-3 w-full" value={form.municipality} onChange={(event) => update("municipality", event.target.value)} placeholder="Municipality name" required />}
+              <div className="mt-3">
+                <AudienceLocationFields
+                  reachType={form.reachType}
+                  value={{ province: form.province, district: form.district, municipality: form.municipality }}
+                  onChange={(location) => setForm((current) => ({ ...current, ...location }))}
+                />
+              </div>
               {form.reachType === "SELECTED_SCHOOLS" && <div className="mt-3 space-y-3"><input className="input w-full" value={schoolQuery} onChange={(event) => setSchoolQuery(event.target.value)} placeholder="Type at least 2 letters to search schools" />{searchingSchools && <p className="text-sm text-muted">Searching schools...</p>}<div className="grid gap-2 sm:grid-cols-2">{schools.map((school) => <button type="button" key={school.id} onClick={() => toggleSchool(school)} className={`rounded-control border p-3 text-left text-sm ${form.selectedSchools.some((item) => item.id === school.id) ? "border-success-line bg-success-soft" : "border-line"}`}><span className="font-semibold text-ink">{school.name}</span><span className="block text-xs text-muted">{[school.municipality, school.district, school.province].filter(Boolean).join(", ")}</span></button>)}</div>{form.selectedSchools.length > 0 && <p className="text-sm font-semibold text-success">{form.selectedSchools.length} school(s) selected</p>}</div>}
             </fieldset>
             <div className="rounded-card border border-warning-line bg-warning-soft p-4 text-sm text-body sm:col-span-2"><strong className="text-ink">How it works:</strong> your opportunity is sent to the selected audience; the school chooses a permitted student; the student confirms; then you see the registration status.</div>
@@ -263,7 +295,7 @@ export default function OrganizerTalentDiscoveryPage() {
 
         <section className="space-y-3">
           <div><h2 className="text-xl font-semibold text-ink">Your opportunities</h2><p className="mt-1 text-sm text-muted">Close registration whenever you have enough students. After the deadline or opportunity date passes, registration automatically shows as expired.</p></div>
-          {loading ? <div className="card p-5 text-sm text-muted">Loading opportunities...</div> : opportunities.length === 0 ? <div className="card p-5 text-sm text-muted">You have not published an opportunity yet.</div> : opportunities.map((row) => <article key={row.id} className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><h3 className="font-semibold text-ink">{row.title}</h3><p className="mt-1 text-sm text-muted">{row.talent} · {row.targeting?.reachType?.replaceAll("_", " ")}</p><p className="mt-1 text-xs text-muted">Register by: {row.registrationDeadline ? new Date(row.registrationDeadline).toLocaleDateString() : "No separate deadline"} · Opportunity date: {row.eventDate ? new Date(row.eventDate).toLocaleDateString() : "Not set"}</p><p className="mt-2 text-sm text-body">{row.description}</p><p className="mt-2 text-sm font-semibold text-ink">{statusLabel(row)}</p><p className="mt-1 text-xs text-muted">{row.registrationCounts?.PENDING_STUDENT || 0} waiting for student confirmation · {row.registrationCounts?.ACCEPTED || 0} accepted</p></div><button type="button" className="btn btn-secondary btn-sm" disabled={closingId === row.id || row.registrationStatus === "EXPIRED"} onClick={() => updateStatus(row)}>{closingId === row.id ? "Updating..." : row.status === "CLOSED" ? "Reopen registration" : "Close registration"}</button></article>)}
+          {loading ? <div className="card p-5 text-sm text-muted">Loading opportunities...</div> : opportunities.length === 0 ? <div className="card p-5 text-sm text-muted">You have not published an opportunity yet.</div> : opportunities.map((row) => <article key={row.id} className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><h3 className="font-semibold text-ink">{row.title}</h3><p className="mt-1 text-sm text-muted">{row.talent} · {describeAudience(row.targeting)}</p><p className="mt-1 text-xs text-muted">Register by: {row.registrationDeadline ? new Date(row.registrationDeadline).toLocaleDateString() : "No separate deadline"} · Opportunity date: {row.eventDate ? new Date(row.eventDate).toLocaleDateString() : "Not set"}</p><p className="mt-2 text-sm text-body">{row.description}</p><p className="mt-2 text-sm font-semibold text-ink">{statusLabel(row)}</p><p className="mt-1 text-xs text-muted">{row.registrationCounts?.PENDING_STUDENT || 0} waiting for student confirmation · {row.registrationCounts?.ACCEPTED || 0} accepted</p></div><button type="button" className="btn btn-secondary btn-sm" disabled={closingId === row.id || row.registrationStatus === "EXPIRED"} onClick={() => updateStatus(row)}>{closingId === row.id ? "Updating..." : row.status === "CLOSED" ? "Reopen registration" : "Close registration"}</button></article>)}
         </section>
       </main>
     </DashboardLayout>

@@ -119,17 +119,22 @@ export default function Sidebar({
   // The school's logo (Public Profile) beside its name; initials until it loads.
   const [schoolLogo, setSchoolLogo] = useState("");
   const isSchoolAccount = session?.user?.role === "SCHOOL_ADMIN";
+  // A talent organiser's logo (Organiser Settings) shows the same way.
+  const isOrganizerAccount = session?.user?.role === "ORGANIZER";
   useEffect(() => {
-    if (!isSchoolAccount) return undefined;
+    if (!isSchoolAccount && !isOrganizerAccount) return undefined;
     let live = true;
-    fetch("/api/school/brand", { cache: "no-store" })
+    fetch(isSchoolAccount ? "/api/school/brand" : "/api/organizer/profile", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
-      .then((payload) => live && payload?.logoUrl && setSchoolLogo(payload.logoUrl))
+      .then((payload) => {
+        const logoUrl = isSchoolAccount ? payload?.logoUrl : payload?.data?.profile?.logoUrl;
+        if (live && logoUrl) setSchoolLogo(logoUrl);
+      })
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, [isSchoolAccount]);
+  }, [isSchoolAccount, isOrganizerAccount]);
 
   useEffect(() => {
     if (session?.error === "SessionRevoked") {
@@ -266,11 +271,11 @@ export default function Sidebar({
                 aria-haspopup="menu"
                 className="flex w-full items-center gap-2.5 rounded-control p-2 text-left transition-colors hover:bg-surface-2"
               >
-                <AccountSummary initials={initials} logoUrl={userRole === "SCHOOL_ADMIN" ? schoolLogo : ""} userName={userName} role={getRoleLabel(userRole)} />
+                <AccountSummary initials={initials} logoUrl={["SCHOOL_ADMIN", "ORGANIZER"].includes(userRole) ? schoolLogo : ""} userName={userName} role={getRoleLabel(userRole)} />
               </button>
             ) : (
               <div className="flex items-center gap-2.5 p-2">
-                <AccountSummary initials={initials} logoUrl={userRole === "SCHOOL_ADMIN" ? schoolLogo : ""} userName={userName} role={getRoleLabel(userRole)} />
+                <AccountSummary initials={initials} logoUrl={["SCHOOL_ADMIN", "ORGANIZER"].includes(userRole) ? schoolLogo : ""} userName={userName} role={getRoleLabel(userRole)} />
               </div>
             )}
 

@@ -41,6 +41,14 @@ const UserSchema = new mongoose.Schema(
       maxlength: 80,
       default: "",
     },
+    // Talent organiser's logo (/api/media/r2/<id>), shown on its events and
+    // certificates. Set in Organiser Settings.
+    organizationLogoUrl: {
+      type: String,
+      trim: true,
+      maxlength: 200,
+      default: "",
+    },
     phone: {
       type: String,
       trim: true,

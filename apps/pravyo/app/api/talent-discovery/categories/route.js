@@ -1,6 +1,13 @@
 import { defineRoute } from "@/lib/routeHandler";
 import { successResponse } from "@/lib/apiResponse";
-import { TALENT_CATEGORIES } from "@/lib/talentDiscovery";
+import { loadTalentCatalog } from "@/lib/talentCatalog";
 
-export const GET = defineRoute({ roles: [], connect: false }, async () => successResponse(200, "Talent categories loaded", { categories: TALENT_CATEGORIES }));
+export const dynamic = "force-dynamic";
 
+// Public on purpose: the organiser application form (signed out) lists the
+// same talents. Only category and talent names are returned; hidden added
+// talents are left out.
+export const GET = defineRoute(
+  { roles: null, errorMessage: "Failed to load talent categories" },
+  async () => successResponse(200, "Talent categories loaded", { categories: await loadTalentCatalog() })
+);

@@ -5,36 +5,15 @@ import { runAfterResponse } from "@/lib/afterResponse";
 import TalentOpportunity from "@pravyo/db/models/TalentOpportunity";
 import TalentDiscoveryRequest from "@pravyo/db/models/TalentDiscoveryRequest";
 import User from "@/models/User";
-import { validTalentItem } from "@/lib/talentDiscovery";
+import { resolveTalentItem } from "@/lib/talentCatalog";
+import { cleanAudienceTargeting } from "@/lib/schoolAudience";
 import { notifyTalentOpportunityPublished } from "@/lib/talentOpportunities";
 
 export const dynamic = "force-dynamic";
 
 const TYPES = ["TALENT_REQUEST", "AUDITION", "SCHOLARSHIP", "WORKSHOP", "OTHER"];
-const REACH_TYPES = ["NATIONWIDE", "PROVINCE", "DISTRICT", "MUNICIPALITY", "SELECTED_SCHOOLS"];
 const clean = (value, max) => String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
 const idOf = (value) => String(value?._id || value || "");
-
-function targetAudience(input = {}) {
-  const reachType = String(input.reachType || "NATIONWIDE").toUpperCase();
-  if (!REACH_TYPES.includes(reachType)) throw new APIError("Choose a valid audience", 400, "VALIDATION_ERROR");
-  const selectedSchools = Array.isArray(input.selectedSchools)
-    ? [...new Set(input.selectedSchools.map(idOf).filter((id) => mongoose.Types.ObjectId.isValid(id)))].slice(0, 100)
-    : [];
-  if (reachType === "SELECTED_SCHOOLS" && !selectedSchools.length) {
-    throw new APIError("Select at least one school", 400, "VALIDATION_ERROR");
-  }
-  if (reachType === "PROVINCE" && !clean(input.province, 120)) throw new APIError("Choose a province", 400, "VALIDATION_ERROR");
-  if (reachType === "DISTRICT" && !clean(input.district, 120)) throw new APIError("Choose a district", 400, "VALIDATION_ERROR");
-  if (reachType === "MUNICIPALITY" && !clean(input.municipality, 120)) throw new APIError("Choose a municipality", 400, "VALIDATION_ERROR");
-  return {
-    reachType,
-    province: reachType === "PROVINCE" ? clean(input.province, 120) : "",
-    district: reachType === "DISTRICT" ? clean(input.district, 120) : "",
-    municipality: reachType === "MUNICIPALITY" ? clean(input.municipality, 120) : "",
-    selectedSchools: reachType === "SELECTED_SCHOOLS" ? selectedSchools : [],
-  };
-}
 
 function serialize(row, counts = {}) {
   const now = Date.now();
@@ -96,14 +75,16 @@ export const POST = defineRoute(
     const description = clean(body.description, 1600);
     const opportunityType = String(body.opportunityType || "TALENT_REQUEST").toUpperCase();
     const category = clean(body.category, 40).toUpperCase();
-    const talent = clean(body.talent, 100);
-    const targeting = targetAudience(body.targeting || {});
+    const requestedTalent = clean(body.talent, 100);
+    const targeting = cleanAudienceTargeting(body.targeting || {});
     const registrationDeadline = body.registrationDeadline ? new Date(body.registrationDeadline) : null;
     const eventDate = body.eventDate ? new Date(body.eventDate) : null;
-    if (!title || !description || !category || !talent || !TYPES.includes(opportunityType)) {
+    if (!title || !description || !category || !requestedTalent || !TYPES.includes(opportunityType)) {
       throw new APIError("Complete the opportunity details before publishing", 400, "VALIDATION_ERROR");
     }
-    if (!validTalentItem(category, talent)) throw new APIError("Choose a talent from the selected category", 400, "VALIDATION_ERROR");
+    // Built-in or organiser-added talent, stored with its canonical spelling.
+    const talent = await resolveTalentItem(category, requestedTalent);
+    if (!talent) throw new APIError("Choose a talent from the selected category, or add it as a new talent first", 400, "VALIDATION_ERROR");
     if (registrationDeadline && Number.isNaN(registrationDeadline.getTime())) throw new APIError("Choose a valid registration deadline", 400, "VALIDATION_ERROR");
     if (eventDate && Number.isNaN(eventDate.getTime())) throw new APIError("Choose a valid event date", 400, "VALIDATION_ERROR");
     if (registrationDeadline && registrationDeadline.getTime() < Date.now()) throw new APIError("Registration deadline must be in the future", 400, "VALIDATION_ERROR");

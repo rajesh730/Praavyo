@@ -59,6 +59,7 @@ export async function PUT(req, props) {
       "SUPER_ADMIN",
       "SCHOOL_ADMIN",
       "TEACHER",
+      "ORGANIZER",
     ]);
     if (error) return error;
 
@@ -216,7 +217,9 @@ export async function PUT(req, props) {
         ? "THROUGH_SCHOOL"
         : event.registrationMode || "THROUGH_SCHOOL";
     event.featuredOnLanding = false;
-    event.publicHighlightsEnabled = event.status === "APPROVED";
+    // Organiser events reach invited schools only; they never go on public highlights.
+    event.publicHighlightsEnabled =
+      event.ownerType === "ORGANIZER" ? false : event.status === "APPROVED";
     if (resultsPublished !== undefined) {
       event.resultsPublished = Boolean(resultsPublished);
     }
@@ -301,7 +304,9 @@ export async function PUT(req, props) {
 
     await event.save();
 
-    if (session.user.role === "SUPER_ADMIN") {
+    // An organiser restoring a cancelled event re-invites its schools (the
+    // cancel withdrew them); an edit refreshes the title schools see.
+    if (session.user.role === "SUPER_ADMIN" || event.ownerType === "ORGANIZER") {
       try {
         await syncEventSchoolInvitations(event._id, {
           createdBy: session.user.id,
@@ -332,6 +337,7 @@ export async function DELETE(req, props) {
       "SUPER_ADMIN",
       "SCHOOL_ADMIN",
       "TEACHER",
+      "ORGANIZER",
     ]);
     if (error) return error;
 

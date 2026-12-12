@@ -645,10 +645,26 @@ export default function PlatformEventsManager() {
                   >
                     <div className="grid gap-3 px-4 py-3 xl:grid-cols-[minmax(360px,1.18fr)_minmax(520px,1fr)_210px] xl:items-start">
                       <div className="flex min-w-0 gap-3">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-brand-soft text-lg text-brand-strong">
-                          {event.resultsPublished ? <FaTrophy /> : <FaGlobe />}
-                        </span>
+                        {event.organizerBrand?.logoUrl ? (
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line bg-white">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={event.organizerBrand.logoUrl}
+                              alt={`${event.organizerBrand.name} logo`}
+                              className="h-full w-full object-contain p-1"
+                            />
+                          </span>
+                        ) : (
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-brand-soft text-lg text-brand-strong">
+                            {event.resultsPublished ? <FaTrophy /> : <FaGlobe />}
+                          </span>
+                        )}
                         <div className="min-w-0 flex-1">
+                          {event.organizerBrand?.name && (
+                            <p className="mb-1 truncate text-xs font-semibold text-muted">
+                              Hosted by {event.organizerBrand.name}
+                            </p>
+                          )}
                           <div className="flex min-w-0 flex-wrap items-center gap-2">
                             <h3 className="max-w-[260px] truncate font-semibold text-ink">
                               {event.title}

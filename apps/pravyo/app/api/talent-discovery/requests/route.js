@@ -6,7 +6,7 @@ import StudentTalentProfile from "@pravyo/db/models/StudentTalentProfile";
 import TalentDiscoveryRequest from "@pravyo/db/models/TalentDiscoveryRequest";
 import "@/models/Student";
 import "@/models/User";
-import { isTalentProfileDiscoverable, validTalentItem } from "@/lib/talentDiscovery";
+import { isTalentProfileDiscoverable, talentCategory } from "@/lib/talentDiscovery";
 import { notifyTalentSchoolOfRequest, notifyTalentStudentOfRequest } from "@/lib/talentDiscoveryNotifications";
 
 export const dynamic = "force-dynamic";
@@ -51,7 +51,7 @@ export const POST = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to
   const item = String(body?.item || "").trim();
   const opportunityTitle = String(body?.opportunityTitle || "").replace(/\s+/g, " ").trim().slice(0, 140);
   const message = String(body?.message || "").replace(/\s+/g, " ").trim().slice(0, 800);
-  if (!mongoose.Types.ObjectId.isValid(profileId) || !validTalentItem(category, item) || !opportunityTitle) {
+  if (!mongoose.Types.ObjectId.isValid(profileId) || !talentCategory(category) || !item || !opportunityTitle) {
     throw new APIError("Choose a valid talent result and opportunity title", 400, "VALIDATION_ERROR");
   }
 
@@ -61,6 +61,10 @@ export const POST = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to
   const student = profile?.student;
   if (!profile || !student || student.isDeleted || student.status === "INACTIVE" || !isTalentProfileDiscoverable(profile, student)) {
     throw new APIError("This talent result is no longer available", 404, "NOT_FOUND");
+  }
+  // The talent must be one the student actually listed (built-in or added).
+  if (!(profile.categories || []).some((area) => area.category === category && area.item === item)) {
+    throw new APIError("This student has not listed that talent", 400, "VALIDATION_ERROR");
   }
   const schoolId = student.school?._id || student.school || null;
   const currentSchoolFlow = Boolean(schoolId && student.status === "ACTIVE");

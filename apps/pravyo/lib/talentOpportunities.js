@@ -1,44 +1,19 @@
-import User from "@/models/User";
 import Student from "@/models/Student";
 import ParentStudentLink from "@/models/ParentStudentLink";
 import UserNotification from "@/models/UserNotification";
 import { createParentNotificationsForTargets } from "@/lib/parentNotifications";
 import { pushUserNotifications } from "@/lib/devicePush";
+import { findAudienceSchoolIds, schoolMatchesAudience } from "@/lib/schoolAudience";
 
-const ACTIVE_SCHOOL_STATUSES = ["APPROVED", "SUBSCRIBED"];
-const text = (value) => String(value || "").trim();
-const lower = (value) => text(value).toLowerCase();
-const escapeRegex = (value) => String(value || "").replace(/[.*+?^$()|[\]\\{}]/g, "\\$&");
 const idOf = (value) => String(value?._id || value || "");
 
+// Audience rules live in lib/schoolAudience.js (shared with organiser events).
 export async function opportunitySchoolIds(opportunity) {
-  const targeting = opportunity?.targeting || {};
-  const reachType = String(targeting.reachType || "NATIONWIDE").toUpperCase();
-  const query = {
-    role: "SCHOOL_ADMIN",
-    status: { $in: ACTIVE_SCHOOL_STATUSES },
-  };
-  if (reachType === "SELECTED_SCHOOLS") {
-    query._id = { $in: targeting.selectedSchools || [] };
-  } else if (reachType === "PROVINCE" && targeting.province) {
-    query.province = { $regex: "^" + escapeRegex(targeting.province) + "$", $options: "i" };
-  } else if (reachType === "DISTRICT" && targeting.district) {
-    query.district = { $regex: "^" + escapeRegex(targeting.district) + "$", $options: "i" };
-  } else if (reachType === "MUNICIPALITY" && targeting.municipality) {
-    query.municipality = { $regex: "^" + escapeRegex(targeting.municipality) + "$", $options: "i" };
-  }
-  return User.find(query).distinct("_id");
+  return findAudienceSchoolIds(opportunity?.targeting || {});
 }
 
 export function opportunityTargetsSchool(opportunity, school) {
-  const targeting = opportunity?.targeting || {};
-  const reachType = String(targeting.reachType || "NATIONWIDE").toUpperCase();
-  const schoolId = idOf(school);
-  if (reachType === "SELECTED_SCHOOLS") return (targeting.selectedSchools || []).some((id) => idOf(id) === schoolId);
-  if (reachType === "PROVINCE") return lower(school?.province) === lower(targeting.province);
-  if (reachType === "DISTRICT") return lower(school?.district) === lower(targeting.district);
-  if (reachType === "MUNICIPALITY") return lower(school?.municipality) === lower(targeting.municipality);
-  return true;
+  return schoolMatchesAudience(school, opportunity?.targeting || {});
 }
 
 function opportunityMessage(opportunity) {

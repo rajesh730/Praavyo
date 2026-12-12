@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
  * the audit log.
  */
 export const POST = defineRoute(
-  { roles: ["SUPER_ADMIN", "SCHOOL_ADMIN", "TEACHER"], errorMessage: "Could not update the certificate" },
+  { roles: ["SUPER_ADMIN", "SCHOOL_ADMIN", "TEACHER", "ORGANIZER"], errorMessage: "Could not update the certificate" },
   async ({ request, session, params }) => {
     if (!mongoose.Types.ObjectId.isValid(params.id)) throw new APIError("Certificate not found", 404, "NOT_FOUND");
     const body = (await request.json().catch(() => null)) || {};

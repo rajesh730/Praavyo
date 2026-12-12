@@ -1,9 +1,11 @@
-import mongoose from "mongoose";
 import { defineRoute } from "@/lib/routeHandler";
 import { successResponse, APIError } from "@/lib/apiResponse";
 import Event from "@/models/Event";
 import EventSchoolInvitation from "@/models/EventSchoolInvitation";
+import ParticipationRequest from "@/models/ParticipationRequest";
 import User from "@/models/User";
+import { buildTeamKey } from "@/lib/eventCatalog";
+import { resolveParticipationFormat } from "@/lib/eventParticipationFormat";
 import { validateEventCapacity } from "@/lib/eventCapacity";
 import { validateEventDates } from "@/lib/eventDates";
 import { normalizeGradeValue } from "@/lib/schoolGrades";
@@ -12,39 +14,22 @@ import { syncEventSchoolInvitations } from "@/lib/eventInvitations";
 import { notifyOrganizerEventAudience } from "@/lib/eventAudienceNotifications";
 import { runAfterResponse } from "@/lib/afterResponse";
 import { canReopenRegistration, getRegistrationCloseReason, getRegistrationWorkflowStatus } from "@/lib/eventWorkflow";
+import { cleanAudienceTargeting } from "@/lib/schoolAudience";
 
 export const dynamic = "force-dynamic";
 
-const REACH_TYPES = ["NATIONWIDE", "PROVINCE", "DISTRICT", "MUNICIPALITY", "SELECTED_SCHOOLS"];
 const EVENT_TYPES = ["COMPETITION", "SHOWCASE", "AUDITION", "WORKSHOP", "EXHIBITION", "FESTIVAL", "OTHER"];
 const idOf = (value) => String(value?._id || value || "");
 const clean = (value, max) => String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
 
-function validateTargeting(targeting) {
-  const reachType = String(targeting?.reachType || "NATIONWIDE").toUpperCase();
-  if (!REACH_TYPES.includes(reachType)) throw new APIError("Choose a valid audience area", 400, "VALIDATION_ERROR");
-  if (reachType === "PROVINCE" && !clean(targeting.province, 120)) throw new APIError("Choose a province", 400, "VALIDATION_ERROR");
-  if (reachType === "DISTRICT" && !clean(targeting.district, 120)) throw new APIError("Choose a district", 400, "VALIDATION_ERROR");
-  if (reachType === "MUNICIPALITY" && !clean(targeting.municipality, 120)) throw new APIError("Choose a municipality", 400, "VALIDATION_ERROR");
-  if (reachType === "SELECTED_SCHOOLS" && (!Array.isArray(targeting.selectedSchools) || targeting.selectedSchools.length === 0)) {
-    throw new APIError("Select at least one school", 400, "VALIDATION_ERROR");
-  }
-  if (reachType === "SELECTED_SCHOOLS" && targeting.selectedSchools.some((id) => !mongoose.Types.ObjectId.isValid(idOf(id)))) {
-    throw new APIError("One or more selected schools are invalid", 400, "VALIDATION_ERROR");
-  }
+// Same list shape the school event list reads (components/events/SchoolOwnedEventsManager.js).
+function serializeEvent(event, counts = {}, entries = { students: 0, teams: 0 }) {
+  const participationFormat = resolveParticipationFormat(event.participationFormat, event.minTeamSize, event.maxTeamSize);
+  const isTeamEvent = participationFormat === "TEAM";
+  const storedWorkflowStatus = event.eventWorkflowStatus || "OPEN_FOR_REGISTRATION";
+  const registrationStatus = getRegistrationWorkflowStatus(event);
   return {
-    reachType,
-    province: reachType === "PROVINCE" ? clean(targeting.province, 120) : "",
-    district: reachType === "DISTRICT" ? clean(targeting.district, 120) : "",
-    municipality: reachType === "MUNICIPALITY" ? clean(targeting.municipality, 120) : "",
-    selectedSchools: reachType === "SELECTED_SCHOOLS"
-      ? [...new Set(targeting.selectedSchools.map(idOf).filter((id) => mongoose.Types.ObjectId.isValid(id)))].slice(0, 100)
-      : [],
-  };
-}
-
-function serializeEvent(event, counts = {}) {
-  return {
+    _id: idOf(event._id),
     id: idOf(event._id),
     title: event.title,
     description: event.description,
@@ -52,14 +37,28 @@ function serializeEvent(event, counts = {}) {
     registrationDeadline: event.registrationDeadline,
     registrationClosedAt: event.registrationClosedAt,
     registrationClosedReason: event.registrationClosedReason || "",
-    registrationStatus: getRegistrationWorkflowStatus(event),
+    registrationStatus,
     registrationCloseReason: getRegistrationCloseReason(event),
     canReopenRegistration: canReopenRegistration(event),
     eventType: event.eventType,
+    eventScope: event.eventScope,
+    ownerType: event.ownerType,
     status: event.status,
     visibility: event.visibility,
     lifecycleStatus: event.lifecycleStatus,
-    eventWorkflowStatus: event.eventWorkflowStatus,
+    eventWorkflowStatus: ["DRAFT", "OPEN_FOR_REGISTRATION", "REGISTRATION_CLOSED"].includes(storedWorkflowStatus)
+      ? registrationStatus
+      : storedWorkflowStatus,
+    resultsPublished: Boolean(event.resultsPublished),
+    participationFormat,
+    minTeamSize: event.minTeamSize ?? null,
+    maxTeamSize: event.maxTeamSize ?? null,
+    maxParticipants: event.maxParticipants ?? null,
+    maxParticipantsPerSchool: event.maxParticipantsPerSchool ?? null,
+    capacity: event.maxParticipants ?? null,
+    studentCount: entries.students,
+    teamCount: entries.teams,
+    enrolled: isTeamEvent ? entries.teams : entries.students,
     eligibleGrades: event.eligibleGrades || [],
     targeting: event.targeting || { reachType: "NATIONWIDE" },
     schoolCounts: counts,
@@ -73,7 +72,24 @@ export const GET = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to 
     .limit(100)
     .lean();
   const ids = events.map((event) => event._id);
-  const invitations = await EventSchoolInvitation.find({ event: { $in: ids } }).select("event status").lean();
+  const [invitations, registrations] = await Promise.all([
+    EventSchoolInvitation.find({ event: { $in: ids } }).select("event status").lean(),
+    ParticipationRequest.find({ event: { $in: ids }, status: { $in: ["APPROVED", "ENROLLED"] } })
+      .select("event school teamName")
+      .lean(),
+  ]);
+  const entries = new Map();
+  registrations.forEach((row) => {
+    const key = idOf(row.event);
+    const current = entries.get(key) || { students: 0, teamKeys: new Set() };
+    current.students += 1;
+    current.teamKeys.add(buildTeamKey(row));
+    entries.set(key, current);
+  });
+  const entriesFor = (eventId) => {
+    const row = entries.get(idOf(eventId));
+    return { students: row?.students || 0, teams: row?.teamKeys.size || 0 };
+  };
   const counts = new Map();
   invitations.forEach((row) => {
     const key = idOf(row.event);
@@ -84,7 +100,13 @@ export const GET = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to 
     if (row.status === "DISAPPROVED") current.declined += 1;
     counts.set(key, current);
   });
-  return successResponse(200, "Organiser events loaded", { events: events.map((event) => serializeEvent(event, counts.get(idOf(event._id)) || { total: 0, pending: 0, approved: 0, declined: 0 })) });
+  return successResponse(200, "Organiser events loaded", {
+    events: events.map((event) => serializeEvent(
+      event,
+      counts.get(idOf(event._id)) || { total: 0, pending: 0, approved: 0, declined: 0 },
+      entriesFor(event._id),
+    )),
+  });
 });
 
 export const POST = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to submit organiser event" }, async ({ request, session }) => {
@@ -101,7 +123,7 @@ export const POST = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to
   if (!title || !description || !date || !EVENT_TYPES.includes(eventType)) throw new APIError("Complete the event details before submitting", 400, "VALIDATION_ERROR");
   const dateMessage = validateEventDates({ date, registrationDeadline });
   if (dateMessage) throw new APIError(dateMessage, 400, "VALIDATION_ERROR");
-  const targeting = validateTargeting(body.targeting || {});
+  const targeting = cleanAudienceTargeting(body.targeting || {});
   if (targeting.reachType === "SELECTED_SCHOOLS") {
     const schoolCount = await User.countDocuments({ _id: { $in: targeting.selectedSchools }, role: "SCHOOL_ADMIN", status: { $in: ["APPROVED", "SUBSCRIBED"] } });
     if (schoolCount !== targeting.selectedSchools.length) throw new APIError("One or more selected schools are unavailable", 400, "VALIDATION_ERROR");

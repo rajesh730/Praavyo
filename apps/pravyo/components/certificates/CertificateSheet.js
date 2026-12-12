@@ -456,7 +456,15 @@ export default async function CertificateSheet({ achievement }) {
         : ""
       : achievement.student?.grade || "";
 
-  const schoolLine = training ? "School" : isPlatformEvent ? "Associated School" : "School";
+  // A talent organiser's event: the organiser hosts it across schools, like a
+  // platform event, so its logo leads and the student's school sits beside it.
+  const organizerBrand = ownershipType === "ORGANIZER_EVENT" ? achievement.organizerBrand || null : null;
+  const isOrganizerHosted = Boolean(organizerBrand);
+  const schoolLine = training
+    ? "School"
+    : isPlatformEvent || isOrganizerHosted
+    ? "Associated School"
+    : "School";
 
   // Header logos: platform events lead with Pravyo, school events lead with school.
   // Rendered directly (not via PravyoLogo) so the certificate controls the
@@ -485,7 +493,17 @@ export default async function CertificateSheet({ achievement }) {
       fallbackText={schoolName}
     />
   );
-  const headerLogos = isPlatformEvent
+  const organizerMark = isOrganizerHosted ? (
+    <CertificateLogoMark
+      key="organizer"
+      imageUrl={organizerBrand.logoUrl}
+      label={organizerBrand.name}
+      fallbackText={organizerBrand.name}
+    />
+  ) : null;
+  const headerLogos = isOrganizerHosted
+    ? [organizerMark, schoolMark]
+    : isPlatformEvent
     ? [pravyoMark, schoolMark]
     : [schoolMark, pravyoMark];
 

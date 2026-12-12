@@ -8,6 +8,12 @@ export function canManageEventRounds(session, event) {
 
   if (session.user.role === "SUPER_ADMIN") return true;
 
+  if (session.user.role === "ORGANIZER") {
+    return event.eventScope === "PLATFORM" &&
+      event.ownerType === "ORGANIZER" &&
+      String(event.ownerId || event.createdBy || "") === String(session.user.id);
+  }
+
   if (session.user.role === "SCHOOL_ADMIN") {
     const schoolId = session.user.schoolId || session.user.id;
     const eventSchoolId = event.school?._id || event.school || null;

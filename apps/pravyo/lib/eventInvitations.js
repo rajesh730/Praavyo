@@ -1,12 +1,11 @@
 import Event from "@/models/Event";
 import EventSchoolInvitation from "@/models/EventSchoolInvitation";
 import User from "@/models/User";
-import { sendAccountPush } from "@pravyo/core/webPush";
+import UserNotification from "@/models/UserNotification";
+import { pushUserNotifications } from "@/lib/devicePush";
+import { findAudienceSchoolIds, schoolMatchesAudience } from "@/lib/schoolAudience";
 
-const ACTIVE_SCHOOL_STATUSES = ["APPROVED", "SUBSCRIBED"];
 const OPEN_INVITATION_STATUSES = ["PENDING", "APPROVED", "DISAPPROVED"];
-const text = (value) => String(value || "").trim().toLowerCase();
-const escapeRegex = (value) => String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export async function notifyOrganizerEventUpdate(event, { kind = "SCHOOL_APPROVED", schoolName = "A school" } = {}) {
   if (event?.ownerType !== "ORGANIZER") return { sent: 0 };
@@ -40,17 +39,9 @@ export async function notifyOrganizerEventUpdate(event, { kind = "SCHOOL_APPROVE
   );
 }
 
+// Audience rules live in lib/schoolAudience.js (shared with talent opportunities).
 export function eventTargetsSchool(event, school) {
-  const targeting = event?.targeting || {};
-  const reachType = String(targeting.reachType || "NATIONWIDE").toUpperCase();
-  const schoolId = String(school?._id || school || "");
-  if (reachType === "SELECTED_SCHOOLS") {
-    return (targeting.selectedSchools || []).some((id) => String(id) === schoolId);
-  }
-  if (reachType === "PROVINCE") return text(school?.province) === text(targeting.province);
-  if (reachType === "DISTRICT") return text(school?.district) === text(targeting.district);
-  if (reachType === "MUNICIPALITY") return text(school?.municipality) === text(targeting.municipality);
-  return true;
+  return schoolMatchesAudience(school, event?.targeting || {});
 }
 
 export function isPublishablePlatformEvent(event) {
@@ -65,21 +56,7 @@ export function isPublishablePlatformEvent(event) {
 
 async function getTargetSchoolIds(event) {
   if (!isPublishablePlatformEvent(event)) return [];
-  const targeting = event.targeting || {};
-  const reachType = String(targeting.reachType || "NATIONWIDE").toUpperCase();
-  const query = {
-    role: "SCHOOL_ADMIN",
-    status: { $in: ACTIVE_SCHOOL_STATUSES },
-  };
-  if (reachType === "SELECTED_SCHOOLS") query._id = { $in: targeting.selectedSchools || [] };
-  if (reachType === "PROVINCE" && targeting.province) query.province = { $regex: `^${escapeRegex(targeting.province)}$`, $options: "i" };
-  if (reachType === "DISTRICT" && targeting.district) query.district = { $regex: `^${escapeRegex(targeting.district)}$`, $options: "i" };
-  if (reachType === "MUNICIPALITY" && targeting.municipality) query.municipality = { $regex: `^${escapeRegex(targeting.municipality)}$`, $options: "i" };
-  const schools = await User.find(query)
-    .select("_id")
-    .lean();
-
-  return schools.map((school) => school._id);
+  return findAudienceSchoolIds(event.targeting || {});
 }
 
 export async function syncEventSchoolInvitations(eventOrId, options = {}) {
@@ -160,15 +137,34 @@ export async function syncEventSchoolInvitations(eventOrId, options = {}) {
     ...reinvited,
   ].filter(Boolean).map(String);
   if (newlyInvited.length) {
-    await sendAccountPush(
-      { role: "SCHOOL_ADMIN", accountIds: [...new Set(newlyInvited)] },
-      {
-        notificationId: `event-invitation-${String(event._id)}`,
-        title: `New platform event: ${event.title || "Event"}`,
-        body: "Your school is invited. Open Platform Events to accept or decline.",
-        href: "/school/dashboard?tab=platform-events",
-      }
-    ).catch((error) => console.error("[eventInvitations] push failed:", error.message));
+    const notificationRows = [...new Set(newlyInvited)].map((schoolId) => ({
+      targetRole: "SCHOOL_ADMIN",
+      school: schoolId,
+      category: "EVENT",
+      type: "EVENT",
+      priority: "ACTION",
+      title: `New platform event: ${event.title || "Event"}`,
+      message: "Your school is invited. Open Platform Events to accept or decline.",
+      href: "/school/dashboard?tab=platform-events",
+      entityId: String(event._id),
+      dedupeKey: `event-invitation-${String(event._id)}-school-${schoolId}`,
+      metadata: { eventId: String(event._id), action: "EVENT_INVITATION" },
+    }));
+    const writtenNotifications = await UserNotification.bulkWrite(
+      notificationRows.map((notification) => ({
+        updateOne: {
+          filter: { dedupeKey: notification.dedupeKey },
+          update: { $setOnInsert: notification },
+          upsert: true,
+        },
+      })),
+      { ordered: false }
+    );
+    const insertedIds = Object.values(writtenNotifications?.upsertedIds || {});
+    if (insertedIds.length) {
+      const createdNotifications = await UserNotification.find({ _id: { $in: insertedIds } }).lean();
+      await pushUserNotifications(createdNotifications);
+    }
   }
 
   const withdrawn = await EventSchoolInvitation.updateMany(

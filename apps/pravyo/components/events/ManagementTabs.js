@@ -34,8 +34,10 @@ export default function ManagementTabs({
   // Students open this same dashboard read-only — they can view every tab but
   // edit nothing, and never see the Register Students tab.
   const isReadOnly = currentUserRole === "STUDENT";
+  // The platform operator (super admin, or the talent organiser who owns the
+  // event) runs it across schools; schools register their own students.
   const isSuperAdminPlatformManager =
-    currentUserRole === "SUPER_ADMIN" && isPlatformCompetition;
+    ["SUPER_ADMIN", "ORGANIZER"].includes(currentUserRole) && isPlatformCompetition;
   const canControlEventOperations =
     !isPlatformCompetition || canManagePlatformOperations;
   // A school writes every notice, event announcements included, in

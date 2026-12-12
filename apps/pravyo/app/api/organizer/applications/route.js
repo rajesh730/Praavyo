@@ -2,7 +2,8 @@ import { defineRoute } from "@/lib/routeHandler";
 import { successResponse, APIError } from "@/lib/apiResponse";
 import { applyRateLimit } from "@/lib/rateLimit";
 import TalentOrganizerApplication from "@pravyo/db/models/TalentOrganizerApplication";
-import { cleanTalentCategories, validTalentItem } from "@/lib/talentDiscovery";
+import { resolveTalentCategories } from "@/lib/talentCatalog";
+import { canonicalDistrict } from "@/lib/nepalLocations";
 
 export const dynamic = "force-dynamic";
 
@@ -20,11 +21,13 @@ export const POST = defineRoute({ roles: null, errorMessage: "Failed to submit o
   const contactName = clean(body?.contactName, 120);
   const email = clean(body?.email, 180).toLowerCase();
   const phone = clean(body?.phone, 40);
-  const district = clean(body?.district, 80);
+  // One of Nepal's 77 districts, stored with its standard name.
+  const district = canonicalDistrict(body?.district);
   const purpose = clean(body?.purpose, 800);
   const website = clean(body?.website, 300);
   const evidenceUrl = clean(body?.evidenceUrl, 300);
-  const interests = cleanTalentCategories(body?.interests);
+  const interests = await resolveTalentCategories(body?.interests);
+  if (clean(body?.district, 80) && !district) throw new APIError("Choose your district from the list", 400, "VALIDATION_ERROR");
   if (!organizationName || !organizationType || !contactName || !phone || !district || !purpose || !/^\S+@\S+\.\S+$/.test(email) || interests.length === 0) {
     throw new APIError("Complete the organisation, contact, location, purpose, and talent fields", 400, "VALIDATION_ERROR");
   }

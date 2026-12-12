@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/authOptions";
 import connectDB from "@/lib/db";
 import Achievement from "@/models/Achievement";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
+import { loadOrganizerBrands, organizerBrandFor } from "@/lib/organizerBranding";
 import { isActiveCertificateRecord, isPublicTrainingCertificate } from "@/lib/certificates";
 import CertificatePrintActions from "@/components/certificates/CertificatePrintActions";
 import CertificateSheet, {
@@ -28,7 +29,7 @@ async function getCertificate(id) {
     .populate({
       path: "event",
       select:
-        "title eventType eventOwnershipType date visibility participationFormat eventScope resultsPublished",
+        "title eventType eventOwnershipType ownerType ownerId createdBy date visibility participationFormat eventScope resultsPublished",
     })
     .populate("program", "title date venue certificatesPublishedAt")
     .populate("training", "title duration audience status")
@@ -38,15 +39,19 @@ async function getCertificate(id) {
     return achievement;
   }
 
-  const schoolProfile = await SchoolShowcaseProfile.findOne({
-    school: achievement.school._id,
-  })
-    .select("logoUrl coverImageUrl")
-    .lean();
+  const [schoolProfile, organizerBrands] = await Promise.all([
+    SchoolShowcaseProfile.findOne({
+      school: achievement.school._id,
+    })
+      .select("logoUrl coverImageUrl")
+      .lean(),
+    loadOrganizerBrands(achievement.event ? [achievement.event] : []),
+  ]);
 
   return {
     ...achievement,
     schoolProfile: schoolProfile || null,
+    organizerBrand: organizerBrandFor(achievement.event, organizerBrands),
   };
 }
 

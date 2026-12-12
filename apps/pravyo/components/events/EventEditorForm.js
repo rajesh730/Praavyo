@@ -4,6 +4,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { buildGradeLabels, normalizeGradeValue, sortGrades } from "@/lib/schoolGrades";
 import { validateEventCapacity } from "@/lib/eventCapacity";
+import { AudienceLocationFields } from "@/components/location/NepalLocationFields";
+import { canonicalDistrict, canonicalProvince, describeAudience, isUsableMunicipality } from "@/lib/nepalLocations";
 
 function getTodayInputValue() {
   const today = new Date();
@@ -11,8 +13,31 @@ function getTodayInputValue() {
   return today.toISOString().split("T")[0];
 }
 
+// Talent organisers choose which schools hear about their event.
+const REACH_OPTIONS = [
+  ["NATIONWIDE", "All Nepal", "Notify every active school in Nepal."],
+  ["PROVINCE", "One province", "Notify active schools in one province."],
+  ["DISTRICT", "One district", "Notify active schools in one district."],
+  ["MUNICIPALITY", "One municipality", "Notify active schools in one municipality."],
+  ["SELECTED_SCHOOLS", "Selected schools", "Notify only the schools you choose."],
+];
+
+const reachLabel = (targeting) => describeAudience(targeting || {});
+
+// Same rules as lib/schoolAudience.js cleanAudienceTargeting, checked early.
+function validateReach(formData) {
+  if (formData.reachType === "PROVINCE" && !canonicalProvince(formData.province)) return "Choose the province.";
+  if (["DISTRICT", "MUNICIPALITY"].includes(formData.reachType) && !canonicalDistrict(formData.district)) return "Choose the district.";
+  if (formData.reachType === "MUNICIPALITY" && !isUsableMunicipality(formData.municipality)) return "Enter the municipality name.";
+  if (formData.reachType === "SELECTED_SCHOOLS" && formData.selectedSchools.length === 0) {
+    return "Select at least one school.";
+  }
+  return "";
+}
+
 function buildInitialFormData(initialData, ownerMode) {
   const defaultScope = ownerMode === "school" ? "SCHOOL" : "PLATFORM";
+  const targeting = initialData?.targeting || {};
   const resolvedParticipationFormat =
     initialData?.participationFormat === "TEAM" ||
     initialData?.minTeamSize ||
@@ -52,6 +77,11 @@ function buildInitialFormData(initialData, ownerMode) {
     assignedMentors: (initialData?.assignedMentors || []).map((mentor) =>
       String(mentor?._id || mentor)
     ),
+    reachType: targeting.reachType || "NATIONWIDE",
+    province: targeting.province || "",
+    district: targeting.district || "",
+    municipality: targeting.municipality || "",
+    selectedSchools: Array.isArray(targeting.selectedSchools) ? targeting.selectedSchools : [],
   };
 }
 
@@ -64,13 +94,21 @@ export default function EventEditorForm({
 }) {
   const isEditing = Boolean(initialData);
   const resolvedOwnerMode = isEditing
-    ? initialData?.eventScope === "SCHOOL"
+    ? initialData?.ownerType === "ORGANIZER"
+      ? "organizer"
+      : initialData?.eventScope === "SCHOOL"
       ? "school"
       : "platform"
     : ownerMode;
-  const canChooseScope = allowScopeSelection ?? isEditing;
+  const isOrganizerFlow = resolvedOwnerMode === "organizer";
+  // An organiser's event is always a platform event; the scope is not theirs to change.
+  const canChooseScope = isOrganizerFlow ? false : allowScopeSelection ?? isEditing;
   const defaultScope = resolvedOwnerMode === "school" ? "SCHOOL" : "PLATFORM";
   const isSchoolOwnedFlow = resolvedOwnerMode === "school";
+  // School search for "Selected schools" (organiser audience step).
+  const [schoolQuery, setSchoolQuery] = useState("");
+  const [schoolResults, setSchoolResults] = useState([]);
+  const [searchingSchools, setSearchingSchools] = useState(false);
 
   const [formData, setFormData] = useState(() =>
     buildInitialFormData(initialData, resolvedOwnerMode)
@@ -100,6 +138,49 @@ export default function EventEditorForm({
       active = false;
     };
   }, [isSchoolOwnedFlow]);
+
+  useEffect(() => {
+    if (
+      !isOrganizerFlow ||
+      isEditing ||
+      formData.reachType !== "SELECTED_SCHOOLS" ||
+      schoolQuery.trim().length < 2
+    ) {
+      setSchoolResults([]);
+      return undefined;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setSearchingSchools(true);
+      try {
+        const res = await fetch(
+          `/api/organizer/event-schools?query=${encodeURIComponent(schoolQuery)}`,
+          { signal: controller.signal }
+        );
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) setSchoolResults(data.data?.schools || data.schools || []);
+      } catch (error) {
+        if (error.name !== "AbortError") setSchoolResults([]);
+      } finally {
+        setSearchingSchools(false);
+      }
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [isOrganizerFlow, isEditing, formData.reachType, schoolQuery]);
+
+  const toggleSchool = (school) =>
+    setFormData((prev) => {
+      const exists = prev.selectedSchools.some((item) => item.id === school.id);
+      return {
+        ...prev,
+        selectedSchools: exists
+          ? prev.selectedSchools.filter((item) => item.id !== school.id)
+          : [...prev.selectedSchools, school],
+      };
+    });
 
   const toggleManager = (teacherId) =>
     setFormData((prev) => {
@@ -220,6 +301,14 @@ export default function EventEditorForm({
         return;
       }
 
+      const audienceMessage = isOrganizerFlow && !isEditing ? validateReach(formData) : "";
+      if (audienceMessage) {
+        setErrorMessage(audienceMessage);
+        setStatus("error");
+        setActiveStep("schools");
+        return;
+      }
+
       const capacityValidation = validateEventCapacity({
         maxParticipants: formData.maxParticipants,
         maxParticipantsPerSchool: formData.maxParticipantsPerSchool,
@@ -231,7 +320,11 @@ export default function EventEditorForm({
         return;
       }
 
-      const url = initialData ? `/api/events/${initialData._id}` : "/api/events";
+      const url = initialData
+        ? `/api/events/${initialData._id}`
+        : isOrganizerFlow
+        ? "/api/organizer/events"
+        : "/api/events";
       const method = initialData ? "PUT" : "POST";
 
       const resolvedPayloadScope = canChooseScope ? formData.eventScope : defaultScope;
@@ -267,6 +360,23 @@ export default function EventEditorForm({
             : null,
         assignedMentors: formData.assignedMentors || [],
       };
+      ["reachType", "province", "district", "municipality", "selectedSchools"].forEach(
+        (key) => delete payload[key]
+      );
+      if (isOrganizerFlow) {
+        // Organisers run their own events: no school teachers to assign.
+        delete payload.assignedMentors;
+        delete payload.eventScope;
+        if (!isEditing) {
+          payload.targeting = {
+            reachType: formData.reachType,
+            province: formData.province,
+            district: formData.district,
+            municipality: formData.municipality,
+            selectedSchools: formData.selectedSchools.map((school) => school.id),
+          };
+        }
+      }
 
       const res = await fetch(url, {
         method,
@@ -296,11 +406,12 @@ export default function EventEditorForm({
   const steps = useMemo(
     () => [
       { id: "basic", label: "Basic Details" },
+      ...(isOrganizerFlow ? [{ id: "schools", label: "School Audience" }] : []),
       { id: "audience", label: "Student Audience" },
       { id: "registration", label: "Registration Setup" },
-      { id: "review", label: "Review & Create" },
+      { id: "review", label: isEditing ? "Review & Update" : "Review & Create" },
     ],
-    []
+    [isOrganizerFlow, isEditing]
   );
   const activeStepIndex = steps.findIndex((step) => step.id === activeStep);
   useEffect(() => {
@@ -323,7 +434,12 @@ export default function EventEditorForm({
   const stepGuidance = {
     basic: isSchoolOwnedFlow
       ? "Keep this simple: title, date, description, and whether students join individually or in groups."
+      : isOrganizerFlow
+      ? "Name the event, choose its type and date, and say whether students join individually or in teams."
       : "Set the public-facing basics for the platform event before deciding audience and limits.",
+    schools: isEditing
+      ? "The school audience was fixed when the event was published, because those schools were already notified."
+      : "Choose which schools hear about this event. Their admins, students and linked parents are notified when you create it.",
     audience: isSchoolOwnedFlow
       ? "Choose which grades can be registered. Every student in the school can still see the event."
       : "Choose which grades can be registered for this platform event. Visibility stays available after school approval.",
@@ -342,12 +458,16 @@ export default function EventEditorForm({
               ? "Edit Event"
               : resolvedOwnerMode === "school"
               ? "Create School Event"
+              : isOrganizerFlow
+              ? "Create Event"
               : "Create Platform Event"}
           </h2>
           {!initialData && (
             <p className="text-sm text-subtle mt-1">
               {resolvedOwnerMode === "school"
                 ? "Create internal events for your students. All school students can see them; registration rules control who can join."
+                : isOrganizerFlow
+                ? "Create an event for students across schools. Schools you reach decide whether to take part and register their students."
                 : "Create flagship platform events for the wider network."}
             </p>
           )}
@@ -463,7 +583,7 @@ export default function EventEditorForm({
             </div>
 
             <div className="grid md:grid-cols-2 gap-4">
-              {!isSchoolOwnedFlow && (
+              {!isSchoolOwnedFlow && !isOrganizerFlow && (
               <div>
                 <label className="block text-ink mb-1 text-sm">
                   Event Scope
@@ -541,6 +661,128 @@ export default function EventEditorForm({
                 required
               />
             </div>
+          </section>
+        )}
+
+        {activeStep === "schools" && isOrganizerFlow && (
+          <section className="space-y-4 rounded-card border border-line-strong bg-surface p-4">
+            <div>
+              <h3 className="font-semibold text-ink">School Audience</h3>
+              <p className="mt-1 text-sm text-subtle">
+                Matching schools, their students and linked parents get an in-app and push
+                notification. Each school then decides whether to take part.
+              </p>
+            </div>
+
+            {isEditing ? (
+              <div className="rounded-control border border-line-strong bg-surface p-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                  Reached
+                </p>
+                <p className="mt-1 text-sm text-ink">{reachLabel(initialData?.targeting)}</p>
+              </div>
+            ) : (
+              <>
+                <div className="grid gap-2 md:grid-cols-5">
+                  {REACH_OPTIONS.map(([value, label, help]) => (
+                    <label
+                      key={value}
+                      className={`flex cursor-pointer flex-col rounded-control border p-3 text-sm transition-colors ${
+                        formData.reachType === value
+                          ? "border-brand bg-brand-soft"
+                          : "border-line-strong bg-surface hover:bg-surface-2"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 font-semibold text-ink">
+                        <input
+                          type="radio"
+                          name="reachType"
+                          value={value}
+                          checked={formData.reachType === value}
+                          onChange={() => setFormData((prev) => ({ ...prev, reachType: value }))}
+                        />
+                        {label}
+                      </span>
+                      <span className="mt-1 text-xs text-muted">{help}</span>
+                    </label>
+                  ))}
+                </div>
+
+                <AudienceLocationFields
+                  reachType={formData.reachType}
+                  value={{
+                    province: formData.province,
+                    district: formData.district,
+                    municipality: formData.municipality,
+                  }}
+                  onChange={(location) => setFormData((prev) => ({ ...prev, ...location }))}
+                />
+
+                {formData.reachType === "SELECTED_SCHOOLS" && (
+                  <div className="rounded-control border border-line-strong bg-surface p-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <p className="text-sm font-semibold text-ink">Schools to notify</p>
+                      <span className="text-xs text-muted">
+                        {formData.selectedSchools.length} selected
+                      </span>
+                    </div>
+                    <input
+                      type="search"
+                      value={schoolQuery}
+                      onChange={(e) => setSchoolQuery(e.target.value)}
+                      placeholder="Type at least 2 letters to search schools"
+                      className="input mt-3 w-full"
+                    />
+                    {formData.selectedSchools.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {formData.selectedSchools.map((school) => (
+                          <button
+                            key={school.id}
+                            type="button"
+                            onClick={() => toggleSchool(school)}
+                            className="badge badge-brand"
+                            title="Remove"
+                          >
+                            {school.name} ×
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <ul className="mt-2 max-h-64 divide-y divide-line overflow-y-auto">
+                      {searchingSchools && (
+                        <li className="py-2 text-sm text-muted">Searching schools...</li>
+                      )}
+                      {schoolResults.map((school) => (
+                        <li key={school.id}>
+                          <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2 text-sm">
+                            <input
+                              type="checkbox"
+                              checked={formData.selectedSchools.some((item) => item.id === school.id)}
+                              onChange={() => toggleSchool(school)}
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate font-medium text-ink">{school.name}</span>
+                              <span className="block truncate text-xs text-muted">
+                                {[school.municipality, school.district, school.province]
+                                  .filter(Boolean)
+                                  .join(", ")}
+                              </span>
+                            </span>
+                          </label>
+                        </li>
+                      ))}
+                      {!searchingSchools &&
+                        schoolQuery.trim().length >= 2 &&
+                        schoolResults.length === 0 && (
+                          <li className="py-2 text-sm text-muted">
+                            No school matches “{schoolQuery}”.
+                          </li>
+                        )}
+                    </ul>
+                  </div>
+                )}
+              </>
+            )}
           </section>
         )}
 
@@ -792,7 +1034,15 @@ export default function EventEditorForm({
               {[ 
                 ["Title", formData.title || "Missing"],
                 ["Date", formData.date || "Missing"],
-                ...(!isSchoolOwnedFlow
+                ...(isOrganizerFlow
+                  ? [
+                      ["Type", formData.eventType.replaceAll("_", " ")],
+                      [
+                        "Schools Reached",
+                        isEditing ? reachLabel(initialData?.targeting) : reachLabel(formData),
+                      ],
+                    ]
+                  : !isSchoolOwnedFlow
                   ? [
                       ["Scope", formData.eventScope.replaceAll("_", " ")],
                       ["Type", formData.eventType.replaceAll("_", " ")],
@@ -804,7 +1054,7 @@ export default function EventEditorForm({
                     ? "Group / team"
                     : "Individual students",
                 ],
-                ["Visibility", "Public"],
+                ["Visibility", isOrganizerFlow ? "Schools you reach" : "Public"],
                 [
                   "Registration Method",
                   isSchoolOwnedFlow

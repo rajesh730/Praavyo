@@ -50,10 +50,26 @@ export default function EventInfoHeader({ event, capacityInfo }) {
       <div className="mx-auto max-w-7xl">
         <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex min-w-0 gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-card bg-brand-soft text-2xl text-brand-strong">
-              <FaMusic />
-            </span>
+            {event.organizerBrand?.logoUrl ? (
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-card border border-line bg-white">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={event.organizerBrand.logoUrl}
+                  alt={`${event.organizerBrand.name} logo`}
+                  className="h-full w-full object-contain p-1.5"
+                />
+              </span>
+            ) : (
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-card bg-brand-soft text-2xl text-brand-strong">
+                <FaMusic />
+              </span>
+            )}
             <div className="min-w-0">
+              {event.organizerBrand?.name && (
+                <p className="mb-1 text-xs font-semibold text-muted">
+                  Hosted by {event.organizerBrand.name}
+                </p>
+              )}
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="font-semibold leading-tight text-ink">
                   {event.title}

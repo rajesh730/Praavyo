@@ -17,6 +17,9 @@ const PURPOSES = {
   PORTFOLIO_IMAGE: { role: "STUDENT_OR_TEACHER", visibility: "PRIVATE", maxBytes: 1_500_000 },
   // School Gallery photos, served to the school's own website.
   GALLERY_IMAGE: { role: "SCHOOL_ADMIN", visibility: "PUBLIC", maxBytes: 1_200_000 },
+  // A talent organiser's logo, on its events and certificates. The asset's
+  // `school` field holds the organiser's own account id.
+  ORGANIZER_LOGO: { role: "ORGANIZER", visibility: "PUBLIC", maxBytes: 800_000 },
 };
 
 function uploadFailureResponse(error) {
@@ -135,7 +138,9 @@ export async function POST(request) {
     }
 
     const extension = "webp";
-    const key = `schools/${school}/${purpose.toLowerCase()}/${randomUUID()}.${extension}`;
+    const key = purpose === "ORGANIZER_LOGO"
+      ? `organizers/${school}/${purpose.toLowerCase()}/${randomUUID()}.${extension}`
+      : `schools/${school}/${purpose.toLowerCase()}/${randomUUID()}.${extension}`;
     await putR2Object({
       key,
       body: buffer,

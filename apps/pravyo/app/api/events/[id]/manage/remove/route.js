@@ -10,6 +10,12 @@ function canManageEvent(session, event) {
 
   if (session.user.role === "SUPER_ADMIN") return true;
 
+  if (session.user.role === "ORGANIZER") {
+    return event.eventScope === "PLATFORM" &&
+      event.ownerType === "ORGANIZER" &&
+      String(event.ownerId || event.createdBy || "") === String(session.user.id);
+  }
+
   if (session.user.role === "SCHOOL_ADMIN") {
     const schoolId = session.user.schoolId || session.user.id;
     return (
@@ -26,7 +32,7 @@ export async function PUT(req, props) {
   try {
     const { session, error: authError } = await requireApiSession();
     if (authError) return authError;
-    if (!session || !["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(session.user.role)) {
+    if (!session || !["SUPER_ADMIN", "SCHOOL_ADMIN", "ORGANIZER"].includes(session.user.role)) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 

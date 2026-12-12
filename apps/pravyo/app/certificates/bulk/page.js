@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/authOptions";
 import connectDB from "@/lib/db";
 import Achievement from "@/models/Achievement";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
+import { loadOrganizerBrands, organizerBrandFor } from "@/lib/organizerBranding";
 import { getActiveCertificateFilter } from "@/lib/certificates";
 import BulkPrintBar from "@/components/certificates/BulkPrintBar";
 import CertificateSheet from "@/components/certificates/CertificateSheet";
@@ -63,7 +64,7 @@ export default async function BulkCertificatePage({ searchParams }) {
     .populate({
       path: "event",
       select:
-        "title eventType eventOwnershipType date visibility participationFormat eventScope resultsPublished",
+        "title eventType eventOwnershipType ownerType ownerId createdBy date visibility participationFormat eventScope resultsPublished",
     })
     .populate("program", "title date venue certificatesPublishedAt")
     .populate("training", "title duration audience")
@@ -90,6 +91,9 @@ export default async function BulkCertificatePage({ searchParams }) {
   const profileBySchool = new Map(
     schoolProfiles.map((profile) => [String(profile.school), profile])
   );
+  const organizerBrands = await loadOrganizerBrands(
+    visibleCertificates.map((certificate) => certificate.event).filter(Boolean)
+  );
 
   const certificateById = new Map(
     visibleCertificates.map((certificate) => [
@@ -98,6 +102,7 @@ export default async function BulkCertificatePage({ searchParams }) {
         ...certificate,
         schoolProfile:
           profileBySchool.get(String(certificate.school?._id || "")) || null,
+        organizerBrand: organizerBrandFor(certificate.event, organizerBrands),
       },
     ])
   );

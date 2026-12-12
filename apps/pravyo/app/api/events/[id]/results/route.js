@@ -38,7 +38,7 @@ export async function GET(req, props) {
     if (authError) return authError;
     if (
       !session ||
-      !["SUPER_ADMIN", "SCHOOL_ADMIN", "TEACHER", "STUDENT"].includes(
+      !["SUPER_ADMIN", "SCHOOL_ADMIN", "TEACHER", "STUDENT", "ORGANIZER"].includes(
         session.user.role
       )
     ) {
@@ -154,7 +154,7 @@ async function upsertResults(req, props) {
     if (authError) return authError;
     if (
       !session ||
-      !["SUPER_ADMIN", "SCHOOL_ADMIN", "TEACHER"].includes(session.user.role)
+      !["SUPER_ADMIN", "SCHOOL_ADMIN", "TEACHER", "ORGANIZER"].includes(session.user.role)
     ) {
       return NextResponse.json(
         { success: false, message: "Unauthorized" },

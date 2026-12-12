@@ -1000,7 +1000,7 @@ function AdminDashboardContent() {
                           </button>
                         </td>
                         <td className="p-3">
-                          <div className="flex flex-wrap gap-2">
+                          <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap">
                           <button
                             onClick={() =>
                               requestSchoolStatusUpdate(
