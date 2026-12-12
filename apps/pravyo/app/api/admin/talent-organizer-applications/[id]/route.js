@@ -4,6 +4,7 @@ import { defineRoute } from "@/lib/routeHandler";
 import { successResponse, APIError } from "@/lib/apiResponse";
 import TalentOrganizerApplication from "@pravyo/db/models/TalentOrganizerApplication";
 import User from "@/models/User";
+import { DEFAULT_ORGANIZER_PASSWORD } from "@/lib/passwordGenerator";
 
 export const dynamic = "force-dynamic";
 
@@ -20,11 +21,11 @@ export const PATCH = defineRoute({ roles: ["SUPER_ADMIN"], errorMessage: "Failed
     return successResponse(200, "Application declined", { status: row.status });
   }
 
-  const password = String(body?.password || "");
-  if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(password)) throw new APIError("Set a temporary password with at least 8 characters, a letter, and a number", 400, "VALIDATION_ERROR");
   if (await User.exists({ email: row.email })) throw new APIError("A user with this email already exists", 409, "DUPLICATE_EMAIL");
-  const organizer = await User.create({ name: row.contactName, email: row.email, password: await bcrypt.hash(password, 10), role: "ORGANIZER", status: "APPROVED", organizationName: row.organizationName, organizationType: row.organizationType });
+  const password = String(body?.password || DEFAULT_ORGANIZER_PASSWORD);
+  if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(password)) throw new APIError("Temporary password must be at least 8 characters, a letter, and a number", 400, "VALIDATION_ERROR");
+  const organizer = await User.create({ name: row.contactName, email: row.email, phone: row.phone, district: row.district, password: await bcrypt.hash(password, 10), role: "ORGANIZER", status: "APPROVED", organizationName: row.organizationName, organizationType: row.organizationType });
   row.status = "APPROVED"; row.reviewedAt = new Date(); row.reviewedBy = session.user.id; row.reviewNote = note; row.approvedOrganizer = organizer._id; await row.save();
-  return successResponse(200, "Application approved and organiser account created", { status: row.status, organizer: { id: String(organizer._id), email: organizer.email, organizationName: organizer.organizationName } });
+  return successResponse(200, password === DEFAULT_ORGANIZER_PASSWORD ? "Application approved. The organiser can sign in with the default password and change it in Settings." : "Application approved and organiser account created", { status: row.status, organizer: { id: String(organizer._id), email: organizer.email, organizationName: organizer.organizationName }, credentials: { password } });
 });
 

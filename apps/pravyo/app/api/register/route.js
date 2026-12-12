@@ -71,10 +71,11 @@ export async function POST(req) {
       !password ||
       !schoolName ||
       !principalName ||
-      !schoolLocation
+      !schoolLocation ||
+      !String(schoolPhone || "").trim()
     ) {
       return NextResponse.json(
-        { message: "Required fields are missing" },
+        { message: "School phone number is required. Required fields are missing." },
         { status: 400 }
       );
     }

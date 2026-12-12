@@ -135,6 +135,8 @@ function AdminDashboardContent() {
   const [lastError, setLastError] = useState(null);
   const [actionFeedback, setActionFeedback] = useState(null);
   const [confirmState, setConfirmState] = useState(null);
+  const [editingSchool, setEditingSchool] = useState(null);
+  const [schoolForm, setSchoolForm] = useState({});
   const [editingEvent, setEditingEvent] = useState(null);
   const [credentialsModal, setCredentialsModal] = useState({
     isOpen: false,
@@ -309,6 +311,90 @@ function AdminDashboardContent() {
       setActionFeedback({
         type: "error",
         title: "Password reset failed",
+        message: error.message,
+      });
+    } finally {
+      setConfirmState(null);
+    }
+  };
+
+  const startEditSchool = (school) => {
+    setEditingSchool(school);
+    setSchoolForm({
+      schoolName: school.schoolName || "",
+      principalName: school.principalName || "",
+      schoolPhone: school.schoolPhone || "",
+      schoolLocation: school.schoolLocation || "",
+      province: school.province || "",
+      district: school.district || "",
+      municipality: school.municipality || "",
+      website: school.website || "",
+    });
+  };
+
+  const saveSchoolDetails = async (event) => {
+    event.preventDefault();
+    if (!editingSchool) return;
+    try {
+      setActionFeedback(null);
+      const res = await fetch("/api/schools/" + editingSchool._id + "/status", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(schoolForm),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Failed to update school details");
+      setSchools((current) =>
+        current.map((school) =>
+          school._id === editingSchool._id ? { ...school, ...data.school } : school
+        )
+      );
+      setEditingSchool(null);
+      setActionFeedback({
+        type: "success",
+        title: "School details updated",
+        message: "The school information and phone requirement are now up to date.",
+      });
+    } catch (error) {
+      setActionFeedback({
+        type: "error",
+        title: "School details update failed",
+        message: error.message,
+      });
+    }
+  };
+
+  const requestDeleteSchool = (school) => {
+    setConfirmState({
+      type: "school-delete",
+      school,
+      title: "Delete this school account?",
+      message:
+        (school.schoolName || school.email) +
+        " can be permanently deleted only when it has no linked students, teachers, events, notices, or other school records. Otherwise deactivate it to preserve history.",
+      confirmLabel: "Check and delete",
+      tone: "danger",
+      busy: false,
+    });
+  };
+
+  const deleteSchool = async (school) => {
+    try {
+      setConfirmState((current) => (current ? { ...current, busy: true } : current));
+      setActionFeedback(null);
+      const res = await fetch("/api/schools/" + school._id + "/status", { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Failed to delete school");
+      setSchools((current) => current.filter((item) => item._id !== school._id));
+      setActionFeedback({
+        type: "success",
+        title: "School account deleted",
+        message: (school.schoolName || "School") + " was deleted because it had no linked records.",
+      });
+    } catch (error) {
+      setActionFeedback({
+        type: "error",
+        title: "School account was not deleted",
         message: error.message,
       });
     } finally {
@@ -515,6 +601,7 @@ function AdminDashboardContent() {
       school.schoolName,
       school.principalName,
       school.email,
+      school.schoolPhone,
       school.schoolLocation,
       getSchoolProvince(school),
       getSchoolDistrict(school),
@@ -826,6 +913,39 @@ function AdminDashboardContent() {
               </button>
             )}
           </div>
+          {editingSchool && (
+            <form onSubmit={saveSchoolDetails} className="mb-4 grid gap-3 rounded-card border border-brand/30 bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="sm:col-span-2 lg:col-span-4">
+                <h3 className="font-semibold text-ink">Edit school information</h3>
+                <p className="mt-1 text-sm text-muted">Phone is required. Save this information before activating a school with missing details.</p>
+              </div>
+              {[
+                ["schoolName", "School name", true],
+                ["principalName", "Principal", false],
+                ["schoolPhone", "School phone", true],
+                ["schoolLocation", "Location", false],
+                ["province", "Province", false],
+                ["district", "District", false],
+                ["municipality", "Municipality", false],
+                ["website", "Website", false],
+              ].map(([key, label, required]) => (
+                <label key={key} className="text-sm font-semibold text-ink">
+                  {label}
+                  <input
+                    className="input mt-1 w-full"
+                    type={key === "website" ? "url" : "text"}
+                    value={schoolForm[key] || ""}
+                    onChange={(event) => setSchoolForm((current) => ({ ...current, [key]: event.target.value }))}
+                    required={required}
+                  />
+                </label>
+              ))}
+              <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-4">
+                <button type="submit" className="btn btn-primary">Save school details</button>
+                <button type="button" className="btn btn-secondary" onClick={() => setEditingSchool(null)}>Cancel</button>
+              </div>
+            </form>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-ink">
               <thead className="text-xs uppercase bg-surface text-subtle">
@@ -833,9 +953,11 @@ function AdminDashboardContent() {
                   <th className="p-3">School Name</th>
                   <th className="p-3">Principal</th>
                   <th className="p-3">Email</th>
+                  <th className="p-3">Phone</th>
+                  <th className="p-3">Location</th>
                   <th className="p-3">Status</th>
                   <th className="p-3">Support</th>
-                  <th className="p-3">Action</th>
+                  <th className="p-3">Account</th>
                 </tr>
               </thead>
               <tbody>
@@ -855,6 +977,8 @@ function AdminDashboardContent() {
                         </td>
                         <td className="p-3">{school.principalName || "-"}</td>
                         <td className="p-3">{school.email}</td>
+                        <td className="p-3">{school.schoolPhone || <span className="font-semibold text-danger">Missing</span>}</td>
+                        <td className="p-3">{[school.municipality, school.district, school.province].filter(Boolean).join(", ") || school.schoolLocation || "-"}</td>
                         <td className="p-3">
                           <span
                             className={`badge badge-neutral text-xs ${
@@ -876,6 +1000,7 @@ function AdminDashboardContent() {
                           </button>
                         </td>
                         <td className="p-3">
+                          <div className="flex flex-wrap gap-2">
                           <button
                             onClick={() =>
                               requestSchoolStatusUpdate(
@@ -899,6 +1024,13 @@ function AdminDashboardContent() {
                               {isActive ? "Deactivate" : "Activate"}
                             </span>
                           </button>
+                          <button type="button" onClick={() => startEditSchool(school)} className="btn btn-secondary btn-sm">
+                            Edit details
+                          </button>
+                          <button type="button" onClick={() => requestDeleteSchool(school)} className="btn btn-danger btn-sm">
+                            Delete
+                          </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -1196,6 +1328,8 @@ function AdminDashboardContent() {
             updateStatus(confirmState.school._id, confirmState.newStatus);
           } else if (confirmState?.type === "school-password") {
             resetSchoolPassword(confirmState.school);
+          } else if (confirmState?.type === "school-delete") {
+            deleteSchool(confirmState.school);
           } else if (confirmState?.type === "event-cancel") {
             cancelEvent(confirmState.event._id);
           } else if (confirmState?.type === "event-permanent-delete") {

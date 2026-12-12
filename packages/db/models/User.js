@@ -41,6 +41,12 @@ const UserSchema = new mongoose.Schema(
       maxlength: 80,
       default: "",
     },
+    phone: {
+      type: String,
+      trim: true,
+      maxlength: 40,
+      default: "",
+    },
     isDefaultAdmin: {
       type: Boolean,
       default: false,

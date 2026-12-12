@@ -47,3 +47,9 @@ export function generateStrongPassword() {
  * identifier only they and their school hold.
  */
 export const DEFAULT_STUDENT_PASSWORD = "password@123";
+
+/**
+ * Organisers receive one predictable starting password so a super admin can
+ * communicate it consistently. They are prompted to replace it from Settings.
+ */
+export const DEFAULT_ORGANIZER_PASSWORD = "password@123";

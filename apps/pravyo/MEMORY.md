@@ -137,6 +137,13 @@ role dashboard, which keeps the public homepage cacheable.
 
 ## External organizer events and registration lifecycle
 
+Organizer account passwords are managed separately from event workflows:
+accounts start with `password@123`; organizers change it from
+`/organizer/settings`; super admins reset only organizer accounts from Talent
+Organizers. Both paths increment `User.authVersion` so existing sessions are
+revoked. The default is intentionally predictable per owner instruction and
+should be changed immediately after first sign-in.
+
 External organizations use `/organizer/events` to submit platform events through
 four clear steps: event details, audience, eligibility, and review. An event can
 target all Nepal, a province, district, municipality, or selected schools. The
@@ -335,6 +342,23 @@ npm run load:smoke       # k6, needs BASE_URL or defaults to prod
 Remaining release work is operational: authenticated role-by-role staging UAT,
 real Android/iPhone Web Push verification, and confirmation of Vercel
 production configuration (MongoDB, Redis, VAPID, mail, domain and indexes).
+
+## Super Admin account lifecycle - 2026-12-12
+
+- Super Admin can view and edit external organiser company details, including organisation type, contact, phone, location and website.
+- Phone is required for organiser creation, approval, updates and login. Super Admin can reset the organiser password to `password@123`, activate/deactivate access and request deletion.
+- Organiser deletion is blocked when linked events, notices, rounds, invitations, trainings or talent-discovery requests exist; deactivation preserves history.
+- School management now displays phone and location, supports editing details, blocks activation without a school phone, and provides deactivate/reactivate plus guarded delete.
+- School deletion is blocked when linked students, teachers, events, notices, settings, showcase/inquiry/API-key, participation or training records exist. No linked history is cascaded.
+- Verification: `npm run lint` and `npm run build` passed. Real database deletion and authenticated browser/UAT were not executed.
+
+## Organisation-owned opportunities and events - 2026-12-12
+
+- External organisations apply through `/organizer/apply`; Super Admin reviews and approves them. Direct creation is no longer shown as the normal Super Admin workflow.
+- Approved organisations publish their own talent opportunities and events, target all Nepal, a province, district, municipality, or selected schools, and manage registration status from their workspace.
+- Published opportunities notify matching school admins, eligible students, and linked parents. Schools choose only permission-confirmed school talent; students confirm the final registration, and organisers see status without searching for anonymous children.
+- Organisation events publish immediately, sync school invitations, and add student/parent audience notifications. Registration can be stopped manually and expires after the deadline or event date.
+- Latest verification: full workspace lint passed; production build passed; `npm run test:pravyo` passed with 148 suites / 1,162 tests; root `npm test` passed with 95 CAS tests. Authenticated staging UAT with real push-enabled devices remains operational follow-up.
 
 ## Housekeeping
 

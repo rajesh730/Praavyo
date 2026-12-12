@@ -1,15 +1,16 @@
 import mongoose from "mongoose";
 import { defineRoute } from "@/lib/routeHandler";
 import { successResponse, APIError } from "@/lib/apiResponse";
-import { runAfterResponse } from "@/lib/afterResponse";
 import Event from "@/models/Event";
 import EventSchoolInvitation from "@/models/EventSchoolInvitation";
 import User from "@/models/User";
-import { sendAccountPush } from "@pravyo/core/webPush";
 import { validateEventCapacity } from "@/lib/eventCapacity";
 import { validateEventDates } from "@/lib/eventDates";
 import { normalizeGradeValue } from "@/lib/schoolGrades";
 import { publishEventRealtimeUpdate } from "@/lib/eventRealtime";
+import { syncEventSchoolInvitations } from "@/lib/eventInvitations";
+import { notifyOrganizerEventAudience } from "@/lib/eventAudienceNotifications";
+import { runAfterResponse } from "@/lib/afterResponse";
 import { canReopenRegistration, getRegistrationCloseReason, getRegistrationWorkflowStatus } from "@/lib/eventWorkflow";
 
 export const dynamic = "force-dynamic";
@@ -121,7 +122,7 @@ export const POST = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to
     ownerType: "ORGANIZER",
     eventOwnershipType: "ORGANIZER_EVENT",
     eventScope: "PLATFORM",
-    status: "PENDING",
+    status: "APPROVED",
     visibility: "INVITED",
     eventType,
     registrationMode: "THROUGH_SCHOOL",
@@ -136,16 +137,8 @@ export const POST = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to
     publicHighlightsEnabled: false,
   });
 
-  runAfterResponse(() => sendAccountPush(
-    { role: "SUPER_ADMIN" },
-    {
-      notificationId: `organizer-event-submitted-${idOf(event._id)}`,
-      title: "New organiser event needs review",
-      body: `${title} is waiting for approval before schools are notified.`,
-      href: "/admin/dashboard?tab=events",
-      schoolId: null,
-    }
-  ));
-  publishEventRealtimeUpdate("organizer-event-submitted", { event });
-  return successResponse(201, "Event submitted for Praavyo review", { event: serializeEvent(event) });
+  await syncEventSchoolInvitations(event, { createdBy: session.user.id });
+  runAfterResponse(() => notifyOrganizerEventAudience(event));
+  publishEventRealtimeUpdate("organizer-event-published", { event });
+  return successResponse(201, "Event published and matching schools notified", { event: serializeEvent(event) });
 });

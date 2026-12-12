@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 const TalentDiscoveryRequestSchema = new mongoose.Schema({
   organizer: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+  opportunity: { type: mongoose.Schema.Types.ObjectId, ref: "TalentOpportunity", default: null, index: true },
   student: { type: mongoose.Schema.Types.ObjectId, ref: "Student", required: true },
   profile: { type: mongoose.Schema.Types.ObjectId, ref: "StudentTalentProfile", required: true },
   school: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },

@@ -2,6 +2,22 @@
 
 Newest sections first. Where sections disagree, the newer one wins.
 
+## External organiser password management - 2026-12-12
+
+External organiser accounts now start with `password@123` when created directly
+by a super admin or approved from an application. Organisers can change their
+password from `/organizer/settings` through `POST /api/organizer/password`,
+which requires the current password and a strong replacement. Super admins can
+reset only `ORGANIZER` accounts from the Talent Organisers page through
+`POST /api/admin/talent-organizers/[id]/password`; the reset sets
+`password@123` and increments `User.authVersion`, revoking existing sessions.
+
+The reset/change routes have focused authorization and behavior tests. Full
+verification on 2026-12-12: **148 Jest suites / 1,162 tests passed**, lint
+passed with zero errors and warnings, and the production build passed. The
+default is intentionally predictable per owner instruction; organisers should
+change it immediately after the first sign-in.
+
 ## Release-readiness check and external event registration - 2026-12-11
 
 The external-organization event flow now requires an event date, supports an
@@ -1057,3 +1073,19 @@ School must confirm curriculum source and actual dates. No unverified publisher 
 - `apps/pravyo/next.config.mjs` now sets the ID from `NEXT_DEPLOYMENT_ID`, Vercel/release environment IDs, or a per-process development ID. Custom production hosting must provide a unique ID per release and share it across instances; documented in `apps/pravyo/README.md` and `.env.example`.
 - A tab loaded before this safeguard may need one hard reload to receive the new ID; subsequent release mismatches reload automatically.
 - Verified the running development HTML contains the deployment marker and authenticated CAS navigation shows exactly one Manage Exams link; soft navigation to Manage Exams and back to Dashboard succeeds.
+
+## Super Admin account lifecycle - 2026-12-12
+- Super Admin can view and edit company details for external organisers, including organisation type, contact, phone, location and website.
+- External organiser phone is required at creation, application approval, admin updates and login. Existing organiser sessions are revoked when account status or required account data changes.
+- Super Admin can reset organiser passwords to `password@123`, activate/deactivate organiser access, and request deletion. Deletion is blocked when events, notices, rounds, invitations, trainings or talent-discovery requests exist; deactivation preserves the history.
+- Super Admin school management now displays phone and location, supports editing school details, requires school phone before activation, and supports deactivate/reactivate plus a guarded delete. School deletion is blocked when students, teachers, events, notices, settings, showcase/inquiry/API-key, participation or training records exist.
+- Guarded deletion is account-level only; no linked institutional history is cascaded or silently removed. API responses do not expose password hashes.
+- Verification on this change: `npm run lint` passed; `npm run build` passed and included `/api/admin/talent-organizers/[id]` and `/api/schools/[id]/status`; the existing organizer-password test path remained green. Full browser/UAT and real database delete execution were not performed.
+
+## Organisation-owned opportunities and events - 2026-12-12
+- External organisations apply through `/organizer/apply`; Super Admin reviews the application and approves the account. The Super Admin workspace no longer presents direct account creation as the normal path.
+- Approved organisations own their workspace: they publish talent opportunities and events, choose a geographic or selected-school audience, close registration, and see school/student response status.
+- A published talent opportunity creates durable notifications for matching school admins and eligible students, plus linked-parent inbox/push notifications. Repeated publish/retry calls are deduplicated before device push.
+- Schools do not expose anonymous student search to organisers. A school selects a matching student only when the talent profile is discoverable through school approval plus student permission, then the student confirms participation.
+- Organisation events are published immediately, sync school invitations, and notify the targeted student and linked-parent audience. Event registration can be stopped manually and expires at the configured deadline/event date.
+- Verification after this change: full workspace lint passed; production build passed; `npm run test:pravyo` passed with 148 suites / 1,162 tests; root `npm test` passed with 95 CAS tests. Authenticated role-by-role staging UAT with real push-enabled devices remains operational follow-up.

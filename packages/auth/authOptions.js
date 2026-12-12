@@ -368,6 +368,14 @@ async function verifyCredentials(credentials) {
       throw new Error("Your account is inactive.");
     }
 
+    if (user.role === "ORGANIZER" && !String(user.phone || "").trim()) {
+      throw new Error("A phone number is required before this organiser account can be used. Contact the Super Admin.");
+    }
+
+    if (user.role === "SCHOOL_ADMIN" && !String(user.schoolPhone || "").trim()) {
+      throw new Error("A school phone number is required before this account can be used. Contact the Super Admin.");
+    }
+
     if (["STUDENT", "TEACHER"].includes(user.role)) {
       throw new Error("Your profile is inactive or unavailable.");
     }
@@ -499,7 +507,7 @@ export const authOptions = {
 
         if (["SUPER_ADMIN", "SCHOOL_ADMIN", "ORGANIZER"].includes(role)) {
           const currentUser = await User.findById(token.id).select(
-            "authVersion status role schoolName email calendarPreference organizationName"
+            "authVersion status role schoolName schoolPhone email phone calendarPreference organizationName"
           );
 
           if (!currentUser) {
@@ -507,19 +515,28 @@ export const authOptions = {
             delete token.role;
             delete token.schoolId;
           } else {
-            token.status = currentUser.status;
-            token.calendarPreference = currentUser.calendarPreference || "BS";
-            token.schoolName =
-              ["SUPER_ADMIN", "ORGANIZER"].includes(role) ? null : currentUser.schoolName || null;
-            token.organizationName = currentUser.organizationName || null;
-            if (role === "SCHOOL_ADMIN") {
-              token.name = currentUser.schoolName || "Admin";
-              token.email = currentUser.email;
-            }
-            if ((currentUser.authVersion || 0) !== (token.authVersion || 0)) {
+            const phoneMissing =
+              (role === "ORGANIZER" && !String(currentUser.phone || "").trim()) ||
+              (role === "SCHOOL_ADMIN" && !String(currentUser.schoolPhone || "").trim());
+            if (phoneMissing) {
               token.error = "SessionRevoked";
               delete token.role;
               delete token.schoolId;
+            } else {
+              token.status = currentUser.status;
+              token.calendarPreference = currentUser.calendarPreference || "BS";
+              token.schoolName =
+                ["SUPER_ADMIN", "ORGANIZER"].includes(role) ? null : currentUser.schoolName || null;
+              token.organizationName = currentUser.organizationName || null;
+              if (role === "SCHOOL_ADMIN") {
+                token.name = currentUser.schoolName || "Admin";
+                token.email = currentUser.email;
+              }
+              if ((currentUser.authVersion || 0) !== (token.authVersion || 0)) {
+                token.error = "SessionRevoked";
+                delete token.role;
+                delete token.schoolId;
+              }
             }
           }
         } else if (role === "TEACHER") {

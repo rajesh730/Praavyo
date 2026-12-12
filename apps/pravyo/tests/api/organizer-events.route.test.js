@@ -17,6 +17,10 @@ jest.mock("@/models/User", () => ({
 jest.mock("@/lib/afterResponse", () => ({ runAfterResponse: jest.fn() }));
 jest.mock("@pravyo/core/webPush", () => ({ sendAccountPush: jest.fn() }));
 jest.mock("@/lib/eventRealtime", () => ({ publishEventRealtimeUpdate: jest.fn() }));
+jest.mock("@/lib/eventInvitations", () => {
+  const actual = jest.requireActual("@/lib/eventInvitations");
+  return { ...actual, syncEventSchoolInvitations: jest.fn() };
+});
 
 import { requireApiSession } from "@/lib/authz";
 import Event from "@/models/Event";
@@ -65,7 +69,7 @@ describe("organizer event submission", () => {
     Event.create.mockImplementation(async (payload) => createdEvent(payload));
   });
 
-  it("submits a nationwide singing competition for review", async () => {
+  it("publishes a nationwide singing competition", async () => {
     const response = await POST(
       request({
         title: "Nepal Music Academy Singing Competition",
@@ -83,7 +87,7 @@ describe("organizer event submission", () => {
     expect(Event.create).toHaveBeenCalledWith(expect.objectContaining({
       ownerType: "ORGANIZER",
       eventOwnershipType: "ORGANIZER_EVENT",
-      status: "PENDING",
+      status: "APPROVED",
       visibility: "INVITED",
       eventType: "COMPETITION",
       targeting: expect.objectContaining({ reachType: "NATIONWIDE" }),

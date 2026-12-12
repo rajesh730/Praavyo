@@ -102,8 +102,9 @@ export const STUDENT_NAV_LINKS = [
 ];
 
 export const ORGANIZER_NAV_LINKS = [
-  { name: "Talent Discovery", href: "/organizer/talent-discovery", icon: FaSearch },
-  { name: "Create Event", href: "/organizer/events", icon: FaCalendarAlt },
+  { name: "Opportunities", href: "/organizer/talent-discovery", icon: FaSearch },
+  { name: "Events", href: "/organizer/events", icon: FaCalendarAlt },
+  { name: "Settings", href: "/organizer/settings", icon: FaCog },
 ];
 
 // Lifelong mode: a student who left the school (graduated, or moved outside
