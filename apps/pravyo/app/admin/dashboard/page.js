@@ -16,6 +16,7 @@ import SendEventForm from "./SendEventForm";
 import EventCard from "./EventCard";
 import PlatformEventsKindSwitch from "@/components/trainings/PlatformEventsKindSwitch";
 import AdminTrainingsManager from "@/components/trainings/AdminTrainingsManager";
+import { formatNepalDateTime, formatTimeAgo } from "@/lib/nepalTime";
 
 import { Ban as FaBan, CalendarDays as FaCalendarAlt, Circle as FaCircle, ToggleRight as FaToggleOn, ToggleLeft as FaToggleOff, CircleCheck as FaCheckCircle, CircleX as FaTimesCircle, ListFilter as FaFilter, KeyRound as FaKey, Layers as FaLayerGroup, Plus as FaPlus, Search as FaSearch, Users as FaUsers } from "lucide-react";
 import {
@@ -371,7 +372,7 @@ function AdminDashboardContent() {
       title: "Delete this school account?",
       message:
         (school.schoolName || school.email) +
-        " can be permanently deleted only when it has no linked students, teachers, events, notices, or other school records. Otherwise deactivate it to preserve history.",
+        " will be permanently deleted with its setup (settings and default curriculum). If it already has students, teachers, events, notices, exams or marks, it is kept and you will see what is linked, so deactivate it instead.",
       confirmLabel: "Check and delete",
       tone: "danger",
       busy: false,
@@ -389,7 +390,7 @@ function AdminDashboardContent() {
       setActionFeedback({
         type: "success",
         title: "School account deleted",
-        message: (school.schoolName || "School") + " was deleted because it had no linked records.",
+        message: (school.schoolName || "School") + " and its setup records were deleted.",
       });
     } catch (error) {
       setActionFeedback({
@@ -789,6 +790,18 @@ function AdminDashboardContent() {
                           PENDING
                         </span>
                       </h3>
+                      <p className="flex flex-wrap items-center gap-x-2 text-sm text-ink">
+                        <FaCalendarAlt className="text-brand-strong" aria-hidden="true" />
+                        <span className="text-muted">Requested:</span>
+                        <time dateTime={school.createdAt || undefined} className="font-medium">
+                          {formatNepalDateTime(school.createdAt)}
+                        </time>
+                        {formatTimeAgo(school.createdAt) && (
+                          <span className="text-subtle">
+                            ({formatTimeAgo(school.createdAt)})
+                          </span>
+                        )}
+                      </p>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1 text-sm text-ink">
                         <p>
                           <span className="text-muted">Principal:</span>{" "}

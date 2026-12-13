@@ -13,9 +13,34 @@ import SchoolInquiry from '@/models/SchoolInquiry';
 import SchoolWebsiteApiKey from '@/models/SchoolWebsiteApiKey';
 import ParticipationRequest from '@/models/ParticipationRequest';
 import TrainingRegistration from '@/models/TrainingRegistration';
+import CasSubject from '@pravyo/db/models/cas/CasSubject';
+import CasLearningOutcome from '@pravyo/db/models/cas/CasLearningOutcome';
+import CasExam from '@pravyo/db/models/cas/CasExam';
+import CasAssessment from '@pravyo/db/models/cas/CasAssessment';
+import CasReport from '@pravyo/db/models/cas/CasReport';
+import InternalExam from '@pravyo/db/models/cas/InternalExam';
+import InternalExamMark from '@pravyo/db/models/cas/InternalExamMark';
 import { publishWorkIndicatorsUpdate } from '@/lib/workIndicatorRealtime';
 import { sendSchoolApprovalEmail } from '@/lib/emailService';
 import { provisionDefaultCurriculum } from '@pravyo/cas/lib/casLibraryService';
+import { recordActivity, actorFrom } from '@pravyo/db/platformTracking';
+
+const STATUS_WORDS = {
+    APPROVED: 'Approved',
+    SUBSCRIBED: 'Activated',
+    UNSUBSCRIBED: 'Deactivated',
+    REJECTED: 'Rejected',
+    PENDING: 'Moved back to pending',
+};
+
+/** The feed action for one status change: approval vs. re-activation, etc. */
+function statusAction(from, to) {
+    if (to === 'REJECTED') return 'SCHOOL_REJECTED';
+    if (to === 'UNSUBSCRIBED') return 'SCHOOL_DEACTIVATED';
+    if (to === 'APPROVED' && from === 'PENDING') return 'SCHOOL_APPROVED';
+    if (['APPROVED', 'SUBSCRIBED'].includes(to)) return 'SCHOOL_ACTIVATED';
+    return 'SCHOOL_STATUS_CHANGED';
+}
 
 export async function PUT(req, { params }) {
     try {
@@ -76,6 +101,17 @@ export async function PUT(req, { params }) {
             schoolId: String(user._id),
             status: user.status,
         });
+        if (previous.status !== status) {
+            await recordActivity({
+                action: statusAction(previous.status, status),
+                actor: actorFrom(session),
+                school: { id: user._id, name: user.schoolName },
+                target: { type: 'School', id: user._id, name: user.schoolName },
+                summary: `${STATUS_WORDS[status] || 'Changed'} ${user.schoolName || 'school'} (${previous.status} → ${status})`,
+                details: { from: previous.status, to: status },
+                req,
+            });
+        }
         return NextResponse.json({
             message: 'Status updated',
             user: {
@@ -151,6 +187,15 @@ export async function PATCH(req, { params }) {
             { new: true, runValidators: true, select: '-password' }
         ).lean();
         if (!school) return NextResponse.json({ message: 'School not found' }, { status: 404 });
+        await recordActivity({
+            action: 'SCHOOL_DETAILS_UPDATED',
+            actor: actorFrom(session),
+            school: { id: school._id, name: school.schoolName },
+            target: { type: 'School', id: school._id, name: school.schoolName },
+            summary: `Edited ${school.schoolName || 'school'} details: ${Object.keys(updates).join(', ')}`,
+            details: { fields: Object.keys(updates) },
+            req,
+        });
         return NextResponse.json({
             message: 'School details updated',
             school: {
@@ -190,15 +235,23 @@ export async function DELETE(req, { params }) {
             return NextResponse.json({ message: 'School not found' }, { status: 404 });
         }
         await connectDB();
-        const school = await User.findOne({ _id: id, role: 'SCHOOL_ADMIN' }).select('_id').lean();
+        const school = await User.findOne({ _id: id, role: 'SCHOOL_ADMIN' }).select('_id schoolName email status').lean();
         if (!school) return NextResponse.json({ message: 'School not found' }, { status: 404 });
         const schoolId = school._id;
-        const [students, teacherMemberships, events, notices, configs, showcases, inquiries, apiKeys, participationRequests, trainingRegistrations] = await Promise.all([
+        // Registration creates SchoolConfig and approval copies the default
+        // curriculum (CasSubject + CasLearningOutcome). Those are setup, not
+        // school history: they never block a delete and go with the account.
+        // Anything the school actually did still blocks it.
+        const [students, teacherMemberships, events, notices, casExams, casAssessments, casReports, internalExams, internalMarks, showcases, inquiries, apiKeys, participationRequests, trainingRegistrations] = await Promise.all([
             Student.countDocuments({ school: schoolId }),
             TeacherMembership.countDocuments({ school: schoolId }),
             Event.countDocuments({ $or: [{ school: schoolId }, { createdBy: schoolId }, { ownerId: schoolId }] }),
             Notice.countDocuments({ $or: [{ school: schoolId }, { author: schoolId }] }),
-            SchoolConfig.countDocuments({ school: schoolId }),
+            CasExam.countDocuments({ school: schoolId }),
+            CasAssessment.countDocuments({ school: schoolId }),
+            CasReport.countDocuments({ school: schoolId }),
+            InternalExam.countDocuments({ school: schoolId }),
+            InternalExamMark.countDocuments({ school: schoolId }),
             SchoolShowcaseProfile.countDocuments({ school: schoolId }),
             SchoolInquiry.countDocuments({ school: schoolId }),
             SchoolWebsiteApiKey.countDocuments({ school: schoolId }),
@@ -210,7 +263,11 @@ export async function DELETE(req, { params }) {
             ['teacher memberships', teacherMemberships],
             ['events', events],
             ['notices', notices],
-            ['school settings', configs],
+            ['CAS exams', casExams],
+            ['CAS assessments', casAssessments],
+            ['CAS report cards', casReports],
+            ['internal exams', internalExams],
+            ['internal exam marks', internalMarks],
             ['showcase profiles', showcases],
             ['inquiries', inquiries],
             ['website API keys', apiKeys],
@@ -218,12 +275,44 @@ export async function DELETE(req, { params }) {
             ['training registrations', trainingRegistrations],
         ].filter(([, count]) => count > 0);
         if (blockers.length) {
+            await recordActivity({
+                action: 'SCHOOL_DELETE_BLOCKED',
+                actor: actorFrom(session),
+                school: { id: schoolId, name: school.schoolName },
+                target: { type: 'School', id: schoolId, name: school.schoolName },
+                summary: `Tried to delete ${school.schoolName || 'school'}; kept because it has ${blockers.map(([label, count]) => count + ' ' + label).join(', ')}`,
+                details: { linked: Object.fromEntries(blockers) },
+                req,
+            });
             return NextResponse.json({
                 message: 'This school has linked records (' + blockers.map(([label, count]) => count + ' ' + label).join(', ') + '). Deactivate it instead so school history is preserved.',
                 code: 'SCHOOL_HAS_LINKED_DATA',
             }, { status: 409 });
         }
+        // Account first: if setup cleanup then fails, only orphaned setup
+        // rows remain, never a school with half its configuration gone.
         await User.deleteOne({ _id: schoolId, role: 'SCHOOL_ADMIN' });
+        const cleanup = await Promise.allSettled([
+            SchoolConfig.deleteMany({ school: schoolId }),
+            CasSubject.deleteMany({ school: schoolId }),
+            CasLearningOutcome.deleteMany({ school: schoolId }),
+        ]);
+        cleanup.forEach((result, index) => {
+            if (result.status === 'rejected') {
+                console.error('[schools] setup cleanup failed after delete', String(schoolId), index, result.reason?.message);
+            }
+        });
+        publishWorkIndicatorsUpdate("school-deleted", { schoolId: String(schoolId) });
+        // The school row is gone, so its name and email are kept in the entry.
+        await recordActivity({
+            action: 'SCHOOL_DELETED',
+            actor: actorFrom(session),
+            school: { id: schoolId, name: school.schoolName },
+            target: { type: 'School', id: schoolId, name: school.schoolName },
+            summary: `Deleted ${school.schoolName || 'school'} (${school.email || 'no email'}, was ${school.status})`,
+            details: { email: school.email || '', status: school.status || '' },
+            req,
+        });
         return NextResponse.json({ message: 'School deleted', id: String(schoolId) }, { status: 200 });
     } catch (error) {
         console.error('âŒ Error deleting school:', error.message);

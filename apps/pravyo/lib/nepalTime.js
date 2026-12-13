@@ -1,0 +1,31 @@
+/**
+ * Exact moments for staff screens, always in Nepal time whatever the viewer's
+ * device clock says: "Sun, Dec 13, 2026, 3:45 PM NPT".
+ */
+export function formatNepalDateTime(value, { weekday = true } = {}) {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return "N/A";
+  return `${date.toLocaleString("en-US", {
+    timeZone: "Asia/Kathmandu",
+    ...(weekday ? { weekday: "short" } : {}),
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  })} NPT`;
+}
+
+/** "just now", "12 min ago", "3 hr ago", "5 days ago". Empty for a bad value. */
+export function formatTimeAgo(value, now = Date.now()) {
+  const time = value ? new Date(value).getTime() : NaN;
+  if (Number.isNaN(time)) return "";
+  const minutes = Math.max(0, Math.floor((now - time) / 60000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hr ago`;
+  const days = Math.floor(hours / 24);
+  return `${days} day${days === 1 ? "" : "s"} ago`;
+}

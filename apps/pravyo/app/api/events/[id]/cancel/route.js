@@ -10,6 +10,7 @@ import { ensureEventNotice } from "@/lib/eventNotices";
 import { recordLifecycleAudit } from "@/lib/lifecycle";
 import { publishEventRealtimeUpdate } from "@/lib/eventRealtime";
 import { publishWorkIndicatorsUpdate } from "@/lib/workIndicatorRealtime";
+import { recordActivity, actorFrom } from "@pravyo/db/platformTracking";
 
 const ACTIVE_STATUSES = ["PENDING", "APPROVED", "ENROLLED"];
 
@@ -177,6 +178,16 @@ export async function POST(req, props) {
         schoolId,
         eventId: String(eventId),
       });
+    });
+
+    await recordActivity({
+      action: "EVENT_CANCELLED",
+      actor: actorFrom(session),
+      school: event.school || null,
+      target: { type: "Event", id: event._id, name: event.title },
+      summary: `Cancelled event "${event.title}"${reason ? `: ${reason}` : ""} (${affectedSchoolIds.size} school${affectedSchoolIds.size === 1 ? "" : "s"} notified)`,
+      details: { reason, notifiedSchools: affectedSchoolIds.size },
+      req,
     });
 
     return NextResponse.json(

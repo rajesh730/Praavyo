@@ -20,6 +20,7 @@ import Teacher from "@pravyo/db/models/Teacher";
 import Student from "@pravyo/db/models/Student";
 import Parent from "@pravyo/db/models/Parent";
 import { findSignInStudentsByIemis } from "@pravyo/db/iemis";
+import { recordSignIn } from "@pravyo/db/platformTracking";
 import { STUDENT_SIGN_IN_STATUSES, isLifelongStudentStatus } from "@pravyo/db/studentStatus";
 import {
   activeSchoolsForTeacher,
@@ -460,13 +461,19 @@ export const authOptions = {
           );
         }
 
+        // Every attempt that reaches verification is recorded for the Super
+        // Admin (Activity & Sign-ins). Throttled attempts above are not, so a
+        // flood cannot fill the log. recordSignIn never throws.
         try {
-          return await verifyCredentials(credentials);
+          const user = await verifyCredentials(credentials);
+          await recordSignIn({ user, credentials, req });
+          return user;
         } catch (error) {
           // An outage is not the user's fault and must not lock them out.
           if (error?.message !== "AUTH_SERVICE_UNAVAILABLE") {
             await Promise.all(limits.map(recordRateLimitHit));
           }
+          await recordSignIn({ error, credentials, req });
           throw error;
         }
       },

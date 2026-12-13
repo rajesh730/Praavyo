@@ -3,6 +3,7 @@ import connectDB from "@/lib/db";
 import User from "@/models/User";
 import AuditLog from "@/models/AuditLog";
 import { hashPassword } from "@/lib/credentialGenerator";
+import { recordActivity, actorFrom } from "@pravyo/db/platformTracking";
 import {
   errorResponse,
   notFoundError,
@@ -56,6 +57,15 @@ export async function POST(req, props) {
         authVersion: school.authVersion || 0,
         updatedAt: school.updatedAt,
       },
+    });
+
+    await recordActivity({
+      action: "SCHOOL_PASSWORD_RESET",
+      actor: actorFrom(session),
+      school: { id: school._id, name: school.schoolName },
+      target: { type: "School", id: school._id, name: school.schoolName },
+      summary: `Reset the password for ${school.schoolName || "school"} (${school.email})`,
+      req,
     });
 
     return successResponse(200, "School admin password reset.", {

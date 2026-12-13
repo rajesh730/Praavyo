@@ -7,6 +7,7 @@ import SchoolConfig from "@/models/SchoolConfig";
 import { buildGradeLabels, normalizeSchoolLevelConfig } from "@/lib/schoolGrades";
 import { sendSchoolRegistrationReceivedEmail } from "@/lib/emailService";
 import { checkSchoolIemis } from "@/lib/iemisRegistry";
+import { recordActivity } from "@pravyo/db/platformTracking";
 
 function getCurrentNepaliYearApprox() {
   const today = new Date();
@@ -169,6 +170,16 @@ export async function POST(req) {
     // Fire-and-forget confirmation; failures are logged inside the helper
     // and must not fail the registration itself.
     sendSchoolRegistrationReceivedEmail(email, schoolName);
+
+    await recordActivity({
+      action: "SCHOOL_REGISTERED",
+      actor: { id: newUser._id, role: "SCHOOL_ADMIN", name: principalName || schoolName },
+      school: { id: newUser._id, name: schoolName },
+      target: { type: "School", id: newUser._id, name: schoolName },
+      summary: `${schoolName} registered and is waiting for approval (${email})`,
+      details: { email, district: district || "", province: province || "" },
+      req,
+    });
 
     return NextResponse.json(
       {

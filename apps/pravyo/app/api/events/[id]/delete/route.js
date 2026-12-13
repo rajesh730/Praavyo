@@ -13,6 +13,7 @@ import { canManageEventRecord } from "@/lib/authz";
 import { getEventDeletionPolicy } from "@/lib/eventDeletion";
 import { syncEventSchoolInvitations } from "@/lib/eventInvitations";
 import { publishEventRealtimeUpdate } from "@/lib/eventRealtime";
+import { recordActivity, actorFrom } from "@pravyo/db/platformTracking";
 
 export async function POST(req, props) {
   try {
@@ -132,6 +133,16 @@ export async function DELETE(req, props) {
         eventScope: event.eventScope,
         school: event.school,
       },
+    });
+
+    await recordActivity({
+      action: "EVENT_DELETED",
+      actor: actorFrom(session),
+      school: event.school || null,
+      target: { type: "Event", id: event._id, name: event.title },
+      summary: `Permanently deleted event "${event.title}"`,
+      details: { scope: event.eventScope || "" },
+      req,
     });
 
     return NextResponse.json(

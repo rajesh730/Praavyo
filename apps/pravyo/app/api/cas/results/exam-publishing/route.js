@@ -1,5 +1,6 @@
 import { handler, jsonBody } from '@pravyo/cas/lib/casRoute';
 import { changeExamPublishing, loadExamPublishing } from '@pravyo/cas/lib/casReportService';
+import { trackResultPublishing } from '@/lib/exams/publishTracking';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +18,9 @@ export const GET = handler(({ actor, query }) =>
 );
 
 /** POST { academicYear, grade, exam, action: 'publish' | 'unpublish' } */
-export const POST = handler(async ({ actor, request }) =>
-  changeExamPublishing(actor, await jsonBody(request)),
-);
+export const POST = handler(async ({ actor, request }) => {
+  const body = await jsonBody(request);
+  const result = await changeExamPublishing(actor, body);
+  await trackResultPublishing({ kind: 'CAS', publish: body.action !== 'unpublish', actor, body, request });
+  return result;
+});

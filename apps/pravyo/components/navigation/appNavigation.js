@@ -11,6 +11,7 @@ export const PUBLIC_NAV_LINKS = [
 export const ADMIN_NAV_LINKS = [
   { name: "Approvals", href: "/admin/dashboard?tab=approvals", icon: FaCheckCircle },
   { name: "Schools", href: "/admin/dashboard?tab=schools", icon: FaSchool },
+  { name: "Activity & Sign-ins", href: "/admin/activity", icon: FaHistory },
   { name: "Talent Organisers", href: "/admin/talent-organizers", icon: FaSearch },
   { name: "Platform Events", href: "/admin/dashboard?tab=events", icon: FaCalendarAlt },
   { name: "Notices", href: "/admin/dashboard?tab=notices", icon: FaBullhorn },

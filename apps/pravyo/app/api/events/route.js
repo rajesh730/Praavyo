@@ -30,6 +30,7 @@ import { loadOrganizerBrands, organizerBrandFor } from "@/lib/organizerBranding"
 import { ensureEventNotice } from "@/lib/eventNotices";
 import { ensureActiveAcademicYear } from "@/lib/studentEnrollment";
 import { activeSchoolTeacherIds } from "@/lib/eventManagers";
+import { recordActivity, actorFrom } from "@pravyo/db/platformTracking";
 import {
   getRegistrationWorkflowStatus,
   normalizeEventWorkflowStatus,
@@ -237,6 +238,16 @@ export async function POST(req) {
       event: newEvent,
       schoolId: school,
       eventScope: normalizedScope,
+    });
+
+    await recordActivity({
+      action: "EVENT_CREATED",
+      actor: actorFrom(session),
+      school: school || null,
+      target: { type: "Event", id: newEvent._id, name: newEvent.title },
+      summary: `Created ${normalizedScope === "PLATFORM" ? "platform" : "school"} event "${newEvent.title}"`,
+      details: { scope: normalizedScope, status, date: newEvent.date || null },
+      req,
     });
 
     return NextResponse.json(
