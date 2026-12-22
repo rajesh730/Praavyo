@@ -1,6 +1,6 @@
 import PublicSiteNav from "@/components/public/PublicSiteNav";
 import PublicEventsHub from "@/components/public/PublicEventsHub";
-import { getPublicEventsHubData } from "@/lib/publicEventsHub";
+import { getPublicEventsHubData } from "@/lib/public/publicEventsHub";
 
 export const revalidate = 60;
 

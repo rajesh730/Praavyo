@@ -2,7 +2,7 @@
 /* eslint-disable react-hooks/set-state-in-effect -- this effect starts async notification loading. */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNotification } from "@/components/NotificationSystem";
+import { useNotification } from "@/lib/client/notificationContext";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 
 function defaultToastMessageBuilder(notification) {

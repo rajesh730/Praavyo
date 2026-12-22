@@ -11,7 +11,7 @@ import {
   portfolioContentChanged,
   portfolioTrust,
   serializePortfolioEntry,
-} from "@/lib/portfolio";
+} from "@/lib/portfolio/portfolio";
 
 describe("portfolio entry input", () => {
   it("cleans a valid entry and defaults an unknown kind to OTHER", () => {

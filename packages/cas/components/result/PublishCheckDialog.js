@@ -70,7 +70,7 @@ export default function PublishCheckDialog({ t, title, grade, check, loadError, 
                     [t('Issue date', 'जारी मिति'), check.issueDate || '—'],
                   ].map(([label, value]) => (
                     <div key={label} className="bg-surface px-3 py-2">
-                      <dt className="text-2xs font-semibold uppercase text-muted">{label}</dt>
+                      <dt className="text-2xs font-semibold text-muted">{label}</dt>
                       <dd className="mt-0.5 font-semibold tabular-nums text-ink">{value}</dd>
                     </div>
                   ))}
@@ -92,7 +92,7 @@ export default function PublishCheckDialog({ t, title, grade, check, loadError, 
                     </p>
                     <div className="mt-3 max-h-60 overflow-auto rounded-control border border-line bg-surface">
                       <table className="w-full text-left text-sm">
-                        <thead className="sticky top-0 bg-surface-2 text-2xs uppercase text-muted">
+                        <thead className="sticky top-0 bg-surface-2 text-xs text-muted">
                           <tr>
                             <th className="px-3 py-2">{t('Student', 'विद्यार्थी')}</th>
                             <th className="px-3 py-2">{t('Subject', 'विषय')}</th>

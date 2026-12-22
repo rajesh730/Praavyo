@@ -1,5 +1,5 @@
-import { defineRoute } from '@/lib/routeHandler';
-import { successResponse } from '@/lib/apiResponse';
+import { defineRoute } from '@/lib/infrastructure/routeHandler';
+import { successResponse } from '@/lib/infrastructure/apiResponse';
 import { activeSchoolsForTeacher } from '@pravyo/db/teacherMemberships';
 
 /** Schools the signed-in teacher can open now, for the school chooser. */

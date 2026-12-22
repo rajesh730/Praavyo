@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect -- this effect starts async academic-year loading. */
 
+import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CircleArrowUp as FiArrowUpCircle, Calendar as FiCalendar, CircleCheck as FiCheckCircle, Clock as FiClock, Save as FiSave, Undo2 } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
@@ -53,7 +54,7 @@ export default function AcademicYearManager() {
         fetch("/api/school/academic-year", { cache: "no-store" }),
         fetch("/api/school/academic-year/undo-promotion", { cache: "no-store" }),
       ]);
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Failed to load academic year");
       setData(json.data);
       setCalendar(json.data?.calendar || "AD");
@@ -79,7 +80,7 @@ export default function AcademicYearManager() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ calendar }),
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Failed to save");
       setFeedback({
         type: "success",
@@ -103,7 +104,7 @@ export default function AcademicYearManager() {
       const res = await fetch("/api/school/academic-year/promote", {
         cache: "no-store",
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Failed to build preview");
       setPreview(json.data);
     } catch (error) {
@@ -147,7 +148,7 @@ export default function AcademicYearManager() {
           retainStudentIds: Array.from(retained),
         }),
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Promotion failed");
       setPromoteResult(json.data);
       setFeedback({ type: "success", title: "Promotion complete", message: json.message });
@@ -232,7 +233,7 @@ export default function AcademicYearManager() {
 
         <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
           <div className="card p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+            <p className="text-xs font-semibold text-muted">
               Current session
             </p>
             <p className="mt-2 text-2xl font-semibold text-ink">

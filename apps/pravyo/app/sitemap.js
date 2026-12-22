@@ -1,4 +1,4 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";

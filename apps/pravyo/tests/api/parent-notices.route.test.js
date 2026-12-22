@@ -1,9 +1,9 @@
-jest.mock("@/lib/db", () => jest.fn());
-jest.mock("@/lib/parentAccess", () => ({ requireParentChild: jest.fn() }));
-jest.mock("@/lib/parentNotifications", () => ({
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
+jest.mock("@/lib/parents/parentAccess", () => ({ requireParentChild: jest.fn() }));
+jest.mock("@/lib/notifications/parentNotifications", () => ({
   notifyGuardians: jest.fn().mockResolvedValue({ sent: 0 }),
 }));
-jest.mock("@/lib/parentNotices", () => ({
+jest.mock("@/lib/parents/parentNotices", () => ({
   buildNoticeQuery: jest.fn(() => ({ isActive: true })),
   decorateNotice: jest.fn((notice) => ({ id: String(notice._id) })),
   listNoticesForStudent: jest.fn(),
@@ -18,15 +18,15 @@ jest.mock("@/models/Notice", () => ({
   default: { findOne: jest.fn() },
 }));
 
-import { requireParentChild } from "@/lib/parentAccess";
+import { requireParentChild } from "@/lib/parents/parentAccess";
 import {
   markNoticeOpened,
   recordAcknowledgement,
   recordConsent,
   listNoticesForStudent,
-} from "@/lib/parentNotices";
+} from "@/lib/parents/parentNotices";
 import Notice from "@/models/Notice";
-import { errorResponse } from "@/lib/apiResponse";
+import { errorResponse } from "@/lib/infrastructure/apiResponse";
 import { GET as LIST } from "@/app/api/parent/notices/route";
 import { GET as DETAIL } from "@/app/api/parent/notices/[id]/route";
 import { POST as RESPOND } from "@/app/api/parent/notices/[id]/respond/route";

@@ -12,20 +12,20 @@ export function PageHeader({ eyebrow, title, description, actions }) {
     <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
       <div className="min-w-0">
         {eyebrow && (
-          <p className="eyebrow mb-1">
+          <p className="eyebrow mb-1 max-sm:hidden">
             {eyebrow}
           </p>
         )}
-        <h1 className="text-xl sm:text-2xl">
+        <h1>
           {title}
         </h1>
         {description && (
-          <p className="mt-1 max-w-2xl text-sm text-muted">
+          <p className="mt-1 max-w-2xl text-sm text-muted max-sm:mt-0.5 max-sm:line-clamp-2">
             {description}
           </p>
         )}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="page-actions flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
@@ -72,9 +72,9 @@ export function Button({
   );
 }
 
-export function Field({ label, children, required = false }) {
+export function Field({ label, children, required = false, className = '' }) {
   return (
-    <label className="mb-3 block">
+    <label className={`mb-3 block ${className}`}>
       <span className="label">
         {label}
         {required && <span className="ml-0.5 text-danger">*</span>}

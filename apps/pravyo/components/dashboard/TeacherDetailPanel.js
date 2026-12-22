@@ -146,7 +146,7 @@ function TeacherPortfolioReview({ teacher, onSaved, onError }) {
         <article key={entry.id} className="rounded-card border border-line p-3">
           <div className="flex flex-wrap items-start justify-between gap-2"><div><span className="badge badge-brand text-xs">{String(entry.kind || "OTHER").replaceAll("_", " ")}</span><p className="mt-1 font-semibold text-ink">{entry.title}</p><p className="text-sm text-muted">{entry.organisation}</p></div><span className={entry.trust === "VERIFIED" ? "badge badge-success text-xs" : "badge badge-neutral text-xs"}>{entry.trust === "VERIFIED" ? "Verified" : "Self-added"}</span></div>
           {entry.description && <p className="mt-2 whitespace-pre-line text-sm text-body">{entry.description}</p>}
-          {entry.skills?.length > 0 && <p className="mt-2 text-xs font-semibold text-muted">Skills: {entry.skills.join(", ")}</p>}
+          {entry.skills?.length > 0 && <p className="mt-2 text-xs text-muted">Skills: {entry.skills.join(", ")}</p>}
           {entry.verification?.status !== "VERIFIED" && <div className="mt-3 flex flex-wrap items-end gap-2"><input className="input min-w-0 flex-1" maxLength={300} value={notes[entry.id] || ""} onChange={(event) => setNotes((current) => ({ ...current, [entry.id]: event.target.value }))} placeholder="Note if declining (optional)" disabled={busyId === entry.id} /><button type="button" onClick={() => answer(entry, "VERIFY")} disabled={busyId === entry.id} className="btn btn-primary btn-sm">Verify</button><button type="button" onClick={() => answer(entry, "DECLINE")} disabled={busyId === entry.id} className="btn btn-secondary btn-sm">Decline</button></div>}
         </article>
       ))}
@@ -218,7 +218,7 @@ function Responsibilities({ teacher, onSaved, onError }) {
   return (
     <div className="space-y-4">
       <div className="rounded-control border border-line bg-surface p-3 text-sm">
-        <p className="text-xs font-semibold uppercase text-muted">Summary</p>
+        <p className="text-xs font-semibold text-muted">Summary</p>
         <p className="mt-1 text-ink">{teacher.name} → {summary.length ? summary.join(", ") : "nothing assigned yet"}</p>
       </div>
 
@@ -391,7 +391,7 @@ function Details({ teacher, onSaved, onError }) {
   return (
     <form onSubmit={save} className="space-y-5">
       <fieldset className="space-y-3">
-        <legend className="text-xs font-semibold uppercase text-muted">At your school</legend>
+        <legend className="text-xs font-semibold text-muted">At your school</legend>
         <div className="grid gap-3 sm:grid-cols-3">
           {field("Designation", "designation", { placeholder: "e.g. Senior Teacher" })}
           <label className="block text-sm">
@@ -407,7 +407,7 @@ function Details({ teacher, onSaved, onError }) {
       </fieldset>
 
       <fieldset className="space-y-3" disabled={locked}>
-        <legend className="text-xs font-semibold uppercase text-muted">Login and personal details</legend>
+        <legend className="text-xs font-semibold text-muted">Login and personal details</legend>
         {locked && <p className="text-sm text-muted">This teacher also works at another school, so their name, login and personal details are kept by the teacher. You can change the school details above.</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           {field("Full name *", "name", { required: !locked })}

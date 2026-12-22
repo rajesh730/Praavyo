@@ -13,7 +13,7 @@ jest.mock("@pravyo/db/teacherMemberships", () => ({
 import Student from "@/models/Student";
 import TeacherTeachingAssignment from "@pravyo/db/models/TeacherTeachingAssignment";
 import { isActiveTeacherMember } from "@pravyo/db/teacherMemberships";
-import { getTeacherMagazineSchool, getTeacherMagazineScope } from "@/lib/teacherMagazineDesk";
+import { getTeacherMagazineSchool, getTeacherMagazineScope } from "@/lib/writing/teacherMagazineDesk";
 
 const teacherSession = { user: { id: "teacher-1", schoolId: "school-1" } };
 

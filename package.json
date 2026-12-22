@@ -8,24 +8,56 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace @pravyo/web",
-    "build": "npm run build --workspace @pravyo/web",
-    "start": "npm run start --workspace @pravyo/web",
-    "lint": "npm run lint --workspace @pravyo/web",
-    "test": "npm run test --workspace @pravyo/cas",
-    "test:pravyo": "npm run test --workspace @pravyo/web",
-    "db:inspect": "node scripts/inspect-database.cjs",
-    "seed:curriculum": "node scripts/seed-curriculum.mjs",
-    "migrate:cas-global-exams": "node scripts/migrate-cas-global-exams.mjs",
-    "provision:curriculum": "node scripts/provision-default-curriculum.mjs",
-    "cleanup:grade3": "node scripts/cleanup-grade3-pilot.mjs"
+    "dev": "npm run dev --workspace @pravyo/web --",
+    "build": "npm run build --workspace @pravyo/web --",
+    "start": "npm run start --workspace @pravyo/web --",
+    "lint": "npm run lint:web && npm run lint:workspace",
+    "test": "npm run test:tooling && npm run test:cas && npm run test:web",
+    "test:pravyo": "npm run test:web --",
+    "db:inspect": "node scripts/diagnostics/inspect-database.cjs",
+    "seed:curriculum": "node scripts/curriculum/seed-curriculum.mjs",
+    "migrate:cas-global-exams": "node scripts/database/migrate-cas-global-exams.mjs",
+    "provision:curriculum": "node scripts/curriculum/provision-default-curriculum.mjs",
+    "cleanup:grade3": "node scripts/database/cleanup-grade3-pilot.mjs",
+    "lint:web": "npm run lint --workspace @pravyo/web --",
+    "lint:workspace": "eslint packages scripts",
+    "test:tooling": "node --test scripts/tests/*.test.cjs",
+    "test:cas": "npm run test --workspace @pravyo/cas --",
+    "test:web": "npm run test --workspace @pravyo/web --",
+    "check:structure": "node scripts/maintenance/check-structure.mjs",
+    "docs:refresh": "node scripts/maintenance/project-inventory.mjs",
+    "check:tracking": "node scripts/maintenance/project-inventory.mjs --check",
+    "check": "npm run check:structure && npm run check:tracking && npm run check:curriculum && npm run lint && npm test",
+    "build:isolated": "node scripts/verification/build-isolated.mjs",
+    "db:ensure-indexes": "node scripts/database/ensure-indexes.mjs",
+    "db:backfill-event-workflow": "node scripts/database/backfill-event-workflow-and-certificates.mjs",
+    "db:backfill-article-author-era": "node scripts/database/backfill-article-author-era.mjs",
+    "db:backfill-transferred-writing-detach": "node scripts/database/backfill-transferred-writing-detach.mjs",
+    "db:backfill-magazine-writing-open": "node scripts/database/backfill-magazine-writing-open.mjs",
+    "db:remove-pulse-data": "node scripts/database/remove-pulse-data.mjs",
+    "db:remove-support-ticket-data": "node scripts/database/remove-support-ticket-data.mjs",
+    "mail:test": "node scripts/diagnostics/test-email.mjs",
+    "media:audit": "node scripts/diagnostics/media-audit.mjs",
+    "build:curriculum": "node scripts/curriculum/build-curriculum-books.mjs",
+    "check:curriculum": "node scripts/curriculum/build-curriculum-books.mjs --check"
   },
   "engines": {
-    "node": ">=20.9"
+    "node": ">=22.18.0"
   },
   "devDependencies": {
-    "dotenv": "^17.2.3",
+    "@aws-sdk/client-s3": "^3.1118.0",
+    "@babel/parser": "^7.29.8",
+    "@eslint/js": "^9.39.5",
+    "@next/env": "16.3.5",
+    "@pravyo/cas": "*",
+    "@pravyo/core": "*",
+    "@pravyo/db": "*",
+    "bcryptjs": "^3.0.3",
+    "eslint": "^9",
+    "eslint-plugin-react": "^7.37.5",
+    "globals": "^16.4.0",
     "mongoose": "^9.0.0",
-    "bcryptjs": "^3.0.3"
-  }
+    "nodemailer": "^7.0.13"
+  },
+  "packageManager": "npm@11.6.2"
 }

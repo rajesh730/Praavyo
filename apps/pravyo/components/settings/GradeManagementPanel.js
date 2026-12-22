@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CircleAlert, CircleCheck, GraduationCap, LoaderCircle, Plus, X } from "lucide-react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
-import { sortGrades } from "@/lib/schoolGrades";
+import { sortGrades } from "@/lib/academics/schoolGrades";
 
 /**
  * Settings → Academic Setup → Grades. The grades chosen at signup are only

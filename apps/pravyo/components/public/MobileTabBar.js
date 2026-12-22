@@ -29,7 +29,7 @@ export default function MobileTabBar({ active = "home" }) {
             aria-current={isActive ? "page" : undefined}
             className={`tabbar-item ${isActive ? "is-active" : ""}`}
           >
-            <Icon aria-hidden="true" />
+            <span className="tabbar-icon"><Icon aria-hidden="true" /></span>
             <span>{item.label}</span>
           </Link>
         );

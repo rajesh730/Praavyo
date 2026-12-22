@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import dbConnect from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import dbConnect from "@/lib/infrastructure/db";
 import EventRound from "@/models/EventRound";
 import RoundParticipant, {
 } from "@/models/RoundParticipant";
-import { getManageableEventOrResponse } from "@/lib/eventRoundAccess";
+import { getManageableEventOrResponse } from "@/lib/events/eventRoundAccess";
 import {
   getAllowedParticipantStatuses,
   repairLegacyRoundMetadata,
   syncParticipantForward,
-} from "@/lib/competitionFlow";
+} from "@/lib/events/competitionFlow";
 
 export async function PATCH(req, props) {
   try {

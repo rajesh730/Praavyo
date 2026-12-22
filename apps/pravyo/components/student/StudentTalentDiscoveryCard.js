@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useEffect, useMemo, useState } from "react";
 import AlertBanner from "@/components/ui/AlertBanner";
 
@@ -42,7 +43,7 @@ export default function StudentTalentDiscoveryCard() {
       fetch("/api/talent-discovery/categories", { cache: "no-store" }),
     ])
       .then(async ([settingsRes, requestRes, categoryRes]) => {
-        const [settings, requestPayload, categoryPayload] = await Promise.all([settingsRes.json(), requestRes.json(), categoryRes.json()]);
+        const [settings, requestPayload, categoryPayload] = await Promise.all([readJson(settingsRes), readJson(requestRes), readJson(categoryRes)]);
         if (!live) return;
         setStudentOptIn(Boolean(settings.data?.profile?.studentOptIn));
         setSelected(settings.data?.categories || []);
@@ -78,10 +79,10 @@ export default function StudentTalentDiscoveryCard() {
   };
 
   if (loading) {
-    return <section className="card p-5" id="talent-discovery" role="status"><p className="text-sm font-semibold text-muted">Loading Talent Discovery…</p></section>;
+    return <section className="card p-5" id="talent-discovery" role="status"><p className="text-sm text-muted">Loading Talent Discovery…</p></section>;
   }
 
-  return <section className="card p-5" id="talent-discovery" tabIndex="-1"><div><p className="text-xs font-semibold uppercase tracking-wide text-brand-strong">Talent Discovery</p><h2 className="mt-1 text-lg font-semibold text-ink">Let the right opportunities find you</h2><p className="mt-1 text-sm text-muted">Choose your talents and open opportunities when you are ready. Clubs see anonymous results until you accept.</p></div>{message && <div className="mt-3"><AlertBanner type={message.type} message={message.message} /></div>}
+  return <section className="card p-5" id="talent-discovery" tabIndex="-1"><div><p className="text-xs font-semibold text-brand-strong">Talent Discovery</p><h2 className="mt-1 text-lg font-semibold text-ink">Let the right opportunities find you</h2><p className="mt-1 text-sm text-muted">Choose your talents and open opportunities when you are ready. Clubs see anonymous results until you accept.</p></div>{message && <div className="mt-3"><AlertBanner type={message.type} message={message.message} /></div>}
     <div className="mt-4 rounded-card border border-line bg-surface-2 p-4"><label className="flex items-start gap-3"><input type="checkbox" className="mt-1" checked={studentOptIn} onChange={(e) => setStudentOptIn(e.target.checked)} /><span><span className="block font-semibold text-ink">Open to opportunities</span><span className="mt-1 block text-sm text-muted">{independent ? "You manage this yourself because you are no longer connected to a school." : "Your school may also approve your talent discovery."} Your identity is shared only after you accept an opportunity.</span></span></label>{schoolApproval?.status === "APPROVED" && <p className="mt-3 text-sm font-semibold text-success">Your school has approved you for talent discovery.</p>}</div>
     <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]"><label className="text-sm font-semibold text-ink">Category<select className="input mt-1 w-full" value={category} onChange={(e) => { setCategory(e.target.value); setItem(""); }}><option value="">Choose category</option>{categories.map((row) => <option key={row.value} value={row.value}>{row.label}</option>)}</select></label><label className="text-sm font-semibold text-ink">Talent<select className="input mt-1 w-full" value={item} onChange={(e) => setItem(e.target.value)} disabled={!activeCategory}><option value="">Choose talent</option>{activeCategory?.items?.map((value) => <option key={value} value={value}>{value}</option>)}</select></label><button type="button" className="btn btn-secondary self-end" onClick={addTalent} disabled={!category || !item}>Add talent</button></div>
      {selected.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{selected.map((row) => <button type="button" key={`${row.category}:${row.item}`} className="badge badge-neutral" aria-label={`Remove ${row.item}`} onClick={() => setSelected((old) => old.filter((current) => current.category !== row.category || current.item !== row.item))}>{row.item} ×</button>)}</div>}

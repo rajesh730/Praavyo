@@ -23,7 +23,7 @@ import Parent from "@pravyo/db/models/Parent";
 import {
   requireParentSession,
   SHARED_DEVICE_IDLE_MS,
-} from "@/lib/parentAccess";
+} from "@/lib/parents/parentAccess";
 
 /**
  * §12 and §44 — session policy enforced SERVER-SIDE.

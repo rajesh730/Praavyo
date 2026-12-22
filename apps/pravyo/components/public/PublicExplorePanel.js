@@ -13,7 +13,7 @@ export function PublicSidebarGroup({
 }) {
   return (
     <section className="card p-3">
-      <p className="mb-2 px-2 text-2xs font-semibold uppercase text-muted">
+      <p className="mb-2 px-2 text-2xs font-semibold text-muted">
         {title}
       </p>
       <nav className="space-y-1">

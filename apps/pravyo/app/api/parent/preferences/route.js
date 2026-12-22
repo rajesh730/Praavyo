@@ -1,12 +1,12 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Parent from "@/models/Parent";
 import {
   successResponse,
   validationError,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireParentSession } from "@/lib/parentAccess";
-import { SUPPORTED_LOCALES } from "@/lib/parentI18n";
+} from "@/lib/infrastructure/apiResponse";
+import { requireParentSession } from "@/lib/parents/parentAccess";
+import { SUPPORTED_LOCALES } from "@/lib/parents/parentI18n";
 
 export const dynamic = "force-dynamic";
 

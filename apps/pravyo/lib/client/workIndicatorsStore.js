@@ -17,7 +17,7 @@ const REALTIME_CHANNELS = [
   "admin-diagnostics",
 ];
 
-const DEFAULT_SNAPSHOT = { indicators: {}, loading: false, error: "" };
+const DEFAULT_SNAPSHOT = { indicators: {}, loading: false, loaded: false, error: "" };
 
 let state = DEFAULT_SNAPSHOT;
 const subscribers = new Set();
@@ -42,7 +42,7 @@ async function load({ silent = false } = {}) {
     if (!res.ok) {
       throw new Error(payload.message || "Failed to load work indicators");
     }
-    setState({ indicators: payload.indicators || {}, loading: false, error: "" });
+    setState({ indicators: payload.indicators || {}, loading: false, loaded: true, error: "" });
     return payload.indicators || {};
   } catch (error) {
     setState({

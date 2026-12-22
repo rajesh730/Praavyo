@@ -1,23 +1,25 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import Link from "next/link";
-import { Bell as FaBell, CalendarDays as FaCalendarAlt, CircleCheck as FaCheckCircle, Circle as FaCircle, ClipboardCheck as FaClipboardCheck, ListFilter as FaFilter, Globe as FaGlobe, Search as FaSearch, CircleX as FaTimesCircle, ToggleLeft as FaToggleOff, ToggleRight as FaToggleOn, Trophy as FaTrophy, UserPlus as FaUserPlus, Users as FaUsers } from "lucide-react";
-import EmptyState from "@/components/EmptyState";
+import { Bell as FaBell, Circle as FaCircle, Globe as FaGlobe, CircleX as FaTimesCircle, Trophy as FaTrophy, UserPlus as FaUserPlus } from "lucide-react";
+import EventFilterBar from "@/components/events/EventFilterBar";
+import EmptyState from "@/components/shared/EmptyState";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import AppDate from "@/components/common/AppDate";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
-import { isTeamEventLike } from "@/lib/eventParticipationFormat";
+import { isTeamEventLike } from "@/lib/events/eventParticipationFormat";
 import {
   formatEventWorkflowStatus,
   getRegistrationCloseReason,
   getEventWorkflowStatus,
   isRegistrationOpen,
-} from "@/lib/eventWorkflow";
+} from "@pravyo/core/eventWorkflow";
 
 function formatType(value) {
   return String(value || "EVENT").replaceAll("_", " ");
@@ -134,7 +136,7 @@ export default function PlatformEventsManager() {
         setEvents([]);
         return;
       }
-      const data = await res.json();
+      const data = await readJson(res);
       const platformEvents = (data.events || []).filter(
         (event) => event.eventScope === "PLATFORM"
       );
@@ -244,15 +246,6 @@ export default function PlatformEventsManager() {
     [loadEvents]
   );
 
-  const selectTab = useCallback(
-    (key) => {
-      setActiveFilter(key);
-      const surface = TAB_SEEN_SURFACE[key];
-      if (surface) void markSurfaceSeen(surface);
-    },
-    [markSurfaceSeen, setActiveFilter]
-  );
-
   const eventTypes = useMemo(
     () => Array.from(new Set(events.map((event) => event.eventType).filter(Boolean))),
     [events]
@@ -317,110 +310,22 @@ export default function PlatformEventsManager() {
     });
   }, [activeFilter, events, gradeFilter, matchesBucket, search, typeFilter]);
 
-  const metricCards = [
-    {
-      key: "INVITATIONS",
-      label: "Invitations",
-      value: metrics.invitations,
-      note: "Awaiting your decision",
-      icon: FaBell,
-      tone: "amber",
-    },
-    {
-      key: "REGISTRATION",
-      label: "Registration Open",
-      value: metrics.registration,
-      note: "Joined — add students",
-      icon: FaUserPlus,
-      tone: "emerald",
-    },
-    {
-      key: "COMPLETED",
-      label: "Completed",
-      value: metrics.completed,
-      note: "Results / certificates",
-      icon: FaTrophy,
-      tone: "indigo",
-    },
-    {
-      key: "DECLINED",
-      label: "Declined",
-      value: metrics.declined,
-      note: "Rejoin while open",
-      icon: FaTimesCircle,
-      tone: "rose",
-    },
-  ];
-
-  const metricTones = {
-    indigo: "border-brand-line bg-brand-soft text-brand-strong",
-    emerald: "border-success-line bg-success-soft text-success",
-    amber: "border-warning-line bg-warning-soft text-warning",
-    rose: "border-danger-line bg-danger-soft text-danger",
-    slate: "border-line bg-surface-2 text-ink",
-  };
-
   const filterTabs = [
-    ["LIVE", "Live", FaCircle, metrics.live],
-    ["INVITATIONS", "Invitations", FaBell, metrics.invitations],
-    ["REGISTRATION", "Registration Open", FaUserPlus, metrics.registration],
-    ["ALL", "All Events", FaGlobe, metrics.total],
-    ["COMPLETED", "Completed", FaTrophy, metrics.completed],
-    ["DECLINED", "Declined", FaTimesCircle, metrics.declined],
+    { key: "ALL", label: "All", icon: FaGlobe, count: metrics.total },
+    { key: "INVITATIONS", label: "Invitations", icon: FaBell, count: metrics.invitations, surface: TAB_SEEN_SURFACE.INVITATIONS },
+    { key: "REGISTRATION", label: "Add students", icon: FaUserPlus, count: metrics.registration },
+    { key: "LIVE", label: "Live", icon: FaCircle, count: metrics.live },
+    { key: "COMPLETED", label: "Finished", icon: FaTrophy, count: metrics.completed, surface: TAB_SEEN_SURFACE.COMPLETED },
+    { key: "DECLINED", label: "Declined", icon: FaTimesCircle, count: metrics.declined },
   ];
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-brand-soft text-xl text-brand-strong">
-            <FaGlobe />
-          </span>
-          <div>
-            <h1 className="font-semibold text-ink">Platform Events</h1>
-            <p className="mt-1 text-sm text-muted">
-              Competitions hosted by Praavyo. Join the ones you want, then register
-              and manage your students.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {metricCards.map((card) => {
-          const Icon = card.icon;
-          return (
-            <button
-              key={card.label}
-              type="button"
-              onClick={() => selectTab(card.key)}
-              className={` card transition-colors hover:border-brand-line hover:bg-surface-2 p-4 text-left transition-colors hover:border-brand-line ${
-                activeFilter === card.key ? "" : ""
-              }`}
-            >
-              <div className="flex items-center gap-4">
-                <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-control border ${
-                    metricTones[card.tone]
-                  }`}
-                >
-                  <Icon />
-                </span>
-                <span className="min-w-0">
-                  <strong className="block text-2xl font-semibold text-ink">
-                    {card.value}
-                  </strong>
-                  <span className="block truncate text-sm font-semibold text-ink">
-                    {card.label}
-                  </span>
-                  <span className="mt-1 block text-xs font-semibold text-muted">
-                    {card.note}
-                  </span>
-                </span>
-              </div>
-            </button>
-          );
-        })}
+      <div>
+        <h1 className="font-semibold text-ink">Platform Events</h1>
+        <p className="mt-1 text-sm text-muted">
+          Competitions from Praavyo and its organisers. Join one, then add your students.
+        </p>
       </div>
 
       {feedback && (
@@ -432,115 +337,28 @@ export default function PlatformEventsManager() {
       )}
 
       <section className="card overflow-hidden">
-        <div className="border-b border-line">
-          <div className="flex flex-wrap gap-0 px-4">
-            {filterTabs.map(([key, label, Icon, count]) => {
-              // Count pills tell the school exactly which tab a notification was
-              // for: Invitations (decision needed) and Registration Open (add
-              // students) are the action tabs and get a coloured pill.
-              const pillTone =
-                key === "INVITATIONS"
-                  ? "bg-brand-soft text-brand-strong"
-                  : key === "REGISTRATION"
-                  ? "bg-success-soft text-success"
-                  : "bg-surface-2 text-muted";
-              // Red "new activity here" dot — seen-based per tab; clears once
-              // you open that tab and returns only when something new lands.
-              const seenSurface = TAB_SEEN_SURFACE[key];
-              const showDot =
-                Boolean(seenSurface) &&
-                getIndicator(seenSurface).count > 0 &&
-                activeFilter !== key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => selectTab(key)}
-                  className={`relative inline-flex min-h-14 items-center gap-2 px-5 text-sm font-semibold transition-colors ${
-                    activeFilter === key
-                      ? "text-brand-strong after:absolute after:bottom-0 after:left-0 after:h-[3px] after:w-full after:rounded-full after:bg-brand"
-                      : "text-ink hover:bg-surface hover:text-brand-strong"
-                  }`}
-                >
-                  <span className="relative inline-flex">
-                    <Icon />
-                    {showDot && (
-                      <span className="absolute -right-1.5 -top-1.5 h-2.5 w-2.5 rounded-full bg-danger" />
-                    )}
-                  </span>
-                  {label}
-                  {count > 0 && (
-                    <span
-                      className={`ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-2xs font-semibold ${pillTone}`}
-                    >
-                      {count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="grid gap-3 border-t border-line p-4 sm:grid-cols-2 xl:grid-cols-[minmax(240px,1fr)_180px_180px_auto_auto]">
-            <div className="relative">
-              <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-              <input
-                type="text"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search platform events..."
-                className="input w-full pl-11 pr-4 transition-colors"
-              />
-            </div>
-            <select
-              value={typeFilter}
-              onChange={(event) => setTypeFilter(event.target.value)}
-              className={`input transition-colors ${
-                showFilters ? "" : "hidden"
-              }`}
-            >
-              <option value="">All Types</option>
-              {eventTypes.map((type) => (
-                <option key={type} value={type}>
-                  {formatType(type)}
-                </option>
-              ))}
-            </select>
-            <select
-              value={gradeFilter}
-              onChange={(event) => setGradeFilter(event.target.value)}
-              className={`input transition-colors ${
-                showFilters ? "" : "hidden"
-              }`}
-            >
-              <option value="">All Grades</option>
-              {gradeOptions.map((grade) => (
-                <option key={grade} value={grade}>
-                  {grade}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              onClick={() => {
-                setSearch("");
-                setTypeFilter("");
-                setGradeFilter("");
-              }}
-              className="btn btn-secondary inline-flex items-center justify-center gap-2 transition-colors"
-            >
-              Clear
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowFilters((value) => !value)}
-              className="btn btn-secondary inline-flex items-center justify-center gap-2 transition-colors"
-            >
-              <FaFilter />
-              Filters
-            </button>
-          </div>
-        </div>
+        <EventFilterBar
+          tabs={filterTabs}
+          activeFilter={activeFilter}
+          onFilterChange={setActiveFilter}
+          search={search}
+          onSearchChange={setSearch}
+          typeFilter={typeFilter}
+          onTypeChange={setTypeFilter}
+          typeOptions={eventTypes}
+          gradeFilter={gradeFilter}
+          onGradeChange={setGradeFilter}
+          gradeOptions={gradeOptions}
+          showFilters={showFilters}
+          onToggleFilters={() => setShowFilters((value) => !value)}
+          onClear={() => {
+            setSearch("");
+            setTypeFilter("");
+            setGradeFilter("");
+          }}
+          getNotificationCount={(surface) => getIndicator(surface).count}
+          onSurfaceSeen={(surface) => void markSurfaceSeen(surface)}
+        />
 
         <div className="p-4">
           {loading ? (
@@ -581,18 +399,6 @@ export default function PlatformEventsManager() {
                 const registrationClosedForJoin =
                   ["PENDING", "DISAPPROVED"].includes(status) && !joinable;
                 const manageHref = `/school/events/${event._id}/manage`;
-
-                const rowStats = [
-                  ["Your Status", meta.label, isApproved ? "Participating" : "Decision"],
-                  [
-                    "Your Entries",
-                    isApproved ? registered : "—",
-                    isApproved ? getUnitLabel(event) : "After joining",
-                  ],
-                  ["Schools", schoolCount, schoolCount === 1 ? "Joined" : "Joined"],
-                  ["Participants", totalParticipants, "Platform-wide"],
-                  ["Stage", stageLabel, "Event progress"],
-                ];
 
                 const steps = [
                   {
@@ -643,178 +449,83 @@ export default function PlatformEventsManager() {
                     key={event._id}
                     className="card overflow-hidden transition-colors hover:border-brand-line"
                   >
-                    <div className="grid gap-3 px-4 py-3 xl:grid-cols-[minmax(360px,1.18fr)_minmax(520px,1fr)_210px] xl:items-start">
-                      <div className="flex min-w-0 gap-3">
-                        {event.organizerBrand?.logoUrl ? (
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line bg-white">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={event.organizerBrand.logoUrl}
-                              alt={`${event.organizerBrand.name} logo`}
-                              className="h-full w-full object-contain p-1"
-                            />
-                          </span>
-                        ) : (
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-brand-soft text-lg text-brand-strong">
-                            {event.resultsPublished ? <FaTrophy /> : <FaGlobe />}
-                          </span>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          {event.organizerBrand?.name && (
-                            <p className="mb-1 truncate text-xs font-semibold text-muted">
-                              Hosted by {event.organizerBrand.name}
-                            </p>
+                    <div className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-6">
+                      <div className="min-w-0">
+                        <div className="flex items-start gap-3">
+                          {event.organizerBrand?.logoUrl && (
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line bg-white">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={event.organizerBrand.logoUrl}
+                                alt={`${event.organizerBrand.name} logo`}
+                                className="h-full w-full object-contain p-1"
+                              />
+                            </span>
                           )}
-                          <div className="flex min-w-0 flex-wrap items-center gap-2">
-                            <h3 className="max-w-[260px] truncate font-semibold text-ink">
-                              {event.title}
-                            </h3>
-                            <span className="badge badge-brand uppercase">
-                              {formatType(event.eventType)}
-                            </span>
-                            <span
-                              className={`badge badge-neutral uppercase ${meta.classes}`}
-                            >
-                              {meta.label}
-                            </span>
-                            <span className="badge badge-neutral uppercase">
-                              {isTeamEvent ? "Team Event" : "Individual Event"}
-                            </span>
-                            <span
-                              title={gradeTitle}
-                              className="badge badge-brand max-w-[180px] truncate uppercase"
-                            >
-                              {gradeSummary}
-                            </span>
-                          </div>
-                          <p className="mt-2 line-clamp-1 text-sm text-muted">
-                            {event.description || "No event description added yet."}
-                          </p>
-                          <div className="mt-3 flex flex-wrap gap-4 text-xs font-semibold text-muted">
-                            <span className="inline-flex items-center gap-1.5">
-                              <FaCalendarAlt />
-                              <AppDate value={event.date} fallback="Not set" />
-                            </span>
-                            {event.registrationDeadline && (
-                              <span className="inline-flex items-center gap-1.5">
-                                <FaClipboardCheck />
-                                Register by <AppDate value={event.registrationDeadline} fallback="Not set" />
-                              </span>
+                          <div className="min-w-0 flex-1">
+                            <h3 className="break-words text-base">{event.title}</h3>
+                            {event.organizerBrand?.name && (
+                              <p className="text-sm text-muted">By {event.organizerBrand.name}</p>
                             )}
-                            <span className="inline-flex items-center gap-1.5">
-                              <FaUsers />
-                              {totalParticipants} {getUnitLabel(event)}
-                            </span>
                           </div>
+                          <span className={`badge shrink-0 ${meta.classes}`}>{meta.label}</span>
                         </div>
-                      </div>
-
-                      <div className="min-h-[96px] border-l border-line pl-4">
-                        <div className="grid grid-cols-5 gap-0 divide-line">
-                          {rowStats.map(([label, value, detail]) => (
-                            <div key={label} className="min-w-0 px-3 first:pl-0">
-                              <p className="truncate text-2xs font-semibold text-muted">
-                                {label}
-                              </p>
-                              <p className="mt-1 truncate text-base font-semibold text-ink">
-                                {value}
-                              </p>
-                              <p className="truncate text-2xs font-semibold text-muted">
-                                {detail}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                        <div className="mt-3 border-t border-line pt-2">
-                          <div className="flex flex-wrap gap-3 text-2xs font-semibold text-muted">
-                            {steps.map((step) => (
-                              <span
-                                key={step.label}
-                                className="inline-flex items-center gap-1.5"
-                              >
-                                <FaCircle
-                                  className={
-                                    step.active
-                                      ? "text-brand-strong"
-                                      : step.complete
-                                      ? "text-success"
-                                      : "text-subtle"
-                                  }
-                                />
-                                {step.label}
-                              </span>
-                            ))}
-                          </div>
-                          {isApproved && joinable && (
-                            <div className="mt-3 flex flex-wrap gap-2">
-                              <button
-                                type="button"
-                                disabled={isBusy}
-                                onClick={() => setDeclineTarget(event)}
-                                className="btn btn-ghost btn-sm inline-flex items-center gap-2 transition-colors"
-                              >
-                                <FaTimesCircle />
-                                Leave Event
-                              </button>
-                            </div>
+                        <p className="mt-1 text-sm text-muted">
+                          <AppDate value={event.date} fallback="No date" />, {isTeamEvent ? "teams" : "one by one"},{" "}
+                          <span title={gradeTitle}>{gradeSummary}</span>
+                        </p>
+                        {event.registrationDeadline && (
+                          <p className="text-sm text-muted">
+                            Join by <AppDate value={event.registrationDeadline} fallback="Not set" />
+                          </p>
+                        )}
+                        <p className="mt-1 line-clamp-2 text-sm text-ink">{event.description}</p>
+                        <p className="mt-2 text-sm text-ink">
+                          {isApproved && (
+                            <><strong>{registered}</strong> {getUnitLabel(event)} from your school. </>
                           )}
-                        </div>
+                          <strong>{schoolCount}</strong> {schoolCount === 1 ? "school" : "schools"} and{" "}
+                          <strong>{totalParticipants}</strong> {getUnitLabel(event).toLowerCase()} in total.
+                        </p>
+                        {isApproved && (
+                          <>
+                            <ol className="steps mt-3" aria-label="Progress">
+                              {steps.map((step) => (
+                                <li key={step.label} className={step.active ? "is-now" : step.complete ? "is-done" : ""} aria-current={step.active ? "step" : undefined}>
+                                  <span className="max-sm:sr-only">{step.label}</span>
+                                </li>
+                              ))}
+                            </ol>
+                          </>
+                        )}
+                        <p className="mt-1 text-sm text-muted">Now: {stageLabel}</p>
                       </div>
 
-                      <div className="relative flex flex-col gap-2 border-l border-line pl-4">
+                      <div className="flex flex-wrap gap-2 lg:w-48 lg:flex-col">
                         {isWithdrawn ? (
-                          <span className="inline-flex min-h-10 items-center justify-center rounded-control bg-surface-2 px-4 text-xs font-semibold text-muted">
-                            No longer available
-                          </span>
+                          <span className="self-center text-sm text-muted">No longer available</span>
                         ) : isApproved ? (
                           <>
-                            {joinable ? (
-                              <Link
-                                href={`${manageHref}?tab=registrations`}
-                                className="btn btn-primary btn-sm inline-flex items-center justify-center gap-2 transition-colors"
-                              >
-                                <FaUserPlus />
-                                Register Students
-                              </Link>
-                            ) : (
-                              <Link
-                                href={manageHref}
-                                className="btn btn-primary btn-sm inline-flex items-center justify-center gap-2 transition-colors"
-                              >
-                                <FaClipboardCheck />
-                                View Event
-                              </Link>
-                            )}
+                            <Link
+                              href={joinable ? `${manageHref}?tab=registrations` : manageHref}
+                              className="btn btn-primary max-lg:w-full"
+                            >
+                              {joinable ? "Add students" : event.resultsPublished ? "See results" : "Open event"}
+                            </Link>
                             {joinable && (
-                              <Link
-                                href={manageHref}
-                                className="btn btn-ghost btn-sm inline-flex items-center justify-center gap-2 transition-colors"
-                              >
-                                <FaClipboardCheck />
-                                View Event
-                              </Link>
-                            )}
-                            {joinable && !isTeamEvent && (
-                              <button
-                                type="button"
-                                disabled={isBusy}
-                                onClick={() => toggleSelfRegistration(event)}
-                                title="When on, your eligible students can enroll themselves and withdraw. You still register students by default."
-                                className={`btn btn-secondary btn-sm inline-flex items-center justify-center gap-1.5 transition-colors ${
-                                  event.studentSelfRegistration
-                                    ? "border-success-line bg-success-soft text-success hover:bg-success-soft"
-                                    : "border-line bg-surface text-muted hover:bg-surface"
-                                }`}
-                              >
-                                {event.studentSelfRegistration ? (
-                                  <FaToggleOn />
-                                ) : (
-                                  <FaToggleOff />
-                                )}
-                                {event.studentSelfRegistration
-                                  ? "Self-enroll On"
-                                  : "Self-enroll Off"}
-                              </button>
+                              <>
+                                <Link href={manageHref} className="btn btn-secondary max-lg:flex-1">
+                                  Open event
+                                </Link>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => setDeclineTarget(event)}
+                                  className="btn btn-soft-danger max-lg:flex-1"
+                                >
+                                  Leave event
+                                </button>
+                              </>
                             )}
                           </>
                         ) : canJoin ? (
@@ -823,28 +534,23 @@ export default function PlatformEventsManager() {
                               type="button"
                               disabled={isBusy}
                               onClick={() => decideInvitation(event, "approve")}
-                              className="btn btn-primary btn-sm inline-flex items-center justify-center gap-2 transition-colors"
+                              className="btn btn-primary max-lg:flex-1"
                             >
-                              <FaCheckCircle />
-                              {isBusy
-                                ? "Joining..."
-                                : status === "DISAPPROVED"
-                                ? "Rejoin Event"
-                                : "Join Event"}
+                              {isBusy ? "Saving..." : status === "DISAPPROVED" ? "Join again" : "Join event"}
                             </button>
                             {status === "PENDING" && (
                               <button
                                 type="button"
                                 disabled={isBusy}
                                 onClick={() => decideInvitation(event, "decline")}
-                                className="btn btn-ghost btn-sm inline-flex items-center justify-center gap-2 transition-colors"
+                                className="btn btn-secondary max-lg:flex-1"
                               >
                                 Decline
                               </button>
                             )}
                           </>
                         ) : (
-                          <span className="inline-flex min-h-10 items-center justify-center rounded-control bg-surface-2 px-4 text-center text-2xs font-semibold text-muted">
+                          <span className="self-center text-sm text-muted">
                             {registrationClosedForJoin
                               ? getRegistrationCloseReason(event) === "EVENT_DATE"
                                 ? "Registration expired"
@@ -854,6 +560,18 @@ export default function PlatformEventsManager() {
                         )}
                       </div>
                     </div>
+                    {isApproved && joinable && !isTeamEvent && (
+                      <label className="flex min-h-12 cursor-pointer items-center gap-3 border-t border-line px-4 py-2 text-sm text-ink">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(event.studentSelfRegistration)}
+                          disabled={isBusy}
+                          onChange={() => toggleSelfRegistration(event)}
+                          className="h-5 w-5 shrink-0 accent-brand"
+                        />
+                        Students can also join by themselves
+                      </label>
+                    )}
                   </div>
                 );
               })}

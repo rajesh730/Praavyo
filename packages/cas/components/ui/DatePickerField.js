@@ -19,6 +19,7 @@ export default function DatePickerField({
   calendar,
   min = '',
   max = '',
+  yearsBack = 0,
   placeholder,
   clearable = true,
   id,
@@ -138,6 +139,7 @@ export default function DatePickerField({
             calendar={system}
             min={min}
             max={max}
+            yearsBack={yearsBack}
             onChange={(iso) => { onChange?.(iso); setOpen(false); }}
           />
         </div>,

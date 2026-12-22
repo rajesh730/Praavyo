@@ -1,12 +1,12 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import { bsAcademicYearLabel } from "@pravyo/core/nepaliDate";
 import AcademicYear from "@pravyo/db/models/AcademicYear";
 import CasExam from "@pravyo/db/models/cas/CasExam";
 import CasSubject from "@pravyo/db/models/cas/CasSubject";
 import CasExamTeacherAssignment from "@pravyo/db/models/cas/CasExamTeacherAssignment";
 import TeacherTeachingAssignment from "@pravyo/db/models/TeacherTeachingAssignment";
-import { loadSchoolTeacher } from "@/lib/teacherAccounts";
+import { loadSchoolTeacher } from "@/lib/teachers/teacherAccounts";
 import { EXAMINED_FILTER } from "@pravyo/core/subjectScope";
 
 const ID = /^[a-f\d]{24}$/i;

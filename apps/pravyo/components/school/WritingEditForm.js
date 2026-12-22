@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import RichWritingEditor from "@/components/writing/RichWritingEditor";
-import { WRITING_CATEGORIES, getWritingCategoryLabel } from "@/lib/writingCategories";
+import { WRITING_CATEGORIES, getWritingCategoryLabel } from "@pravyo/core/writingCategories";
 
 /**
  * The school's edit of a student writing: title, type and text. Saved on the

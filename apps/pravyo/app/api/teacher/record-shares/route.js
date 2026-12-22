@@ -1,5 +1,5 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import User from "@/models/User";
 import TeacherRecordShare from "@pravyo/db/models/TeacherRecordShare";
 import {
@@ -7,7 +7,7 @@ import {
   teacherCanShareWithSchool,
   teacherSharePath,
   TEACHER_SHARE_DAYS,
-} from "@/lib/teacherRecordShares";
+} from "@/lib/teachers/teacherRecordShares";
 
 export const dynamic = "force-dynamic";
 

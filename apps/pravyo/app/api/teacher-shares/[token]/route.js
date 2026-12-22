@@ -1,7 +1,7 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import TeacherRecordShare from "@pravyo/db/models/TeacherRecordShare";
-import { hashTeacherShareToken, teacherRecordForShare } from "@/lib/teacherRecordShares";
+import { hashTeacherShareToken, teacherRecordForShare } from "@/lib/teachers/teacherRecordShares";
 
 export const dynamic = "force-dynamic";
 

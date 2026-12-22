@@ -1,6 +1,6 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/Student", () => ({
   __esModule: true,
   default: { find: jest.fn() },

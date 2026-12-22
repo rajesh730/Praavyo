@@ -1,10 +1,11 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { deviceRingsForPush } from "@pravyo/ui/devicePush";
-import { useNotification } from "@/components/NotificationSystem";
+import { useNotification } from "@/components/notifications/NotificationSystem";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 import { installNotificationSoundUnlock, playNewNotificationSound } from "@/lib/client/notificationSound";
 import { reloadWorkIndicators } from "@/lib/client/workIndicatorsStore";
@@ -51,7 +52,7 @@ function InquiryWatcher({ realtime }) {
         againRef.current = false;
         const response = await fetch("/api/school/inquiries/latest", { cache: "no-store" });
         if (!response.ok) return;
-        const { latest } = (await response.json()).data || {};
+        const { latest } = (await readJson(response)).data || {};
         const at = latest ? new Date(latest.createdAt).getTime() : 0;
         const known = knownRef.current;
         knownRef.current = Math.max(at, known ?? 0);

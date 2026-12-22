@@ -1,6 +1,6 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
-import { loadSchoolTeacher, teacherCardSignInToken } from "@/lib/teacherAccounts";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
+import { loadSchoolTeacher, teacherCardSignInToken } from "@/lib/teachers/teacherAccounts";
 
 /**
  * The token behind a teacher's on-screen login card. `cardToken` is null when

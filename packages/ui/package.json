@@ -2,11 +2,16 @@
   "name": "@pravyo/ui",
   "version": "1.0.0",
   "private": true,
-  "description": "The Pravyo design system: brand tokens, base stylesheet and shared React primitives.",
+  "description": "Shared browser helpers, PWA installation UI, device push, remembered state, sign-out, and brand artwork.",
   "exports": {
-    "./*": "./*.js"
+    "./*": "./*.js",
+    "./assets/*": "./assets/*"
   },
   "peerDependencies": {
+    "next-auth": "^4.24.13",
     "react": "19.2.0"
+  },
+  "dependencies": {
+    "lucide-react": "^0.561.0"
   }
 }

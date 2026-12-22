@@ -1,7 +1,7 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
-import { buildPortfolioExportData } from "@/lib/portfolioExport";
-import { buildZip } from "@/lib/zipStore";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
+import { buildPortfolioExportData } from "@/lib/portfolio/portfolioExport";
+import { buildZip } from "@/lib/shared/zipStore";
 import mongoose from "mongoose";
 
 export const dynamic = "force-dynamic";

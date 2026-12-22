@@ -1,4 +1,4 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
 import ParticipationRequest from "@/models/ParticipationRequest";
 import {
@@ -6,11 +6,11 @@ import {
   errorResponse,
   validationError,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireParentChild } from "@/lib/parentAccess";
-import { gradeListContains } from "@/lib/schoolGrades";
-import { notifyGuardians } from "@/lib/parentNotifications";
-import { getRegistrationLockMessage } from "@/lib/eventWorkflow";
+} from "@/lib/infrastructure/apiResponse";
+import { requireParentChild } from "@/lib/parents/parentAccess";
+import { gradeListContains } from "@/lib/academics/schoolGrades";
+import { notifyGuardians } from "@/lib/notifications/parentNotifications";
+import { getRegistrationLockMessage } from "@pravyo/core/eventWorkflow";
 
 export const dynamic = "force-dynamic";
 

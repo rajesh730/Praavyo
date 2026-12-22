@@ -1,6 +1,6 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/Student", () => ({
   __esModule: true,
   default: { findOne: jest.fn() },
@@ -13,13 +13,13 @@ jest.mock("@/models/MagazineIssue", () => ({
   __esModule: true,
   default: { updateOne: jest.fn().mockResolvedValue({}) },
 }));
-jest.mock("@/lib/workIndicatorRealtime", () => ({
+jest.mock("@/lib/notifications/workIndicatorRealtime", () => ({
   publishWorkIndicatorsUpdate: jest.fn(),
 }));
-jest.mock("@/lib/magazineNotifications", () => ({
+jest.mock("@/lib/notifications/magazineNotifications", () => ({
   notifySchoolMagazineSubmitted: jest.fn(),
 }));
-jest.mock("@/lib/writingCategories", () => ({
+jest.mock("@pravyo/core/writingCategories", () => ({
   normalizeWritingCategory: (v) => v || "POEM",
 }));
 
@@ -27,7 +27,7 @@ import { getServerSession } from "next-auth";
 import Student from "@/models/Student";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import MagazineIssue from "@/models/MagazineIssue";
-import { notifySchoolMagazineSubmitted } from "@/lib/magazineNotifications";
+import { notifySchoolMagazineSubmitted } from "@/lib/notifications/magazineNotifications";
 import { PATCH } from "@/app/api/student/writings/[id]/route";
 
 const ARTICLE_ID = "507f1f77bcf86cd799439011";

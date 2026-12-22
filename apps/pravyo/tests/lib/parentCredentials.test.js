@@ -27,7 +27,7 @@ import {
   verifyParentId,
   verifyParentCardToken,
   revokeParentAccess,
-} from "@/lib/parentCredentials";
+} from "@/lib/parents/parentCredentials";
 
 /**
  * The credential rules. These are the tests that matter most in this feature:

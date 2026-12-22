@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import SchoolPromotion from "@/models/SchoolPromotion";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 import User from "@/models/User";
@@ -8,7 +8,7 @@ import {
   PROMOTION_PLACEMENTS,
   PROMOTION_PRIORITIES,
   PROMOTION_STATUSES,
-} from "@/lib/schoolPromotions";
+} from "@/lib/schools/schoolPromotions";
 
 function getDefaultStartDate() {
   const date = new Date();

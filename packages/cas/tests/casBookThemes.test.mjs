@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bookThemeMetadata } from '../lib/casBookThemes.js';
+import { bookThemeMetadata } from '../lib/assessment/casBookThemes.js';
 
 test('the referenced Nepali book page displays 15 working hours for theme 1', () => {
   assert.deepEqual(bookThemeMetadata({

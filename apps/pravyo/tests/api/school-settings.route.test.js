@@ -1,8 +1,8 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
 jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
-jest.mock("@/lib/settingsAudit", () => ({
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
+jest.mock("@/lib/settings/settingsAudit", () => ({
   recordSettingsAudit: jest.fn().mockResolvedValue(undefined),
 }));
 jest.mock("@/models/User", () => ({

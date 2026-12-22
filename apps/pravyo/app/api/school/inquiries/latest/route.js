@@ -1,6 +1,6 @@
-import { defineRoute } from "@/lib/routeHandler";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import SchoolInquiry from "@/models/SchoolInquiry";
-import { successResponse } from "@/lib/apiResponse";
+import { successResponse } from "@/lib/infrastructure/apiResponse";
 
 export const dynamic = "force-dynamic";
 

@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
-import { loadOrganizerBrands, organizerBrandFor } from "@/lib/organizerBranding";
-import { requireApiSession } from "@/lib/authz";
-import dbConnect from "@/lib/db";
+import { loadOrganizerBrands, organizerBrandFor } from "@/lib/talent/organizerBranding";
+import { requireApiSession } from "@/lib/auth/authz";
+import dbConnect from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
 import EventRound from "@/models/EventRound";
 import Achievement from "@/models/Achievement";
 import EventSchoolInvitation from "@/models/EventSchoolInvitation";
 import ParticipationRequest from "@/models/ParticipationRequest";
-import { buildParticipationLifecycle } from "@/lib/lifecycle";
-import { getStudentViewerForEvent } from "@/lib/eventRoundAccess";
+import { buildParticipationLifecycle } from "@/lib/shared/lifecycle";
+import { getStudentViewerForEvent } from "@/lib/events/eventRoundAccess";
 
 function isTeamEvent(event) {
   return String(event?.participationFormat || "INDIVIDUAL").toUpperCase() === "TEAM";

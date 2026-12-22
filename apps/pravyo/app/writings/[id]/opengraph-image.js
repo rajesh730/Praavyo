@@ -1,8 +1,8 @@
 import { ImageResponse } from "next/og";
 import mongoose from "mongoose";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
-import { stripWritingMarkup } from "@/components/WritingContent";
+import { stripWritingMarkup } from "@/components/writing/WritingContent";
 import "@/models/Student";
 import "@/models/User";
 

@@ -1,4 +1,4 @@
-import { parseAlbumInput, serializeAlbumForWebsite } from "@/lib/schoolGallery";
+import { parseAlbumInput, serializeAlbumForWebsite } from "@/lib/schools/schoolGallery";
 
 const ASSET_A = "65f0c0ffee0000000000aaaa";
 const ASSET_B = "65f0c0ffee0000000000bbbb";

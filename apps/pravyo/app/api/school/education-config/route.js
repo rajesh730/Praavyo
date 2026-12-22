@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import User from "@/models/User";
-import { requireApiSession } from "@/lib/authz";
+import { requireApiSession } from "@/lib/auth/authz";
 
 export async function GET() {
   try {

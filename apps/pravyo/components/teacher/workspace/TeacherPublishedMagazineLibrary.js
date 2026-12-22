@@ -4,12 +4,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, BookOpen, ChevronRight, Feather, X } from 'lucide-react';
 import AlertBanner from '@/components/ui/AlertBanner';
-import EmptyState from '@/components/EmptyState';
+import EmptyState from '@/components/shared/EmptyState';
 import LoadingState from '@/components/ui/LoadingState';
-import WritingContent, { WritingPreview } from '@/components/WritingContent';
-import { WritingCover, WritingTags } from '@/components/WritingMedia';
+import WritingContent, { WritingPreview } from '@/components/writing/WritingContent';
+import { WritingCover, WritingTags } from '@/components/writing/WritingMedia';
 import AppDate from '@/components/common/AppDate';
-import { getWritingCategoryLabel } from '@/lib/writingCategories';
+import { getWritingCategoryLabel } from '@pravyo/core/writingCategories';
 
 function IssueCard({ issue, onOpen }) {
   return (
@@ -23,7 +23,7 @@ function IssueCard({ issue, onOpen }) {
           {issue.articleCount} {issue.articleCount === 1 ? 'writing' : 'writings'}
         </span>
       </div>
-      <p className="mt-4 text-xs font-semibold uppercase text-brand-strong">{issue.monthLabel}</p>
+      <p className="mt-4 text-xs font-semibold text-brand-strong">{issue.monthLabel}</p>
       <h3 className="mt-1 font-semibold text-ink group-hover:text-brand-strong">{issue.title}</h3>
       <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted">
         {issue.coverArticle?.title ? `Featuring “${issue.coverArticle.title}” and other selected writing.` : 'A curated collection of student writing.'}
@@ -65,7 +65,7 @@ function MagazineReader({ issueId, onBack }) {
     <div className="space-y-4">
       <button type="button" onClick={onBack} className="btn btn-secondary inline-flex w-fit items-center gap-2"><ArrowLeft size={16} aria-hidden /> Back to magazines</button>
       <section className="surface-brand rounded-card p-5 text-white shadow-pop sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-wide">Published school magazine</p>
+        <p className="text-xs font-semibold">Published school magazine</p>
         <h2 className="mt-2 text-2xl font-semibold">{issue.title}</h2>
         <p className="mt-3 text-sm font-semibold text-white">{articles.length} selected {articles.length === 1 ? 'writing' : 'writings'} · Published <AppDate value={issue.publishedAt || issue.weekStart} /></p>
       </section>
@@ -80,7 +80,7 @@ function MagazineReader({ issueId, onBack }) {
             <h3 className="mt-4 line-clamp-2 font-semibold leading-snug text-ink group-hover:text-brand-strong">{article.title}</h3>
             <WritingPreview content={article.content} maxLength={180} className="mt-3 line-clamp-4 text-sm leading-5 text-muted" />
             <WritingTags tags={article.tags} className="mt-3" />
-            <p className="mt-3 text-xs font-semibold text-muted">{article.authorStudent?.name || 'Student'} · {article.authorStudent?.grade || 'Grade'} · <AppDate value={article.publishedAt} /></p>
+            <p className="mt-3 text-xs text-muted">{article.authorStudent?.name || 'Student'} · {article.authorStudent?.grade || 'Grade'} · <AppDate value={article.publishedAt} /></p>
             <span className="mt-4 inline-flex text-sm font-semibold text-brand-strong">Read full writing</span>
           </button>
         ))}

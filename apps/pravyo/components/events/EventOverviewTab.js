@@ -1,18 +1,19 @@
 "use client";
 
-import { CalendarDays as FaCalendarAlt, Eye as FaEye, School as FaSchool, Trophy as FaTrophy } from "lucide-react";
-import { formatShortDate, getEventStage } from "@/lib/eventUiStatus";
+import { CalendarDays as FaCalendarAlt, School as FaSchool, Trophy as FaTrophy } from "lucide-react";
 import AppDate from "@/components/common/AppDate";
 import {
-  formatEventWorkflowStatus,
   getRegistrationCloseReason,
-  getEventNextActionLabel,
   getEventWorkflowStatus,
-} from "@/lib/eventWorkflow";
+} from "@pravyo/core/eventWorkflow";
+
+function readable(value) {
+  const text = String(value).replaceAll("_", " ").toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 export default function EventOverviewTab({
   event,
-  capacityInfo,
   requests,
 }) {
   const isTeamEvent =
@@ -30,20 +31,10 @@ export default function EventOverviewTab({
       )
     ).size;
   };
-  const stage = getEventStage(event, { capacityInfo, requests });
   const workflowStatus = getEventWorkflowStatus(event);
-  const nextAction = getEventNextActionLabel(event);
   const pendingCount = countRequestUnits(requests.PENDING || []);
   const registrationCloseReason = getRegistrationCloseReason(event);
   const registrationClosed = Boolean(registrationCloseReason);
-  const stageTone =
-    stage.tone === "emerald" || event.resultsPublished
-      ? "border-success-line bg-success-soft text-success"
-      : stage.tone === "amber"
-      ? "border-warning-line bg-warning-soft text-warning"
-      : stage.tone === "rose"
-      ? "border-danger-line bg-danger-soft text-danger"
-      : "border-brand-line bg-brand-soft text-brand-strong";
   const timeline = [
     ["Registration Open", event.createdAt || event.date, !["DRAFT"].includes(workflowStatus)],
     ["Registration Closed", event.registrationDeadline, !["DRAFT", "OPEN_FOR_REGISTRATION"].includes(workflowStatus)],
@@ -54,39 +45,15 @@ export default function EventOverviewTab({
   ];
   const detailItems = [
     ["Organized By", event.school?.schoolName || event.school?.name || "Praavyo", FaSchool],
-    ["Event Type", String(event.eventType || "Competition").replaceAll("_", " "), FaTrophy],
-    [
-      "Visibility",
-      event.eligibleGrades?.length
-        ? `Visible to ${event.eligibleGrades.join(" - ")}`
-        : "Visible to all grades",
-      FaEye,
-    ],
-    ["Event Date", formatShortDate(event.date), FaCalendarAlt],
-    ["Created On", formatShortDate(event.createdAt), FaCalendarAlt],
+    ["Event Type", readable(event.eventType || "Competition"), FaTrophy],
+    ...(event.createdAt ? [["Created On", <AppDate key="created" value={event.createdAt} />, FaCalendarAlt]] : []),
   ];
 
   return (
     <div className="space-y-4">
-      <div className={`card p-4 ${stageTone}`}>
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide">
-              Event Status
-            </p>
-            <h2 className="mt-1 font-semibold">{stage.label}</h2>
-            <p className="mt-1 text-xs font-semibold uppercase opacity-80">
-              Status: {formatEventWorkflowStatus(workflowStatus)}
-            </p>
-            <p className="mt-2 text-sm opacity-90">{nextAction}</p>
-          </div>
-          <div className="card px-4 py-3 text-sm font-semibold">
-            Register by: <AppDate value={event.registrationDeadline || event.date} fallback="Event date" />
-          </div>
-        </div>
-      </div>
+      {event.description && <p className="max-w-3xl whitespace-pre-line text-sm leading-6 text-ink">{event.description}</p>}
 
-      <div className="card p-4">
+      <div>
         <div className="grid gap-5 lg:grid-cols-2">
           <div>
             <h3 className="mb-4 font-semibold text-ink">Event Details</h3>
@@ -95,7 +62,7 @@ export default function EventOverviewTab({
                 <div key={label} className="flex gap-3 text-sm">
                   <Icon className="mt-1 shrink-0 text-brand-strong" />
                   <div>
-                    <p className="font-semibold text-muted">{label}</p>
+                    <p className="text-muted">{label}</p>
                     <p className="font-semibold text-ink">{value}</p>
                   </div>
                 </div>
@@ -116,7 +83,7 @@ export default function EventOverviewTab({
                   <div className="flex-1">
                     <div className="flex items-center justify-between gap-4">
                       <p className="font-semibold text-ink">{label}</p>
-                      <p className="text-xs font-semibold text-muted">
+                      <p className="text-xs text-muted">
                         {date ? <AppDate value={date} /> : complete ? "Done" : "Pending"}
                       </p>
                     </div>
@@ -141,11 +108,11 @@ export default function EventOverviewTab({
         </div>
       </div>
 
-      <p className="text-xs font-semibold text-muted">
-        {pendingCount} pending request{pendingCount === 1 ? "" : "s"} need review.
-        Registered {isTeamEvent ? "teams" : "students"}: {capacityInfo.filled || 0}
-        {capacityInfo.total ? `/${capacityInfo.total}` : ""}.
-      </p>
+      {pendingCount > 0 && (
+        <p className="text-sm font-medium text-warning">
+          {pendingCount} request{pendingCount === 1 ? "" : "s"} to answer.
+        </p>
+      )}
     </div>
   );
 }

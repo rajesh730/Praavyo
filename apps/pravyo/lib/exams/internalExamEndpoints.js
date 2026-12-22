@@ -1,6 +1,6 @@
-import { jsonBody } from '@pravyo/cas/lib/casRoute';
-import { listExamGrades, listExams, loadSheet, saveMarks } from '@pravyo/cas/lib/internalExamService';
-import { publishRealtimeEvent } from '@/lib/realtimeBus';
+import { jsonBody } from '@pravyo/cas/lib/http/casRoute';
+import { listExamGrades, listExams, loadSheet, saveMarks } from '@pravyo/cas/lib/internal-exam/internalExamService';
+import { publishRealtimeEvent } from '@/lib/infrastructure/realtimeBus';
 
 /**
  * Internal exam endpoints shared by the two assessment APIs:

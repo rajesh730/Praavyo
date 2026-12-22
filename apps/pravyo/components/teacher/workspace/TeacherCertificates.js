@@ -1,11 +1,12 @@
 'use client';
 
+import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from 'react';
 import { BadgeCheck, Eye } from 'lucide-react';
 import DateTile from '@/components/common/DateTile';
 
 /**
- * The teacher's own certificates — Praavyo trainings their school registered
+ * The teacher's own certificates — trainings their school registered
  * them for, from every school. Hidden until there is at least one, so it never
  * shows an empty box, unless `emptyMessage` asks for a placeholder (My Journey).
  */
@@ -15,7 +16,7 @@ export default function TeacherCertificates({ emptyMessage = '' }) {
   useEffect(() => {
     let active = true;
     fetch('/api/teacher/certificates', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => (res.ok ? readJson(res) : null))
       .then((json) => active && setCertificates(json?.data?.certificates || []))
       .catch(() => active && setCertificates([]));
     return () => {
@@ -43,7 +44,7 @@ export default function TeacherCertificates({ emptyMessage = '' }) {
             My certificates
             <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-success-soft px-1.5 text-2xs font-semibold text-success">{certificates.length}</span>
           </h2>
-          <p className="mt-1 text-sm font-semibold text-muted">Praavyo trainings you completed.</p>
+          <p className="mt-1 text-sm text-muted">Trainings you completed.</p>
         </div>
         <BadgeCheck className="shrink-0 text-2xl text-success" aria-hidden />
       </div>
@@ -54,7 +55,7 @@ export default function TeacherCertificates({ emptyMessage = '' }) {
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold text-ink">{certificate.title}</p>
               <p className="truncate text-xs text-muted">
-                Praavyo training{certificate.duration ? ` · ${certificate.duration}` : ''}{certificate.schoolName ? ` · ${certificate.schoolName}` : ''}
+                Training{certificate.duration ? ` · ${certificate.duration}` : ''}{certificate.schoolName ? ` · ${certificate.schoolName}` : ''}
               </p>
             </div>
             {/* Opens in the dashboard's certificate viewer (DashboardLinkProvider). */}

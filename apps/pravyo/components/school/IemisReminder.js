@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BadgeCheck } from "lucide-react";
@@ -30,7 +31,7 @@ export default function IemisReminder() {
     if (dismissedThisVisit()) return undefined;
     let active = true;
     fetch("/api/school/settings/iemis", { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
+      .then((response) => (response.ok ? readJson(response) : null))
       .then((payload) => {
         if (active && payload && !payload.data?.iemisNumber) setOpen(true);
       })

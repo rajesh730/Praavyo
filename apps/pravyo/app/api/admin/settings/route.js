@@ -1,12 +1,12 @@
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import PlatformSetting from "@/models/PlatformSetting";
-import { recordSettingsAudit } from "@/lib/settingsAudit";
+import { recordSettingsAudit } from "@/lib/settings/settingsAudit";
 import {
   errorResponse,
   successResponse,
   unauthorizedError,
-} from "@/lib/apiResponse";
+} from "@/lib/infrastructure/apiResponse";
 
 const LEGACY_PLATFORM_ROLE_BASELINE = [
   "Activity Coordinator",

@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import { ArrowLeftRight, Search, X } from "lucide-react";
@@ -250,7 +251,7 @@ export default function StudentTransferPanel({ grades = [], onChanged, schoolId 
       ) : (
         <div className="overflow-hidden rounded-card border border-line bg-surface">
           <table className="hidden w-full text-left text-sm md:table">
-            <thead className="border-b border-line bg-surface-2 text-xs font-semibold uppercase tracking-wide text-muted">
+            <thead className="border-b border-line bg-surface-2 text-xs font-semibold text-muted">
               <tr>
                 <th scope="col" className="px-4 py-3">Student</th>
                 <th scope="col" className="px-4 py-3">Transfer</th>
@@ -371,7 +372,7 @@ function AdmitDialog({ row, grades, busy, onClose, onAdmit }) {
     if (!grade) return undefined;
     let live = true;
     fetch(`/api/students/transfer/roll-suggestion?grade=${encodeURIComponent(grade)}`, { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => (res.ok ? readJson(res) : null))
       .then((json) => {
         if (!live || !json) return;
         const suggested = json.data?.suggestedRollNumber || "";

@@ -1,14 +1,16 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
-import { generateUniqueStudentUsername } from "@/lib/studentIdentity";
-import { DEFAULT_STUDENT_PASSWORD } from "@/lib/passwordGenerator";
+import { generateUniqueStudentUsername } from "@/lib/students/studentIdentity";
+import { DEFAULT_STUDENT_PASSWORD } from "@/lib/auth/passwordGenerator";
 import bcrypt from "bcryptjs";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req) {
+// This resets every student login in the school, so it must never run from a
+// plain visit: a link, a preview or a prefetch is a GET. It stays POST only.
+export async function POST() {
   try {
     const { session, error: authError } = await requireApiSession();
     if (authError) return authError;

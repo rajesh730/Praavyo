@@ -1,10 +1,11 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from "react";
 import { Check, Copy, ImageDown, KeyRound, LoaderCircle, Printer, X } from "lucide-react";
-import { cardQrSvg, renderCardImage, shareOrDownloadImage } from "@/lib/cardQr";
-import { teacherCardTokenUrl, teacherCardUrl } from "@/lib/teacherCard";
-import { printableOrigin } from "@/lib/siteUrl";
+import { cardQrSvg, renderCardImage, shareOrDownloadImage } from "@/lib/shared/cardQr";
+import { teacherCardTokenUrl, teacherCardUrl } from "@/lib/teachers/teacherCard";
+import { printableOrigin } from "@/lib/public/siteUrl";
 
 /**
  * A teacher's login card on screen, like the Parent Access Card.
@@ -28,7 +29,7 @@ export default function TeacherLoginCardDialog({ teacher, onClose }) {
   useEffect(() => {
     let active = true;
     fetch(`/api/teachers/${teacher._id}/card`)
-      .then((response) => (response.ok ? response.json() : Promise.reject()))
+      .then((response) => (response.ok ? readJson(response) : Promise.reject()))
       .then((payload) => active && setCardToken(payload.data.cardToken || null))
       .catch(() => active && setError("The login card could not be loaded. Close and try again."));
     return () => { active = false; };

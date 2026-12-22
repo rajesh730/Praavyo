@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
-import { getWorkIndicatorsCached } from "@/lib/workIndicators";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
+import { getWorkIndicatorsCached } from "@/lib/notifications/workIndicators";
 
 export async function GET() {
   try {

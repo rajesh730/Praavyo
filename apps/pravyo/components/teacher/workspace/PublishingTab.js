@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { useRememberedState } from '@pravyo/ui/rememberedState';
 import { BookOpen } from 'lucide-react';
-import EmptyState from '@/components/EmptyState';
+import EmptyState from '@/components/shared/EmptyState';
 import SchoolMagazineReviewManager from '@/components/school/SchoolMagazineReviewManager';
 import MagazineContentTab from './MagazineContentTab';
 import { gradeSummaries } from './shared';

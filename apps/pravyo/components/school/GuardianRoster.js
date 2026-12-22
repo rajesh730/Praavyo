@@ -1,12 +1,14 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
+import PhoneFilters from "@/components/common/PhoneFilters";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
-import { Search as FaSearch, ListFilter as FaFilter, Download as FaDownload, ChevronDown as FaChevronDown, ChevronRight as FaChevronRight, QrCode as FaQrcode, Send as FaPaperPlane, UserPlus as FaAddGuardian } from "lucide-react";
+import { Search as FaSearch, Download as FaDownload, ChevronDown as FaChevronDown, ChevronRight as FaChevronRight, QrCode as FaQrcode, Send as FaPaperPlane, UserPlus as FaAddGuardian } from "lucide-react";
 import Link from "next/link";
 import AlertBanner from "@/components/ui/AlertBanner";
-import PaginationControls from "@/components/PaginationControls";
-import { COVERAGE_LABELS } from "@/lib/guardianRoster";
+import PaginationControls from "@/components/shared/PaginationControls";
+import { COVERAGE_LABELS } from "@/lib/parents/guardianRoster";
 import GuardianManager from "./GuardianManager";
 import BulkCardsDialog from "./BulkCardsDialog";
 import ParentCardDialog from "./ParentCardDialog";
@@ -86,7 +88,7 @@ export default function GuardianRoster() {
           cache: "no-store",
         });
         if (!res.ok) return;
-        const data = await res.json();
+        const data = await readJson(res);
         if (active) setGrades(data.grades || []);
       } catch {
         // A missing grade list only removes a filter; the roster still works.
@@ -109,7 +111,7 @@ export default function GuardianRoster() {
       if (grade) url.searchParams.set("grade", grade);
 
       const res = await fetch(url.toString(), { cache: "no-store" });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Could not load the roster");
 
       setRows(json.data.rows);
@@ -208,7 +210,7 @@ export default function GuardianRoster() {
             cards, and find the families nobody has reached yet.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="page-actions flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={exportCsv}
@@ -296,7 +298,7 @@ export default function GuardianRoster() {
 
       {/* Filters */}
       <div className="card p-3">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(240px,1fr)_180px_240px_auto]">
+        <div className="grid gap-3 xl:grid-cols-[minmax(240px,1fr)_180px_240px_auto]">
           <div className="relative">
             <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
             <input
@@ -308,6 +310,7 @@ export default function GuardianRoster() {
             />
           </div>
 
+          <PhoneFilters active={(grade ? 1 : 0) + (coverage !== "ALL" ? 1 : 0)}>
           <select
             value={grade}
             onChange={(event) => setGrade(event.target.value)}
@@ -342,9 +345,9 @@ export default function GuardianRoster() {
             }}
             className="btn btn-secondary inline-flex items-center justify-center gap-2 transition-colors"
           >
-            <FaFilter />
-            Clear Filters
+            Clear filters
           </button>
+          </PhoneFilters>
         </div>
       </div>
 
@@ -384,8 +387,8 @@ export default function GuardianRoster() {
       {/* Table */}
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1100px] text-left text-sm text-ink">
-            <thead className="border-b border-line bg-surface text-2xs uppercase text-muted">
+          <table className="phone-rows is-folding w-full min-w-[1100px] text-left text-sm text-ink">
+            <thead className="border-b border-line bg-surface text-xs text-muted">
               <tr>
                 <th className="w-10 px-3 py-2.5">
                   <input
@@ -522,7 +525,7 @@ function RosterRow({
         // the expanded access panel, where REISSUE is explicit and confirmed.
         body: JSON.stringify({ linkId, purpose: "INITIAL" }),
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message);
       setCard(json.data);
     } catch {
@@ -536,11 +539,12 @@ function RosterRow({
   return (
     <>
       <tr
+        data-open={expanded}
         className={`border-b border-line transition-colors hover:bg-surface ${
           expanded ? "bg-surface" : selected ? "bg-brand-soft" : ""
         }`}
       >
-        <td className="px-3 py-2.5">
+        <td data-cell="check" className="px-3 py-2.5">
           <input
             type="checkbox"
             checked={selected}
@@ -550,7 +554,7 @@ function RosterRow({
           />
         </td>
 
-        <td className="px-3 py-2.5">
+        <td data-cell="side" className="px-3 py-2.5">
           <button
             type="button"
             onClick={onToggle}
@@ -562,7 +566,7 @@ function RosterRow({
           </button>
         </td>
 
-        <td className="px-4 py-2.5">
+        <td data-cell="main" className="px-4 py-2.5">
           <button type="button" onClick={onToggle} className="text-left">
             <span className="block font-semibold text-ink">{row.studentName}</span>
             {row.iemisNumber || row.rollNumber ? (
@@ -573,9 +577,9 @@ function RosterRow({
           </button>
         </td>
 
-        <td className="px-4 py-2.5 font-semibold">{row.grade || "—"}</td>
+        <td data-label="Grade" className="px-4 py-2.5 font-semibold">{row.grade || "—"}</td>
 
-        <td className="px-4 py-2.5">
+        <td data-label="Guardians" className="px-4 py-2.5">
           {row.guardians.length === 0 ? (
             // Never a bare dash: say what is missing and what can be done.
             row.registrationParent ? (
@@ -614,7 +618,7 @@ function RosterRow({
           )}
         </td>
 
-        <td className="px-4 py-2.5">
+        <td data-label="Parent ID" className="px-4 py-2.5">
           {primary?.parentIdentifier ? (
             <code className="rounded-control bg-surface-2 px-2 py-1 font-mono text-xs">
               {primary.parentIdentifier}
@@ -624,7 +628,7 @@ function RosterRow({
           )}
         </td>
 
-        <td className="px-4 py-2.5 text-xs">
+        <td data-label="Contact" className="px-4 py-2.5 text-xs">
           {primary ? (
             <>
               {primary.email ? (
@@ -649,7 +653,7 @@ function RosterRow({
           )}
         </td>
 
-        <td className="px-4 py-2.5">
+        <td data-label="Status" className="px-4 py-2.5">
           <div className="flex items-center gap-2">
             <span
               title={coverage.hint}

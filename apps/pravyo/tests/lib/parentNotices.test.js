@@ -1,4 +1,4 @@
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/Notice", () => ({
   __esModule: true,
   default: { find: jest.fn(), countDocuments: jest.fn() },
@@ -33,7 +33,7 @@ import {
   getGuardianReadStates,
   sectionNotices,
   buildNoticeQuery,
-} from "@/lib/parentNotices";
+} from "@/lib/parents/parentNotices";
 
 /**
  * §11's central rule — "do NOT mark a notice as read simply because it appears

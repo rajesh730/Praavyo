@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { NextResponse } from 'next/server';
-import { requireApiSession } from "@/lib/authz";
-import connectDB from '@/lib/db';
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from '@/lib/infrastructure/db';
 import User from '@/models/User';
 import Student from '@/models/Student';
 import TeacherMembership from '@pravyo/db/models/TeacherMembership';
@@ -20,9 +20,9 @@ import CasAssessment from '@pravyo/db/models/cas/CasAssessment';
 import CasReport from '@pravyo/db/models/cas/CasReport';
 import InternalExam from '@pravyo/db/models/cas/InternalExam';
 import InternalExamMark from '@pravyo/db/models/cas/InternalExamMark';
-import { publishWorkIndicatorsUpdate } from '@/lib/workIndicatorRealtime';
-import { sendSchoolApprovalEmail } from '@/lib/emailService';
-import { provisionDefaultCurriculum } from '@pravyo/cas/lib/casLibraryService';
+import { publishWorkIndicatorsUpdate } from '@/lib/notifications/workIndicatorRealtime';
+import { sendSchoolApprovalEmail } from '@/lib/infrastructure/emailService';
+import { provisionDefaultCurriculum } from '@pravyo/cas/lib/curriculum/casLibraryService';
 import { recordActivity, actorFrom } from '@pravyo/db/platformTracking';
 
 const STATUS_WORDS = {

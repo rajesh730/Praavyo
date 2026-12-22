@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { Languages } from "lucide-react";
-import { detectNoticeLanguage, translationTargetFor } from "@/lib/noticeLanguage";
+import { detectNoticeLanguage, translationTargetFor } from "@/lib/notices/noticeLanguage";
 
 /**
  * The "Translate" button for one notice: an English notice is shown in

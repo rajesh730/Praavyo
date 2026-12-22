@@ -1,4 +1,4 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import StudentTransfer from "@/models/StudentTransfer";
 import "@/models/Parent";
@@ -6,10 +6,10 @@ import {
   successResponse,
   errorResponse,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireApiSession, getSessionSchoolId } from "@/lib/authz";
-import { normalizeGradeValue } from "@/lib/schoolGrades";
-import { ensureActiveAcademicYear } from "@/lib/studentEnrollment";
+} from "@/lib/infrastructure/apiResponse";
+import { requireApiSession, getSessionSchoolId } from "@/lib/auth/authz";
+import { normalizeGradeValue } from "@/lib/academics/schoolGrades";
+import { ensureActiveAcademicYear } from "@/lib/students/studentEnrollment";
 import { OFF_ROSTER_STATUSES } from "@pravyo/db/studentStatus";
 
 function sameDay(a, b) {

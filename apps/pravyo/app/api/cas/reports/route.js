@@ -1,6 +1,6 @@
-import { handler, jsonBody, HttpError } from '@pravyo/cas/lib/casRoute';
-import { loadReports, generateReports } from '@pravyo/cas/lib/casReportService';
-import { requireSchoolAdmin } from '@pravyo/cas/lib/casAccess';
+import { handler, jsonBody, HttpError } from '@pravyo/cas/lib/http/casRoute';
+import { loadReports, generateReports } from '@pravyo/cas/lib/report/casReportService';
+import { requireSchoolAdmin } from '@pravyo/cas/lib/http/casAccess';
 
 export const dynamic = 'force-dynamic';
 

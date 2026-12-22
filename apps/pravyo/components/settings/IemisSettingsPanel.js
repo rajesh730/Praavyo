@@ -106,7 +106,7 @@ export default function IemisSettingsPanel({ value = "", onSaved }) {
           </div>
         </form>
       ) : (
-        <p className="mt-4 break-all font-mono text-2xl font-semibold text-ink">{value}</p>
+        <p className="mt-2 break-all font-mono text-lg font-semibold text-ink">{value}</p>
       )}
 
       {!value && !message.text && (

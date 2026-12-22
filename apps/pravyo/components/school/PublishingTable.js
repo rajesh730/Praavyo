@@ -1,7 +1,7 @@
 "use client";
 
 import AppDate from "@/components/common/AppDate";
-import { getWritingCategoryLabel } from "@/lib/writingCategories";
+import { getWritingCategoryLabel } from "@pravyo/core/writingCategories";
 
 /**
  * The one table every Student Publishing tab uses — School Wall, Show To
@@ -30,7 +30,7 @@ export default function PublishingTable({
   return (
     <div className="overflow-hidden rounded-card border border-line bg-surface">
       <table className="hidden w-full text-left text-sm md:table">
-        <thead className="border-b border-line bg-surface-2 text-xs font-semibold uppercase tracking-wide text-muted">
+        <thead className="border-b border-line bg-surface-2 text-xs font-semibold text-muted">
           <tr>
             <th scope="col" className="px-4 py-3">Writing</th>
             <th scope="col" className="px-4 py-3">Student</th>

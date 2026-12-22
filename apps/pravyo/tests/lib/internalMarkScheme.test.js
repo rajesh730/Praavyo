@@ -1,7 +1,7 @@
 import {
   defaultSubjectSplit, entryConflicts, hasSubjectSplit, splitStructure, structureProblems, subjectSplit,
 } from "@pravyo/core/internalMarkScheme";
-import { subjectUpdateInput } from "@pravyo/cas/lib/casValidation";
+import { subjectUpdateInput } from "@pravyo/cas/lib/validation/casValidation";
 
 const split = (theoryFullMarks, internalFullMarks) => ({ theoryFullMarks, internalFullMarks });
 

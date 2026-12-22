@@ -1,10 +1,11 @@
 "use client";
 
+import PhoneFilters from "@/components/common/PhoneFilters";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
-import { ArrowRight as FaArrowRight, Building2 as FaBuilding, CircleCheck as FaCheckCircle, Flame as FaFire, Layers as FaLayerGroup, MapPin as FaMapMarkerAlt, Newspaper as FaNewspaper, Search as FaSearch, SlidersHorizontal as FaSlidersH, Star as FaStar, RefreshCw as FaSyncAlt, Trophy as FaTrophy, Users as FaUsers } from "lucide-react";
-import { normalizeImageUrl } from "@/lib/imageUrls";
+import { ArrowRight as FaArrowRight, Building2 as FaBuilding, CircleCheck as FaCheckCircle, Flame as FaFire, Layers as FaLayerGroup, MapPin as FaMapMarkerAlt, Newspaper as FaNewspaper, Search as FaSearch, Star as FaStar, RefreshCw as FaSyncAlt, Trophy as FaTrophy, Users as FaUsers } from "lucide-react";
+import { normalizeImageUrl } from "@/lib/shared/imageUrls";
 import PublicRegisterLink from "@/components/public/PublicRegisterLink";
 
 function numberLabel(value) {
@@ -104,7 +105,7 @@ function SchoolMark({ school, size = "h-12 w-12" }) {
 function SelectField({ label, value, onChange, options, className = "" }) {
   return (
     <label className={`block min-w-0 ${className}`.trim()}>
-      <span className="mb-1.5 flex items-center gap-2 text-2xs font-semibold uppercase text-muted">
+      <span className="mb-1.5 flex items-center gap-2 text-2xs font-semibold text-muted">
         {label}
       </span>
       <select
@@ -199,7 +200,6 @@ export default function PublicSchoolsDirectory({ schools = [] }) {
   const [province, setProvince] = useState("All Provinces");
   const [district, setDistrict] = useState("All Districts");
   const [visibleCount, setVisibleCount] = useState(24);
-  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const provinces = useMemo(
     () => ["All Provinces", ...new Set(schools.map(getProvince))],
@@ -245,59 +245,33 @@ export default function PublicSchoolsDirectory({ schools = [] }) {
   return (
     <div className="min-w-0">
       <div className="min-w-0">
-        <section className="bg-surface px-1 pb-5 pt-3 md:px-0 md:pb-7 md:pt-5">
+        <section className="bg-surface px-4 pb-5 pt-3 md:px-0 md:pb-7 md:pt-5">
           <div className="flex flex-col gap-5">
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-2xs font-semibold uppercase text-muted">
-                <span className="h-2.5 w-2.5 rounded-full bg-brand" />
-                <span className="h-2.5 w-2.5 rounded-full bg-danger" />
-                <span className="h-2.5 w-2.5 rounded-full bg-warning" />
-                <span className="h-2.5 w-2.5 rounded-full bg-success" />
-                School Search
-              </div>
-              <h1 className="mt-3 max-w-3xl text-3xl font-semibold leading-tight text-ink md:text-3xl">
-                Find public school profiles.
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-                Results are ranked by featured placement, recent public activity,
-                events, achievements, and search relevance.
-              </p>
+              <h1>Schools on Praavyo</h1>
+              <p className="mt-1 text-sm text-muted">Find a school and see what its students do.</p>
             </div>
           </div>
         </section>
 
-        <section className="sticky top-[64px] z-10 border-b border-line bg-surface px-1 py-3 md:px-0">
-          <button
-            type="button"
-            onClick={() => setFiltersOpen((open) => !open)}
-            className="btn btn-secondary hidden w-full items-center justify-between"
-            aria-expanded={filtersOpen}
-          >
-            <span className="inline-flex items-center gap-2">
-              <FaSlidersH />
-              Search and filters
-            </span>
-            <span className="text-xs text-muted">
-              {filtersOpen ? "Hide" : "Show"}
-            </span>
-          </button>
-          <div className={`flex flex-col gap-3 lg:flex-row lg:items-end ${filtersOpen ? "is-open" : ""}`}>
+        <section className="sticky top-[64px] z-10 border-b border-line bg-surface px-4 py-3 md:px-0">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
             <label className="block min-w-0 lg:flex-1">
               <span className="sr-only">Search schools</span>
-              <div className="card flex min-h-14 items-center gap-3 px-5 transition-colors">
-                <FaSearch className="shrink-0 text-muted" />
+              <div className="relative">
+                <FaSearch aria-hidden className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
                 <input
                   value={query}
                   onChange={(event) => {
                     setQuery(event.target.value);
                     setVisibleCount(24);
                   }}
-                  placeholder="Search school name, place, or profile"
-                  className="input w-full"
+                  placeholder="School name or place"
+                  className="input w-full pl-11"
                 />
               </div>
             </label>
-            <div className="grid gap-3 lg:contents">
+            <PhoneFilters active={(province !== "All Provinces" ? 1 : 0) + (district !== "All Districts" ? 1 : 0)}>
               <SelectField
                 label="Province"
                 value={province}
@@ -319,7 +293,6 @@ export default function PublicSchoolsDirectory({ schools = [] }) {
                 options={districts}
                 className="lg:w-56"
               />
-            </div>
             <button
               type="button"
               onClick={clearFilters}
@@ -328,14 +301,15 @@ export default function PublicSchoolsDirectory({ schools = [] }) {
               <FaSyncAlt />
               Clear
             </button>
+            </PhoneFilters>
           </div>
         </section>
 
         <section id="schools" className="scroll-mt-28">
-          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line px-1 py-4 md:px-0">
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line px-4 py-4 md:px-0">
             <div>
               <h2 className="text-base font-semibold text-ink">
-                {query.trim() ? "Search Results" : "Top School Results"}
+                {query.trim() ? "Search Results" : "All schools"}
               </h2>
               <p className="mt-0.5 text-xs font-medium text-muted">
                 Showing {filteredSchools.length} of {schools.length} public schools
@@ -345,7 +319,7 @@ export default function PublicSchoolsDirectory({ schools = [] }) {
           </div>
 
           {filteredSchools.length === 0 ? (
-            <div className="bg-surface p-6 text-center text-sm font-semibold text-muted">
+            <div className="bg-surface p-6 text-center text-sm text-muted">
               No schools match these filters yet.
             </div>
           ) : (

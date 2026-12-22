@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import useIsPhone from "@pravyo/ui/useIsPhone";
 import { ListFilter as FaFilter, Search as FaSearch } from "lucide-react";
 
 function formatOption(value) {
@@ -20,27 +22,21 @@ export default function EventFilterBar({
   gradeOptions = [],
   visibilityFilter,
   onVisibilityChange,
-  showFilters,
+  showFilters: showOnDesktop,
   onToggleFilters,
   onClear,
-  accent = "blue",
   getNotificationCount,
   onSurfaceSeen,
 }) {
-  const activeText = accent === "purple" ? "text-brand-strong" : "text-brand-strong";
-  const activeLine =
-    accent === "purple" ? "after:bg-brand" : "after:bg-brand";
-  const activeCount =
-    accent === "purple"
-      ? "bg-brand-soft text-brand-strong"
-      : "bg-brand-soft text-brand-strong";
-  const focusBorder =
-    accent === "purple" ? "" : "";
-
+  // A phone starts with only the search box; the rest opens on request.
+  const isPhone = useIsPhone();
+  const [openOnPhone, setOpenOnPhone] = useState(false);
+  const showFilters = isPhone ? openOnPhone : showOnDesktop;
+  const filtered = Boolean(search || typeFilter || gradeFilter || visibilityFilter);
   return (
     <div className="border-b border-line">
-      <div className="flex flex-wrap gap-0 px-4">
-        {tabs.map(({ key, label, icon: Icon, count, surface }) => {
+      <div className="scrollbar-hidden flex gap-0 overflow-x-auto sm:flex-wrap sm:px-4">
+        {[...tabs].sort((a, b) => (b.key === "ALL") - (a.key === "ALL")).map(({ key, label, icon: Icon, count, surface }) => {
           const showDot =
             Boolean(surface) &&
             Number(getNotificationCount?.(surface) || 0) > 0 &&
@@ -53,9 +49,9 @@ export default function EventFilterBar({
                 onFilterChange(key);
                 if (surface) onSurfaceSeen?.(surface);
               }}
-              className={`relative inline-flex min-h-14 items-center gap-2 px-5 text-sm font-semibold transition-colors ${
+              className={`relative inline-flex min-h-13 shrink-0 items-center gap-2 px-4 sm:px-5 text-sm font-semibold transition-colors ${
                 activeFilter === key
-                  ? `${activeText} after:absolute after:bottom-0 after:left-0 after:h-[3px] after:w-full after:rounded-full ${activeLine}`
+                  ? `text-brand-strong after:absolute after:bottom-0 after:left-0 after:h-[3px] after:w-full after:rounded-full after:bg-brand`
                   : "text-ink hover:bg-surface"
               }`}
             >
@@ -70,7 +66,7 @@ export default function EventFilterBar({
                 <span
                   className={`ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-2xs font-semibold ${
                     activeFilter === key
-                      ? activeCount
+                      ? "bg-brand-soft text-brand-strong"
                       : "bg-surface-2 text-muted"
                   }`}
                 >
@@ -83,10 +79,10 @@ export default function EventFilterBar({
       </div>
 
       <div
-        className={`grid gap-3 border-t border-line p-4 ${
+        className={`grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-t border-line p-3 sm:p-4 max-xl:[&>select]:order-2 max-xl:[&>select]:col-span-2 ${
           onVisibilityChange
-            ? "sm:grid-cols-2 xl:grid-cols-[minmax(240px,1fr)_150px_150px_150px_auto_auto]"
-            : "sm:grid-cols-2 xl:grid-cols-[minmax(240px,1fr)_180px_180px_auto_auto]"
+            ? "xl:grid-cols-[minmax(240px,1fr)_150px_150px_150px_auto_auto]"
+            : "xl:grid-cols-[minmax(240px,1fr)_180px_180px_auto_auto]"
         }`}
       >
         <div className="relative">
@@ -96,13 +92,13 @@ export default function EventFilterBar({
             value={search}
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder="Search events..."
-            className={`input w-full pl-11 pr-4 transition-colors ${focusBorder}`}
+            className={`input w-full pl-11 pr-4 transition-colors`}
           />
         </div>
         <select
           value={typeFilter}
           onChange={(event) => onTypeChange(event.target.value)}
-          className={`input ${focusBorder} ${
+          className={`input ${
             showFilters ? "" : "hidden"
           }`}
         >
@@ -116,7 +112,7 @@ export default function EventFilterBar({
         <select
           value={gradeFilter}
           onChange={(event) => onGradeChange(event.target.value)}
-          className={`input ${focusBorder} ${
+          className={`input ${
             showFilters ? "" : "hidden"
           }`}
         >
@@ -131,7 +127,7 @@ export default function EventFilterBar({
           <select
             value={visibilityFilter}
             onChange={(event) => onVisibilityChange(event.target.value)}
-            className={`input ${focusBorder} ${
+            className={`input ${
               showFilters ? "" : "hidden"
             }`}
           >
@@ -144,13 +140,13 @@ export default function EventFilterBar({
         <button
           type="button"
           onClick={onClear}
-          className="btn btn-secondary inline-flex items-center justify-center"
+          className={`btn btn-secondary max-xl:order-3 max-xl:col-span-2 ${filtered ? "" : "max-xl:hidden"}`}
         >
           Clear
         </button>
         <button
           type="button"
-          onClick={onToggleFilters}
+          onClick={() => (isPhone ? setOpenOnPhone(!openOnPhone) : onToggleFilters())}
           aria-expanded={showFilters}
           className="btn btn-secondary inline-flex items-center justify-center gap-2"
         >

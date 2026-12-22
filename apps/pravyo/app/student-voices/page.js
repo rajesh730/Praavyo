@@ -1,19 +1,19 @@
 import Link from "next/link";
 import { unstable_cache } from "next/cache";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import PublicExplorePanel from "@/components/public/PublicExplorePanel";
 import PublicSiteNav from "@/components/public/PublicSiteNav";
-import { WritingPreview } from "@/components/WritingContent";
+import { WritingPreview } from "@/components/writing/WritingContent";
 import {
   serializeWritingImage,
   serializeWritingImages,
   WritingCover,
   WritingTags,
-} from "@/components/WritingMedia";
+} from "@/components/writing/WritingMedia";
 import AppDate from "@/components/common/AppDate";
-import { diversifyBySchool } from "@/lib/schoolDiversifiedFeed";
-import { getAuthoredSchoolName, formatAuthoredEra } from "@/lib/writingProvenance";
+import { diversifyBySchool } from "@/lib/schools/schoolDiversifiedFeed";
+import { getAuthoredSchoolName, formatAuthoredEra } from "@/lib/writing/writingProvenance";
 import { ArrowRight as FaArrowRight, CalendarDays as FaCalendarAlt, Feather as FaFeatherAlt, School as FaSchool, Share as FaShare, Shield as FaShieldAlt, GraduationCap as FaUserGraduate } from "lucide-react";
 import "@/models/Student";
 import "@/models/User";
@@ -111,7 +111,7 @@ function VoiceCard({ article, featured = false }) {
           )}
           <Link
             href={article.schoolHref}
-            className="mt-1 inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-semibold text-muted hover:text-brand-strong"
+            className="mt-1 inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted hover:text-brand-strong"
           >
             <FaShieldAlt className="text-brand" />
             <span>{article.schoolName}</span>
@@ -143,7 +143,7 @@ function VoiceCard({ article, featured = false }) {
       />
       <WritingTags tags={article.tags} className="mt-3" />
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-xs font-semibold text-muted">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-xs text-muted">
         <span className="inline-flex items-center gap-2">
           <FaCalendarAlt />
           <AppDate value={article.date} fallback="Recently" />
@@ -195,7 +195,7 @@ export default async function StudentVoicesPage({ searchParams }) {
 
         <div className="min-w-0 space-y-4">
           <section className="card p-4 sm:p-5">
-            <p className="text-xs font-semibold uppercase text-brand-strong">
+            <p className="text-xs font-semibold text-brand-strong">
               Student Voices
             </p>
             <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-end">
@@ -220,7 +220,7 @@ export default async function StudentVoicesPage({ searchParams }) {
                     <p className="mt-2 text-xl font-semibold text-ink">
                       {value}
                     </p>
-                    <p className="text-2xs font-semibold uppercase text-muted">
+                    <p className="text-2xs font-semibold text-muted">
                       {label}
                     </p>
                   </div>
@@ -237,7 +237,7 @@ export default async function StudentVoicesPage({ searchParams }) {
               <h2 className="mt-4 text-xl font-semibold text-ink">
                 No public stories yet
               </h2>
-              <p className="mt-2 text-sm font-semibold text-muted">
+              <p className="mt-2 text-sm text-muted">
                 Approved school magazine stories will appear here.
               </p>
             </section>

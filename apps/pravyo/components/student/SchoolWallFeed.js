@@ -6,12 +6,11 @@ import { useRememberedState } from "@pravyo/ui/rememberedState";
 import { BookOpen as FaBookOpen, ChevronRight as FaChevronRight, Feather as FaFeatherAlt, Shield as FaShieldAlt } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import AppDate from "@/components/common/AppDate";
-import EmptyState from "@/components/EmptyState";
+import EmptyState from "@/components/shared/EmptyState";
 import LoadingState from "@/components/ui/LoadingState";
-import StudentQuickNav from "@/components/student/StudentQuickNav";
-import { WritingPreview } from "@/components/WritingContent";
-import { WritingCover, WritingTags } from "@/components/WritingMedia";
-import { normalizeWritingCategory } from "@/lib/writingCategories";
+import { WritingPreview } from "@/components/writing/WritingContent";
+import { WritingCover, WritingTags } from "@/components/writing/WritingMedia";
+import { normalizeWritingCategory } from "@pravyo/core/writingCategories";
 import useStudentReadingSurface from "@/lib/client/useStudentReadingSurface";
 
 const CATEGORIES = {
@@ -42,7 +41,6 @@ export default function SchoolWallFeed({
   endpoint = "/api/student/school-wall",
   surface = "student.schoolWall",
   articleHrefPrefix = "/student/school-wall/",
-  showStudentNav = true,
 }) {
   const { data, loading, error } = useStudentReadingSurface({ endpoint, surface });
   const [category, setCategory] = useRememberedState("school-wall:category", "ALL");
@@ -82,14 +80,13 @@ export default function SchoolWallFeed({
 
   return (
     <div className="space-y-4 sm:space-y-4">
-      {showStudentNav && <StudentQuickNav className="sm:hidden" />}
       <header className="card p-5 sm:p-6">
         <div className="flex items-start gap-4">
           <span className="surface-brand flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-white">
             <FaFeatherAlt />
           </span>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-brand-strong">
+            <p className="text-xs font-semibold text-brand-strong">
               Live student writing
             </p>
             <h1 className="mt-1 font-semibold text-ink">
@@ -161,7 +158,7 @@ export default function SchoolWallFeed({
                         <p className="truncate text-sm font-semibold text-ink">
                           {author}
                         </p>
-                        <p className="truncate text-xs font-semibold text-muted">
+                        <p className="truncate text-xs text-muted">
                           <FaShieldAlt className="mr-1 inline text-brand" />
                           {gradeLabel(article.authorStudent?.grade)}
                           {article.publishedAt && (

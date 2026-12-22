@@ -1,5 +1,5 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { APIError, successResponse } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { APIError, successResponse } from "@/lib/infrastructure/apiResponse";
 import PerformanceProgram from "@/models/PerformanceProgram";
 import {
   applyProgramAction,
@@ -8,7 +8,7 @@ import {
   loadProgram,
   populateProgram,
   serializeProgram,
-} from "@/lib/performancePrograms";
+} from "@/lib/events/performancePrograms";
 
 const STAFF = ["SCHOOL_ADMIN", "TEACHER", "SUPER_ADMIN"];
 

@@ -1,7 +1,7 @@
-jest.mock("@/lib/db", () => jest.fn());
-jest.mock("@/lib/parentNotifications", () => ({ notifyGuardians: jest.fn() }));
-jest.mock("@/lib/emailService", () => ({ sendNoticeEmail: jest.fn() }));
-jest.mock("@/lib/parentMessaging", () => ({ appendMessage: jest.fn() }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
+jest.mock("@/lib/notifications/parentNotifications", () => ({ notifyGuardians: jest.fn() }));
+jest.mock("@/lib/infrastructure/emailService", () => ({ sendNoticeEmail: jest.fn() }));
+jest.mock("@/lib/messaging/parentMessaging", () => ({ appendMessage: jest.fn() }));
 jest.mock("@/models/Conversation", () => ({
   __esModule: true,
   default: { find: jest.fn(), create: jest.fn() },
@@ -13,7 +13,7 @@ jest.mock("@/models/Message", () => ({
 
 import Conversation from "@/models/Conversation";
 import Message from "@/models/Message";
-import { appendMessage } from "@/lib/parentMessaging";
+import { appendMessage } from "@/lib/messaging/parentMessaging";
 import { ParentInboxChannel } from "@/lib/notifications/channels";
 
 /**

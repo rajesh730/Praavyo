@@ -1,6 +1,6 @@
-import { successResponse, internalServerError } from "@/lib/apiResponse";
-import { requireParentSession } from "@/lib/parentAccess";
-import { markParentNotificationsSeen } from "@/lib/parentNotifications";
+import { successResponse, internalServerError } from "@/lib/infrastructure/apiResponse";
+import { requireParentSession } from "@/lib/parents/parentAccess";
+import { markParentNotificationsSeen } from "@/lib/notifications/parentNotifications";
 
 export const dynamic = "force-dynamic";
 

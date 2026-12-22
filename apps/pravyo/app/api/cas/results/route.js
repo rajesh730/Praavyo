@@ -1,5 +1,5 @@
-import { handler } from '@pravyo/cas/lib/casRoute';
-import { loadGradeResults } from '@pravyo/cas/lib/casReportService';
+import { handler } from '@pravyo/cas/lib/http/casRoute';
+import { loadGradeResults } from '@pravyo/cas/lib/report/casReportService';
 
 export const dynamic = 'force-dynamic';
 

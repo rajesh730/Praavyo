@@ -1,6 +1,6 @@
-import { successResponse, validationError, internalServerError } from "@/lib/apiResponse";
-import { requireParentSession } from "@/lib/parentAccess";
-import { getWebPushPublicConfig } from "@/lib/webPush";
+import { successResponse, validationError, internalServerError } from "@/lib/infrastructure/apiResponse";
+import { requireParentSession } from "@/lib/parents/parentAccess";
+import { getWebPushPublicConfig } from "@/lib/infrastructure/webPush";
 import PushSubscription from "@/models/PushSubscription";
 
 export const dynamic = "force-dynamic";

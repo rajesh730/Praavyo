@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 
 export const dynamic = "force-dynamic";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { normalizeImageUrl } from "@/lib/imageUrls";
+import { normalizeImageUrl } from "@/lib/shared/imageUrls";
 import styles from "./ParentDesign.module.css";
 
 /**

@@ -1,11 +1,11 @@
 import {
   successResponse,
   internalServerError,
-} from "@/lib/apiResponse";
+} from "@/lib/infrastructure/apiResponse";
 import {
   requireParentSession,
   getParentChildren,
-} from "@/lib/parentAccess";
+} from "@/lib/parents/parentAccess";
 
 export const dynamic = "force-dynamic";
 

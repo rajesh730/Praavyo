@@ -1,28 +1,28 @@
-import connectDB from "../../../../lib/db.js";
+import connectDB from "../../../../lib/infrastructure/db.js";
 import Student from "../../../../models/Student.js";
 import AcademicYear from "../../../../models/AcademicYear.js";
 import SchoolConfig from "../../../../models/SchoolConfig.js";
-import { resolveStudentSection } from "../../../../lib/gradeSections.js";
-import { hashPassword } from "../../../../lib/credentialGenerator.js";
-import { successResponse, errorResponse } from "../../../../lib/apiResponse.js";
+import { resolveStudentSection } from "../../../../lib/academics/gradeSections.js";
+import { hashPassword } from "../../../../lib/auth/credentialGenerator.js";
+import { successResponse, errorResponse } from "../../../../lib/infrastructure/apiResponse.js";
 import {
   getSessionSchoolId,
   isActiveStudentQuery,
   requireInstitutionRegistrationSession,
-} from "../../../../lib/authz.js";
+} from "../../../../lib/auth/authz.js";
 import {
   generatePlatformStudentId,
   generateUniqueStudentUsername,
-} from "../../../../lib/studentIdentity.js";
-import { normalizeGradeValue } from "../../../../lib/schoolGrades.js";
+} from "../../../../lib/students/studentIdentity.js";
+import { normalizeGradeValue } from "../../../../lib/academics/schoolGrades.js";
 import {
   ensureActiveAcademicYear,
   makeEnrollmentEntry,
-} from "../../../../lib/studentEnrollment.js";
-import { checkStudentIemis } from "@/lib/iemisRegistry";
+} from "../../../../lib/students/studentEnrollment.js";
+import { checkStudentIemis } from "@/lib/identity/iemisRegistry";
 import { OFF_ROSTER_STATUSES } from "@pravyo/db/studentStatus";
-import { DEFAULT_STUDENT_PASSWORD } from "@/lib/passwordGenerator";
-import { findStudentDuplicateMatches } from "@/lib/studentDuplicateCheck";
+import { DEFAULT_STUDENT_PASSWORD } from "@/lib/auth/passwordGenerator";
+import { findStudentDuplicateMatches } from "@/lib/students/studentDuplicateCheck";
 
 export async function POST(req) {
   try {

@@ -1,16 +1,17 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect -- this effect starts async event-operation loading. */
 
+import { readJson } from "@/lib/client/readJson";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
-import { CalendarDays as FaCalendarAlt, CircleCheck as FaCheckCircle, Circle as FaCircle, Clock as FaClock, Trophy as FaTrophy, UserCheck as FaUserCheck, Users as FaUsers } from "lucide-react";
-import EmptyState from "@/components/EmptyState";
+import { CalendarDays as FaCalendarAlt, CircleCheck as FaCheckCircle, Circle as FaCircle, Clock as FaClock, UserCheck as FaUserCheck } from "lucide-react";
+import EmptyState from "@/components/shared/EmptyState";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import EventFilterBar from "@/components/events/EventFilterBar";
 import EventListCard from "@/components/events/EventListCard";
-import { formatShortDate, getEventPublicStatus, getEventStage, getStageClasses } from "@/lib/eventUiStatus";
+import { formatShortDate, getEventPublicStatus, getEventStage, getStageClasses } from "@/lib/events/eventUiStatus";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 
 function label(value) {
@@ -94,7 +95,7 @@ export default function TeacherEventOperations() {
   const loadEvents = useCallback(async () => {
     try {
       const res = await fetch("/api/events", { cache: "no-store" });
-      const data = await res.json();
+      const data = await readJson(res);
       if (!res.ok) throw new Error(data.message || "Failed to load events");
 
       // Events the school gave this teacher come first; the rest are listed
@@ -111,7 +112,7 @@ export default function TeacherEventOperations() {
             const roundRes = await fetch(`/api/events/${event._id}/rounds`, {
               cache: "no-store",
             });
-            const roundData = await roundRes.json();
+            const roundData = await readJson(roundRes);
             return [
               event._id,
               roundRes.ok && Array.isArray(roundData.rounds)
@@ -221,63 +222,42 @@ export default function TeacherEventOperations() {
                 const gradeSummary = event.eligibleGrades?.length ? event.eligibleGrades.join(", ") : "All grades";
                 return (
                   <EventListCard key={event._id}>
-                    <div className="grid gap-3 px-4 py-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_180px] lg:items-start">
-                      <div className="flex min-w-0 gap-3">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-brand-soft text-lg text-brand-strong">
-                          {event.resultsPublished ? <FaTrophy aria-hidden /> : <FaCalendarAlt aria-hidden />}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex min-w-0 flex-wrap items-center gap-2">
-                            <h3 className="min-w-0 truncate font-semibold text-ink">{event.title}</h3>
-                            <span className="badge badge-brand text-xs uppercase">
-                              {event.eventScope === "PLATFORM" ? "Platform Competition" : "School Event"}
-                            </span>
-                            <span className="badge badge-neutral text-xs uppercase">{label(event.eventType)}</span>
-                            {event.canManage && <span className="badge badge-success text-xs">You manage this</span>}
-                          </div>
-                          {event.description && (
-                            <p className="mt-1 line-clamp-2 text-sm text-muted">{event.description}</p>
-                          )}
-                          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-muted">
-                            <span className="inline-flex items-center gap-1.5"><FaCalendarAlt aria-hidden size={13} /> {formatShortDate(event.date)}</span>
-                            <span className="inline-flex items-center gap-1.5"><FaUsers aria-hidden size={13} /> {event.studentCount || event.studentCapacityCount || 0} students</span>
-                            <span className="truncate" title={gradeSummary}>{gradeSummary}</span>
-                          </div>
+                    <div className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-6">
+                      <div className="min-w-0">
+                        <div className="flex items-start justify-between gap-3">
+                          <h3 className="min-w-0 break-words text-base">{event.title}</h3>
+                          <span className={`badge shrink-0 ${getStageClasses(stage.tone)}`}>{stage.label}</span>
                         </div>
-                      </div>
-
-                      <div className="space-y-2">
-                        <div className={`rounded-card border px-3 py-2 text-sm ${getStageClasses(stage.tone)}`}>
-                          <div className="font-semibold">{stage.label}</div>
-                          <div className="text-xs opacity-90">{stage.nextAction}</div>
-                        </div>
+                        <p className="mt-1 text-sm text-muted">
+                          {formatShortDate(event.date)}, {gradeSummary}
+                          {event.eventScope === "PLATFORM" && ", with other schools"}
+                        </p>
+                        {event.description && (
+                          <p className="mt-1 line-clamp-2 text-sm text-ink">{event.description}</p>
+                        )}
+                        <p className="mt-2 text-sm text-ink">
+                          <strong>{event.studentCount || event.studentCapacityCount || 0}</strong> students joined
+                        </p>
                         {event.canManage && (activeRound ? (
-                          <div className="rounded-card border border-line-strong bg-surface px-3 py-2">
-                            <div className="flex items-center justify-between gap-3">
-                              <p className="min-w-0 truncate text-sm font-semibold text-ink">
-                                Round {activeRound.roundNumber}: {activeRound.title}
-                              </p>
-                              <span className="badge badge-success shrink-0 text-xs">{label(activeRound.status)}</span>
-                            </div>
-                            <p className="mt-0.5 text-xs text-muted">{nextRoundAction(activeRound)}</p>
+                          <div className="mt-2 rounded-control bg-surface-2 p-3 text-sm">
+                            <p className="font-semibold text-ink">
+                              Round {activeRound.roundNumber}: {activeRound.title}, {label(activeRound.status).toLowerCase()}
+                            </p>
+                            <p className="mt-0.5 text-muted">{nextRoundAction(activeRound)}</p>
                           </div>
                         ) : (
-                          <p className="rounded-card border border-line-strong bg-surface px-3 py-2 text-xs text-muted">No rounds created yet.</p>
+                          <p className="mt-1 text-sm text-muted">No rounds created yet.</p>
                         ))}
+                        <p className="mt-1 text-sm text-muted">Next: {stage.nextAction}</p>
                       </div>
 
-                      <div className="flex lg:justify-end">
+                      <div className="flex lg:w-48 lg:flex-col">
                         {event.canManage ? (
-                          <Link
-                            href={`/school/events/${event._id}/manage`}
-                            className="btn btn-primary inline-flex w-full items-center justify-center gap-2 font-semibold lg:w-auto"
-                          >
-                            Manage Event
+                          <Link href={`/school/events/${event._id}/manage`} className="btn btn-primary max-lg:w-full">
+                            Manage event
                           </Link>
                         ) : (
-                          <p className="text-xs text-muted lg:text-right">
-                            Managed by your school. Ask the school office if you should help run it.
-                          </p>
+                          <p className="text-sm text-muted">Your school runs this event.</p>
                         )}
                       </div>
                     </div>

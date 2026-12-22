@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
 import Achievement from "@/models/Achievement";
-import { canManageEventRounds } from "@/lib/eventRoundAccess";
-import { buildCertificateCode, buildCertificatePath } from "@/lib/results";
+import { canManageEventRounds } from "@/lib/events/eventRoundAccess";
+import { buildCertificateCode, buildCertificatePath } from "@/lib/events/results";
 
 export async function PATCH(req, props) {
   try {

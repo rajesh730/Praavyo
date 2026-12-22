@@ -1,8 +1,8 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import { applyRateLimit } from "@pravyo/auth/rateLimit";
 import Student from "@/models/Student";
-import { buildOwnRecordsLookupForSession } from "@/lib/studentIdentity";
+import { buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity";
 import {
   RECOVERY_CODE_ATTEMPTS,
   RECOVERY_CODE_MINUTES,
@@ -10,8 +10,8 @@ import {
   hashSecret,
   isValidEmail,
   maskEmail,
-} from "@/lib/passwordRecovery";
-import { sendRecoveryCodeEmail } from "@/lib/emailService";
+} from "@/lib/auth/passwordRecovery";
+import { sendRecoveryCodeEmail } from "@/lib/infrastructure/emailService";
 
 export const dynamic = "force-dynamic";
 

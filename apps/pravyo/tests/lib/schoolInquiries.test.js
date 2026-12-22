@@ -1,4 +1,4 @@
-import { parseInquiry, serializeInquiry } from "@/lib/schoolInquiries";
+import { parseInquiry, serializeInquiry } from "@/lib/admissions/schoolInquiries";
 
 const valid = {
   name: "  Sita   Sharma ",
@@ -50,7 +50,7 @@ describe("serializeInquiry", () => {
   });
 });
 
-import { inquiryListFilter, parseAdmissionApplication, submissionType } from "@/lib/schoolInquiries";
+import { inquiryListFilter, parseAdmissionApplication, submissionType } from "@/lib/admissions/schoolInquiries";
 
 describe("parseAdmissionApplication", () => {
   const season = { isOpen: true, academicYear: "2083 BS", grades: ["Grade 1", "Grade 2"] };

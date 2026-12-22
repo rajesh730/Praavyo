@@ -2,11 +2,11 @@ jest.mock("next-auth", () => ({
   getServerSession: jest.fn(),
 }));
 
-jest.mock("@/lib/authOptions", () => ({
+jest.mock("@/lib/auth/authOptions", () => ({
   authOptions: {},
 }));
 
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 
 jest.mock("@/models/Notice", () => ({
   __esModule: true,
@@ -22,14 +22,14 @@ jest.mock("@/models/EventNotice", () => ({
   },
 }));
 
-jest.mock("@/lib/schoolNotifications", () => ({
+jest.mock("@/lib/notifications/schoolNotifications", () => ({
   getSchoolNotificationPayload: jest.fn(),
 }));
 
 import { getServerSession } from "next-auth";
 import Notice from "@/models/Notice";
 import EventNotice from "@/models/EventNotice";
-import { getSchoolNotificationPayload } from "@/lib/schoolNotifications";
+import { getSchoolNotificationPayload } from "@/lib/notifications/schoolNotifications";
 import { POST } from "@/app/api/school/notifications/read/route";
 
 describe("POST /api/school/notifications/read", () => {

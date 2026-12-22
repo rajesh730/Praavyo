@@ -3,7 +3,7 @@ import {
   closeCurrentEnrollments,
   getCurrentEnrollment,
   buildAuthoredEraSnapshot,
-} from "@/lib/studentEnrollment";
+} from "@/lib/students/studentEnrollment";
 
 describe("makeEnrollmentEntry", () => {
   it("stamps a CURRENT entry from the academic year", () => {

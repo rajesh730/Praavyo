@@ -1,4 +1,4 @@
-import { authErrorMessage } from "@/lib/authErrorMessage";
+import { authErrorMessage } from "@/lib/auth/authErrorMessage";
 
 describe("authErrorMessage", () => {
   test("keeps bad credentials distinct from service failures", () => {

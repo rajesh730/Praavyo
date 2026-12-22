@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { register } from 'node:module';
 import mongoose from 'mongoose';
-import { startLocalMongo } from './helpers/localMongo.mjs';
+import { startLocalMongo } from '../../../scripts/shared/local-mongo.mjs';
 
 describe('default theme library on an isolated MongoDB replica set', {
   skip: process.env.CAS_TEST_MONGOD ? false : 'Set CAS_TEST_MONGOD to run database integration tests',
@@ -18,7 +18,7 @@ describe('default theme library on an isolated MongoDB replica set', {
     mongo = await startLocalMongo(process.env.CAS_TEST_MONGOD);
     process.env.MONGODB_URI = mongo.uri;
     register('./helpers/service-loader.mjs', import.meta.url);
-    library = await import('../lib/casLibraryService.js');
+    library = await import('../lib/curriculum/casLibraryService.js');
     ({ LIBRARY_SCHOOL_ID } = await import('@pravyo/core/themeLibrary'));
     [Subject, Outcome, Assessment] = await Promise.all([
       import('@pravyo/db/models/cas/CasSubject'),

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Download, ListFilter, Search } from 'lucide-react';
-import PaginationControls from '@/components/PaginationControls';
+import PaginationControls from '@/components/shared/PaginationControls';
 
 /**
  * Presentation pieces for the teacher workspace, built from the same classes
@@ -21,7 +21,7 @@ const TONES = {
 export function MetricGrid({ cards, className = '' }) {
   const columns = cards.length >= 5 ? 'xl:grid-cols-5' : cards.length === 3 ? 'xl:grid-cols-3' : 'xl:grid-cols-4';
   return (
-    <div className={`grid grid-cols-2 gap-3 ${columns} ${className}`}>
+    <div className={`grid gap-3 ${cards.length === 3 ? 'grid-cols-3' : 'grid-cols-2'} ${columns} ${className}`}>
       {cards.map(({ label, value, note, icon: Icon, tone = 'brand', small = false }) => (
         <div key={label} className="rounded-card border border-line-strong bg-surface p-3 shadow-card">
           <div className="flex items-center gap-3">
@@ -33,8 +33,8 @@ export function MetricGrid({ cards, className = '' }) {
             <span className="min-w-0">
               {/* `small` for text values such as a date, which would not fit at number size. */}
               <strong className={`block font-semibold tabular-nums text-ink ${small ? 'py-1 text-base leading-6' : 'text-2xl'}`}>{value}</strong>
-              <span className="block truncate text-sm font-semibold text-ink">{label}</span>
-              {note && <span className="mt-1 block truncate text-xs font-semibold text-muted">{note}</span>}
+              <span className="block text-sm font-medium leading-snug text-ink">{label}</span>
+              {note && <span className={`mt-1 truncate text-xs text-muted ${cards.length === 3 ? 'hidden sm:block' : 'block'}`}>{note}</span>}
             </span>
           </div>
         </div>
@@ -49,7 +49,7 @@ export function CardHeading({ icon: Icon, title, description, action, iconClassN
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
         <h2 className="font-semibold text-ink">{title}</h2>
-        {description && <p className="mt-1 text-sm font-semibold text-muted">{description}</p>}
+        {description && <p className="mt-1 text-sm text-muted">{description}</p>}
       </div>
       {action || (Icon && <Icon aria-hidden="true" className={`shrink-0 text-2xl ${iconClassName}`} />)}
     </div>
@@ -102,8 +102,8 @@ export function FilterTabs({ tabs, active, onChange, label }) {
 export function FilterPanel({ children, columns = 'xl:grid-cols-[minmax(240px,1fr)_180px_180px_auto]' }) {
   return (
     <div className="rounded-card border border-line-strong bg-surface p-3 shadow-card">
-      {/* Phones: fields full width, the buttons side by side underneath. */}
-      <div className={`grid grid-cols-2 gap-3 max-sm:[&>*]:col-span-2 max-sm:[&>button]:col-span-1 ${columns}`}>{children}</div>
+      {/* Phones: search full width, everything else two to a row. */}
+      <div className={`grid grid-cols-2 gap-3 max-sm:[&>*:first-child]:col-span-2 ${columns}`}>{children}</div>
     </div>
   );
 }
@@ -183,7 +183,7 @@ export function TableCard({ children, footer }) {
 }
 
 export const TH = 'px-4 py-2.5';
-export const THEAD = 'border-b border-line-strong bg-surface text-2xs uppercase text-muted';
+export const THEAD = 'border-b border-line-strong bg-surface text-xs text-muted';
 
 export function Initials({ name, large = false }) {
   const letters = String(name || '')
@@ -203,7 +203,7 @@ export function Initials({ name, large = false }) {
 export function ResultCount({ shown, total, noun }) {
   const word = total === 1 ? noun : `${noun}s`;
   return (
-    <p className="text-xs font-semibold text-muted">
+    <p className="text-xs text-muted">
       {shown === total ? `${total} ${word}` : `Showing ${shown} of ${total} ${word}`}
     </p>
   );

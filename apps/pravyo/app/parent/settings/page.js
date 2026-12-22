@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { signOut } from "next-auth/react";
 import { useParentApp } from "@/components/parent/ParentAppContext";
-import { LOCALE_LABELS, SUPPORTED_LOCALES } from "@/lib/parentI18n";
+import { LOCALE_LABELS, SUPPORTED_LOCALES } from "@/lib/parents/parentI18n";
 import ParentPushNotifications from "@/components/parent/ParentPushNotifications";
 import { detachCurrentParentPushDevice } from "@/lib/client/parentPushSubscription";
 import Glyph from "@/components/ui/Glyph";

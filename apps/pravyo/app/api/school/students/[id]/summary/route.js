@@ -1,4 +1,4 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import User from "@/models/User";
 import Notice from "@/models/Notice";
@@ -6,10 +6,10 @@ import {
   successResponse,
   errorResponse,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireApiSession, getSessionSchoolId, sameId } from "@/lib/authz";
-import { buildStudentJourney } from "@/lib/parentJourney";
-import { getEquivalentGradeValues } from "@/lib/schoolGrades";
+} from "@/lib/infrastructure/apiResponse";
+import { requireApiSession, getSessionSchoolId, sameId } from "@/lib/auth/authz";
+import { buildStudentJourney } from "@/lib/parents/parentJourney";
+import { getEquivalentGradeValues } from "@/lib/academics/schoolGrades";
 import TeacherTeachingAssignment from "@pravyo/db/models/TeacherTeachingAssignment";
 
 export const dynamic = "force-dynamic";

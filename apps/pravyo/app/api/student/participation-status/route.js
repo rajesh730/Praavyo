@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import ParticipationRequest from "@/models/ParticipationRequest";
 import "@/models/Event";
-import { buildEventPresentationState } from "@/lib/eventPresentation";
-import { buildStudentLookupForSession } from "@/lib/studentIdentity";
+import { buildEventPresentationState } from "@/lib/events/eventPresentation";
+import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
 
 export async function GET(req) {
   try {

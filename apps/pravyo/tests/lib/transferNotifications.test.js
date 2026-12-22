@@ -8,25 +8,34 @@ jest.mock("@/models/User", () => ({
   default: { findById: jest.fn() },
 }));
 
-jest.mock("@/lib/realtimeBus", () => ({
+jest.mock("@/lib/infrastructure/realtimeBus", () => ({
   publishRealtimeEvent: jest.fn(),
 }));
 
-jest.mock("@/lib/workIndicatorRealtime", () => ({
+jest.mock("@/lib/notifications/workIndicatorRealtime", () => ({
   publishWorkIndicatorsUpdate: jest.fn(),
+}));
+
+jest.mock("@/lib/notifications/parentNotifications", () => ({
+  notifyGuardians: jest.fn().mockResolvedValue([]),
+}));
+
+jest.mock("@/lib/notifications/devicePush", () => ({
+  pushUserNotifications: jest.fn().mockResolvedValue([]),
 }));
 
 import UserNotification from "@/models/UserNotification";
 import User from "@/models/User";
-import { publishRealtimeEvent } from "@/lib/realtimeBus";
-import { publishWorkIndicatorsUpdate } from "@/lib/workIndicatorRealtime";
+import { publishRealtimeEvent } from "@/lib/infrastructure/realtimeBus";
+import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
+import { notifyGuardians } from "@/lib/notifications/parentNotifications";
 import {
   notifyReleaseRequested,
   notifyReleaseApproved,
   notifyAdmissionRequested,
   notifyAdmissionApproved,
   notifyTransferRejected,
-} from "@/lib/transferNotifications";
+} from "@/lib/notifications/transferNotifications";
 
 const insertedDocs = () => UserNotification.insertMany.mock.calls[0][0];
 
@@ -68,6 +77,7 @@ describe("transferNotifications routing", () => {
       expect.anything()
     );
     expect(publishWorkIndicatorsUpdate).toHaveBeenCalled();
+    expect(notifyGuardians).not.toHaveBeenCalled();
   });
 
   it("release approved → notifies the student with the code", async () => {
@@ -81,6 +91,11 @@ describe("transferNotifications routing", () => {
       category: "TRANSFER",
     });
     expect(docs[0].message).toContain("TR-123456");
+    expect(notifyGuardians).toHaveBeenCalledWith(expect.objectContaining({
+      studentId: baseTransfer.student,
+      category: "TRANSFER",
+      href: "/parent/transfer",
+    }));
     expect(publishRealtimeEvent).toHaveBeenCalledWith(
       "student-notifications",
       expect.anything()

@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect -- effects synchronize route params and async event data into the dashboard. */
 
+import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -14,8 +15,18 @@ import LoadingState from "@/components/ui/LoadingState";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import AlertBanner from "@/components/ui/AlertBanner";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
+import DashboardLayout from "@/components/layout/DashboardLayout";
 
+/** One event's page, inside the same app shell as every other screen. */
 export default function EventDetailDashboard() {
+  return (
+    <DashboardLayout>
+      <EventDetail />
+    </DashboardLayout>
+  );
+}
+
+function EventDetail() {
   const params = useParams();
   const searchParams = useSearchParams();
   const eventId = params.id;
@@ -74,7 +85,7 @@ export default function EventDetailDashboard() {
           setTeachers([]);
           return;
         }
-        const data = await res.json();
+        const data = await readJson(res);
         setTeachers(Array.isArray(data.teachers) ? data.teachers : []);
       } catch (error) {
         console.error("Failed to load teachers", error);
@@ -96,7 +107,7 @@ export default function EventDetailDashboard() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-surface-2 p-6">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <LoadingState
           title="Loading event details"
           message="Preparing overview, participants, results, and certificates."
@@ -107,7 +118,7 @@ export default function EventDetailDashboard() {
 
   if (!eventData) {
     return (
-      <div className="min-h-screen bg-surface-2 p-6">
+      <div className="">
         <div className="card mx-auto max-w-2xl p-4 sm:p-5 text-center">
           <h1 className="font-semibold text-ink">Event could not load</h1>
           <p className="mt-2 text-muted">
@@ -179,13 +190,8 @@ export default function EventDetailDashboard() {
       : "Back to Dashboard";
 
   return (
-    <div className="min-h-screen bg-surface-2">
-      {/* Header */}
-      <EventInfoHeader event={event} capacityInfo={capacityInfo} />
-
-      {/* Main Content */}
-      <div className="mx-auto max-w-7xl px-5 py-6 md:px-6">
-        <div className="mb-5">
+    <div>
+        <div className="mb-4 max-lg:hidden">
           <Link
             href={backHref}
             className="btn btn-secondary inline-flex items-center gap-2 font-semibold transition-colors"
@@ -194,6 +200,11 @@ export default function EventDetailDashboard() {
             {session?.user?.role === "SUPER_ADMIN" ? backLabel : "Back to Events"}
           </Link>
         </div>
+      {/* Header */}
+      <EventInfoHeader event={event} capacityInfo={capacityInfo} />
+
+      {/* Main Content */}
+      <div className="mt-4">
         {feedback && (
           <div className="mb-5">
             <AlertBanner
@@ -202,15 +213,6 @@ export default function EventDetailDashboard() {
               message={feedback.message}
             />
           </div>
-        )}
-        {event.eventScope === "SCHOOL" && (
-          <EventManagersPanel
-            // Remount when the saved list changes (another admin, realtime).
-            key={(event.assignedMentors || []).map((teacher) => String(teacher?._id || teacher)).join(",")}
-            event={event}
-            teachers={teachers}
-            canEdit={session?.user?.role === "SCHOOL_ADMIN"}
-          />
         )}
         {/* Management Tabs */}
         <ManagementTabs
@@ -230,10 +232,19 @@ export default function EventDetailDashboard() {
           onEdit={() => setEditingEvent(event)}
           onArchive={() => setArchiveTarget(event)}
         />
+        {event.eventScope === "SCHOOL" && (
+          <EventManagersPanel
+            // Remount when the saved list changes (another admin, realtime).
+            key={(event.assignedMentors || []).map((teacher) => String(teacher?._id || teacher)).join(",")}
+            event={event}
+            teachers={teachers}
+            canEdit={session?.user?.role === "SCHOOL_ADMIN"}
+          />
+        )}
       </div>
       {editingEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4">
-          <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-card bg-surface shadow-pop">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim sm:p-4">
+          <div className="h-full w-full max-w-3xl overflow-y-auto bg-surface sm:h-auto sm:max-h-[90vh] sm:rounded-card sm:shadow-pop">
             <EventEditorForm
               teachers={teachers}
               ownerMode={

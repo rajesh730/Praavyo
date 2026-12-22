@@ -1,10 +1,11 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect -- this effect starts async notice delivery data loading. */
 
+import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { Send as FaPaperPlane, Check as FaCheck } from "lucide-react";
-import DashboardLayout from "@/components/DashboardLayout";
+import DashboardLayout from "@/components/layout/DashboardLayout";
 import PrintButton from "@/components/school/PrintButton";
 
 /**
@@ -28,7 +29,7 @@ export default function NoticeDeliveryPage() {
       const res = await fetch(`/api/school/notices/${id}/delivery`, {
         cache: "no-store",
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Could not load");
       setState({ loading: false, data: json.data, error: "" });
     } catch (err) {
@@ -142,7 +143,7 @@ export default function NoticeDeliveryPage() {
           ) : (
             <div className="card overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-line bg-surface-2 text-xs uppercase tracking-wide text-muted">
+                <thead className="border-b border-line bg-surface-2 text-xs text-muted">
                   <tr>
                     <th className="px-3 py-2">Student</th>
                     <th className="px-3 py-2">Class</th>

@@ -1,5 +1,5 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse } from "@/lib/infrastructure/apiResponse";
 import TalentOrganizerApplication from "@pravyo/db/models/TalentOrganizerApplication";
 
 export const dynamic = "force-dynamic";

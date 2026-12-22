@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { Copy, ExternalLink, Globe2, LockKeyhole } from "lucide-react";
@@ -21,7 +22,7 @@ export default function StudentPublicProfileCard({ initialProfile = {} }) {
   useEffect(() => {
     let live = true;
     fetch("/api/student/public-profile", { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
+      .then((response) => (response.ok ? readJson(response) : null))
       .then((payload) => {
         if (!live || !payload?.data?.publicProfile) return;
         const next = payload.data.publicProfile;

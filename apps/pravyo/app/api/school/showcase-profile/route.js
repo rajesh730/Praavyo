@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
-import { getActiveCertificateFilter } from "@/lib/certificates";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
+import { getActiveCertificateFilter } from "@/lib/events/certificates";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 import Event from "@/models/Event";
 import Achievement from "@/models/Achievement";

@@ -11,7 +11,7 @@ import {
   acquireEventCapacityLock,
   EventCapacityBusyError,
   releaseEventCapacityLock,
-} from "@/lib/eventCapacityLock";
+} from "@/lib/events/eventCapacityLock";
 
 describe("event capacity mutation lock", () => {
   beforeEach(() => {

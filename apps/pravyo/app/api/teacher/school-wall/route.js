@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { defineRoute } from "@/lib/routeHandler";
-import { APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { APIError } from "@/lib/infrastructure/apiResponse";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import "@/models/Student";
-import { serializeAuthoredEra } from "@/lib/writingProvenance";
+import { serializeAuthoredEra } from "@/lib/writing/writingProvenance";
 import { isActiveTeacherMember } from "@pravyo/db/teacherMemberships";
 
 export const dynamic = "force-dynamic";

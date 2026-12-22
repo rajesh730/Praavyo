@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { BookOpen as FaBookOpen, CalendarDays as FaCalendarAlt, Clock as FaClock, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, Layers as FaLayerGroup, PenTool as FaPenNib, Star as FaStar, User as FaUser } from "lucide-react";
-import { WritingPreview } from "@/components/WritingContent";
-import { WritingCover, WritingTags } from "@/components/WritingMedia";
+import { WritingPreview } from "@/components/writing/WritingContent";
+import { WritingCover, WritingTags } from "@/components/writing/WritingMedia";
 import AppDate from "@/components/common/AppDate";
-import { normalizeWritingCategory } from "@/lib/writingCategories";
-import { formatAuthoredEra } from "@/lib/writingProvenance";
+import { normalizeWritingCategory } from "@pravyo/core/writingCategories";
+import { formatAuthoredEra } from "@/lib/writing/writingProvenance";
 
 const CATEGORY_META = {
   BLOG_ARTICLE: {
@@ -62,7 +62,7 @@ export function MagazineArticleMeta({
   const authoredEra = formatAuthoredEra(article);
 
   return (
-    <div className={`flex flex-wrap items-center gap-3 text-xs font-semibold text-muted ${className}`}>
+    <div className={`flex flex-wrap items-center gap-3 text-xs text-muted ${className}`}>
       <span className="inline-flex items-center gap-1.5">
         <FaUser />
         {article.authorStudent?.name || "Student"}

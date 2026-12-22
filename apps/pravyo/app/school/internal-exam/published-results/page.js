@@ -1,3 +1,3 @@
-import InternalPublishedResultsPage from '@pravyo/cas/components/InternalPublishedResultsPage';
+import InternalPublishedResultsPage from '@pravyo/cas/components/internal-exam/InternalPublishedResultsPage';
 
 export default InternalPublishedResultsPage;

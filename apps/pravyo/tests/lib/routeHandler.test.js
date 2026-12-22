@@ -1,10 +1,10 @@
-jest.mock("@/lib/db", () => jest.fn(() => Promise.resolve()));
-jest.mock("@/lib/authz", () => ({ requireApiSession: jest.fn() }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn(() => Promise.resolve()));
+jest.mock("@/lib/auth/authz", () => ({ requireApiSession: jest.fn() }));
 
-import connectDB from "@/lib/db";
-import { requireApiSession } from "@/lib/authz";
-import { defineRoute } from "@/lib/routeHandler";
-import { APIError, successResponse, errorResponse } from "@/lib/apiResponse";
+import connectDB from "@/lib/infrastructure/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { APIError, successResponse, errorResponse } from "@/lib/infrastructure/apiResponse";
 
 const session = { user: { id: "u1", role: "SCHOOL_ADMIN" } };
 

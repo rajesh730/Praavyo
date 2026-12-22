@@ -3,7 +3,7 @@ import {
   isPublicPagePath,
   isSignedInAreaPath,
   resolveDashboardLink,
-} from "@/lib/dashboardLinks";
+} from "@/lib/navigation/dashboardLinks";
 
 const origin = "https://www.praavyo.com";
 const SCHOOL_ID = "school123";

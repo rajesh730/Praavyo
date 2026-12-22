@@ -1,7 +1,8 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useEffect, useId, useMemo, useState } from "react";
-import { NEPAL_DISTRICTS, NEPAL_PROVINCES, districtsOf, provinceOfDistrict } from "@/lib/nepalLocations";
+import { NEPAL_DISTRICTS, NEPAL_PROVINCES, districtsOf, provinceOfDistrict } from "@/lib/location/nepalLocations";
 
 /** Province <select>: the 7 provinces. `emptyLabel` adds an "any" option. */
 export function ProvinceSelect({ value, onChange, emptyLabel = "Choose province", required = false, className = "input w-full", id }) {
@@ -69,7 +70,7 @@ export function MunicipalityInput({ district, value, onChange, required = false 
     if (!district) return undefined;
     const controller = new AbortController();
     fetch(`/api/locations/municipalities?district=${encodeURIComponent(district)}`, { signal: controller.signal, cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => (res.ok ? readJson(res) : null))
       .then((data) => setLoaded({ district, options: data?.data?.municipalities || [] }))
       .catch((error) => {
         if (error.name !== "AbortError") setLoaded({ district, options: [] });

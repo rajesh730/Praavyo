@@ -23,24 +23,35 @@ import {
   Unlock,
   X,
 } from "lucide-react";
-import { buildGradeLabels } from "@/lib/schoolGrades";
+import { buildGradeLabels } from "@/lib/academics/schoolGrades";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
-import { formatDate } from "@/lib/nepaliDate";
+import { formatDate } from "@/lib/shared/nepaliDate";
 import DatePickerField from "@pravyo/cas/components/ui/DatePickerField";
 import { isoOfDate } from "@pravyo/cas/components/ui/NepaliCalendar";
-import EmptyState from "@/components/EmptyState";
+import AudiencePicker, { audienceFields, audiencePayload, audienceProblem } from "@/components/location/AudiencePicker";
+import { describeAudience } from "@/lib/location/nepalLocations";
+import EmptyState from "@/components/shared/EmptyState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import ParticipantTable from "@/components/trainings/ParticipantTable";
 import PublicShareButton from "@/components/public/PublicShareButton";
 
 /**
- * Praavyo trainings, run by the super admin: create → publish → schools
- * register → train at each school → mark that school completed, which issues
- * its participants' certificates (Praavyo + school logos).
+ * The training desk: create → schools register → train at each school → mark
+ * that school completed, which issues its participants' certificates.
+ *
+ * Praavyo ("admin") publishes its own at once and can help with any
+ * organisation's. An organisation ("organizer") sees only its own, and each
+ * goes to Praavyo for approval before schools hear about it.
  */
+const DESK = {
+  admin: { base: "/api/admin/trainings", organizer: false },
+  organizer: { base: "/api/organizer/trainings", organizer: true },
+};
 const STATUS = {
   DRAFT: { label: "Draft", badge: "badge-neutral" },
+  PENDING: { label: "Waiting for Praavyo", badge: "badge-warning" },
+  REJECTED: { label: "Not approved", badge: "badge-danger" },
   PUBLISHED: { label: "Registration open", badge: "badge-success" },
   CLOSED: { label: "Registration closed", badge: "badge-warning" },
 };
@@ -48,7 +59,7 @@ const AUDIENCE = {
   STUDENTS: { label: "Students", icon: GraduationCap },
   TEACHERS: { label: "Teachers", icon: Presentation },
 };
-const EMPTY_FORM = { title: "", description: "", audience: "STUDENTS", grades: [], duration: "", registrationDeadline: "" };
+const EMPTY_FORM = { title: "", description: "", audience: "STUDENTS", grades: [], duration: "", registrationDeadline: "", ...audienceFields(null) };
 
 const toldSchools = (count) =>
   count > 0
@@ -68,7 +79,8 @@ async function api(url, options = {}) {
   return { ...(json.data || {}), message: json.message || "" };
 }
 
-export default function AdminTrainingsManager() {
+export default function AdminTrainingsManager({ variant = "admin" }) {
+  const desk = DESK[variant] || DESK.admin;
   const { calendar } = useCalendarPreference();
   const [trainings, setTrainings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -79,14 +91,14 @@ export default function AdminTrainingsManager() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await api("/api/admin/trainings");
+      const data = await api(desk.base);
       setTrainings(data.trainings || []);
     } catch (error) {
       setFeedback({ type: "error", title: "Trainings could not be loaded", message: error.message });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [desk]);
 
   useEffect(() => {
     const timer = setTimeout(load, 0);
@@ -96,12 +108,23 @@ export default function AdminTrainingsManager() {
   if (form) {
     return (
       <TrainingForm
+        desk={desk}
         initial={form}
         calendar={calendar}
         onCancel={() => setForm(null)}
         onSaved={(training, created, schoolsNotified) => {
           setForm(null);
           const published = created && training.status === "PUBLISHED";
+          if (desk.organizer) {
+            const sent = training.status === "PENDING";
+            setFeedback({
+              type: "success",
+              title: sent ? "Sent to Praavyo for approval" : "Training updated",
+              message: sent ? "Schools hear about it once Praavyo approves. We will tell you either way." : "",
+            });
+            load();
+            return;
+          }
           setFeedback({
             type: "success",
             title: published ? "Training published" : created ? "Training saved as a draft" : "Training updated",
@@ -121,11 +144,14 @@ export default function AdminTrainingsManager() {
   if (openId) {
     return (
       <TrainingDetail
+        desk={desk}
         id={openId}
         calendar={calendar}
         onBack={() => { setOpenId(""); load(); }}
         onEdit={(training) => setForm({
           id: training.id,
+          approved: ["PUBLISHED", "CLOSED"].includes(training.status),
+          ...audienceFields(training.targeting),
           title: training.title,
           description: training.description,
           audience: training.audience,
@@ -144,10 +170,11 @@ export default function AdminTrainingsManager() {
 
       <div className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold text-ink">Trainings</h2>
+          {desk.organizer ? <h1>Trainings</h1> : <h2 className="text-lg font-semibold text-ink">Trainings</h2>}
           <p className="mt-0.5 max-w-2xl text-sm text-muted">
-            Courses and workshops Praavyo runs at schools — AI, Canva and more. Schools register their students or
-            teachers; after training at a school, mark it completed to issue certificates.
+            {desk.organizer
+              ? "Offer a course to schools. Praavyo approves it, schools choose who joins, and you issue the certificates after training."
+              : "Courses Praavyo runs at schools, and approved ones from organisations. Schools register their students or teachers; after training at a school, issue its certificates."}
           </p>
         </div>
         <button type="button" onClick={() => setForm({ ...EMPTY_FORM })} className="btn btn-primary">
@@ -191,12 +218,15 @@ export default function AdminTrainingsManager() {
                         )}
                         <span className="badge badge-brand">For {audience.label.toLowerCase()}</span>
                         {training.duration && <span className="badge badge-neutral">{training.duration}</span>}
+                        {!desk.organizer && training.host.isOrganizer && <span className="badge badge-neutral">By {training.host.name}</span>}
                       </span>
                       <span className="mt-1 block truncate font-semibold text-ink">{training.title}</span>
                       <span className="mt-0.5 block text-xs text-muted">
-                        {training.schoolCount} school{training.schoolCount === 1 ? "" : "s"} ·{" "}
-                        {training.participantCount} {training.audience === "TEACHERS" ? "teachers" : "students"} registered ·{" "}
-                        {training.presentCount} present · {training.completedCount} school{training.completedCount === 1 ? "" : "s"} certified
+                        {training.status === "REJECTED" ? (training.reviewReason || "Open it to correct the details.")
+                          : training.status === "PENDING" ? "Schools hear about it once Praavyo approves."
+                          : <>{training.schoolCount} school{training.schoolCount === 1 ? "" : "s"} ·{" "}
+                        {training.participantCount} {training.audience === "TEACHERS" ? "teacher" : "student"}{training.participantCount === 1 ? "" : "s"} registered ·{" "}
+                        {training.presentCount} present · {training.completedCount} school{training.completedCount === 1 ? "" : "s"} certified</>}
                       </span>
                     </span>
                     <ChevronRight className="shrink-0 text-muted" aria-hidden />
@@ -211,11 +241,13 @@ export default function AdminTrainingsManager() {
   );
 }
 
-function TrainingForm({ initial, calendar, onCancel, onSaved }) {
+function TrainingForm({ desk, initial, calendar, onCancel, onSaved }) {
   const [form, setForm] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const gradeOptions = buildGradeLabels();
+  // What Praavyo approved stays as approved: only the deadline can move.
+  const onlyDeadline = desk.organizer && Boolean(form.id) && form.approved;
   const set = (field, value) => setForm((current) => ({ ...current, [field]: value }));
   const toggleGrade = (grade) =>
     set("grades", form.grades.includes(grade) ? form.grades.filter((item) => item !== grade) : [...form.grades, grade]);
@@ -224,12 +256,18 @@ function TrainingForm({ initial, calendar, onCancel, onSaved }) {
   // pressed; schools only ever see published ones.
   async function save(event) {
     event.preventDefault();
+    const problem = desk.organizer && !onlyDeadline ? audienceProblem(form) : "";
+    if (problem) {
+      setError(problem);
+      return;
+    }
     const publish = !form.id && event.nativeEvent?.submitter?.value !== "draft";
     setSaving(true);
     setError("");
     try {
-      const { id, ...body } = form;
-      const data = await api(id ? `/api/admin/trainings/${id}` : "/api/admin/trainings", {
+      const { id, title, description, audience, grades, duration, registrationDeadline } = form;
+      const body = { title, description, audience, grades, duration, registrationDeadline, ...(desk.organizer ? { targeting: audiencePayload(form) } : {}) };
+      const data = await api(id ? `${desk.base}/${id}` : desk.base, {
         method: id ? "PATCH" : "POST",
         body: id ? body : { ...body, publish },
       });
@@ -248,13 +286,15 @@ function TrainingForm({ initial, calendar, onCancel, onSaved }) {
       </div>
       <form onSubmit={save} className="space-y-5 p-4 sm:p-5">
         {error && <AlertBanner type="error" title="Not saved" message={error} />}
+        {onlyDeadline && <p className="text-sm text-muted">Praavyo approved this training and schools can see it, so only the last day to register can change.</p>}
+        {!onlyDeadline && <>
         <div>
           <label htmlFor="training-title" className="label">Title</label>
           <input id="training-title" className="input" required minLength={2} maxLength={160} value={form.title} onChange={(event) => set("title", event.target.value)} placeholder="e.g. Canva 5-Day Training" autoFocus />
         </div>
         <div>
           <label htmlFor="training-description" className="label">What the training covers</label>
-          <textarea id="training-description" className="input w-full" rows={4} maxLength={3000} value={form.description} onChange={(event) => set("description", event.target.value)} placeholder="Topics, what participants will learn, what to bring." />
+          <textarea id="training-description" className="input w-full" rows={4} required={desk.organizer} minLength={desk.organizer ? 10 : undefined} maxLength={3000} value={form.description} onChange={(event) => set("description", event.target.value)} placeholder="Topics, what participants will learn, what to bring." />
         </div>
         <fieldset>
           <legend className="label">Who is it for?</legend>
@@ -280,11 +320,13 @@ function TrainingForm({ initial, calendar, onCancel, onSaved }) {
             </div>
           </fieldset>
         )}
+        {desk.organizer && <AudiencePicker value={form} onChange={(patch) => setForm((current) => ({ ...current, ...patch }))} />}
+        </>}
         <div className="grid gap-4 sm:grid-cols-2">
-          <div>
+          {!onlyDeadline && <div>
             <label htmlFor="training-duration" className="label">Duration <span className="font-normal text-muted">(printed on the certificate)</span></label>
             <input id="training-duration" className="input" maxLength={60} value={form.duration} onChange={(event) => set("duration", event.target.value)} placeholder="e.g. 5 days" />
-          </div>
+          </div>}
           <div>
             <label htmlFor="training-deadline" className="label">Registration deadline <span className="font-normal text-muted">(optional)</span></label>
             <DatePickerField id="training-deadline" value={form.registrationDeadline} onChange={(value) => set("registrationDeadline", value)} calendar={calendar} placeholder="Open until you close it" />
@@ -292,9 +334,9 @@ function TrainingForm({ initial, calendar, onCancel, onSaved }) {
         </div>
         <div className="flex flex-wrap gap-2 border-t border-line pt-4">
           <button type="submit" value="publish" disabled={saving} className="btn btn-primary">
-            {saving ? "Saving…" : form.id ? "Save changes" : <><Send aria-hidden /> Publish to schools</>}
+            {saving ? "Saving…" : desk.organizer && !onlyDeadline ? <><Send aria-hidden /> Send for approval</> : form.id ? "Save changes" : <><Send aria-hidden /> Publish to schools</>}
           </button>
-          {!form.id && <button type="submit" value="draft" disabled={saving} className="btn btn-secondary">Save as draft</button>}
+          {!form.id && !desk.organizer && <button type="submit" value="draft" disabled={saving} className="btn btn-secondary">Save as draft</button>}
           <button type="button" onClick={onCancel} className="btn btn-ghost">Cancel</button>
         </div>
       </form>
@@ -318,13 +360,13 @@ const FILTERS = [
 function Figure({ label, value, tone = "text-ink" }) {
   return (
     <div className="card p-3">
-      <p className="text-2xs font-semibold uppercase tracking-wide text-muted">{label}</p>
+      <p className="text-2xs font-semibold text-muted">{label}</p>
       <p className={`mt-1 text-2xl font-semibold tabular-nums ${tone}`}>{value}</p>
     </div>
   );
 }
 
-function TrainingDetail({ id, calendar, onBack, onEdit, onDeleted }) {
+function TrainingDetail({ desk, id, calendar, onBack, onEdit, onDeleted }) {
   const [state, setState] = useState({ loading: true, training: null, registrations: [] });
   const [feedback, setFeedback] = useState(null);
   const [busy, setBusy] = useState("");
@@ -337,13 +379,13 @@ function TrainingDetail({ id, calendar, onBack, onEdit, onDeleted }) {
 
   const load = useCallback(async () => {
     try {
-      const data = await api(`/api/admin/trainings/${id}`);
+      const data = await api(`${desk.base}/${id}`);
       setState({ loading: false, training: data.training, registrations: data.registrations || [] });
     } catch (error) {
       setState((current) => ({ ...current, loading: false }));
       setFeedback({ type: "error", title: "Training could not be loaded", message: error.message });
     }
-  }, [id]);
+  }, [desk, id]);
 
   useEffect(() => {
     const timer = setTimeout(load, 0);
@@ -373,9 +415,10 @@ function TrainingDetail({ id, calendar, onBack, onEdit, onDeleted }) {
 
   const audience = AUDIENCE[training.audience];
   const people = training.audience === "TEACHERS" ? "teachers" : "students";
-  const setStatus = (action, message) => run(action, () => api(`/api/admin/trainings/${id}`, { method: "PATCH", body: { action } }), message);
+  const live = ["PUBLISHED", "CLOSED"].includes(training.status);
+  const setStatus = (action, message) => run(action, () => api(`${desk.base}/${id}`, { method: "PATCH", body: { action } }), message);
   const act = (registration, body, message) =>
-    run(registration.id, () => api(`/api/admin/trainings/${id}/registrations/${registration.id}`, { method: "POST", body }), message);
+    run(registration.id, () => api(`${desk.base}/${id}/registrations/${registration.id}`, { method: "POST", body }), message);
 
   const totals = registrations.reduce(
     (sum, row) => ({
@@ -413,19 +456,27 @@ function TrainingDetail({ id, calendar, onBack, onEdit, onDeleted }) {
                 <CalendarDays aria-hidden /> Register by <span lang={calendar === "BS" ? "ne" : undefined}>{formatDate(training.registrationDeadline, calendar)}</span>
               </p>
             )}
+            {training.host.isOrganizer && (
+              <p className="mt-2 text-sm text-muted">
+                {!desk.organizer && <>By <strong className="text-ink">{training.host.name}</strong>. </>}Schools: {describeAudience(training.targeting || {})}
+              </p>
+            )}
+            {training.status === "PENDING" && <p className="mt-2 text-sm text-ink">Praavyo is checking this. Schools hear about it once it is approved.</p>}
+            {training.status === "REJECTED" && <p className="mt-2 text-sm text-ink"><strong>Praavyo asks:</strong> {training.reviewReason}</p>}
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
             {training.status === "DRAFT" && <button type="button" disabled={Boolean(busy)} onClick={() => setStatus("publish", (data) => ({ title: "Published — schools can register now", message: toldSchools(data?.schoolsNotified || 0) }))} className="btn btn-primary"><Send aria-hidden /> Publish</button>}
             {training.status === "PUBLISHED" && <button type="button" disabled={Boolean(busy)} onClick={() => setStatus("close", (data) => ({ title: "Registration closed", message: data?.schoolsNotified ? `${data.schoolsNotified} registered school${data.schoolsNotified === 1 ? " was" : "s were"} asked to send attendance after the training.` : "" }))} className="btn btn-secondary"><Lock aria-hidden /> Close registration</button>}
             {training.status === "CLOSED" && <button type="button" disabled={Boolean(busy)} onClick={() => setStatus("reopen", "Registration reopened")} className="btn btn-secondary"><Unlock aria-hidden /> Reopen registration</button>}
             {/* Signed-in people stay in the dashboard: share the public page, don't open it. */}
-            {training.status !== "DRAFT" && <PublicShareButton href={`/trainings/${training.id}`} title={training.title} label="Copy public link" className="btn btn-ghost" />}
-            <button type="button" onClick={() => onEdit(training)} className="btn btn-ghost"><Pencil aria-hidden /> Edit</button>
-            <button type="button" onClick={() => setConfirm({ kind: "delete" })} className="btn-icon btn-ghost text-muted hover:!text-danger" aria-label="Delete training" title="Delete training"><Trash2 aria-hidden /></button>
+            {live && !training.host.isOrganizer && <PublicShareButton href={`/trainings/${training.id}`} title={training.title} label="Copy public link" className="btn btn-ghost" />}
+            <button type="button" onClick={() => onEdit(training)} className="btn btn-ghost"><Pencil aria-hidden /> {training.status === "REJECTED" ? "Correct and send again" : desk.organizer && live ? "Change last day" : "Edit"}</button>
+            {!(desk.organizer && live) && <button type="button" onClick={() => setConfirm({ kind: "delete" })} className="btn-icon btn-ghost text-muted hover:!text-danger" aria-label="Delete training" title="Delete training"><Trash2 aria-hidden /></button>}
           </div>
         </div>
       </section>
 
+      {!["PENDING", "REJECTED"].includes(training.status) && <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Figure label="Schools" value={registrations.length} />
         <Figure label={`${people} registered`} value={totals.people} />
@@ -498,7 +549,7 @@ function TrainingDetail({ id, calendar, onBack, onEdit, onDeleted }) {
                       ) : received ? (
                         <>
                           <div className="w-56">
-                            <span className="mb-1 block text-2xs font-semibold uppercase tracking-wide text-muted">Trained on</span>
+                            <span className="mb-1 block text-2xs font-semibold text-muted">Trained on</span>
                             <DatePickerField value={dayOf(registration)} onChange={(value) => setIssueDates((current) => ({ ...current, [registration.id]: value }))} calendar={calendar} clearable={false} max={isoOfDate(new Date())} align="right" />
                           </div>
                           <button type="button" disabled={Boolean(busy)} onClick={() => setConfirm({ kind: "return", registration })} className="btn btn-ghost"><Undo2 aria-hidden /> Send back</button>
@@ -525,6 +576,7 @@ function TrainingDetail({ id, calendar, onBack, onEdit, onDeleted }) {
           </ul>
         )}
       </section>
+      </>}
 
       {confirm?.kind === "return" && (
         <div className="modal-overlay" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && !busy && setConfirm(null)}>
@@ -552,7 +604,7 @@ function TrainingDetail({ id, calendar, onBack, onEdit, onDeleted }) {
         }
         message={
           confirm?.kind === "complete"
-            ? `${confirm.registration.presentCount} present ${people} get their Praavyo certificate, dated ${formatDate(new Date(`${confirm.date}T12:00:00`), calendar)}.${confirm.registration.absentCount ? ` ${confirm.registration.absentCount} absent get none.` : ""}`
+            ? `${confirm.registration.presentCount} present ${people} get a certificate from ${training.host.name}, dated ${formatDate(new Date(`${confirm.date}T12:00:00`), calendar)}.${confirm.registration.absentCount ? ` ${confirm.registration.absentCount} absent get none.` : ""}`
             : confirm?.kind === "reopen"
               ? "The certificates are withdrawn. The school's attendance stays here, ready to issue again."
               : "Every school's registration is removed too. This cannot be undone."
@@ -564,7 +616,7 @@ function TrainingDetail({ id, calendar, onBack, onEdit, onDeleted }) {
         onConfirm={() => {
           if (confirm.kind === "delete") {
             setBusy("delete");
-            api(`/api/admin/trainings/${id}`, { method: "DELETE" })
+            api(`${desk.base}/${id}`, { method: "DELETE" })
               .then(onDeleted)
               .catch((error) => { setFeedback({ type: "error", title: "Not deleted", message: error.message }); setBusy(""); setConfirm(null); });
             return;

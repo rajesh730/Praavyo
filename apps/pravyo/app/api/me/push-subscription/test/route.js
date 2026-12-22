@@ -1,6 +1,6 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, validationError } from "@/lib/apiResponse";
-import { getWebPushPublicConfig, sendAccountPush, sendPushNotifications } from "@/lib/webPush";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, validationError } from "@/lib/infrastructure/apiResponse";
+import { getWebPushPublicConfig, sendAccountPush, sendPushNotifications } from "@/lib/infrastructure/webPush";
 
 export const dynamic = "force-dynamic";
 

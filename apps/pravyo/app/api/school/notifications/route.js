@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
-import { getSchoolNotificationPayload } from "@/lib/schoolNotifications";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
+import { getSchoolNotificationPayload } from "@/lib/notifications/schoolNotifications";
 
 export async function GET(request) {
   try {

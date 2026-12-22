@@ -3,10 +3,10 @@
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import DashboardLayout from "@/components/DashboardLayout";
-import { GraduationCap as FaGraduationCap } from "lucide-react";
+import DashboardLayout from "@/components/layout/DashboardLayout";
+import TodayPanel from "@/components/dashboard/TodayPanel";
 import StudentActivityOverview from "@/components/student/StudentActivityOverview";
-import StudentNotificationCenter from "@/components/student/StudentNotificationCenter";
+import MyTrainings from "@/components/trainings/MyTrainings";
 import StudentResultCard from "@/components/student/StudentResultCard";
 import PageHeader from "@/components/ui/PageHeader";
 import LoadingState from "@/components/ui/LoadingState";
@@ -49,16 +49,15 @@ export default function StudentDashboard() {
   return (
     <DashboardLayout>
       <div className="max-w-6xl mx-auto">
-        <PageHeader
-          icon={FaGraduationCap}
-          eyebrow="Student"
-          title="Dashboard"
-          description="See your activity, notices, events, writing, and achievements from one place."
-          action={<StudentNotificationCenter />}
-        />
+        <PageHeader title={`Namaste, ${String(session.user.name || "Student").split(" ")[0]}`} />
+        <TodayPanel role="STUDENT" />
 
         <div className="mt-4">
           <StudentResultCard />
+        </div>
+
+        <div className="mt-4">
+          <MyTrainings />
         </div>
 
         <div className="mt-4">

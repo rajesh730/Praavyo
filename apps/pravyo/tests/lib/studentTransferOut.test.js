@@ -19,12 +19,12 @@ jest.mock("@/models/User", () => ({
   __esModule: true,
   default: { findById: jest.fn(() => ({ select: () => ({ lean: async () => ({ schoolName: "Green Villege" }) }) })) },
 }));
-jest.mock("@/lib/studentEnrollment", () => ({
+jest.mock("@/lib/students/studentEnrollment", () => ({
   ensureActiveAcademicYear: jest.fn(async () => ({ _id: "year-1", year: "2083", yearStart: 2026 })),
-  closeCurrentEnrollments: jest.requireActual("@/lib/studentEnrollment").closeCurrentEnrollments,
-  makeEnrollmentEntry: jest.requireActual("@/lib/studentEnrollment").makeEnrollmentEntry,
+  closeCurrentEnrollments: jest.requireActual("@/lib/students/studentEnrollment").closeCurrentEnrollments,
+  makeEnrollmentEntry: jest.requireActual("@/lib/students/studentEnrollment").makeEnrollmentEntry,
 }));
-jest.mock("@/lib/studentTransfers", () => ({ OPEN_TRANSFER_STATUSES: ["PENDING_RELEASE", "RELEASED", "PENDING_ADMISSION", "PENDING"] }));
+jest.mock("@/lib/students/studentTransfers", () => ({ OPEN_TRANSFER_STATUSES: ["PENDING_RELEASE", "RELEASED", "PENDING_ADMISSION", "PENDING"] }));
 jest.mock("mongoose", () => {
   const actual = jest.requireActual("mongoose");
   return {
@@ -43,7 +43,7 @@ import ParentStudentLink from "@/models/ParentStudentLink";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import {
   parseTransferOutInput, transferStudentOut, undoTransferOut, TransferOutError,
-} from "@/lib/studentTransferOut";
+} from "@/lib/students/studentTransferOut";
 
 const SCHOOL = "507f1f77bcf86cd799439000";
 

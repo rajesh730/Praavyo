@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { School as FaSchool } from "lucide-react";
-import { normalizeImageUrl } from "@/lib/imageUrls";
+import { normalizeImageUrl } from "@/lib/shared/imageUrls";
 
 export default function SchoolLogoMark({
   imageUrl,

@@ -1,4 +1,4 @@
-import ManageExamsPage from '@pravyo/cas/components/ManageExamsPage';
+import ManageExamsPage from '@pravyo/cas/components/exams/ManageExamsPage';
 
 export const dynamic = 'force-dynamic';
 

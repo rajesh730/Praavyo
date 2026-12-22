@@ -1,7 +1,7 @@
 "use client";
 
 import { useSession } from "next-auth/react";
-import DashboardLayout from "@/components/DashboardLayout";
+import DashboardLayout from "@/components/layout/DashboardLayout";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import GuardianRoster from "@/components/school/GuardianRoster";

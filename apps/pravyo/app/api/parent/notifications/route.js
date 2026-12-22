@@ -1,12 +1,12 @@
-import { successResponse, internalServerError } from "@/lib/apiResponse";
+import { successResponse, internalServerError } from "@/lib/infrastructure/apiResponse";
 import {
   requireParentSession,
   getParentChildren,
-} from "@/lib/parentAccess";
+} from "@/lib/parents/parentAccess";
 import {
   listParentNotifications,
   markParentNotificationsRead,
-} from "@/lib/parentNotifications";
+} from "@/lib/notifications/parentNotifications";
 
 export const dynamic = "force-dynamic";
 

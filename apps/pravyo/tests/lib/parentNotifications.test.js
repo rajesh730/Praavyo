@@ -38,10 +38,10 @@ jest.mock("@pravyo/db/models/UserNotification", () => ({
     updateOne: jest.fn(),
   },
 }));
-jest.mock("@pravyo/core/webPush", () => ({
+jest.mock("@pravyo/platform/webPush", () => ({
   sendPushNotifications: jest.fn(),
 }));
-jest.mock("@pravyo/core/realtimeBus", () => ({
+jest.mock("@pravyo/platform/realtimeBus", () => ({
   publishRealtimeEvent: jest.fn(),
 }));
 
@@ -49,13 +49,13 @@ import Parent from "@pravyo/db/models/Parent";
 import Student from "@pravyo/db/models/Student";
 import ParentStudentLink from "@pravyo/db/models/ParentStudentLink";
 import UserNotification from "@pravyo/db/models/UserNotification";
-import { sendPushNotifications } from "@pravyo/core/webPush";
-import { publishRealtimeEvent } from "@pravyo/core/realtimeBus";
+import { sendPushNotifications } from "@pravyo/platform/webPush";
+import { publishRealtimeEvent } from "@pravyo/platform/realtimeBus";
 import {
   createParentNotificationsForTargets,
   normalizeNotificationActionUrl,
   notifyGuardians,
-} from "@/lib/parentNotifications";
+} from "@/lib/notifications/parentNotifications";
 
 function selectedLean(rows) {
   return {

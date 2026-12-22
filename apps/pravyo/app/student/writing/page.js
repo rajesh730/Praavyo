@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
-import { authOptions } from "@/lib/authOptions";
-import DashboardLayout from "@/components/DashboardLayout";
+import { authOptions } from "@/lib/auth/authOptions";
+import DashboardLayout from "@/components/layout/DashboardLayout";
 import StudentWritingWorkspace from "@/components/student/StudentWritingWorkspace";
 
 export const metadata = {

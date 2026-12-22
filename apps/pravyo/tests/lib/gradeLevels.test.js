@@ -8,8 +8,8 @@ import {
   resolveSchoolGrades,
   sortGrades,
 } from "@pravyo/core/gradeLevels";
-import { getEquivalentGradeValues, normalizeGradeValue } from "@/lib/schoolGrades";
-import { getGradeNumber, getNextGrade, getOrderedGrades, isTopGrade } from "@/lib/academicYear";
+import { getEquivalentGradeValues, normalizeGradeValue } from "@/lib/academics/schoolGrades";
+import { getGradeNumber, getNextGrade, getOrderedGrades, isTopGrade } from "@/lib/academics/academicYear";
 
 describe("grade catalogue", () => {
   it("offers Nursery, LKG, UKG and Grade 1–12", () => {

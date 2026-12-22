@@ -16,7 +16,7 @@ export default function GlobalError({ error, reset }) {
         <div className="flex h-16 w-16 items-center justify-center rounded-card bg-danger-soft text-2xl text-danger">
           <FaExclamationTriangle />
         </div>
-        <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-danger">
+        <p className="mt-4 text-xs font-semibold text-danger">
           Something went wrong
         </p>
         <h1 className="mt-3">This screen could not load</h1>

@@ -1,4 +1,4 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   sheetInput,
@@ -11,7 +11,7 @@ import {
   outcomeInput,
   examCreateInput,
   examUpdateInput,
-} from '../lib/casValidation.js';
+} from '../lib/validation/casValidation.js';
 
 const scope = {
   academicYear: 'aaaaaaaaaaaaaaaaaaaaaaaa', grade: 'Grade 3',

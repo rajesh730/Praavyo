@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SubjectCard } from '@/components/parent/ChildProgress';
-import { createTranslator } from '@/lib/parentI18n';
+import { createTranslator } from '@/lib/parents/parentI18n';
 
 const t = createTranslator('en');
 const pick = (en) => en;

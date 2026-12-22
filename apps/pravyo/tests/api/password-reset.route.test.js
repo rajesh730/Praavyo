@@ -1,15 +1,15 @@
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@pravyo/auth/rateLimit", () => ({ applyRateLimit: jest.fn(async () => ({ ok: true })) }));
-jest.mock("@/lib/passwordRecovery", () => ({
+jest.mock("@/lib/auth/passwordRecovery", () => ({
   RESET_LINK_MINUTES: 30,
   findRecoveryAccount: jest.fn(),
   issueResetToken: jest.fn(async () => "c".repeat(64)),
 }));
-jest.mock("@/lib/emailService", () => ({ sendPasswordResetEmail: jest.fn(async () => ({ success: true })) }));
+jest.mock("@/lib/infrastructure/emailService", () => ({ sendPasswordResetEmail: jest.fn(async () => ({ success: true })) }));
 
 import { applyRateLimit } from "@pravyo/auth/rateLimit";
-import { findRecoveryAccount } from "@/lib/passwordRecovery";
-import { sendPasswordResetEmail } from "@/lib/emailService";
+import { findRecoveryAccount } from "@/lib/auth/passwordRecovery";
+import { sendPasswordResetEmail } from "@/lib/infrastructure/emailService";
 import { POST } from "@/app/api/password-reset/request/route";
 
 const post = (body) => new Request("http://localhost/api/password-reset/request", { method: "POST", body: JSON.stringify(body) });

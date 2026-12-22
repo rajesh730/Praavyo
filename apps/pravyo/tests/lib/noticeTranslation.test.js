@@ -22,7 +22,7 @@ jest.mock("@pravyo/db/models/NoticeTranslation", () => ({
 
 import Anthropic from "@anthropic-ai/sdk";
 import NoticeTranslation from "@pravyo/db/models/NoticeTranslation";
-import { detectNoticeLanguage, translationTargetFor } from "@/lib/noticeLanguage";
+import { detectNoticeLanguage, translationTargetFor } from "@/lib/notices/noticeLanguage";
 import {
   TRANSLATION_MODEL,
   cleanTranslationInput,
@@ -30,7 +30,7 @@ import {
   requestTranslation,
   saveTranslation,
   translationCacheKey,
-} from "@/lib/noticeTranslation";
+} from "@/lib/notices/noticeTranslation";
 
 const reply = (payload, extra = {}) => ({
   stop_reason: "end_turn",

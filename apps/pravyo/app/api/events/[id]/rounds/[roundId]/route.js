@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import dbConnect from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import dbConnect from "@/lib/infrastructure/db";
 import EventRound from "@/models/EventRound";
 import RoundParticipant from "@/models/RoundParticipant";
 import EventNotice from "@/models/EventNotice";
 import Event from "@/models/Event";
 import Achievement from "@/models/Achievement";
-import { getManageableEventOrResponse } from "@/lib/eventRoundAccess";
-import { getLatestRound } from "@/lib/competitionFlow";
+import { getManageableEventOrResponse } from "@/lib/events/eventRoundAccess";
+import { getLatestRound } from "@/lib/events/competitionFlow";
 
 function cleanRoundPayload(body) {
   const payload = {};

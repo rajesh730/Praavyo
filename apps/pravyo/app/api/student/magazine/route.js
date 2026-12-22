@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import MagazineIssue from "@/models/MagazineIssue";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
-import { requireApiSession } from "@/lib/authz";
-import { serializeMagazineIssue } from "@/lib/magazineIssues";
-import { buildStudentLookupForSession } from "@/lib/studentIdentity";
+import { requireApiSession } from "@/lib/auth/authz";
+import { serializeMagazineIssue } from "@/lib/writing/magazineIssues";
+import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
 
 function studentLookup(session) {
   return {

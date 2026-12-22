@@ -17,7 +17,7 @@ import ParentStudentLink from "@/models/ParentStudentLink";
 import {
   linkGuardianFromStudentRecord,
   linkGuardiansForStudents,
-} from "@/lib/guardianLinking";
+} from "@/lib/parents/guardianLinking";
 
 /**
  * Auto-linking runs inside student registration, so its failure modes matter
@@ -230,7 +230,7 @@ describe("bulk linking", () => {
 });
 
 describe("syncGuardianFromStudentRecord — editing a student keeps the guardian in step", () => {
-  const { syncGuardianFromStudentRecord } = require("@/lib/guardianLinking");
+  const { syncGuardianFromStudentRecord } = require("@/lib/parents/guardianLinking");
 
   function linkedTo(parentId) {
     ParentStudentLink.findOne.mockReturnValue({
@@ -347,7 +347,7 @@ describe("syncGuardianFromStudentRecord — editing a student keeps the guardian
 
 
 describe("two families must never be merged by a shared contact", () => {
-  const { guardianNamesMatch, normalizeGuardianName } = require("@/lib/guardianLinking");
+  const { guardianNamesMatch, normalizeGuardianName } = require("@/lib/parents/guardianLinking");
 
   it("normalises names for comparison", () => {
     expect(normalizeGuardianName("  Anita   RAI ")).toBe("anita rai");

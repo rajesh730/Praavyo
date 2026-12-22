@@ -1,29 +1,29 @@
-jest.mock("@/lib/authz", () => ({ requireApiSession: jest.fn() }));
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/auth/authz", () => ({ requireApiSession: jest.fn() }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/Student", () => ({ __esModule: true, default: { findOne: jest.fn() } }));
 jest.mock("@/models/SchoolMagazineArticle", () => ({ __esModule: true, default: { findOne: jest.fn(), create: jest.fn() } }));
-jest.mock("@/lib/workIndicatorRealtime", () => ({ publishWorkIndicatorsUpdate: jest.fn() }));
-jest.mock("@/lib/magazineNotifications", () => ({ notifySchoolMagazineSubmitted: jest.fn() }));
-jest.mock("@/lib/writingCategories", () => ({
+jest.mock("@/lib/notifications/workIndicatorRealtime", () => ({ publishWorkIndicatorsUpdate: jest.fn() }));
+jest.mock("@/lib/notifications/magazineNotifications", () => ({ notifySchoolMagazineSubmitted: jest.fn() }));
+jest.mock("@pravyo/core/writingCategories", () => ({
   normalizeSubmissionSource: jest.fn(() => "MAGAZINE"),
   normalizeWritingCategory: jest.fn(() => "POEM"),
 }));
-jest.mock("@/lib/magazineIssues", () => ({ findOpenMagazineIssue: jest.fn() }));
-jest.mock("@/lib/studentEnrollment", () => ({ buildAuthoredEraSnapshot: jest.fn(() => ({})) }));
-jest.mock("@/lib/studentIdentity", () => ({ buildStudentLookupForSession: jest.fn(() => ({ _id: "student-3" })) }));
-jest.mock("@/lib/writingMedia", () => ({
+jest.mock("@/lib/writing/magazineIssues", () => ({ findOpenMagazineIssue: jest.fn() }));
+jest.mock("@/lib/students/studentEnrollment", () => ({ buildAuthoredEraSnapshot: jest.fn(() => ({})) }));
+jest.mock("@/lib/students/studentIdentity", () => ({ buildStudentLookupForSession: jest.fn(() => ({ _id: "student-3" })) }));
+jest.mock("@/lib/writing/writingMedia", () => ({
   cleanupRemovedWritingMedia: jest.fn(),
   resolveWritingCover: jest.fn(async () => null),
   resolveWritingImages: jest.fn(async () => []),
 }));
-jest.mock("@/lib/writingTags", () => ({ normalizeWritingTags: jest.fn(() => []) }));
-jest.mock("@/lib/studentWritings", () => ({ WAITING_FOR_SCHOOL: "Waiting" }));
+jest.mock("@/lib/writing/writingTags", () => ({ normalizeWritingTags: jest.fn(() => []) }));
+jest.mock("@/lib/writing/studentWritings", () => ({ WAITING_FOR_SCHOOL: "Waiting" }));
 
-import { requireApiSession } from "@/lib/authz";
+import { requireApiSession } from "@/lib/auth/authz";
 import Student from "@/models/Student";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
-import { findOpenMagazineIssue } from "@/lib/magazineIssues";
-import { notifySchoolMagazineSubmitted } from "@/lib/magazineNotifications";
+import { findOpenMagazineIssue } from "@/lib/writing/magazineIssues";
+import { notifySchoolMagazineSubmitted } from "@/lib/notifications/magazineNotifications";
 import { POST } from "@/app/api/student/writings/route";
 
 const student = { _id: "student-3", school: "school-1", grade: "Grade 3", name: "Grade Three Writer" };

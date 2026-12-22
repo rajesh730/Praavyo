@@ -275,13 +275,13 @@ export default function EventNoticeManager({ eventId, eventTitle = "Event", read
                   <Icon />
                 </span>
                 <span>
-                  <span className="block text-xs font-semibold text-muted">
+                  <span className="block text-xs text-muted">
                     {title}
                   </span>
                   <strong className="block text-2xl font-semibold text-ink">
                     {value}
                   </strong>
-                  <span className="block text-xs font-semibold text-muted">
+                  <span className="block text-xs text-muted">
                     {detail}
                   </span>
                 </span>
@@ -300,7 +300,7 @@ export default function EventNoticeManager({ eventId, eventTitle = "Event", read
           </div>
           <form onSubmit={saveNotice} className="space-y-4">
             <label className="block">
-              <span className="mb-1 block text-sm font-semibold text-muted">
+              <span className="mb-1 block text-sm text-muted">
                 Title
               </span>
               <input
@@ -313,7 +313,7 @@ export default function EventNoticeManager({ eventId, eventTitle = "Event", read
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-sm font-semibold text-muted">
+              <span className="mb-1 block text-sm text-muted">
                 Message
               </span>
               <textarea
@@ -327,7 +327,7 @@ export default function EventNoticeManager({ eventId, eventTitle = "Event", read
             </label>
             <div className="grid gap-4 md:grid-cols-2">
               <label>
-                <span className="mb-1 block text-sm font-semibold text-muted">
+                <span className="mb-1 block text-sm text-muted">
                   Notice Type
                 </span>
                 <select
@@ -345,7 +345,7 @@ export default function EventNoticeManager({ eventId, eventTitle = "Event", read
                 </select>
               </label>
               <label>
-                <span className="mb-1 block text-sm font-semibold text-muted">
+                <span className="mb-1 block text-sm text-muted">
                   Save As
                 </span>
                 <select
@@ -489,16 +489,16 @@ export default function EventNoticeManager({ eventId, eventTitle = "Event", read
               </button>
             ))}
           </div>
-          <span className="text-xs font-semibold text-muted">Sort by: Newest</span>
+          <span className="text-xs text-muted">Sort by: Newest</span>
         </div>
 
         <div>
           {loading ? (
-            <p className="p-6 text-center text-sm font-semibold text-muted">
+            <p className="p-6 text-center text-sm text-muted">
               Loading notices...
             </p>
           ) : filteredNotices.length === 0 ? (
-            <p className="p-6 text-center text-sm font-semibold text-muted">
+            <p className="p-6 text-center text-sm text-muted">
               No notices match this view yet.
             </p>
           ) : (
@@ -535,7 +535,7 @@ export default function EventNoticeManager({ eventId, eventTitle = "Event", read
                       <p className="mt-1 line-clamp-2 text-sm text-muted">
                         {notice.message}
                       </p>
-                      <p className="mt-2 text-xs font-semibold text-muted">
+                      <p className="mt-2 text-xs text-muted">
                         <AppDate value={notice.publishedAt || notice.createdAt} mode="dateTime" fallback="Draft" /> - Public
                       </p>
                     </div>

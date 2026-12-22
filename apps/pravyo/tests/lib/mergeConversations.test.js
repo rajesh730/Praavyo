@@ -1,4 +1,4 @@
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/Conversation", () => ({
   __esModule: true,
   default: { find: jest.fn(), updateOne: jest.fn(), updateMany: jest.fn() },
@@ -10,7 +10,7 @@ jest.mock("@/models/Message", () => ({
 
 import Conversation from "@/models/Conversation";
 import Message from "@/models/Message";
-import { mergeDuplicateConversations } from "@/lib/mergeConversations";
+import { mergeDuplicateConversations } from "@/lib/messaging/mergeConversations";
 
 /**
  * One thread per guardian per child.

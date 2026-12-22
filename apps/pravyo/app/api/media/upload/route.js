@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
-import { bucketForVisibility, isR2Configured, putR2Object } from "@/lib/r2Storage";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
+import { bucketForVisibility, isR2Configured, putR2Object } from "@/lib/media/r2Storage";
 import MediaAsset from "@/models/MediaAsset";
 import Student from "@/models/Student";
 import Teacher from "@/models/Teacher";
-import { buildStudentLookupForSession } from "@/lib/studentIdentity";
-import { errorResponse, successResponse, validationError } from "@/lib/apiResponse";
+import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { errorResponse, successResponse, validationError } from "@/lib/infrastructure/apiResponse";
 
 const PURPOSES = {
   SCHOOL_LOGO: { role: "SCHOOL_ADMIN", visibility: "PUBLIC", maxBytes: 800_000 },

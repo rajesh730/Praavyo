@@ -1,16 +1,16 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { getServerSession } from "next-auth";
-import connectDB from "@/lib/db";
-import { authOptions } from "@/lib/authOptions";
+import connectDB from "@/lib/infrastructure/db";
+import { authOptions } from "@/lib/auth/authOptions";
 import Teacher from "@/models/Teacher";
 import User from "@/models/User";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
 import PrintButton from "@/components/school/PrintButton";
-import { teacherCardTokenUrl, teacherCardUrl } from "@/lib/teacherCard";
-import { teacherCardSignInToken } from "@/lib/teacherAccounts";
-import { printableOrigin } from "@/lib/siteUrl";
-import { cardQrSvg } from "@/lib/cardQr";
+import { teacherCardTokenUrl, teacherCardUrl } from "@/lib/teachers/teacherCard";
+import { teacherCardSignInToken } from "@/lib/teachers/teacherAccounts";
+import { printableOrigin } from "@/lib/public/siteUrl";
+import { cardQrSvg } from "@/lib/shared/cardQr";
 
 /**
  * A printable Teacher Login Card.

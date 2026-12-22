@@ -1,7 +1,7 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
-jest.mock("@/lib/parentJourney", () => ({ buildStudentJourney: jest.fn() }));
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
+jest.mock("@/lib/parents/parentJourney", () => ({ buildStudentJourney: jest.fn() }));
 jest.mock("@/models/Student", () => ({
   __esModule: true,
   default: { findOne: jest.fn() },
@@ -24,7 +24,7 @@ import Student from "@/models/Student";
 import Parent from "@/models/Parent";
 import ParentStudentLink from "@/models/ParentStudentLink";
 import AuditLog from "@/models/AuditLog";
-import { buildStudentJourney } from "@/lib/parentJourney";
+import { buildStudentJourney } from "@/lib/parents/parentJourney";
 import { POST } from "@/app/api/school/assisted-access/route";
 
 /**

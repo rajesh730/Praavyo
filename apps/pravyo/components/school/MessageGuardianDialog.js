@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useState } from "react";
 import Link from "next/link";
 import { X as FaTimes, Send as FaPaperPlane, UserLock as FaUserLock } from "lucide-react";
@@ -35,7 +36,7 @@ export default function MessageGuardianDialog({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ linkId, message }),
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Could not send");
       setSent(true);
     } catch (err) {

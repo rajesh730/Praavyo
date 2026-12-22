@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BookOpen, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Pencil, Plus, Trash2, X } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { defaultSubjectSplit } from "@pravyo/core/internalMarkScheme";
@@ -177,17 +177,17 @@ export default function SubjectManager() {
   if (!data && !notice) return <p className="p-4 text-sm text-muted sm:p-5">Loading subjects...</p>;
 
   return (
-    <section className="mx-auto max-w-6xl space-y-4 p-4 sm:p-5">
+    <section className="space-y-4">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-2 font-semibold text-ink"><BookOpen size={20} aria-hidden /> Manage Subjects</h1>
+          <h1>Subjects</h1>
           <p className="mt-1 text-sm text-muted">
             One subject list for daily teaching and exams. Switch on <strong>Internal exam</strong> for subjects in the school&apos;s written exam
             {current?.cas ? <> and <strong>CAS exam</strong> for subjects assessed in CAS</> : null}. Each exam shows only its own subjects.
           </p>
         </div>
         {current && (
-          <label className="flex items-center gap-2 text-sm font-semibold text-muted">
+          <label className="flex items-center gap-2 text-sm text-muted">
             Grade
             <select className="input min-w-36" value={current.grade} onChange={(event) => { setGrade(event.target.value); setForm(null); }}>
               {grades.map((row) => <option key={row.grade} value={row.grade}>{row.grade}</option>)}
@@ -210,7 +210,7 @@ export default function SubjectManager() {
             <p className="p-4 text-sm text-muted">No subjects registered for {current.grade} yet.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-left text-sm">
+              <table className="phone-rows w-full min-w-[760px] text-left text-sm">
                 <thead className="bg-surface-2 text-xs text-muted">
                   <tr>
                     <th className="px-4 py-2">Subject</th>
@@ -221,13 +221,13 @@ export default function SubjectManager() {
                 <tbody className="divide-line">
                   {subjects.map((subject) => (
                     <tr key={subject.id}>
-                      <td className="px-4 py-2.5">
+                      <td data-cell="main" className="px-4 py-2.5">
                         <div className="font-semibold text-ink">{subject.titleEn}</div>
                         <div className="text-xs text-muted">{subject.titleNe ? `${subject.titleNe} · ` : ""}{subject.code}{subject.creditHours != null ? ` · ${subject.creditHours} credit hrs` : ""}</div>
                         {subject.kind === "OPTIONAL" && <span className="badge badge-warning mt-1 text-xs">Optional · {subject.optionalGroup}</span>}
                       </td>
                       {uses.map((use) => (
-                        <td key={use.field} className="px-4 py-2.5">
+                        <td key={use.field} data-label={use.label} className="px-4 py-2.5">
                           <Switch
                             checked={Boolean(subject[use.field])}
                             onChange={(value) => flip(subject, use, value)}
@@ -242,9 +242,9 @@ export default function SubjectManager() {
                           )}
                         </td>
                       ))}
-                      <td className="px-4 py-2.5 text-muted">{subject.sections.length ? subject.sections.join(", ") : "All sections"}</td>
-                      <td className="px-4 py-2.5 text-muted">{subject.teachers}</td>
-                      <td className="px-4 py-2.5 text-right">
+                      <td data-label="Sections" className="px-4 py-2.5 text-muted">{subject.sections.length ? subject.sections.join(", ") : "All sections"}</td>
+                      <td data-label="Teachers" className="px-4 py-2.5 text-muted">{subject.teachers}</td>
+                      <td data-cell="side" className="px-4 py-2.5 text-right">
                         <div className="inline-flex gap-1">
                           <button type="button" className="btn-icon btn-ghost" aria-label={`Edit ${subject.titleEn}`} onClick={() => setForm({ ...EMPTY_FORM, ...subject, creditHours: subject.creditHours ?? "" })}><Pencil size={16} /></button>
                           <button type="button" className="btn-icon btn-ghost text-danger" aria-label={`Delete ${subject.titleEn}`} onClick={() => setPendingDelete(subject)}><Trash2 size={16} /></button>
@@ -430,20 +430,20 @@ function OptionalAssignments({ grade, sections, onSaved }) {
       ) : (
         <>
           <div className="max-h-[28rem] overflow-auto">
-            <table className="w-full min-w-[560px] text-left text-sm">
+            <table className="phone-rows w-full min-w-[560px] text-left text-sm">
               <thead className="sticky top-0 bg-surface-2 text-xs text-muted">
                 <tr><th className="px-4 py-2">Roll</th><th className="px-4 py-2">Student</th>{payload.groups.map((group) => <th key={group.group} className="px-4 py-2">{group.group}</th>)}</tr>
               </thead>
               <tbody className="divide-line">
                 {payload.students.map((student) => (
                   <tr key={student.id}>
-                    <td className="px-4 py-2 text-muted">{student.rollNumber || "—"}</td>
-                    <td className="px-4 py-2 font-medium text-ink">{student.name}{student.section ? <span className="ml-1 text-xs text-muted">({student.section})</span> : null}</td>
+                    <td data-cell="side" className="px-4 py-2 text-muted"><span className="md:hidden">Roll </span>{student.rollNumber || "—"}</td>
+                    <td data-cell="main" className="px-4 py-2 font-medium text-ink">{student.name}{student.section ? <span className="ml-1 text-xs text-muted">({student.section})</span> : null}</td>
                     {payload.groups.map((group) => {
                       const options = group.subjects.filter((s) => !s.sections.length || s.sections.includes(student.section));
                       const value = (draft[student.id] || []).find((id) => group.subjects.some((s) => s.id === id)) || "";
                       return (
-                        <td key={group.group} className="px-4 py-2">
+                        <td key={group.group} data-label={group.group} className="px-4 py-2">
                           <select className="input w-full" value={value} onChange={(e) => pick(student, group, e.target.value)} aria-label={`${group.group} for ${student.name}`}>
                             <option value="">Not assigned</option>
                             {options.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}

@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { BadgeCheck, ExternalLink } from "lucide-react";
-import DashboardLayout from "@/components/DashboardLayout";
+import DashboardLayout from "@/components/layout/DashboardLayout";
 import PageHeader from "@/components/ui/PageHeader";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
-import { formatDate, formatMonthYear } from "@/lib/nepaliDate";
+import { formatDate, formatMonthYear } from "@/lib/shared/nepaliDate";
 import { KIND_OPTIONS } from "@/components/portfolio/MyPortfolio";
 
 const KIND_LABEL = Object.fromEntries(KIND_OPTIONS);
@@ -83,7 +83,7 @@ export default function TeacherVerificationsPage() {
         {!requests && !error && <LoadingState title="Loading requests" message="Checking what students asked you to verify." />}
 
         {requests?.length === 0 && (
-          <p className="card p-4 text-sm font-semibold text-muted">No requests waiting. When a student asks you, it appears here and in your bell.</p>
+          <p className="card p-4 text-sm text-muted">No requests waiting. When a student asks you, it appears here and in your bell.</p>
         )}
 
         {requests?.length > 0 && (
@@ -92,7 +92,7 @@ export default function TeacherVerificationsPage() {
               <li key={row.id} className="card p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-muted">
+                    <p className="text-sm text-muted">
                       {row.studentName}{row.studentGrade ? ` · ${row.studentGrade}` : ""}{row.schoolName ? ` · ${row.schoolName}` : ""}
                     </p>
                     <p className="mt-1 font-semibold text-ink">{row.title}</p>

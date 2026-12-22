@@ -1,16 +1,17 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect -- this effect restores a local dismissal preference. */
 
+import { readJson } from "@/lib/client/readJson";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BookOpen as FaBookOpen, CalendarDays as FaCalendarAlt, BadgeCheck as FaCertificate, Check as FaCheck, Download as FaDownload, GraduationCap as FaGraduationCap, Earth as FaGlobeAsia, House as FaHome, PenTool as FaPenNib, School as FaSchool, Share2 as FaShareAlt, X as FaTimes, Trophy as FaTrophy, CircleUser as FaUserCircle } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
-import EmptyState from "@/components/EmptyState";
+import EmptyState from "@/components/shared/EmptyState";
 import LoadingState from "@/components/ui/LoadingState";
 import SchoolLogoMark from "@/components/public/SchoolLogoMark";
-import { formatPlacement, formatDate } from "@/lib/displayFormat";
+import { formatPlacement, formatDate } from "@/lib/shared/displayFormat";
 import Glyph from "@/components/ui/Glyph";
-import PdfDownloadLink from "@pravyo/cas/components/PdfDownloadLink";
+import PdfDownloadLink from "@pravyo/cas/components/report/PdfDownloadLink";
 
 const CELEBRATION_WINDOW_DAYS = 30;
 const CELEBRATION_DISMISS_KEY = "pravyo:celebrated-certificates";
@@ -57,7 +58,7 @@ function CelebrationBanner({ achievement, firstName, onDismiss }) {
             {isWin ? "🏆" : "🎓"}
           </span>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-white">
+            <p className="text-xs font-semibold text-white">
               Congratulations{firstName ? `, ${firstName}` : ""}!
             </p>
             <h2 className="mt-1 font-semibold leading-tight">
@@ -111,14 +112,14 @@ function SchoolIdentityCard({ student }) {
         shapeClassName="rounded-card"
       />
       <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-wide text-subtle">
+        <p className="text-xs font-semibold text-subtle">
           School
         </p>
         <h2 className="truncate font-semibold text-ink">
           {student.schoolName}
         </h2>
         {details && (
-          <p className="mt-0.5 truncate text-sm font-semibold text-muted">
+          <p className="mt-0.5 truncate text-sm text-muted">
             {details}
           </p>
         )}
@@ -152,7 +153,7 @@ function PublicProfileCard({ studentId, name }) {
           <h2 className="font-semibold text-ink">
             Your public profile is live
           </h2>
-          <p className="mt-1 text-sm font-semibold text-muted">
+          <p className="mt-1 text-sm text-muted">
             Share a verified portfolio of {name ? `${name}'s` : "your"} achievements,
             certificates, and writing with family and the world.
           </p>
@@ -191,7 +192,7 @@ function CertificatesAndAchievements({ achievements }) {
           <h2 className="font-semibold text-ink">
             My Certificates & Achievements
           </h2>
-          <p className="text-sm font-semibold text-muted">
+          <p className="text-sm text-muted">
             Verified results and issued certificates from your school.
           </p>
         </div>
@@ -224,16 +225,16 @@ function CertificatesAndAchievements({ achievements }) {
                 <h3 className="break-words font-semibold leading-snug text-ink">
                   {certificate.event?.title || certificate.title}
                 </h3>
-                <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-muted">
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
                   <FaCalendarAlt className="text-brand-strong" />
                   {formatDate(certificate.certificateIssuedAt || certificate.awardedAt)}
                 </p>
                 {certificate.certificateCode ? (
-                  <p className="mt-1 break-all text-2xs font-semibold uppercase tracking-wide text-subtle">
+                  <p className="mt-1 break-all text-2xs font-semibold text-subtle">
                     ID: {certificate.certificateCode}
                   </p>
                 ) : (
-                  <p className="mt-1 text-2xs font-semibold uppercase tracking-wide text-subtle">
+                  <p className="mt-1 text-2xs font-semibold text-subtle">
                     Certificate not issued yet
                   </p>
                 )}
@@ -313,7 +314,7 @@ function WritingActivityInsights({ summary }) {
             <h2 className="font-semibold text-ink">
               My Writing Activity
             </h2>
-            <p className="text-sm font-semibold text-muted">
+            <p className="text-sm text-muted">
               Your writing count by review status and publishing destination.
             </p>
           </div>
@@ -394,7 +395,7 @@ function WritingActivityInsights({ summary }) {
         <div className="card p-4">
           <h3 className="font-semibold text-ink">Writing Types</h3>
           {categoryEntries.length === 0 ? (
-            <p className="mt-3 text-xs font-semibold text-muted">
+            <p className="mt-3 text-xs text-muted">
               No writing categories yet.
             </p>
           ) : (
@@ -440,7 +441,7 @@ export default function StudentActivityOverview() {
         const res = await fetch("/api/student/activity-summary", {
           cache: "no-store",
         });
-        const payload = await res.json();
+        const payload = await readJson(res);
 
         if (!res.ok) {
           throw new Error(payload.message || "Failed to load activity");

@@ -1,4 +1,4 @@
-import { teacherHandler } from '@pravyo/cas/lib/casRoute';
+import { teacherHandler } from '@pravyo/cas/lib/http/casRoute';
 import * as cas from '@/lib/exams/casEndpoints';
 
 export const dynamic = 'force-dynamic';

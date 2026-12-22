@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { register } from 'node:module';
 import mongoose from 'mongoose';
-import { startLocalMongo } from './helpers/localMongo.mjs';
+import { startLocalMongo } from '../../../scripts/shared/local-mongo.mjs';
 
 describe('curriculum theme management on an isolated MongoDB replica set', {
   skip: process.env.CAS_TEST_MONGOD ? false : 'Set CAS_TEST_MONGOD to run database integration tests',
@@ -17,7 +17,7 @@ describe('curriculum theme management on an isolated MongoDB replica set', {
     mongo = await startLocalMongo(process.env.CAS_TEST_MONGOD);
     process.env.MONGODB_URI = mongo.uri;
     register('./helpers/service-loader.mjs', import.meta.url);
-    service = await import('../lib/casCurriculumService.js');
+    service = await import('../lib/curriculum/casCurriculumService.js');
     [Subject, Outcome, Assessment, AcademicYear, Exam, ThemeExam] = await Promise.all([
       import('@pravyo/db/models/cas/CasSubject'),
       import('@pravyo/db/models/cas/CasLearningOutcome'),
@@ -144,7 +144,7 @@ describe('curriculum theme management on an isolated MongoDB replica set', {
   it('makes exam assignment the only assessment gate and keeps scored rows in their theme', async () => {
     const f = await fixture();
     const subject = String(f.subject._id);
-    const sheets = await import('../lib/casSheetService.js');
+    const sheets = await import('../lib/assessment/casSheetService.js');
     const exam = await Exam.create({ school: f.actor.school, academicYear: f.academicYear._id, name: 'First Terminal Examination' });
     const assessable = async () => (await sheets.loadThemes(f.actor, {
       grade: 'Grade 3', subject, exam: String(exam._id), academicYear: String(f.academicYear._id),

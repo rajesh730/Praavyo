@@ -1,11 +1,11 @@
 import Link from "next/link";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import User from "@/models/User";
 import Student from "@/models/Student";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 import Achievement from "@/models/Achievement";
-import { getActiveCertificateFilter } from "@/lib/certificates";
+import { getActiveCertificateFilter } from "@/lib/events/certificates";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import MagazineIssue from "@/models/MagazineIssue";
 import PublicSiteNav from "@/components/public/PublicSiteNav";
@@ -14,18 +14,18 @@ import PublicShareButton from "@/components/public/PublicShareButton";
 import ExpandableStoryText from "@/components/public/ExpandableStoryText";
 import SchoolInquiryForm from "@/components/public/SchoolInquiryForm";
 import SchoolAdmissionForm from "@/components/public/SchoolAdmissionForm";
-import { getAdmissionSeason } from "@/lib/schoolAdmission";
-import { sortGrades } from "@/lib/schoolGrades";
-import { stripWritingMarkup } from "@/components/WritingContent";
+import { getAdmissionSeason } from "@/lib/admissions/schoolAdmission";
+import { sortGrades } from "@/lib/academics/schoolGrades";
+import { stripWritingMarkup } from "@/components/writing/WritingContent";
 import {
   serializeWritingImage,
   serializeWritingImages,
   WritingCover,
   WritingTags,
-} from "@/components/WritingMedia";
-import { normalizeImageUrl } from "@/lib/imageUrls";
-import { formatPlacement } from "@/lib/displayFormat";
-import { getMapDirectionsUrl, parseGoogleMapEmbed } from "@/lib/googleMapEmbed";
+} from "@/components/writing/WritingMedia";
+import { normalizeImageUrl } from "@/lib/shared/imageUrls";
+import { formatPlacement } from "@/lib/shared/displayFormat";
+import { getMapDirectionsUrl, parseGoogleMapEmbed } from "@/lib/location/googleMapEmbed";
 import { ArrowRight as FaArrowRight, BookOpen as FaBookOpen, CircleCheck as FaCheckCircle, Mail as FaEnvelope, Globe as FaGlobe, GraduationCap as FaGraduationCap, MapPin as FaMapMarkerAlt, Medal as FaMedal, PenTool as FaPenNib, Phone as FaPhone, School as FaSchool, Star as FaStar, Trophy as FaTrophy, UserRound as FaUserTie } from "lucide-react";
 import { FaFacebookF, FaInstagram, FaLinkedinIn, FaTiktok, FaTwitter, FaYoutube } from "react-icons/fa";
 
@@ -268,7 +268,7 @@ function MetricCard({ icon: Icon, label, value, href }) {
         </span>
         <div>
           <p className="text-2xl font-semibold text-ink">{value}</p>
-          <p className="text-xs font-semibold text-muted">{label}</p>
+          <p className="text-xs text-muted">{label}</p>
         </div>
       </div>
       {href && (
@@ -343,7 +343,7 @@ function AchievementCard({ achievement }) {
               recipient
             )}
           </h3>
-          <p className="mt-1 line-clamp-1 text-xs font-semibold text-muted">
+          <p className="mt-1 line-clamp-1 text-xs text-muted">
             {achievement.title}
           </p>
           <p className="mt-1 text-xs text-muted">
@@ -398,7 +398,7 @@ function WritingCard({ writing }) {
         {getPreview(writing.content)}
       </p>
       <WritingTags tags={writing.tags} className="mt-3" />
-      <p className="mt-3 text-xs font-semibold text-muted">
+      <p className="mt-3 text-xs text-muted">
         {isMagazine
           ? `${writing.articleCount || 0} selected writings`
           : `By ${writing.authorStudent?.name || "Student"} - ${getReadTime(
@@ -439,7 +439,7 @@ function AtGlance({ school, studentCount, teacherCount, grades, offeredGrades = 
       </h2>
       <div className="mt-4 space-y-3">
         {items.length === 0 ? (
-          <p className="text-sm font-semibold text-muted">
+          <p className="text-sm text-muted">
             Public school details are not available yet.
           </p>
         ) : items.map(([label, value]) => {
@@ -451,7 +451,7 @@ function AtGlance({ school, studentCount, teacherCount, grades, offeredGrades = 
                 isExcessOnMobile ? "hidden sm:flex" : "flex"
               }`}
             >
-              <span className="text-sm font-semibold text-muted">{label}</span>
+              <span className="text-sm text-muted">{label}</span>
               <strong className="text-right text-sm text-ink">{value}</strong>
             </div>
           );
@@ -531,7 +531,7 @@ function ConnectCard({ websiteUrl, socialLinks, contactEmail, contactPhone }) {
                 <Icon />
               </span>
               <span className="min-w-0">
-                <span className="block text-2xs font-semibold uppercase tracking-wide text-muted">
+                <span className="block text-2xs font-semibold text-muted">
                   {label}
                 </span>
                 <span className="block truncate text-sm font-semibold text-ink">
@@ -544,7 +544,7 @@ function ConnectCard({ websiteUrl, socialLinks, contactEmail, contactPhone }) {
       )}
       {socialEntries.length > 0 && (
         <div className="mt-4 border-t border-line pt-4">
-          <p className="mb-2.5 text-2xs font-semibold uppercase tracking-wide text-muted">
+          <p className="mb-2.5 text-2xs font-semibold text-muted">
             Follow us
           </p>
           <SocialIconLinks entries={socialEntries} variant="light" />
@@ -633,11 +633,11 @@ export default async function PublicSchoolPage({ params }) {
     <main className="min-h-screen bg-surface-2 pb-24 text-ink">
       <PublicSiteNav active="schools" />
 
-      <div className="mx-auto grid max-w-[1500px] gap-5 px-0 py-5 sm:px-6 xl:grid-cols-[230px_minmax(0,1fr)]">
+      <div className="mx-auto grid max-w-[1500px] gap-5 px-3 py-5 sm:px-6 xl:grid-cols-[230px_minmax(0,1fr)]">
         <PublicExplorePanel active="schools" variant="school" />
 
         <div className="min-w-0 space-y-4">
-        <div className="flex flex-wrap items-center justify-end gap-3 text-xs font-semibold text-muted">
+        <div className="flex flex-wrap items-center justify-end gap-3 text-xs text-muted">
           <div className="flex gap-2">
             {admission && (
               <a

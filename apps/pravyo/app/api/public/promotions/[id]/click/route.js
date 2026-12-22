@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import SchoolPromotion from "@/models/SchoolPromotion";
 
 function getRedirectTarget(request, promotion) {

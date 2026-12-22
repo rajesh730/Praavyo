@@ -1,10 +1,10 @@
 // The media read route must never write to the database. One MongoDB is
 // shared by every deployment, so a read that "cleans up" a missing object
 // wiped live school logos and covers twice (2026-11-04 and 2026-11-06).
-jest.mock("@/lib/db", () => jest.fn(() => Promise.resolve()));
-jest.mock("@/lib/authz", () => ({ requireApiSession: jest.fn() }));
-jest.mock("@/lib/r2Storage", () => ({
-  ...jest.requireActual("@/lib/r2Storage"),
+jest.mock("@/lib/infrastructure/db", () => jest.fn(() => Promise.resolve()));
+jest.mock("@/lib/auth/authz", () => ({ requireApiSession: jest.fn() }));
+jest.mock("@/lib/media/r2Storage", () => ({
+  ...jest.requireActual("@/lib/media/r2Storage"),
   getR2Object: jest.fn(),
 }));
 jest.mock("@/models/MediaAsset", () => ({
@@ -41,7 +41,7 @@ import MediaAsset from "@/models/MediaAsset";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 import SchoolConfig from "@/models/SchoolConfig";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
-import { getR2Object } from "@/lib/r2Storage";
+import { getR2Object } from "@/lib/media/r2Storage";
 import { GET } from "@/app/api/media/r2/[id]/route";
 
 const ID = "6aebb7be2854d61f3b46d4e7";

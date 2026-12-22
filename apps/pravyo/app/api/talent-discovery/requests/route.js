@@ -1,13 +1,12 @@
 import mongoose from "mongoose";
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
-import { runAfterResponse } from "@/lib/afterResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
+import { announceSubmission, assertActiveOrganizer } from "@/lib/talent/organizerReviews";
 import StudentTalentProfile from "@pravyo/db/models/StudentTalentProfile";
 import TalentDiscoveryRequest from "@pravyo/db/models/TalentDiscoveryRequest";
 import "@/models/Student";
 import "@/models/User";
-import { isTalentProfileDiscoverable, talentCategory } from "@/lib/talentDiscovery";
-import { notifyTalentSchoolOfRequest, notifyTalentStudentOfRequest } from "@/lib/talentDiscoveryNotifications";
+import { isTalentProfileDiscoverable, talentCategory } from "@/lib/talent/talentDiscovery";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +20,7 @@ function serializeRequest(row) {
     opportunityTitle: row.opportunityTitle,
     message: row.message || "",
     status: row.status,
+    reviewReason: row.status === "REJECTED" ? row.reviewReason || "" : "",
     schoolDecision: row.schoolDecision,
     createdAt: row.createdAt,
     acceptedAt: row.acceptedAt || null,
@@ -45,6 +45,7 @@ export const GET = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to 
 });
 
 export const POST = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to send talent request" }, async ({ request, session }) => {
+  assertActiveOrganizer(session);
   const body = await request.json().catch(() => null);
   const profileId = String(body?.profileId || "");
   const category = String(body?.category || "").trim().toUpperCase();
@@ -67,8 +68,7 @@ export const POST = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to
     throw new APIError("This student has not listed that talent", 400, "VALIDATION_ERROR");
   }
   const schoolId = student.school?._id || student.school || null;
-  const currentSchoolFlow = Boolean(schoolId && student.status === "ACTIVE");
-  const duplicate = await TalentDiscoveryRequest.exists({ organizer: session.user.id, profile: profile._id, category, item, status: { $in: ["PENDING_SCHOOL", "PENDING_STUDENT"] } });
+  const duplicate = await TalentDiscoveryRequest.exists({ organizer: session.user.id, profile: profile._id, category, item, status: { $in: ["PENDING_ADMIN", "PENDING_SCHOOL", "PENDING_STUDENT"] } });
   if (duplicate) throw new APIError("You already have an open request for this student talent", 409, "DUPLICATE_REQUEST");
 
   const created = await TalentDiscoveryRequest.create({
@@ -80,17 +80,13 @@ export const POST = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to
     item,
     opportunityTitle,
     message,
-    status: currentSchoolFlow ? (profile.schoolApproval?.status === "APPROVED" ? "PENDING_STUDENT" : "PENDING_SCHOOL") : "PENDING_STUDENT",
-    schoolDecision: currentSchoolFlow && profile.schoolApproval?.status !== "APPROVED" ? "PENDING" : "APPROVED",
+    // Praavyo reads it first; approving it passes it to the school or student.
+    status: "PENDING_ADMIN",
+    schoolDecision: "PENDING",
   });
 
-  if (currentSchoolFlow) {
-    runAfterResponse(() => Promise.all([
-      notifyTalentSchoolOfRequest(created),
-      ...(created.status === "PENDING_STUDENT" ? [notifyTalentStudentOfRequest(created)] : []),
-    ]));
-  }
+  await announceSubmission({ kind: "INTRODUCTION", id: created._id, title: opportunityTitle, session, request });
 
-  return successResponse(201, "Opportunity request sent", { request: { id: String(created._id), status: created.status } });
+  return successResponse(201, "Request sent to Praavyo for approval", { request: { id: String(created._id), status: created.status } });
 });
 

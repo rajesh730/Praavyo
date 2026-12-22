@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/authOptions";
-import connectDB from "@/lib/db";
+import { authOptions } from "@/lib/auth/authOptions";
+import connectDB from "@/lib/infrastructure/db";
 import Achievement from "@/models/Achievement";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
-import { loadOrganizerBrands, organizerBrandFor } from "@/lib/organizerBranding";
-import { getActiveCertificateFilter } from "@/lib/certificates";
+import { ORGANIZER_FIELDS, trainingBrand } from "@/lib/trainings/trainingHost";
+import { loadOrganizerBrands, organizerBrandFor } from "@/lib/talent/organizerBranding";
+import { getActiveCertificateFilter } from "@/lib/events/certificates";
 import BulkPrintBar from "@/components/certificates/BulkPrintBar";
 import CertificateSheet from "@/components/certificates/CertificateSheet";
 import CertificateViewport from "@/components/certificates/CertificateViewport";
@@ -37,6 +38,11 @@ function canViewCertificate(achievement, session) {
   if (role === "SCHOOL_ADMIN") return userSchoolId === schoolId;
   if (role === "TEACHER") return String(session?.user?.schoolId || "") === schoolId;
   if (role === "STUDENT") return userId === studentId;
+  // The organisation prints the training certificates it issued.
+  if (role === "ORGANIZER") {
+    const organizer = achievement.training?.organizer;
+    return Boolean(organizer && userId && String(organizer._id || organizer) === userId);
+  }
 
   return false;
 }
@@ -67,7 +73,7 @@ export default async function BulkCertificatePage({ searchParams }) {
         "title eventType eventOwnershipType ownerType ownerId createdBy date visibility participationFormat eventScope resultsPublished",
     })
     .populate("program", "title date venue certificatesPublishedAt")
-    .populate("training", "title duration audience")
+    .populate({ path: "training", select: "title duration audience status ownerType organizer", populate: { path: "organizer", select: ORGANIZER_FIELDS } })
     .lean();
 
   const visibleCertificates = certificates.filter((certificate) =>
@@ -102,7 +108,7 @@ export default async function BulkCertificatePage({ searchParams }) {
         ...certificate,
         schoolProfile:
           profileBySchool.get(String(certificate.school?._id || "")) || null,
-        organizerBrand: organizerBrandFor(certificate.event, organizerBrands),
+        organizerBrand: trainingBrand(certificate.training) || organizerBrandFor(certificate.event, organizerBrands),
       },
     ])
   );

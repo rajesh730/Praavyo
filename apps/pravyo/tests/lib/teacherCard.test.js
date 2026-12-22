@@ -1,6 +1,6 @@
 import QRCode from "qrcode";
 import jsQR from "jsqr";
-import { readTeacherCard, teacherCardTokenUrl, teacherCardUrl } from "@/lib/teacherCard";
+import { readTeacherCard, teacherCardTokenUrl, teacherCardUrl } from "@/lib/teachers/teacherCard";
 
 /** Render a QR to RGBA pixels the way a photo would reach jsQR. */
 function rasterize(text, scale = 6, quiet = 4) {

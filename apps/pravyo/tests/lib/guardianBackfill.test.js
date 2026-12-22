@@ -1,6 +1,6 @@
-jest.mock("@/lib/db", () => jest.fn());
-jest.mock("@/lib/guardianLinking", () => {
-  const actual = jest.requireActual("@/lib/guardianLinking");
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
+jest.mock("@/lib/parents/guardianLinking", () => {
+  const actual = jest.requireActual("@/lib/parents/guardianLinking");
   return {
     linkGuardiansForStudents: jest.fn(),
     guardianNamesMatch: actual.guardianNamesMatch,
@@ -28,8 +28,8 @@ import Student from "@/models/Student";
 import Parent from "@/models/Parent";
 import ParentStudentLink from "@/models/ParentStudentLink";
 import SchoolConfig from "@/models/SchoolConfig";
-import { linkGuardiansForStudents } from "@/lib/guardianLinking";
-import { runGuardianBackfill } from "@/lib/guardianBackfill";
+import { linkGuardiansForStudents } from "@/lib/parents/guardianLinking";
+import { runGuardianBackfill } from "@/lib/parents/guardianBackfill";
 
 /**
  * The backfill runs off a page load, so the properties that matter are the ones

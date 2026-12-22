@@ -3,7 +3,7 @@
 // Placement and status-precedence rules decide what a certificate says, so they
 // are worth pinning down. They were previously unreachable without an HTTP
 // request; extracting them out of the results route made this file possible.
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 
 import {
   FINAL_STATUS_TO_PLACEMENT,
@@ -13,7 +13,7 @@ import {
   getBetterStatus,
   isTeamEvent,
   placementLabel,
-} from "@/lib/eventResults";
+} from "@/lib/events/eventResults";
 
 describe("isTeamEvent", () => {
   it("is true only for the TEAM format", () => {

@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect -- this effect starts the initial settings/admin data loads. */
 
+import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from "react";
 import { CircleAlert as FiAlertCircle, CircleCheck as FiCheckCircle, Globe as FiGlobe, Layers as FiLayers, Lock as FiLock, RotateCcw as FiRotateCcw, Save as FiSave, Settings as FiSettings, Shield as FiShield, UserPlus as FiUserPlus, UserX as FiUserX } from "lucide-react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -98,7 +99,7 @@ function isValidUrl(value) {
 
 function ToggleField({ checked, onChange, label, description }) {
   return (
-    <label className="btn btn-primary flex items-start gap-3">
+    <label className="flex cursor-pointer items-start gap-3 rounded-card border border-line bg-surface p-4 hover:bg-surface-2">
       <input
         type="checkbox"
         checked={checked}
@@ -142,7 +143,7 @@ export default function SuperAdminSettingsManager() {
     try {
       setAdminsLoading(true);
       const res = await fetch("/api/admin/users", { cache: "no-store" });
-      const data = await res.json();
+      const data = await readJson(res);
       if (!res.ok) {
         throw new Error(data.message || "Failed to load admin users");
       }
@@ -161,7 +162,7 @@ export default function SuperAdminSettingsManager() {
       try {
         setLoading(true);
         const res = await fetch("/api/admin/settings", { cache: "no-store" });
-        const data = await res.json();
+        const data = await readJson(res);
         if (!res.ok) {
           throw new Error(data.message || "Failed to load platform settings");
         }
@@ -214,7 +215,7 @@ export default function SuperAdminSettingsManager() {
       setLoading(true);
       setMessage({ type: "", text: "" });
       const res = await fetch("/api/admin/settings", { cache: "no-store" });
-      const data = await res.json();
+      const data = await readJson(res);
       if (!res.ok) {
         throw new Error(data.message || "Failed to reload platform settings");
       }
@@ -322,7 +323,7 @@ export default function SuperAdminSettingsManager() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(sanitizedConfig),
       });
-      const data = await res.json();
+      const data = await readJson(res);
       if (!res.ok) {
         throw new Error(data.message || "Failed to save platform settings");
       }
@@ -404,7 +405,7 @@ export default function SuperAdminSettingsManager() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, password, currentPassword }),
       });
-      const data = await res.json();
+      const data = await readJson(res);
 
       if (!res.ok) {
         setAdminMessage({
@@ -458,7 +459,7 @@ export default function SuperAdminSettingsManager() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, currentPassword }),
       });
-      const data = await res.json();
+      const data = await readJson(res);
 
       if (!res.ok) {
         setAdminMessage({
@@ -502,10 +503,10 @@ export default function SuperAdminSettingsManager() {
       <div className="rounded-card border border-line-strong bg-surface p-4 sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <h1 className="flex items-center gap-3 font-semibold text-ink">
+            <h2 className="flex items-center gap-3">
               <FiSettings className="text-brand" />
               Platform Settings
-            </h1>
+            </h2>
             <p className="mt-2 max-w-3xl text-sm text-subtle">
               This surface should only hold platform-wide defaults, governance,
               and operational policy. School-specific branding and contact data
@@ -572,7 +573,7 @@ export default function SuperAdminSettingsManager() {
 
             <div className="mb-4 grid gap-4 md:grid-cols-3">
               <div className="rounded-card border border-line-strong bg-surface p-4">
-                <p className="text-xs uppercase tracking-wide text-muted">
+                <p className="text-xs text-muted">
                   Super Admins
                 </p>
                 <p className="mt-3 text-2xl font-semibold text-ink">
@@ -583,7 +584,7 @@ export default function SuperAdminSettingsManager() {
                 </p>
               </div>
               <div className="rounded-card border border-line-strong bg-surface p-4">
-                <p className="text-xs uppercase tracking-wide text-muted">
+                <p className="text-xs text-muted">
                   Active
                 </p>
                 <p className="mt-3 text-2xl font-semibold text-ink">
@@ -594,7 +595,7 @@ export default function SuperAdminSettingsManager() {
                 </p>
               </div>
               <div className="rounded-card border border-line-strong bg-surface p-4">
-                <p className="text-xs uppercase tracking-wide text-muted">
+                <p className="text-xs text-muted">
                   Governance Note
                 </p>
                 <p className="mt-3 text-sm text-ink">
@@ -609,8 +610,8 @@ export default function SuperAdminSettingsManager() {
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-card border border-line-strong">
-              <div className="grid grid-cols-[1.1fr_1.3fr_0.8fr_0.8fr_1fr] gap-4 border-b border-line-strong bg-surface px-4 py-3 text-xs font-semibold uppercase tracking-wide text-subtle">
+            <div className="overflow-x-auto rounded-card border border-line-strong [&>*]:min-w-[44rem]">
+              <div className="grid grid-cols-[1.1fr_1.3fr_0.8fr_0.8fr_1fr] gap-4 border-b border-line-strong bg-surface px-4 py-3 text-xs font-semibold text-subtle">
                 <span>Admin</span>
                 <span>Email</span>
                 <span>Status</span>
@@ -717,7 +718,7 @@ export default function SuperAdminSettingsManager() {
                 </p>
               </div>
               <div className="rounded-card border border-line-strong bg-surface p-4">
-                <p className="text-xs uppercase tracking-wide text-muted">
+                <p className="text-xs text-muted">
                   Safety Rules
                 </p>
                 <div className="mt-3 space-y-2 text-sm text-ink">

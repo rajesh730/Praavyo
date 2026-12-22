@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import Feedback from "@/models/Feedback";
 import Student from "@/models/Student";
 import User from "@/models/User";
 import Teacher from "@/models/Teacher";
 import { isActiveTeacherMember } from "@pravyo/db/teacherMemberships";
-import { publishWorkIndicatorsUpdate } from "@/lib/workIndicatorRealtime";
-import { buildStudentLookupForSession } from "@/lib/studentIdentity";
-import { requireParentChild, requireParentSession } from "@/lib/parentAccess";
+import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
+import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { requireParentChild, requireParentSession } from "@/lib/parents/parentAccess";
 
 function clean(value) {
   return String(value || "").trim();

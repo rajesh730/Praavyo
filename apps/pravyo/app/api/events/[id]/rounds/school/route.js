@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import dbConnect from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import dbConnect from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
 import EventRound from "@/models/EventRound";
 import RoundParticipant from "@/models/RoundParticipant";
@@ -8,7 +8,7 @@ import RoundSubmission from "@/models/RoundSubmission";
 import EventNotice from "@/models/EventNotice";
 import ParticipationRequest from "@/models/ParticipationRequest";
 import "@/models/Student";
-import { buildRoundParticipantEntries } from "@/lib/competitionFlow";
+import { buildRoundParticipantEntries } from "@/lib/events/competitionFlow";
 
 function getSchoolId(session) {
   return session?.user?.schoolId || session?.user?.id || null;

@@ -2,15 +2,15 @@ jest.mock("@/models/MediaAsset", () => ({
   __esModule: true,
   default: { find: jest.fn(), updateOne: jest.fn() },
 }));
-jest.mock("@/lib/r2Storage", () => ({
+jest.mock("@/lib/media/r2Storage", () => ({
   bucketForVisibility: jest.fn(() => "praavyo-public"),
   r2ObjectExists: jest.fn(),
   deleteR2Object: jest.fn(),
 }));
 
 import MediaAsset from "@/models/MediaAsset";
-import { deleteR2Object, r2ObjectExists } from "@/lib/r2Storage";
-import { deleteMediaAssets } from "@/lib/mediaCleanup";
+import { deleteR2Object, r2ObjectExists } from "@/lib/media/r2Storage";
+import { deleteMediaAssets } from "@/lib/media/mediaCleanup";
 
 const asset = (extra = {}) => ({
   _id: "a1",

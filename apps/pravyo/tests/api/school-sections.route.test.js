@@ -1,6 +1,6 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/SchoolConfig", () => ({
   __esModule: true,
   default: { findOne: jest.fn(), findOneAndUpdate: jest.fn() },
@@ -14,7 +14,7 @@ jest.mock("@pravyo/db/models/cas/CasSubject", () => ({
   __esModule: true,
   default: { updateMany: jest.fn() },
 }));
-jest.mock("@/lib/schoolGrades", () => ({
+jest.mock("@/lib/academics/schoolGrades", () => ({
   buildGradeLabels: () => ["Grade 1", "Grade 3"],
   // The school's current grades (its edited list, else the signup range).
   resolveSchoolGrades: () => ["Grade 1", "Grade 3"],

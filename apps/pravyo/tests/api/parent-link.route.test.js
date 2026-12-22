@@ -1,6 +1,6 @@
-jest.mock("@/lib/db", () => jest.fn());
-jest.mock("@/lib/parentAccess", () => ({ requireParentSession: jest.fn() }));
-jest.mock("@/lib/rateLimit", () => ({ applyRateLimit: jest.fn() }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
+jest.mock("@/lib/parents/parentAccess", () => ({ requireParentSession: jest.fn() }));
+jest.mock("@/lib/auth/rateLimit", () => ({ applyRateLimit: jest.fn() }));
 jest.mock("@/models/GuardianInvitation", () => {
   const actual = jest.requireActual("crypto");
   return {
@@ -24,8 +24,8 @@ jest.mock("@/models/Student", () => ({
   default: { findOne: jest.fn() },
 }));
 
-import { requireParentSession } from "@/lib/parentAccess";
-import { applyRateLimit } from "@/lib/rateLimit";
+import { requireParentSession } from "@/lib/parents/parentAccess";
+import { applyRateLimit } from "@/lib/auth/rateLimit";
 import GuardianInvitation from "@/models/GuardianInvitation";
 import ParentStudentLink from "@/models/ParentStudentLink";
 import Student from "@/models/Student";

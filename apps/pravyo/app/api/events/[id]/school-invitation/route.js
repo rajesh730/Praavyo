@@ -1,17 +1,17 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
 import EventSchoolInvitation from "@/models/EventSchoolInvitation";
 import ParticipationRequest from "@/models/ParticipationRequest";
-import { ensureSchoolInvitationForEvent, notifyOrganizerEventUpdate } from "@/lib/eventInvitations";
-import { isAfterEndOfDay, isBeforeToday } from "@/lib/eventDates";
-import { buildInvitationLifecycle, recordLifecycleAudit } from "@/lib/lifecycle";
-import { publishWorkIndicatorsUpdate } from "@/lib/workIndicatorRealtime";
-import { publishEventRealtimeUpdate } from "@/lib/eventRealtime";
-import { ensureEventNotice } from "@/lib/eventNotices";
-import { runAfterResponse } from "@/lib/afterResponse";
-import { getRegistrationLockMessage } from "@/lib/eventWorkflow";
+import { ensureSchoolInvitationForEvent, notifyOrganizerEventUpdate } from "@/lib/events/eventInvitations";
+import { isAfterEndOfDay, isBeforeToday } from "@pravyo/core/eventDates";
+import { buildInvitationLifecycle, recordLifecycleAudit } from "@/lib/shared/lifecycle";
+import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
+import { publishEventRealtimeUpdate } from "@/lib/events/eventRealtime";
+import { ensureEventNotice } from "@/lib/events/eventNotices";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
+import { getRegistrationLockMessage } from "@pravyo/core/eventWorkflow";
 
 export const dynamic = "force-dynamic";
 

@@ -1,13 +1,13 @@
 import { applyRateLimit } from "@pravyo/auth/rateLimit";
-import { errorResponse, successResponse } from "@/lib/apiResponse";
-import { requireParentSession } from "@/lib/parentAccess";
-import { defineRoute } from "@/lib/routeHandler";
+import { errorResponse, successResponse } from "@/lib/infrastructure/apiResponse";
+import { requireParentSession } from "@/lib/parents/parentAccess";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import {
   cleanTranslationInput,
   findCachedTranslation,
   requestTranslation,
   saveTranslation,
-} from "@/lib/noticeTranslation";
+} from "@/lib/notices/noticeTranslation";
 
 export const dynamic = "force-dynamic";
 // A fresh translation takes a few seconds; leave room above the SDK timeout.

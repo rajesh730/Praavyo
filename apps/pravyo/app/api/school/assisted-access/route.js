@@ -1,4 +1,4 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import Parent from "@/models/Parent";
 import ParentStudentLink from "@/models/ParentStudentLink";
@@ -8,9 +8,9 @@ import {
   errorResponse,
   validationError,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireApiSession, getSessionSchoolId, sameId } from "@/lib/authz";
-import { buildStudentJourney } from "@/lib/parentJourney";
+} from "@/lib/infrastructure/apiResponse";
+import { requireApiSession, getSessionSchoolId, sameId } from "@/lib/auth/authz";
+import { buildStudentJourney } from "@/lib/parents/parentJourney";
 
 export const dynamic = "force-dynamic";
 

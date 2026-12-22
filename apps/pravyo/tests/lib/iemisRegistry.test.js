@@ -2,7 +2,7 @@ jest.mock("@/models/Student", () => ({ __esModule: true, default: { findOne: jes
 jest.mock("@/models/SchoolConfig", () => ({ __esModule: true, default: { exists: jest.fn() } }));
 
 import Student from "@/models/Student";
-import { checkStudentIemis } from "@/lib/iemisRegistry";
+import { checkStudentIemis } from "@/lib/identity/iemisRegistry";
 
 const found = (row) => ({ select: () => ({ lean: () => Promise.resolve(row) }) });
 

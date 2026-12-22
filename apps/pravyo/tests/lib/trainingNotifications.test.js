@@ -5,15 +5,15 @@ jest.mock("@/models/UserNotification", () => ({
 jest.mock("@/models/User", () => ({ __esModule: true, default: { find: jest.fn() } }));
 jest.mock("@/models/Training", () => ({ __esModule: true, default: { find: jest.fn() } }));
 jest.mock("@/models/TrainingRegistration", () => ({ __esModule: true, default: { find: jest.fn() } }));
-jest.mock("@/lib/realtimeBus", () => ({ publishRealtimeEvent: jest.fn() }));
-jest.mock("@/lib/parentNotifications", () => ({ notifyGuardians: jest.fn().mockResolvedValue({ sent: 1 }) }));
+jest.mock("@/lib/infrastructure/realtimeBus", () => ({ publishRealtimeEvent: jest.fn() }));
+jest.mock("@/lib/notifications/parentNotifications", () => ({ notifyGuardians: jest.fn().mockResolvedValue({ sent: 1 }) }));
 
 import UserNotification from "@/models/UserNotification";
 import User from "@/models/User";
 import Training from "@/models/Training";
 import TrainingRegistration from "@/models/TrainingRegistration";
-import { publishRealtimeEvent } from "@/lib/realtimeBus";
-import { notifyGuardians } from "@/lib/parentNotifications";
+import { publishRealtimeEvent } from "@/lib/infrastructure/realtimeBus";
+import { notifyGuardians } from "@/lib/notifications/parentNotifications";
 import {
   announceTraining,
   ensureSchoolTrainingNotices,
@@ -24,7 +24,7 @@ import {
   notifyAttendanceReturned,
   remindAttendance,
   SCHOOL_TRAININGS_HREF,
-} from "@/lib/trainingNotifications";
+} from "@/lib/notifications/trainingNotifications";
 
 const query = (rows) => ({ select: () => ({ lean: () => Promise.resolve(rows) }) });
 // Every upsert lands as new unless told otherwise.

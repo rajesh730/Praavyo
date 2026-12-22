@@ -1,18 +1,18 @@
 import mongoose from "mongoose";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import AcademicYear from "@/models/AcademicYear";
 import {
   successResponse,
   errorResponse,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireApiSession, getSessionSchoolId } from "@/lib/authz";
+} from "@/lib/infrastructure/apiResponse";
+import { requireApiSession, getSessionSchoolId } from "@/lib/auth/authz";
 import {
   ensureActiveAcademicYear,
   makeEnrollmentEntry,
-} from "@/lib/studentEnrollment";
-import { planPromotionReversal } from "@/lib/promotionCorrection";
+} from "@/lib/students/studentEnrollment";
+import { planPromotionReversal } from "@/lib/academics/promotionCorrection";
 import { OFF_ROSTER_STATUSES } from "@pravyo/db/studentStatus";
 
 // Reverse a mistaken promotion for a single student. The school year stays

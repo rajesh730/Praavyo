@@ -1,7 +1,7 @@
-import { defineRoute } from '@/lib/routeHandler';
-import { successResponse, APIError } from '@/lib/apiResponse';
-import { loadSchoolTeacher } from '@/lib/teacherAccounts';
-import { loadSchoolGrades } from '@/lib/schoolGradeConfig';
+import { defineRoute } from '@/lib/infrastructure/routeHandler';
+import { successResponse, APIError } from '@/lib/infrastructure/apiResponse';
+import { loadSchoolTeacher } from '@/lib/teachers/teacherAccounts';
+import { loadSchoolGrades } from '@/lib/academics/schoolGradeConfig';
 import CasSubject from '@pravyo/db/models/cas/CasSubject';
 import TeacherTeachingAssignment from '@pravyo/db/models/TeacherTeachingAssignment';
 

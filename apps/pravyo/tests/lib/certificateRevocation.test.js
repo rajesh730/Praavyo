@@ -2,18 +2,18 @@ jest.mock("@pravyo/db/models/RetiredCertificateCode", () => ({
   __esModule: true,
   default: { updateOne: jest.fn(async () => ({})), countDocuments: jest.fn(), aggregate: jest.fn(async () => []), findOne: jest.fn() },
 }));
-jest.mock("@/lib/eventRoundAccess", () => ({ canManageEventRounds: jest.fn(() => true) }));
+jest.mock("@/lib/events/eventRoundAccess", () => ({ canManageEventRounds: jest.fn(() => true) }));
 
 import RetiredCertificateCode from "@pravyo/db/models/RetiredCertificateCode";
-import { canManageEventRounds } from "@/lib/eventRoundAccess";
+import { canManageEventRounds } from "@/lib/events/eventRoundAccess";
 import {
   buildReissuedCertificateCode,
   canManageCertificate,
   planRepublishedCertificates,
   reissueCertificate,
   revokeCertificate,
-} from "@/lib/certificateRevocation";
-import { getActiveCertificateFilter, isActiveCertificateRecord } from "@/lib/certificates";
+} from "@/lib/events/certificateRevocation";
+import { getActiveCertificateFilter, isActiveCertificateRecord } from "@/lib/events/certificates";
 
 const ID = "507f1f77bcf86cd799be3c57";
 const doc = (fields) => ({ _id: ID, certificateCode: "EGT-2026-BE3C57", certificateUrl: `/certificates/${ID}`, save: jest.fn(async () => {}), ...fields });

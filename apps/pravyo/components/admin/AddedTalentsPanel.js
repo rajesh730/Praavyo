@@ -73,7 +73,7 @@ export default function AddedTalentsPanel() {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-surface text-xs uppercase text-subtle">
+            <thead className="bg-surface text-xs text-subtle">
               <tr>
                 <th className="p-3">Talent</th>
                 <th className="p-3">Category</th>

@@ -1,12 +1,12 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import {
   successResponse,
   errorResponse,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireParentChild } from "@/lib/parentAccess";
-import { normalizeWritingCategory } from "@/lib/writingCategories";
+} from "@/lib/infrastructure/apiResponse";
+import { requireParentChild } from "@/lib/parents/parentAccess";
+import { normalizeWritingCategory } from "@pravyo/core/writingCategories";
 
 export const dynamic = "force-dynamic";
 

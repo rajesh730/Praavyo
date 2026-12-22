@@ -1,4 +1,4 @@
-import { handler, teacherHandler } from '@pravyo/cas/lib/casRoute';
+import { handler, teacherHandler } from '@pravyo/cas/lib/http/casRoute';
 
 /**
  * Compatibility exports for Internal Exam API routes. The former launch lock

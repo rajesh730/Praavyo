@@ -4,8 +4,8 @@ import {
   describeEventForFamilies,
   groupRequestsByEvent,
   validateTeamRules,
-} from "@/lib/eventCatalog";
-import { resolveParticipationFormat } from "@/lib/eventParticipationFormat";
+} from "@/lib/events/eventCatalog";
+import { resolveParticipationFormat } from "@/lib/events/eventParticipationFormat";
 
 describe("buildTeamKey", () => {
   it("keys a team by school and normalized name", () => {

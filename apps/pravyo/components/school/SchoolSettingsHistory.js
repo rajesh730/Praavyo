@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from "react";
 import { Clock as FiClock } from "lucide-react";
 import SettingsAuditPanel from "@/components/settings/SettingsAuditPanel";
@@ -19,7 +20,7 @@ export default function SchoolSettingsHistory() {
         const response = await fetch("/api/school/settings/audit", {
           cache: "no-store",
         });
-        const data = await response.json();
+        const data = await readJson(response);
         if (!response.ok) {
           throw new Error(data.message || "Failed to load settings history");
         }
@@ -41,12 +42,9 @@ export default function SchoolSettingsHistory() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-card border border-line-strong bg-ink p-4 sm:p-5">
-        <h1 className="flex items-center gap-3 font-semibold text-white">
-          <FiClock className="text-brand" />
-          History
-        </h1>
-        <p className="mt-2 max-w-3xl text-sm text-subtle">
+      <div>
+        <h1>History</h1>
+        <p className="mt-0.5 max-w-3xl text-sm text-muted">
           Review changes made to your school profile, contact information, and
           settings.
         </p>

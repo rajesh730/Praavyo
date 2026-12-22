@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { useSession } from "next-auth/react";
-import { normalizeCalendar } from "@/lib/nepaliDate";
+import { normalizeCalendar } from "@/lib/shared/nepaliDate";
 
 // The signed-in user's preferred display calendar ("AD" | "BS"), read from the
 // session, plus a setter that persists the choice and refreshes the session so

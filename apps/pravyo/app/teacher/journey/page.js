@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { GraduationCap, School } from "lucide-react";
-import DashboardLayout from "@/components/DashboardLayout";
+import DashboardLayout from "@/components/layout/DashboardLayout";
 import PageHeader from "@/components/ui/PageHeader";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
@@ -16,7 +16,7 @@ import TeacherRecordShareCard from "@/components/teacher/workspace/TeacherRecord
 import MyPortfolio from "@/components/portfolio/MyPortfolio";
 import { CardHeading } from "@/components/teacher/workspace/ui";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
-import { formatMonthYear } from "@/lib/nepaliDate";
+import { formatMonthYear } from "@/lib/shared/nepaliDate";
 
 const STATUS = {
   ACTIVE: { label: "Teaching now", className: "badge badge-success text-xs" },
@@ -106,7 +106,7 @@ export default function TeacherJourneyPage() {
               <CardHeading icon={School} title="Schools" description="Every school you taught at on Praavyo, and what you taught there." />
             </div>
             {data.schools.length === 0 ? (
-              <p className="m-4 rounded-card border border-dashed border-line-strong p-4 text-sm font-semibold text-muted">
+              <p className="m-4 rounded-card border border-dashed border-line-strong p-4 text-sm text-muted">
                 No school has added you yet.
               </p>
             ) : (

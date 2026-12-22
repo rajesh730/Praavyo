@@ -5,7 +5,7 @@ import {
   noticeStatus,
   eventStatus,
   notificationStatus,
-} from "@/lib/parentStatus";
+} from "@/lib/parents/parentStatus";
 
 /**
  * §4's rules are product commitments, not styling details, so they are pinned

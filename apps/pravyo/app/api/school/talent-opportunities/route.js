@@ -1,15 +1,16 @@
 import mongoose from "mongoose";
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import TalentOpportunity from "@pravyo/db/models/TalentOpportunity";
 import TalentDiscoveryRequest from "@pravyo/db/models/TalentDiscoveryRequest";
 import Student from "@/models/Student";
 import User from "@/models/User";
 import StudentTalentProfile from "@pravyo/db/models/StudentTalentProfile";
-import { isTalentProfileDiscoverable } from "@/lib/talentDiscovery";
-import { runAfterResponse } from "@/lib/afterResponse";
-import { notifyTalentStudentOfRequest } from "@/lib/talentDiscoveryNotifications";
-import { notifyGuardians } from "@/lib/parentNotifications";
+import { isTalentProfileDiscoverable } from "@/lib/talent/talentDiscovery";
+import { opportunityTargetsSchool } from "@/lib/talent/talentOpportunities";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
+import { notifyTalentStudentOfRequest } from "@/lib/notifications/talentDiscoveryNotifications";
+import { notifyGuardians } from "@/lib/notifications/parentNotifications";
 
 export const dynamic = "force-dynamic";
 
@@ -63,16 +64,7 @@ export const GET = defineRoute(
         { $or: [{ eventDate: null }, { eventDate: { $gte: new Date() } }] },
       ],
     }).populate("organizer", "organizationName name").sort({ publishedAt: -1 }).limit(100).lean();
-    const targeted = opportunities.filter((opportunity) => {
-      if (!openOpportunity(opportunity)) return false;
-      const targeting = opportunity.targeting || {};
-      const reachType = String(targeting.reachType || "NATIONWIDE").toUpperCase();
-      if (reachType === "SELECTED_SCHOOLS") return (targeting.selectedSchools || []).some((id) => idOf(id) === idOf(school));
-      if (reachType === "PROVINCE") return String(targeting.province || "").toLowerCase() === String(school.province || "").toLowerCase();
-      if (reachType === "DISTRICT") return String(targeting.district || "").toLowerCase() === String(school.district || "").toLowerCase();
-      if (reachType === "MUNICIPALITY") return String(targeting.municipality || "").toLowerCase() === String(school.municipality || "").toLowerCase();
-      return true;
-    });
+    const targeted = opportunities.filter((opportunity) => openOpportunity(opportunity) && opportunityTargetsSchool(opportunity, school));
     const registrations = await TalentDiscoveryRequest.find({
       school: school._id,
       opportunity: { $in: targeted.map((opportunity) => opportunity._id) },
@@ -110,6 +102,10 @@ export const POST = defineRoute(
       ],
     }).populate("organizer", "organizationName name").lean();
     if (!opportunity) throw new APIError("This opportunity is closed or no longer available", 409, "OPPORTUNITY_CLOSED");
+    const school = await User.findById(session.user.id).select("_id province district municipality").lean();
+    if (!school || !opportunityTargetsSchool(opportunity, school)) {
+      throw new APIError("This opportunity is not open to your school", 403, "FORBIDDEN");
+    }
 
     const student = await Student.findOne({
       _id: studentId,

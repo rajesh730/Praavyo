@@ -1,4 +1,4 @@
-jest.mock("@/lib/apiResponse", () => {
+jest.mock("@/lib/infrastructure/apiResponse", () => {
   class APIError extends Error {
     constructor(message, status, code) {
       super(message);
@@ -14,7 +14,7 @@ import {
   requirePublicTeacherProfile,
   serializeTeacherPublicProfile,
   teacherPublicProfilePath,
-} from "@/lib/teacherPublicProfile";
+} from "@/lib/portfolio/teacherPublicProfile";
 
 describe("teacher public profile privacy", () => {
   it("defaults missing profiles to private", () => {

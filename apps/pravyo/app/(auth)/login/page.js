@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { signIn, signOut, useSession } from "next-auth/react";
@@ -11,8 +12,8 @@ import Input, { PasswordInput } from "@/components/ui/Input";
 import AlertBanner from "@/components/ui/AlertBanner";
 import RoleChooser from "./RoleChooser";
 import QrCardScanner from "@/components/parent/QrCardScanner";
-import { readTeacherCard, readTeacherCardToken } from "@/lib/teacherCard";
-import { authErrorMessage } from "@/lib/authErrorMessage";
+import { readTeacherCard, readTeacherCardToken } from "@/lib/teachers/teacherCard";
+import { authErrorMessage } from "@/lib/auth/authErrorMessage";
 
 const AUTH_LINKS = [
   { href: "/events", label: "Events" },
@@ -103,7 +104,7 @@ function LoginContent() {
       }
 
       const sessionRes = await fetch("/api/auth/session");
-      const sessionData = await sessionRes.json();
+      const sessionData = await readJson(sessionRes);
 
       if (sessionData?.user) {
         window.location.assign(destinationForRole(sessionData.user.role));

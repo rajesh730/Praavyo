@@ -1,20 +1,17 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import Event from "@/models/Event";
 import EventSchoolInvitation from "@/models/EventSchoolInvitation";
 import ParticipationRequest from "@/models/ParticipationRequest";
-import User from "@/models/User";
-import { buildTeamKey } from "@/lib/eventCatalog";
-import { resolveParticipationFormat } from "@/lib/eventParticipationFormat";
-import { validateEventCapacity } from "@/lib/eventCapacity";
-import { validateEventDates } from "@/lib/eventDates";
-import { normalizeGradeValue } from "@/lib/schoolGrades";
-import { publishEventRealtimeUpdate } from "@/lib/eventRealtime";
-import { syncEventSchoolInvitations } from "@/lib/eventInvitations";
-import { notifyOrganizerEventAudience } from "@/lib/eventAudienceNotifications";
-import { runAfterResponse } from "@/lib/afterResponse";
-import { canReopenRegistration, getRegistrationCloseReason, getRegistrationWorkflowStatus } from "@/lib/eventWorkflow";
-import { cleanAudienceTargeting } from "@/lib/schoolAudience";
+import { buildTeamKey } from "@/lib/events/eventCatalog";
+import { resolveParticipationFormat } from "@/lib/events/eventParticipationFormat";
+import { validateEventCapacity } from "@/lib/events/eventCapacity";
+import { validateEventDates } from "@pravyo/core/eventDates";
+import { normalizeGradeValue } from "@/lib/academics/schoolGrades";
+import { publishEventRealtimeUpdate } from "@/lib/events/eventRealtime";
+import { announceSubmission, assertActiveOrganizer } from "@/lib/talent/organizerReviews";
+import { canReopenRegistration, getRegistrationCloseReason, getRegistrationWorkflowStatus } from "@pravyo/core/eventWorkflow";
+import { assertSelectedSchoolsActive, cleanAudienceTargeting } from "@/lib/schools/schoolAudience";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +41,7 @@ function serializeEvent(event, counts = {}, entries = { students: 0, teams: 0 })
     eventScope: event.eventScope,
     ownerType: event.ownerType,
     status: event.status,
+    reviewReason: event.status === "REJECTED" ? event.reviewReason || "" : "",
     visibility: event.visibility,
     lifecycleStatus: event.lifecycleStatus,
     eventWorkflowStatus: ["DRAFT", "OPEN_FOR_REGISTRATION", "REGISTRATION_CLOSED"].includes(storedWorkflowStatus)
@@ -110,9 +108,7 @@ export const GET = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to 
 });
 
 export const POST = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to submit organiser event" }, async ({ request, session }) => {
-  if (!["APPROVED", "SUBSCRIBED"].includes(String(session.user.status || "").toUpperCase())) {
-    throw new APIError("Your organiser account is not active yet", 403, "ACCOUNT_NOT_ACTIVE");
-  }
+  assertActiveOrganizer(session);
   const body = await request.json().catch(() => ({}));
   const title = clean(body.title, 160);
   const description = clean(body.description, 1200);
@@ -124,10 +120,7 @@ export const POST = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to
   const dateMessage = validateEventDates({ date, registrationDeadline });
   if (dateMessage) throw new APIError(dateMessage, 400, "VALIDATION_ERROR");
   const targeting = cleanAudienceTargeting(body.targeting || {});
-  if (targeting.reachType === "SELECTED_SCHOOLS") {
-    const schoolCount = await User.countDocuments({ _id: { $in: targeting.selectedSchools }, role: "SCHOOL_ADMIN", status: { $in: ["APPROVED", "SUBSCRIBED"] } });
-    if (schoolCount !== targeting.selectedSchools.length) throw new APIError("One or more selected schools are unavailable", 400, "VALIDATION_ERROR");
-  }
+  await assertSelectedSchoolsActive(targeting);
   const capacity = validateEventCapacity({ maxParticipants: body.maxParticipants, maxParticipantsPerSchool: body.maxParticipantsPerSchool });
   if (capacity.message) throw new APIError(capacity.message, 400, "VALIDATION_ERROR");
   const minTeamSize = participationFormat === "TEAM" ? Number(body.minTeamSize) || null : null;
@@ -144,7 +137,9 @@ export const POST = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to
     ownerType: "ORGANIZER",
     eventOwnershipType: "ORGANIZER_EVENT",
     eventScope: "PLATFORM",
-    status: "APPROVED",
+    // Schools see nothing until the Super Admin approves it.
+    status: "PENDING",
+    submittedAt: new Date(),
     visibility: "INVITED",
     eventType,
     registrationMode: "THROUGH_SCHOOL",
@@ -159,8 +154,7 @@ export const POST = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to
     publicHighlightsEnabled: false,
   });
 
-  await syncEventSchoolInvitations(event, { createdBy: session.user.id });
-  runAfterResponse(() => notifyOrganizerEventAudience(event));
-  publishEventRealtimeUpdate("organizer-event-published", { event });
-  return successResponse(201, "Event published and matching schools notified", { event: serializeEvent(event) });
+  await announceSubmission({ kind: "EVENT", id: event._id, title: event.title, session, request });
+  publishEventRealtimeUpdate("organizer-event-submitted", { event });
+  return successResponse(201, "Event sent to Praavyo for approval", { event: serializeEvent(event) });
 });

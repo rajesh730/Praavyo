@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { CircleCheck as FaCheckCircle } from "lucide-react";
 import { useParentApp } from "./ParentAppContext";
-import { formatParentDate } from "@/lib/parentFormat";
+import { formatParentDate } from "@/lib/parents/parentFormat";
 import Glyph from "@/components/ui/Glyph";
 import { academicYearInCalendar } from "@pravyo/core/nepaliDate";
 
@@ -82,7 +82,7 @@ function JourneyNode({ entry, groupSchool, calendar, t }) {
       </span>
 
       <div className="card p-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+        <p className="text-xs font-semibold text-muted">
           {formatParentDate(entry.date, { calendar, relative: false })}
         </p>
 

@@ -3,7 +3,7 @@ import {
   getAuthoredSchoolName,
   formatAuthoredAt,
   serializeAuthoredEra,
-} from "@/lib/writingProvenance";
+} from "@/lib/writing/writingProvenance";
 
 describe("formatAuthoredEra", () => {
   it("joins grade and academic year", () => {

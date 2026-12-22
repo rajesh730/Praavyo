@@ -1,9 +1,9 @@
-jest.mock("@/lib/db", () => jest.fn());
-jest.mock("@/lib/parentAccess", () => ({
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
+jest.mock("@/lib/parents/parentAccess", () => ({
   requireParentChild: jest.fn(),
   requireParentSession: jest.fn(),
 }));
-jest.mock("@/lib/parentMessaging", () => ({
+jest.mock("@/lib/messaging/parentMessaging", () => ({
   getAvailableTopics: jest.fn(),
   findOrCreateConversation: jest.fn(),
   appendMessage: jest.fn(),
@@ -31,17 +31,17 @@ jest.mock("@/models/Student", () => ({
 import {
   requireParentChild,
   requireParentSession,
-} from "@/lib/parentAccess";
+} from "@/lib/parents/parentAccess";
 import {
   getAvailableTopics,
   findOrCreateConversation,
   appendMessage,
-} from "@/lib/parentMessaging";
+} from "@/lib/messaging/parentMessaging";
 import Conversation from "@/models/Conversation";
 import Message from "@/models/Message";
 import ParentStudentLink from "@/models/ParentStudentLink";
 import Student from "@/models/Student";
-import { errorResponse } from "@/lib/apiResponse";
+import { errorResponse } from "@/lib/infrastructure/apiResponse";
 import { GET as LIST, POST as START } from "@/app/api/parent/messages/route";
 import { GET as THREAD } from "@/app/api/parent/messages/[id]/route";
 

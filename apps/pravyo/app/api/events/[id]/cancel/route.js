@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
 import EventSchoolInvitation from "@/models/EventSchoolInvitation";
 import ParticipationRequest from "@/models/ParticipationRequest";
-import { canManageEventRecord } from "@/lib/authz";
-import { getEventDeletionPolicy } from "@/lib/eventDeletion";
-import { ensureEventNotice } from "@/lib/eventNotices";
-import { recordLifecycleAudit } from "@/lib/lifecycle";
-import { publishEventRealtimeUpdate } from "@/lib/eventRealtime";
-import { publishWorkIndicatorsUpdate } from "@/lib/workIndicatorRealtime";
+import { canManageEventRecord } from "@/lib/auth/authz";
+import { getEventDeletionPolicy } from "@/lib/events/eventDeletion";
+import { ensureEventNotice } from "@/lib/events/eventNotices";
+import { recordLifecycleAudit } from "@/lib/shared/lifecycle";
+import { publishEventRealtimeUpdate } from "@/lib/events/eventRealtime";
+import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
 import { recordActivity, actorFrom } from "@pravyo/db/platformTracking";
 
 const ACTIVE_STATUSES = ["PENDING", "APPROVED", "ENROLLED"];

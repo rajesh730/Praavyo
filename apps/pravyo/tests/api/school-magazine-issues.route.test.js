@@ -7,8 +7,8 @@ jest.mock("next/server", () => ({
 }));
 const flushAfter = () => Promise.all(mockAfterTasks.splice(0));
 
-jest.mock("@/lib/authz", () => ({ requireApiSession: jest.fn() }));
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/auth/authz", () => ({ requireApiSession: jest.fn() }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/MagazineIssue", () => ({
   __esModule: true,
   default: { findOne: jest.fn(), findOneAndUpdate: jest.fn(), updateOne: jest.fn() },
@@ -17,30 +17,30 @@ jest.mock("@/models/SchoolMagazineArticle", () => ({
   __esModule: true,
   default: { countDocuments: jest.fn() },
 }));
-jest.mock("@/lib/magazineIssues", () => ({
+jest.mock("@/lib/writing/magazineIssues", () => ({
   getCurrentMagazineIssue: jest.fn(),
   getOrCreateCurrentMagazineIssue: jest.fn(),
   serializeMagazineIssue: jest.fn(),
 }));
-jest.mock("@/lib/magazineOpeningNotices", () => ({
+jest.mock("@/lib/notifications/magazineOpeningNotices", () => ({
   announceMagazineIssueCreated: jest.fn(),
   announceMagazineWritingOpen: jest.fn(),
   setMagazineNoticeActive: jest.fn(),
 }));
-jest.mock("@/lib/workIndicatorRealtime", () => ({ publishWorkIndicatorsUpdate: jest.fn() }));
+jest.mock("@/lib/notifications/workIndicatorRealtime", () => ({ publishWorkIndicatorsUpdate: jest.fn() }));
 
-import { requireApiSession } from "@/lib/authz";
+import { requireApiSession } from "@/lib/auth/authz";
 import MagazineIssue from "@/models/MagazineIssue";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import {
   getOrCreateCurrentMagazineIssue,
   serializeMagazineIssue,
-} from "@/lib/magazineIssues";
+} from "@/lib/writing/magazineIssues";
 import {
   announceMagazineIssueCreated,
   announceMagazineWritingOpen,
   setMagazineNoticeActive,
-} from "@/lib/magazineOpeningNotices";
+} from "@/lib/notifications/magazineOpeningNotices";
 import { PATCH, POST } from "@/app/api/school/magazine-issues/route";
 
 const schoolSession = { user: { id: "school-1", role: "SCHOOL_ADMIN" } };

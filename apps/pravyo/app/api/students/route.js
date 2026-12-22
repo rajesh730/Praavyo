@@ -1,19 +1,19 @@
 import { NextResponse } from "next/server";
-import { requireApiSession, requireInstitutionRegistrationSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession, requireInstitutionRegistrationSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import {
   generatePlatformStudentId,
   generateUniqueStudentUsername,
-} from "@/lib/studentIdentity";
-import { normalizeGradeValue } from "@/lib/schoolGrades";
-import { buildPagination, escapeRegex, parsePagination } from "@/lib/pagination";
-import { DEFAULT_STUDENT_PASSWORD } from "@/lib/passwordGenerator";
-import { checkStudentIemis } from "@/lib/iemisRegistry";
+} from "@/lib/students/studentIdentity";
+import { normalizeGradeValue } from "@/lib/academics/schoolGrades";
+import { buildPagination, escapeRegex, parsePagination } from "@/lib/shared/pagination";
+import { DEFAULT_STUDENT_PASSWORD } from "@/lib/auth/passwordGenerator";
+import { checkStudentIemis } from "@/lib/identity/iemisRegistry";
 import {
   linkGuardianFromStudentRecord,
   linkGuardiansForStudents,
-} from "@/lib/guardianLinking";
+} from "@/lib/parents/guardianLinking";
 import bcrypt from "bcryptjs";
 
 export const dynamic = "force-dynamic";

@@ -1,6 +1,6 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@pravyo/auth";
-import { errorResponse } from "@pravyo/core/apiResponse";
+import { errorResponse } from "@pravyo/platform/apiResponse";
 import connectDB from "@pravyo/db";
 import Parent from "@pravyo/db/models/Parent";
 import ParentStudentLink from "@pravyo/db/models/ParentStudentLink";

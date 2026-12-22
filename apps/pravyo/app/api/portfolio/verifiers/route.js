@@ -1,7 +1,7 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse } from "@/lib/apiResponse";
-import { resolvePortfolioOwner } from "@/lib/portfolio";
-import { verifiersForStudent } from "@/lib/portfolioVerification";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse } from "@/lib/infrastructure/apiResponse";
+import { resolvePortfolioOwner } from "@/lib/portfolio/portfolio";
+import { verifiersForStudent } from "@/lib/portfolio/portfolioVerification";
 
 export const dynamic = "force-dynamic";
 

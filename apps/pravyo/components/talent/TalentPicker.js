@@ -179,7 +179,7 @@ export default function TalentPicker({
           </div>
           {similar.length > 0 && (
             <div className="mt-3">
-              <p className="text-xs font-semibold text-muted">Already in the list. Use one of these instead?</p>
+              <p className="text-xs text-muted">Already in the list. Use one of these instead?</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {similar.map((row) => (
                   <button

@@ -1,10 +1,11 @@
 import mongoose from "mongoose";
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import Achievement from "@/models/Achievement";
 import AuditLog from "@/models/AuditLog";
 import "@/models/Event";
-import { canManageCertificate, reissueCertificate, revokeCertificate } from "@/lib/certificateRevocation";
+import "@/models/Training";
+import { canManageCertificate, reissueCertificate, revokeCertificate } from "@/lib/events/certificateRevocation";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export const POST = defineRoute(
     if (!["revoke", "reissue"].includes(action)) throw new APIError("Choose revoke or reissue", 400, "VALIDATION_ERROR");
     if (reason.length < 3) throw new APIError("Write a short reason", 400, "VALIDATION_ERROR");
 
-    const achievement = await Achievement.findById(params.id).populate("event");
+    const achievement = await Achievement.findById(params.id).populate("event").populate("training", "ownerType organizer");
     if (!achievement) throw new APIError("Certificate not found", 404, "NOT_FOUND");
     if (!canManageCertificate(session, achievement)) throw new APIError("You cannot change this certificate", 403, "FORBIDDEN");
 

@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { ChevronDown, LineChart, TriangleAlert } from "lucide-react";
 import { useParentApp, useParentResource } from "@/components/parent/ParentAppContext";
 import ParentEmptyState from "@/components/parent/ParentEmptyState";
-import { pickBilingual } from "@pravyo/cas/lib/casBilingual";
+import { pickBilingual } from "@pravyo/cas/lib/curriculum/casBilingual";
 
 /**
  * Results | Progress, at the top of the parent's Learning tab. Results are the

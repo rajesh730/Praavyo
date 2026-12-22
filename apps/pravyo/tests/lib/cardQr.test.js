@@ -1,6 +1,6 @@
 import QRCode from "qrcode";
 import jsQR from "jsqr";
-import { CARD_QR_OPTIONS, cardQrSvg, parentCardUrl } from "@/lib/cardQr";
+import { CARD_QR_OPTIONS, cardQrSvg, parentCardUrl } from "@/lib/shared/cardQr";
 import { readParentCard } from "@/components/parent/QrCardScanner";
 
 /** Render a QR to RGBA pixels with the card's own quiet zone. */

@@ -23,10 +23,8 @@ export default function NavItemLink({
       aria-current={active ? 'page' : undefined}
       className={`nav-item ${active ? 'is-active' : ''}`}
     >
-      {Icon ? <Icon aria-hidden="true" /> : <span className="w-[1.0625rem] text-center text-2xs font-semibold">{initials}</span>}
-      <span className="min-w-0 flex-1 truncate">
-        {label}
-      </span>
+      <span className="nav-icon">{Icon ? <Icon aria-hidden="true" /> : <span className="text-2xs font-semibold">{initials}</span>}</span>
+      <span className="nav-label">{label}</span>
     </Link>
   );
 }

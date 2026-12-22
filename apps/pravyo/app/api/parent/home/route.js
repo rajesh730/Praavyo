@@ -1,8 +1,8 @@
-import { successResponse, internalServerError } from "@/lib/apiResponse";
-import { requireParentChild } from "@/lib/parentAccess";
-import { buildParentHome } from "@/lib/parentHome";
-import { countOutstandingNotices } from "@/lib/parentNotices";
-import { countUnreadParentNotifications } from "@/lib/parentNotifications";
+import { successResponse, internalServerError } from "@/lib/infrastructure/apiResponse";
+import { requireParentChild } from "@/lib/parents/parentAccess";
+import { buildParentHome } from "@/lib/parents/parentHome";
+import { countOutstandingNotices } from "@/lib/parents/parentNotices";
+import { countUnreadParentNotifications } from "@/lib/notifications/parentNotifications";
 
 export const dynamic = "force-dynamic";
 

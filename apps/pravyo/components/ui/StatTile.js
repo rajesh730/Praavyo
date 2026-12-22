@@ -1,25 +1,21 @@
-// Canonical compact stat tile shared across roles (dashboards, portfolios).
-// Plain presentational component — safe in both server and client components.
+// The one number tile used across roles: the number first, then what it counts.
+// Plain presentational component, safe in both server and client components.
 const ACCENTS = {
-  indigo: "bg-brand-soft text-brand",
-  amber: "bg-accent-soft text-accent",
-  emerald: "bg-success-soft text-success",
-  purple: "bg-brand-soft text-brand-strong",
-  slate: "bg-surface-2 text-muted",
+  indigo: "text-brand",
+  amber: "text-accent",
+  emerald: "text-success",
+  purple: "text-brand-strong",
+  slate: "text-muted",
 };
 
 export default function StatTile({ icon: Icon, label, value, accent = "indigo" }) {
   return (
-    <div className="card flex min-w-0 items-center gap-3 p-3.5 sm:p-4">
-      {Icon && (
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-lg ${ACCENTS[accent] || ACCENTS.indigo}`}>
-          <Icon aria-hidden="true" />
-        </span>
-      )}
-      <div className="min-w-0">
-        <p className="text-xl font-semibold leading-tight tabular-nums text-ink sm:text-2xl">{value}</p>
-        <p className="truncate text-xs font-medium text-muted">{label}</p>
+    <div className="card min-w-0 px-4 py-3">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-2xl font-bold tabular-nums text-ink">{value}</p>
+        {Icon && <Icon aria-hidden="true" className={`mt-1 text-lg ${ACCENTS[accent] || ACCENTS.indigo}`} />}
       </div>
+      <p className="mt-0.5 text-sm leading-snug text-muted">{label}</p>
     </div>
   );
 }

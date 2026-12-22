@@ -1,10 +1,10 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
-jest.mock("@/lib/teacherAccounts", () => ({
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
+jest.mock("@/lib/teachers/teacherAccounts", () => ({
   loadSchoolTeacher: jest.fn().mockResolvedValue({ teacher: { _id: "t1" }, membership: { status: "ACTIVE" } }),
 }));
-jest.mock("@/lib/schoolGradeConfig", () => ({ loadSchoolGrades: jest.fn() }));
+jest.mock("@/lib/academics/schoolGradeConfig", () => ({ loadSchoolGrades: jest.fn() }));
 jest.mock("@pravyo/db/models/cas/CasSubject", () => ({ __esModule: true, default: { find: jest.fn() } }));
 jest.mock("@pravyo/db/models/TeacherTeachingAssignment", () => ({
   __esModule: true,
@@ -12,7 +12,7 @@ jest.mock("@pravyo/db/models/TeacherTeachingAssignment", () => ({
 }));
 
 import { getServerSession } from "next-auth";
-import { loadSchoolGrades } from "@/lib/schoolGradeConfig";
+import { loadSchoolGrades } from "@/lib/academics/schoolGradeConfig";
 import CasSubject from "@pravyo/db/models/cas/CasSubject";
 import TeacherTeachingAssignment from "@pravyo/db/models/TeacherTeachingAssignment";
 import { GET, PUT } from "@/app/api/teachers/[id]/teaching-assignments/route";

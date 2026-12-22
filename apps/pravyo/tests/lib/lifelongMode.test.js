@@ -3,7 +3,7 @@ import {
   STUDENT_SIGN_IN_STATUSES,
   isLifelongStudentStatus,
 } from "@pravyo/db/studentStatus";
-import { buildOwnRecordsLookupForSession, buildStudentLookupForSession } from "@/lib/studentIdentity";
+import { buildOwnRecordsLookupForSession, buildStudentLookupForSession } from "@/lib/students/studentIdentity";
 import {
   getRoleNavigationLinks,
   LIFELONG_STUDENT_NAV_LINKS,

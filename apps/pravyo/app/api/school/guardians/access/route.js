@@ -1,4 +1,4 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Parent from "@/models/Parent";
 import ParentStudentLink from "@/models/ParentStudentLink";
 import User from "@/models/User";
@@ -7,12 +7,12 @@ import {
   errorResponse,
   validationError,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireApiSession, getSessionSchoolId, sameId } from "@/lib/authz";
+} from "@/lib/infrastructure/apiResponse";
+import { requireApiSession, getSessionSchoolId, sameId } from "@/lib/auth/authz";
 import {
   issueParentAccess,
   revokeParentAccess,
-} from "@/lib/parentCredentials";
+} from "@/lib/parents/parentCredentials";
 
 export const dynamic = "force-dynamic";
 

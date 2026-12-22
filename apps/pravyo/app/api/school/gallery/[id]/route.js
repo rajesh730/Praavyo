@@ -1,10 +1,10 @@
 import mongoose from "mongoose";
-import { defineRoute } from "@/lib/routeHandler";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import SchoolGalleryAlbum from "@/models/SchoolGalleryAlbum";
 import MediaAsset from "@/models/MediaAsset";
-import { deleteMediaAssets } from "@/lib/mediaCleanup";
-import { parseAlbumInput, serializeAlbumForSchool } from "@/lib/schoolGallery";
-import { errorResponse, successResponse, validationError } from "@/lib/apiResponse";
+import { deleteMediaAssets } from "@/lib/media/mediaCleanup";
+import { parseAlbumInput, serializeAlbumForSchool } from "@/lib/schools/schoolGallery";
+import { errorResponse, successResponse, validationError } from "@/lib/infrastructure/apiResponse";
 
 export const dynamic = "force-dynamic";
 

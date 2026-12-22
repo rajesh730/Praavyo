@@ -5,7 +5,7 @@ import mongoose from "mongoose";
  *
  * Written through packages/db/platformTracking.js (recordActivity) from the
  * routes that change something important; action codes and their labels live
- * in packages/db/platformActivityActions.js. Never written from a GET.
+ * in packages/core/platformActivityActions.js. Never written from a GET.
  */
 const PlatformActivitySchema = new mongoose.Schema(
   {

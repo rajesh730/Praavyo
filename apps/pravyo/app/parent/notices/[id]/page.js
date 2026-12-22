@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft as FaArrowLeft, CircleCheck as FaCheckCircle, Circle as FaRegCircle } from "lucide-react";
@@ -8,8 +9,8 @@ import {
   useParentFetch,
 } from "@/components/parent/ParentAppContext";
 import ParentEmptyState from "@/components/parent/ParentEmptyState";
-import { getStatus } from "@/lib/parentStatus";
-import { formatParentDate } from "@/lib/parentFormat";
+import { getStatus } from "@/lib/parents/parentStatus";
+import { formatParentDate } from "@/lib/parents/parentFormat";
 import DateTile from "@/components/common/DateTile";
 import TranslatableNotice from "@/components/notices/TranslatableNotice";
 
@@ -60,7 +61,7 @@ export default function ParentNoticeDetailPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...payload, studentId: selectedChildId }),
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Failed");
       await load();
     } catch (err) {
@@ -103,7 +104,7 @@ export default function ParentNoticeDetailPage() {
       <button
         type="button"
         onClick={() => router.push("/parent/notices")}
-        className="flex min-h-[44px] items-center gap-2 text-sm font-semibold text-muted"
+        className="flex min-h-[44px] items-center gap-2 text-sm text-muted"
       >
         <FaArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
         {t("notices.title")}
@@ -121,7 +122,7 @@ export default function ParentNoticeDetailPage() {
             {descriptor.icon}
           </span>
           <span
-            className={`text-xs font-semibold uppercase tracking-wide ${descriptor.classes.accent}`}
+            className={`text-xs font-semibold ${descriptor.classes.accent}`}
           >
             {t(descriptor.labelKey)}
           </span>
@@ -238,7 +239,7 @@ export default function ParentNoticeDetailPage() {
       {/* --- Per-guardian read state (§11) -------------------------------- */}
       {guardians?.length > 1 ? (
         <section className="card p-4">
-          <h2 className="mb-3 font-semibold uppercase tracking-wide text-muted">
+          <h2 className="mb-3 font-semibold text-muted">
             {t("notices.otherGuardians")}
           </h2>
           <ul className="space-y-2">

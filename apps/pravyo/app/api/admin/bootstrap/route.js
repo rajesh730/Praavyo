@@ -1,11 +1,11 @@
 import bcrypt from "bcryptjs";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import User from "@/models/User";
 import {
   errorResponse,
   successResponse,
   validationError,
-} from "@/lib/apiResponse";
+} from "@/lib/infrastructure/apiResponse";
 
 function isValidEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());

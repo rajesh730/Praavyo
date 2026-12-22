@@ -1,6 +1,6 @@
 import { internalExamHandler } from '@/lib/exams/internalExamLock';
-import { loadCards } from '@pravyo/cas/lib/internalExamService';
-import { withBranding } from '@pravyo/cas/lib/casBranding';
+import { loadCards } from '@pravyo/cas/lib/internal-exam/internalExamService';
+import { withBranding } from '@pravyo/cas/lib/report/casBranding';
 
 export const dynamic = 'force-dynamic';
 

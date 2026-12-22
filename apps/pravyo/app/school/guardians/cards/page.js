@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import PrintableAccessCard from "@/components/school/PrintableAccessCard";
 import PrintButton from "@/components/school/PrintButton";
 import Glyph from "@/components/ui/Glyph";
-import { printableOrigin } from "@/lib/siteUrl";
+import { printableOrigin } from "@/lib/public/siteUrl";
 
 /**
  * The bulk print sheet — one Parent Access Card per page, ready to cut and hand

@@ -1,22 +1,22 @@
 import mongoose from "mongoose";
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import { applyRateLimit } from "@pravyo/auth/rateLimit";
 import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
 // Models used by populate().
 import "@/models/Teacher";
 import "@/models/User";
-import { resolvePortfolioOwner, serializePortfolioEntry } from "@/lib/portfolio";
+import { resolvePortfolioOwner, serializePortfolioEntry } from "@/lib/portfolio/portfolio";
 import {
   ISSUER_LINK_DAYS,
   createIssuerToken,
   isValidIssuerEmail,
   schoolsOfStudent,
   teacherCanVerifyAt,
-} from "@/lib/portfolioVerification";
-import { notifyTeachers } from "@/lib/teacherNotifications";
-import { sendPortfolioVerificationEmail } from "@/lib/emailService";
-import { printableOrigin, CANONICAL_SITE_URL } from "@/lib/siteUrl";
+} from "@/lib/portfolio/portfolioVerification";
+import { notifyTeachers } from "@/lib/notifications/teacherNotifications";
+import { sendPortfolioVerificationEmail } from "@/lib/infrastructure/emailService";
+import { printableOrigin, CANONICAL_SITE_URL } from "@/lib/public/siteUrl";
 
 export const dynamic = "force-dynamic";
 

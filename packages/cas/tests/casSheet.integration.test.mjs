@@ -3,7 +3,7 @@ import { after, before, describe, it } from 'node:test';
 import { register } from 'node:module';
 import mongoose from 'mongoose';
 import { CasDateError } from '@pravyo/core/casDates';
-import { startLocalMongo } from './helpers/localMongo.mjs';
+import { startLocalMongo } from '../../../scripts/shared/local-mongo.mjs';
 
 // Opt in with CAS_TEST_MONGOD pointing at a local mongod executable.
 // No .env file is loaded and no caller-provided MongoDB URI is used.
@@ -20,7 +20,7 @@ describe('student book persistence on an isolated MongoDB replica set', {
     mongo = await startLocalMongo(process.env.CAS_TEST_MONGOD);
     process.env.MONGODB_URI = mongo.uri;
     register('./helpers/service-loader.mjs', import.meta.url);
-    service = await import('../lib/casSheetService.js');
+    service = await import('../lib/assessment/casSheetService.js');
     [Student, AcademicYear, Subject, Outcome, Assessment, Report, Exam, ThemeExam, TeacherAssignment] = await Promise.all([
       import('@pravyo/db/models/Student'), import('@pravyo/db/models/AcademicYear'),
       import('@pravyo/db/models/cas/CasSubject'), import('@pravyo/db/models/cas/CasLearningOutcome'),
@@ -82,22 +82,26 @@ describe('student book persistence on an isolated MongoDB replica set', {
     }));
   }
 
-  it('saves both assessment columns and Nepali remarks, then reloads the canonical student page', async () => {
+  it('saves both assessment columns and the Nepali theme remark, then reloads the canonical student page', async () => {
     const f = await fixture();
     const blank = await service.loadStudentSheet(f.actor, f.scope);
     assert.equal(blank.rows.length, 2);
     assert.equal(blank.rows[0].regularLevel, null);
     const input = f.payload();
     input.rows[0] = { ...input.rows[0], remedialLevel: 3, remedialDate: '2025-05-11', remarks: 'राम्रो प्रगति' };
+    input.themeRemarks = 'राम्रो प्रगति';
+    input.themeRemarksRevision = blank.themeRemarksRevision;
     input.rows[1].regularLevel = 4;
     const result = await service.saveSheet(f.actor, input);
-    assert.equal(result.saved, 2);
+    assert.equal(result.saved, 3);
     assert.equal(result.sheet.student.id, f.scope.student);
     const reloaded = await service.loadStudentSheet(f.actor, f.scope);
     assert.deepEqual(rowsFrom(reloaded), rowsFrom(result.sheet));
     assert.equal(reloaded.rows[0].regularLevel, 2);
     assert.equal(reloaded.rows[0].remedialLevel, 3);
-    assert.equal(reloaded.rows[0].remarks, 'राम्रो प्रगति');
+    assert.equal(reloaded.themeRemarks, 'राम्रो प्रगति');
+    assert.equal(reloaded.themeRemarksRevision, 1);
+    assert.equal(reloaded.rows[0].remarks, '', 'legacy row remarks are accepted but not written');
     assert.equal(reloaded.rows[0].acceptedLevel, 3);
     assert.equal(reloaded.totals.obtained, 7);
     assert.equal(reloaded.totals.percent, 87.5);
@@ -143,13 +147,17 @@ describe('student book persistence on an isolated MongoDB replica set', {
   it('rejects stale submissions without replacing the already saved page', async () => {
     const f = await fixture();
     const first = await service.saveSheet(f.actor, f.payload());
-    const input = { ...f.scope, rows: rowsFrom(first.sheet) };
-    input.rows[0].remarks = 'Saved by the first editor';
+    const input = {
+      ...f.scope, rows: rowsFrom(first.sheet),
+      themeRemarks: 'Saved by the first editor',
+      themeRemarksRevision: first.sheet.themeRemarksRevision,
+    };
     await service.saveSheet(f.actor, input);
-    input.rows[0].remarks = 'Stale overwrite';
+    input.themeRemarks = 'Stale overwrite';
     await assert.rejects(service.saveSheet(f.actor, input), { status: 409 });
     const reloaded = await service.loadStudentSheet(f.actor, f.scope);
-    assert.equal(reloaded.rows[0].remarks, 'Saved by the first editor');
+    assert.equal(reloaded.themeRemarks, 'Saved by the first editor');
+    assert.equal(reloaded.themeRemarksRevision, 1);
   });
 
   it('allows only one of two concurrent first saves and stores no duplicates', async () => {
@@ -347,7 +355,7 @@ describe('student book persistence on an isolated MongoDB replica set', {
     const themeAssignmentIds = (await ThemeExam.find({ school: f.actor.school, exam: f.exam._id }).select('_id').lean()).map((row) => String(row._id));
     // Student 1 is assessed in Nepali only; student 2 in nothing.
     await service.saveSheet(f.actor, f.payload());
-    const reports = await import('../lib/casReportService.js');
+    const reports = await import('../lib/report/casReportService.js');
     const scope = {
       academicYear: f.scope.academicYear, grade: 'Grade 3', format: 'CLASSIC', examId: f.scope.exam, themeAssignmentIds,
     };
@@ -419,7 +427,7 @@ describe('student book persistence on an isolated MongoDB replica set', {
     await mongoose.connection.db.collection('users').insertOne({
       _id: new mongoose.Types.ObjectId(f.actor.school), role: 'SCHOOL_ADMIN', schoolName: 'Test school',
     });
-    const exams = await import('../lib/casExamService.js');
+    const exams = await import('../lib/exams/casExamService.js');
     await exams.updateExam(f.actor, {
       exam: f.scope.exam, academicYear: f.scope.academicYear, name: 'First Terminal Examination',
       missingWork: 'DEFAULT_LEVEL', missingWorkLevel: 0,
@@ -433,7 +441,7 @@ describe('student book persistence on an isolated MongoDB replica set', {
     const partial = f.payload({ student: String(f.students[1]) });
     partial.rows = [{ ...partial.rows[0], regularLevel: 4 }];
     await service.saveSheet(f.actor, partial);
-    const reports = await import('../lib/casReportService.js');
+    const reports = await import('../lib/report/casReportService.js');
     const scope = { academicYear: f.scope.academicYear, grade: 'Grade 3', format: 'CLASSIC', examId: f.scope.exam };
 
     const check = await reports.publishGradeResults(f.actor, { ...scope, checkOnly: true });
@@ -457,7 +465,7 @@ describe('student book persistence on an isolated MongoDB replica set', {
 
   it('saves one student attendance and activities, then a whole grade', async () => {
     const f = await fixture();
-    const records = await import('../lib/casStudentRecordService.js');
+    const records = await import('../lib/assessment/casStudentRecordService.js');
     const base = { academicYear: f.scope.academicYear, grade: 'Grade 3' };
     await records.saveStudentRecord(f.actor, {
       ...base, student: String(f.students[0]), revision: 0,
@@ -522,15 +530,18 @@ describe('student book persistence on an isolated MongoDB replica set', {
   it('keeps published snapshots fixed while later sheet writes continue', async () => {
     const f = await fixture();
     const first = await service.saveSheet(f.actor, f.payload());
-    await Report.create({
+    const published = await Report.create({
       school: f.actor.school, academicYear: f.year._id, student: f.students[0], grade: 'Grade 3',
       status: 'PUBLISHED', snapshot: {}, publishedAt: new Date(),
     });
     assert.equal((await service.loadStudentSheet(f.actor, f.scope)).locked, false);
     const rows = rowsFrom(first.sheet);
-    rows[0].remarks = 'Continue after first terminal';
-    await service.saveSheet(f.actor, { ...f.scope, rows });
-    assert.equal((await service.loadStudentSheet(f.actor, f.scope)).rows[0].remarks, 'Continue after first terminal');
+    await service.saveSheet(f.actor, {
+      ...f.scope, rows, themeRemarks: 'Continue after first terminal',
+      themeRemarksRevision: first.sheet.themeRemarksRevision,
+    });
+    assert.equal((await service.loadStudentSheet(f.actor, f.scope)).themeRemarks, 'Continue after first terminal');
+    assert.deepEqual((await Report.findById(published._id).lean()).snapshot, published.snapshot);
   });
 
   it('locks a student’s marks for an exam once that exam’s card is published, for teachers and the school alike', async () => {
@@ -549,12 +560,16 @@ describe('student book persistence on an isolated MongoDB replica set', {
     const sheet = await service.loadStudentSheet(teacher, f.scope);
     assert.equal(sheet.locked, true);
     const rows = rowsFrom(first.sheet);
-    rows[0].remarks = 'Changed after publishing';
+    const before = await Assessment.findOne({ student: f.students[0], outcome: f.outcomes[0]._id }).lean();
     for (const actor of [teacher, f.actor]) {
-      await assert.rejects(service.saveSheet(actor, { ...f.scope, rows }), { status: 409, message: /published/ });
+      await assert.rejects(service.saveSheet(actor, {
+        ...f.scope, rows, themeRemarks: 'Changed after publishing',
+        themeRemarksRevision: first.sheet.themeRemarksRevision,
+      }), { status: 409, message: /published/ });
     }
     const stored = await Assessment.findOne({ student: f.students[0], outcome: f.outcomes[0]._id }).lean();
-    assert.equal(stored.sheetRemarks, '', 'a refused save writes nothing');
+    assert.deepEqual(stored, before, 'a refused save changes no stored assessment fields');
+    assert.equal((await service.loadStudentSheet(f.actor, f.scope)).themeRemarks, '', 'a refused save writes no theme remark');
 
     // Another student, and the same student in another exam, stay open.
     const other = { ...f.scope, student: String(f.students[1]) };
@@ -570,7 +585,7 @@ describe('student book persistence on an isolated MongoDB replica set', {
     await service.saveSheet(f.actor, f.payload({ exam: String(secondExam._id) }));
 
     // Unpublishing the exam for the grade unlocks it again.
-    const reports = await import('../lib/casReportService.js');
+    const reports = await import('../lib/report/casReportService.js');
     await reports.unpublishExamResults(f.actor, { academicYear: f.scope.academicYear, grade: 'Grade 3', exam: f.scope.exam });
     assert.equal((await service.loadStudentSheet(teacher, f.scope)).locked, false);
     await service.saveSheet(teacher, { ...f.scope, rows });
@@ -581,7 +596,7 @@ describe('student book persistence on an isolated MongoDB replica set', {
     await mongoose.connection.db.collection('users').insertOne({
       _id: new mongoose.Types.ObjectId(f.actor.school), role: 'SCHOOL_ADMIN', schoolName: 'Test school',
     });
-    const reports = await import('../lib/casReportService.js');
+    const reports = await import('../lib/report/casReportService.js');
     const scope = { academicYear: f.scope.academicYear, grade: 'Grade 3', exam: f.scope.exam };
 
     // Only one student assessed: the summary lists the other's missing marks,
@@ -608,7 +623,7 @@ describe('student book persistence on an isolated MongoDB replica set', {
     await assert.rejects(reports.changeExamPublishing(f.actor, { ...scope, action: 'publish' }), /already published/);
 
     // Its themes are fixed while it is published.
-    const exams = await import('../lib/casExamService.js');
+    const exams = await import('../lib/exams/casExamService.js');
     const subject2 = await Subject.create({ school: f.actor.school, grade: 'Grade 3', code: 'ENG', titleEn: 'English' });
     await Outcome.create({
       school: f.actor.school, grade: 'Grade 3', subject: subject2._id, subjectCode: 'ENG', code: 'E1',
@@ -626,7 +641,7 @@ describe('student book persistence on an isolated MongoDB replica set', {
 
   it('keeps one current exam per academic year, never an archived one', async () => {
     const f = await fixture();
-    const exams = await import('../lib/casExamService.js');
+    const exams = await import('../lib/exams/casExamService.js');
     const second = await Exam.create({ school: f.actor.school, academicYear: f.year._id, name: 'Second Terminal Examination' });
     const list = async () => (await exams.listExams(f.actor, { academicYear: f.scope.academicYear, includeArchived: true })).exams;
     const current = async () => (await list()).filter((exam) => exam.isCurrent).map((exam) => exam.name);

@@ -33,11 +33,17 @@ const TalentOpportunitySchema = new mongoose.Schema(
     eventDate: { type: Date, default: null },
     status: {
       type: String,
-      enum: ["PUBLISHED", "CLOSED"],
-      default: "PUBLISHED",
+      // PENDING → Praavyo approves (PUBLISHED: schools are told) or rejects
+      // with a reason (REJECTED: the organisation can correct and resend).
+      enum: ["PENDING", "REJECTED", "PUBLISHED", "CLOSED"],
+      default: "PENDING",
       index: true,
     },
-    publishedAt: { type: Date, default: Date.now },
+    publishedAt: { type: Date, default: null },
+    submittedAt: { type: Date, default: null },
+    reviewReason: { type: String, default: "", trim: true, maxlength: 500 },
+    reviewedAt: { type: Date, default: null },
+    reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     closedAt: { type: Date, default: null },
   },
   { timestamps: true }
@@ -45,6 +51,11 @@ const TalentOpportunitySchema = new mongoose.Schema(
 
 TalentOpportunitySchema.index({ organizer: 1, createdAt: -1 });
 TalentOpportunitySchema.index({ status: 1, "targeting.reachType": 1, registrationDeadline: 1 });
+
+// See models/Training.js: drop a copy cached before reviews existed.
+if (mongoose.models.TalentOpportunity && !mongoose.models.TalentOpportunity.schema.path("reviewReason")) {
+  delete mongoose.models.TalentOpportunity;
+}
 
 export default mongoose.models.TalentOpportunity ||
   mongoose.model("TalentOpportunity", TalentOpportunitySchema);

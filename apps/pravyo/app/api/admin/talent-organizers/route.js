@@ -1,8 +1,8 @@
 import bcrypt from "bcryptjs";
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import User from "@/models/User";
-import { DEFAULT_ORGANIZER_PASSWORD } from "@/lib/passwordGenerator";
+import { DEFAULT_ORGANIZER_PASSWORD } from "@/lib/auth/passwordGenerator";
 
 export const dynamic = "force-dynamic";
 

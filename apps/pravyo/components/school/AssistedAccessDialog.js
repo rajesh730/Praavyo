@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useState } from "react";
 import { X as FaTimes, Printer as FaPrint } from "lucide-react";
 import Glyph from "@/components/ui/Glyph";
@@ -38,7 +39,7 @@ export default function AssistedAccessDialog({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ studentId, linkId, reason }),
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Could not open view");
       setState({ loading: false, data: json.data, error: "" });
     } catch (err) {

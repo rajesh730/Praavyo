@@ -1,21 +1,21 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import Parent from "@/models/Parent";
 import ParentStudentLink from "@/models/ParentStudentLink";
 import {
   successResponse,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireApiSession, getSessionSchoolId } from "@/lib/authz";
-import { parsePagination, buildPagination, escapeRegex } from "@/lib/pagination";
-import { getEquivalentGradeValues } from "@/lib/schoolGrades";
+} from "@/lib/infrastructure/apiResponse";
+import { requireApiSession, getSessionSchoolId } from "@/lib/auth/authz";
+import { parsePagination, buildPagination, escapeRegex } from "@/lib/shared/pagination";
+import { getEquivalentGradeValues } from "@/lib/academics/schoolGrades";
 import {
   buildRosterRows,
   summariseCoverage,
   classifyCoverage,
   COVERAGE_STATES,
-} from "@/lib/guardianRoster";
-import { runGuardianBackfill } from "@/lib/guardianBackfill";
+} from "@/lib/parents/guardianRoster";
+import { runGuardianBackfill } from "@/lib/parents/guardianBackfill";
 
 export const dynamic = "force-dynamic";
 

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
-import { getActiveCertificateFilter } from "@/lib/certificates";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
+import { getActiveCertificateFilter } from "@/lib/events/certificates";
 import Student from "@/models/Student";
 import Achievement from "@/models/Achievement";
 import ParticipationRequest from "@/models/ParticipationRequest";
@@ -9,8 +9,8 @@ import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 import User from "@/models/User";
 import "@/models/Event";
-import { buildStudentLookupForSession } from "@/lib/studentIdentity";
-import { serializeStudentPublicProfile } from "@/lib/studentPublicProfile";
+import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { serializeStudentPublicProfile } from "@/lib/portfolio/studentPublicProfile";
 
 function buildStudentLookup(session) {
   return {

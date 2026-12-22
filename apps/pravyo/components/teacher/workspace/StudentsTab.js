@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useRememberedState } from '@pravyo/ui/rememberedState';
 import { BookOpen, Layers, UserCheck, Users } from 'lucide-react';
-import EmptyState from '@/components/EmptyState';
+import EmptyState from '@/components/shared/EmptyState';
 import { byGrade, gradeSummaries } from './shared';
 import {
   ClearFiltersButton, downloadCsv, ExportButton, FilterPanel, Initials, MetricGrid,
@@ -129,7 +129,7 @@ export default function StudentsTab({ workspace }) {
                 <Initials name={student.name} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold text-ink">{student.name}</span>
-                  <span className="block text-xs font-semibold text-muted">
+                  <span className="block text-xs text-muted">
                     {student.grade}{student.section ? ` · Section ${student.section}` : ''} · Roll {student.rollNumber || '—'}
                   </span>
                 </span>
@@ -157,7 +157,7 @@ export default function StudentsTab({ workspace }) {
                         <span className="min-w-0 truncate font-semibold text-ink">{student.name}</span>
                       </div>
                     </td>
-                    <td className={`${TH} tabular-nums font-semibold text-muted`}>{student.rollNumber || '—'}</td>
+                    <td className={`${TH} tabular-nums text-muted`}>{student.rollNumber || '—'}</td>
                     <td className={`${TH} font-semibold text-ink`}>{student.grade}</td>
                     <td className={`${TH} text-muted`}>{student.section || '—'}</td>
                     <td className={TH}><RoleBadges entry={roles.get(student.grade)} /></td>

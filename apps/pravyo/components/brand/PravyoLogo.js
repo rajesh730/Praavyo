@@ -1,6 +1,6 @@
 import Image from "next/image";
 import clsx from "clsx";
-import pravyoLogo from "@/logo/pravyo logo by name.png";
+import pravyoLogo from "@pravyo/ui/assets/pravyo-logo.png";
 
 export default function PravyoLogo({
   compact = false,
@@ -73,7 +73,7 @@ export default function PravyoLogo({
       {shouldShowSubtitle ? (
         <span
           className={clsx(
-            "pl-1 text-2xs font-semibold uppercase tracking-wide text-muted",
+            "pl-1 text-2xs font-semibold text-muted",
             textClassName
           )}
         >

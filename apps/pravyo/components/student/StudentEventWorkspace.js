@@ -3,8 +3,7 @@
 import { useCallback, useEffect } from "react";
 import StudentEventsManager from "@/components/events/StudentEventsManager";
 import StudentPrograms from "@/components/programs/StudentPrograms";
-import StudentQuickNav from "@/components/student/StudentQuickNav";
-import StudentNotificationCenter from "@/components/student/StudentNotificationCenter";
+import PageHeader from "@/components/ui/PageHeader";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 
@@ -59,17 +58,7 @@ export default function StudentEventWorkspace() {
 
   return (
     <div className="space-y-4 text-ink">
-        <StudentQuickNav className="sm:hidden" />
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h1 className="font-semibold text-ink">Student Events</h1>
-            <p className="mt-2 text-muted">
-              See what you are registered for, discover upcoming events, and
-              follow notices, rounds, results, and certificates from one clear place.
-            </p>
-          </div>
-          <StudentNotificationCenter />
-        </div>
+        <PageHeader title="Events" description="What you have joined, what is coming, and your results." />
 
         <StudentPrograms />
 

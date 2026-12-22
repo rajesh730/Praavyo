@@ -27,7 +27,7 @@ import {
   requireParentSession,
   requireParentChild,
   getParentChildren,
-} from "@/lib/parentAccess";
+} from "@/lib/parents/parentAccess";
 
 /**
  * lib/parentAccess is the ONE gate protecting every parent API (§28), so these

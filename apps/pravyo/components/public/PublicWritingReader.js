@@ -3,13 +3,13 @@ import { ArrowLeft as FaArrowLeft, ArrowRight as FaArrowRight, CalendarDays as F
 import PublicExplorePanel from "@/components/public/PublicExplorePanel";
 import PublicShareButton from "@/components/public/PublicShareButton";
 import SchoolLogoMark from "@/components/public/SchoolLogoMark";
-import WritingContent, { stripWritingMarkup } from "@/components/WritingContent";
-import { WritingCover, WritingGallery, WritingTags } from "@/components/WritingMedia";
+import WritingContent, { stripWritingMarkup } from "@/components/writing/WritingContent";
+import { WritingCover, WritingGallery, WritingTags } from "@/components/writing/WritingMedia";
 import AppDate from "@/components/common/AppDate";
 import {
   getAuthoredSchoolName,
   formatAuthoredEra,
-} from "@/lib/writingProvenance";
+} from "@/lib/writing/writingProvenance";
 
 function getReadTime(content = "") {
   const words = String(content || "").trim().split(/\s+/).filter(Boolean).length;
@@ -55,7 +55,7 @@ export default function PublicWritingReader({
       : "";
 
   return (
-    <div className="mx-auto max-w-[1500px] px-0 py-5 pb-16 sm:px-6">
+    <div className="mx-auto max-w-[1500px] px-3 py-5 pb-16 sm:px-6">
       <div className="grid gap-5 xl:grid-cols-[230px_minmax(0,1fr)]">
         <PublicExplorePanel active="home" />
 
@@ -78,7 +78,7 @@ export default function PublicWritingReader({
             </div>
 
             <div className="mt-5 max-w-4xl">
-              <span className="badge badge-neutral text-xs uppercase">
+              <span className="badge badge-neutral text-xs">
                 {getCategoryLabel(article.category)}
               </span>
               <h1 className="mt-4 break-words text-3xl font-semibold leading-tight text-ink md:text-3xl">
@@ -88,7 +88,7 @@ export default function PublicWritingReader({
               {/* Author-first byline: the piece is the person's, so the person
                   leads. Their current school is their identity ("now at"); the
                   school it was written at is provenance, shown at the bottom. */}
-              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-muted">
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
                 {author.id ? (
                   <Link
                     href={`/students/${author.id}`}
@@ -190,14 +190,14 @@ export default function PublicWritingReader({
                   shapeClassName="rounded-card"
                 />
                 <span className="min-w-0">
-                  <span className="block text-xs font-semibold uppercase text-muted">
+                  <span className="block text-xs font-semibold text-muted">
                     Written at
                   </span>
                   <span className="block truncate text-base font-semibold text-ink group-hover:text-brand-strong">
                     {schoolName}
                   </span>
                   {authoredEra && (
-                    <span className="block truncate text-xs font-semibold text-muted">
+                    <span className="block truncate text-xs text-muted">
                       {authoredEra}
                     </span>
                   )}
@@ -239,7 +239,7 @@ export default function PublicWritingReader({
                     href={`${relatedHrefPrefix}${item.id}`}
                     className="card transition-colors hover:border-brand-line hover:bg-surface-2 p-4 transition-colors hover:bg-surface"
                   >
-                    <span className="text-xs font-semibold uppercase text-brand-strong">
+                    <span className="text-xs font-semibold text-brand-strong">
                       {getCategoryLabel(item.category)}
                     </span>
                     <h3 className="mt-2 line-clamp-2 text-sm font-semibold text-ink">

@@ -1,6 +1,6 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@pravyo/auth/rateLimit", () => ({ applyRateLimit: jest.fn(async () => ({ ok: true })) }));
 jest.mock("@/models/Student", () => ({ __esModule: true, default: { findOne: jest.fn(), findById: jest.fn() } }));
 jest.mock("@/models/Teacher", () => ({ __esModule: true, default: { findById: jest.fn() } }));
@@ -10,25 +10,25 @@ jest.mock("@pravyo/db/models/PortfolioEntry", () => ({
   PORTFOLIO_KINDS: ["COURSE", "AWARD", "OTHER"],
   default: { findOne: jest.fn() },
 }));
-jest.mock("@/lib/portfolioVerification", () => {
-  const actual = jest.requireActual("@/lib/portfolioVerification");
+jest.mock("@/lib/portfolio/portfolioVerification", () => {
+  const actual = jest.requireActual("@/lib/portfolio/portfolioVerification");
   return {
     ...actual,
     teacherCanVerifyAt: jest.fn(),
     notifyStudentOfDecision: jest.fn(async () => {}),
   };
 });
-jest.mock("@/lib/teacherNotifications", () => ({ notifyTeachers: jest.fn(async () => ({ sent: 1 })) }));
-jest.mock("@/lib/emailService", () => ({ sendPortfolioVerificationEmail: jest.fn() }));
+jest.mock("@/lib/notifications/teacherNotifications", () => ({ notifyTeachers: jest.fn(async () => ({ sent: 1 })) }));
+jest.mock("@/lib/infrastructure/emailService", () => ({ sendPortfolioVerificationEmail: jest.fn() }));
 
 import { getServerSession } from "next-auth";
 import Student from "@/models/Student";
 import Teacher from "@/models/Teacher";
 import User from "@/models/User";
 import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
-import { hashIssuerToken, notifyStudentOfDecision, teacherCanVerifyAt } from "@/lib/portfolioVerification";
-import { notifyTeachers } from "@/lib/teacherNotifications";
-import { sendPortfolioVerificationEmail } from "@/lib/emailService";
+import { hashIssuerToken, notifyStudentOfDecision, teacherCanVerifyAt } from "@/lib/portfolio/portfolioVerification";
+import { notifyTeachers } from "@/lib/notifications/teacherNotifications";
+import { sendPortfolioVerificationEmail } from "@/lib/infrastructure/emailService";
 import { POST as requestVerification } from "@/app/api/portfolio/[id]/verification/route";
 import { POST as teacherAnswer } from "@/app/api/teacher/verifications/[id]/route";
 import { GET as issuerGet, POST as issuerAnswer } from "@/app/api/portfolio/verify/[token]/route";

@@ -11,8 +11,8 @@ import "@/models/MediaAsset";
 import PublicSiteNav from "@/components/public/PublicSiteNav";
 import PublicShareButton from "@/components/public/PublicShareButton";
 import { Initials } from "@/components/teacher/workspace/ui";
-import { PORTFOLIO_KIND_LABELS } from "@/lib/portfolio";
-import { serializeTeacherPublicProfile } from "@/lib/teacherPublicProfile";
+import { PORTFOLIO_KIND_LABELS } from "@/lib/portfolio/portfolio";
+import { serializeTeacherPublicProfile } from "@/lib/portfolio/teacherPublicProfile";
 
 export const dynamic = "force-dynamic";
 
@@ -154,7 +154,7 @@ export default async function TeacherPublicProfilePage({ params }) {
     <main className="min-h-screen bg-surface-2 pb-24 text-ink">
       <PublicSiteNav active="home" searchPlaceholder="Search Praavyo" />
       <div className="mx-auto max-w-5xl space-y-4 px-0 py-4 sm:px-6 sm:py-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 text-xs font-semibold text-muted sm:px-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 text-xs text-muted sm:px-0">
           <div className="flex items-center gap-2">
             <Link href="/" className="hover:text-brand-strong">Home</Link>
             <span>/</span>
@@ -171,7 +171,7 @@ export default async function TeacherPublicProfilePage({ params }) {
         <section className="card overflow-hidden shadow-pop">
           <div className="surface-brand px-5 py-7 sm:px-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="badge badge-neutral inline-flex items-center gap-2 text-xs uppercase tracking-wide">
+              <span className="badge badge-neutral inline-flex items-center gap-2 text-xs">
                 <CheckCircle2 aria-hidden size={14} /> Public teacher portfolio
               </span>
               <span className="text-sm font-semibold">{data.entries.length} public {data.entries.length === 1 ? "record" : "records"}</span>
@@ -183,7 +183,7 @@ export default async function TeacherPublicProfilePage({ params }) {
                 <Initials name={data.name} large />
                 <div className="min-w-0 flex-1">
                   <h1 className="text-3xl font-semibold leading-tight text-ink">{data.name}</h1>
-                  <p className="mt-1 text-sm font-semibold text-muted">{data.profile.headline || data.subject || "Teacher"}</p>
+                  <p className="mt-1 text-sm text-muted">{data.profile.headline || data.subject || "Teacher"}</p>
                   {data.profile.bio && <p className="mt-4 max-w-3xl whitespace-pre-line text-sm leading-6 text-body">{data.profile.bio}</p>}
                 </div>
               </div>
@@ -197,7 +197,7 @@ export default async function TeacherPublicProfilePage({ params }) {
             <span className="badge badge-neutral text-xs">{data.schools.length} {data.schools.length === 1 ? "school" : "schools"}</span>
           </div>
           {data.schools.length === 0 ? (
-            <p className="mt-4 rounded-card border border-dashed border-line-strong p-4 text-sm font-semibold text-muted">No school history has been published yet.</p>
+            <p className="mt-4 rounded-card border border-dashed border-line-strong p-4 text-sm text-muted">No school history has been published yet.</p>
           ) : (
             <ul className="mt-4 divide-y divide-line">
               {data.schools.map((school) => {
@@ -222,13 +222,13 @@ export default async function TeacherPublicProfilePage({ params }) {
             <span className="badge badge-brand text-xs">{data.entries.length} public</span>
           </div>
           {data.entries.length === 0 ? (
-            <p className="mt-4 rounded-card border border-dashed border-line-strong p-4 text-sm font-semibold text-muted">No public portfolio entries yet.</p>
+            <p className="mt-4 rounded-card border border-dashed border-line-strong p-4 text-sm text-muted">No public portfolio entries yet.</p>
           ) : (
             <div className="mt-4 grid gap-4 md:grid-cols-2">{data.entries.map((entry) => <EntryCard key={entry.id} entry={entry} />)}</div>
           )}
         </section>
 
-        <p className="inline-flex items-center gap-2 px-1 text-xs font-semibold text-muted"><LockKeyhole aria-hidden size={14} /> This profile is controlled by the teacher. Private account details and private entries are not shown.</p>
+        <p className="inline-flex items-center gap-2 px-1 text-xs text-muted"><LockKeyhole aria-hidden size={14} /> This profile is controlled by the teacher. Private account details and private entries are not shown.</p>
       </div>
     </main>
   );

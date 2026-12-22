@@ -2,11 +2,11 @@ jest.mock("next-auth", () => ({
   getServerSession: jest.fn(),
 }));
 
-jest.mock("@/lib/authOptions", () => ({
+jest.mock("@/lib/auth/authOptions", () => ({
   authOptions: {},
 }));
 
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 
 jest.mock("@/models/UserSurfaceSeenState", () => ({
   __esModule: true,
@@ -16,7 +16,7 @@ jest.mock("@/models/UserSurfaceSeenState", () => ({
 }));
 
 import { getServerSession } from "next-auth";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import UserSurfaceSeenState from "@/models/UserSurfaceSeenState";
 import { POST } from "@/app/api/me/work-indicators/seen/route";
 

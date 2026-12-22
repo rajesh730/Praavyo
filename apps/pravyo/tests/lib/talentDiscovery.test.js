@@ -4,7 +4,7 @@ import {
   isTalentProfileDiscoverable,
   serializeTalentProfile,
   validTalentItem,
-} from "@/lib/talentDiscovery";
+} from "@/lib/talent/talentDiscovery";
 
 describe("talent discovery taxonomy", () => {
   it("contains broad categories and validates controlled talent values", () => {

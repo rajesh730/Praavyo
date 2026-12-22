@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BadgeCheck, CalendarDays, MapPin, Music } from "lucide-react";
@@ -26,7 +27,7 @@ export default function StudentPrograms() {
   useEffect(() => {
     let live = true;
     fetch("/api/student/programs", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => (res.ok ? readJson(res) : null))
       .then((payload) => live && payload && setPrograms(payload.data?.programs || []))
       .catch(() => {});
     return () => {

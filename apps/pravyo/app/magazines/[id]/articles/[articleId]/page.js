@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { notFound } from "next/navigation";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import MagazineIssue from "@/models/MagazineIssue";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";

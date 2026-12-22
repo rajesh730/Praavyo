@@ -1,4 +1,4 @@
-import { isPublicTrainingCertificate, PUBLIC_TRAINING_STATUSES } from "@/lib/certificates";
+import { isPublicTrainingCertificate, PUBLIC_TRAINING_STATUSES } from "@/lib/events/certificates";
 
 const issued = {
   certificateIssuedAt: new Date("2026-11-06"),

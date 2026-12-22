@@ -1,21 +1,28 @@
 "use client";
 /* eslint-disable react-hooks/immutability, react-hooks/set-state-in-effect -- the loader is intentionally recursive and starts async data synchronization. */
 
+import { readJson } from "@/lib/client/readJson";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
+import useIsPhone from "@pravyo/ui/useIsPhone";
 import Link from "next/link";
 import { LineChart as FaChartLine, CircleCheck as FaCheckCircle, Copy as FaCopy, Download as FaDownload, SquarePen as FaEdit, ListFilter as FaFilter, GraduationCap as FaGraduationCap, KeyRound as FaKey, Plus as FaPlus, Search as FaSearch, Trash2 as FaTrash, Upload as FaUpload, GraduationCap as FaUserGraduate, UserX as FaUserSlash, ArrowRightLeft as FaTransferOut, Undo2 as FaUndo } from "lucide-react";
-import { normalizeGradeValue } from "@/lib/schoolGrades";
-import { TableSkeleton } from "@/components/Skeletons";
-import PaginationControls from "@/components/PaginationControls";
-import EmptyState from "@/components/EmptyState";
-import Modal from "@/components/Modal";
-import CredentialsModal from "@/components/CredentialsModal";
+import { normalizeGradeValue } from "@/lib/academics/schoolGrades";
+import { TableSkeleton } from "@/components/shared/Skeletons";
+import PaginationControls from "@/components/shared/PaginationControls";
+import EmptyState from "@/components/shared/EmptyState";
+import RowToggle from "@/components/shared/RowToggle";
+import Modal from "@/components/shared/Modal";
+import CredentialsModal from "@/components/auth/CredentialsModal";
 import AlertBanner from "@/components/ui/AlertBanner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import TransferOutDialog from "@/components/dashboard/TransferOutDialog";
 
 export default function StudentManager({ initialGrade, hideGradeFilter = false }) {
+  // A phone starts with the search box and the list; the rest opens on request.
+  const isPhone = useIsPhone();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   // Data State
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -74,7 +81,7 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
       try {
         const res = await fetch("/api/school/grade-structure");
         if (res.ok) {
-          const data = await res.json();
+          const data = await readJson(res);
           setGrades(data.grades || []);
         }
       } catch (error) {
@@ -86,7 +93,7 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
 
   useEffect(() => {
     fetch("/api/school/sections", { cache: "no-store" })
-      .then((response) => response.ok ? response.json() : null)
+      .then((response) => response.ok ? readJson(response) : null)
       .then((data) => setSectionsByGrade(Object.fromEntries((data?.sections || []).map((row) => [row.grade, row.sections || []]))))
       .catch(() => setSectionsByGrade({}));
   }, []);
@@ -97,7 +104,7 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
         cache: "no-store",
       });
       if (res.ok) {
-        const data = await res.json();
+        const data = await readJson(res);
         setStudentStats(data.data?.students || null);
       }
     } catch (error) {
@@ -376,7 +383,7 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
         headers: { "Content-Type": "application/json" },
       });
 
-      const data = await res.json();
+      const data = await readJson(res);
 
       if (!res.ok) {
         throw new Error(data.message || "Failed to reset password");
@@ -503,6 +510,12 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
     violet: "border-brand-line bg-brand-soft text-brand-strong",
   };
 
+  const filterSummary = [
+    selectedGrade || "All grades",
+    selectedSection === "ALL" ? "" : selectedSection === "__UNASSIGNED__" ? "No section" : `Section ${selectedSection}`,
+    selectedStatus === "ALL" ? "" : selectedStatus.replaceAll("_", " ").toLowerCase(),
+  ].filter(Boolean).join(", ");
+
   const initialsFor = (name = "Student") =>
     name
       .split(" ")
@@ -518,10 +531,12 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
           <div>
             <h1 className="font-semibold text-ink">Students</h1>
             <p className="mt-1 text-sm text-muted">
-              Manage student accounts, login IDs, participation, and access.
+              Find a student, or add a new one.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="page-actions flex flex-wrap items-center gap-2">
+            {(!isPhone || moreOpen) && (
+            <>
             <Link
               href="/school/dashboard?tab=sections"
               className="btn btn-secondary inline-flex items-center justify-center gap-2 transition-colors"
@@ -543,9 +558,19 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
               <FaDownload />
               Export CSV
             </button>
+            </>
+            )}
+            <button
+              type="button"
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen(!moreOpen)}
+              className="btn btn-secondary max-sm:!flex-none sm:hidden"
+            >
+              {moreOpen ? "Less" : "More"}
+            </button>
             <Link
               href="/school/dashboard?tab=register-student"
-              className="btn btn-primary inline-flex items-center justify-center gap-2 transition-colors"
+              className="btn btn-primary max-sm:!flex-1"
             >
               <FaPlus />
               Add Student
@@ -555,7 +580,7 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
       )}
 
       {!hideGradeFilter && (
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
+        <div className="stat-strip sm:grid-cols-3 xl:grid-cols-5">
           {metricCards.map((card) => {
             const Icon = card.icon;
             return (
@@ -578,7 +603,7 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
                     <span className="block truncate text-sm font-semibold text-ink">
                       {card.label}
                     </span>
-                    <span className="mt-1 block text-xs font-semibold text-muted">
+                    <span className="stat-note mt-1 block text-xs text-muted">
                       {card.note}
                     </span>
                   </span>
@@ -610,8 +635,8 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
 
       {/* Filters */}
       <div className="rounded-card border border-line-strong bg-surface p-3 shadow-card">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(240px,1fr)_180px_180px_180px_auto]">
-          <div className="relative">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-[minmax(240px,1fr)_180px_180px_180px_auto]">
+          <div className="relative max-xl:col-span-2">
             <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
             <input
               type="text"
@@ -624,6 +649,22 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
               className="input w-full pl-11 pr-4 transition-colors"
             />
           </div>
+          {isPhone && (
+            <button
+              type="button"
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen(!filtersOpen)}
+              className="btn btn-secondary col-span-2 justify-between"
+            >
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <FaFilter aria-hidden />
+                <span className="truncate">{filterSummary}</span>
+              </span>
+              <span className="text-brand">{filtersOpen ? "Hide" : "Change"}</span>
+            </button>
+          )}
+          {(!isPhone || filtersOpen) && (
+          <>
           {!hideGradeFilter && (
             <select
               value={selectedGrade}
@@ -690,6 +731,8 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
             <FaFilter />
             Clear Filters
           </button>
+          </>
+          )}
         </div>
       </div>
 
@@ -723,8 +766,8 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
       {/* Table */}
       <div className="overflow-hidden rounded-card border border-line-strong bg-surface shadow-card">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1080px] text-left text-sm text-ink">
-            <thead className="border-b border-line-strong bg-surface text-2xs uppercase text-muted">
+          <table className="phone-rows is-folding w-full min-w-[980px] text-left text-sm text-ink">
+            <thead className="border-b border-line-strong bg-surface text-xs text-muted">
               <tr>
                 <th className="w-12 px-4 py-2.5">
                   <input
@@ -745,8 +788,8 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
                 <th className="px-4 py-2.5">Grade & Roll</th>
                 <th className="px-4 py-2.5">Assign Section</th>
                 <th className="px-4 py-2.5">Login ID</th>
-                <th className="px-4 py-2.5">Parent / Contact</th>
-                <th className="px-4 py-2.5">Contact</th>
+                <th className="px-4 py-2.5">Parent</th>
+                <th className="px-4 py-2.5">Student contact</th>
                 <th className="px-4 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
@@ -773,7 +816,7 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
               ) : (
                 students.map((student) => (
                   <tr key={student._id} className="transition-colors hover:bg-surface">
-                    <td className="px-4 py-2.5">
+                    <td data-cell="check" className="px-4 py-2.5">
                       <input
                         type="checkbox"
                         checked={selectedStudentIds.includes(String(student._id))}
@@ -785,7 +828,7 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
                         className="h-4 w-4 rounded-control border-line-strong"
                       />
                     </td>
-                    <td className="px-4 py-2.5">
+                    <td data-cell="main" className="px-4 py-2.5">
                       <div className="flex items-center gap-3">
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-strong">
                           {initialsFor(student.name)}
@@ -794,7 +837,10 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
                           <span className="block truncate font-semibold text-ink">
                             {student.name}
                           </span>
-                          <span className="block truncate text-xs font-semibold text-muted">
+                          <span className="block truncate text-xs text-muted md:hidden">
+                            {student.grade || "No grade"}, roll {student.rollNumber || "-"}
+                          </span>
+                          <span className="hidden truncate text-xs text-muted md:block">
                             {student.platformStudentId || "Student ID pending"}
                           </span>
                           {student.status === "TRANSFERRED_OUT" && (
@@ -808,26 +854,27 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
                           )}
                         </span>
                       </div>
+                      <RowToggle label={student.name} />
                     </td>
-                    <td className="px-4 py-2.5">
+                    <td data-label="Grade" className="px-4 py-2.5">
                       <div className="font-semibold text-ink">{student.grade || "No grade"}</div>
-                      <div className="text-xs font-semibold text-muted">
+                      <div className="text-xs text-muted">
                         Roll: {student.rollNumber || "-"}
                       </div>
-                      <div className="text-xs font-semibold text-muted">
+                      <div className="text-xs text-muted">
                         Reg. no: {student.registrationNumber || <span className="text-warning">not set</span>}
                       </div>
-                      <div className="text-xs font-semibold text-muted">
+                      <div className="text-xs text-muted">
                         IEMIS: {student.iemisNumber || <span className="text-warning">not set</span>}
                       </div>
                     </td>
-                    <td className="px-4 py-2.5">
+                    <td data-label="Section" className="px-4 py-2.5">
                       <select
                         value={student.section || ""}
                         disabled={!student.grade || savingSectionIds.includes(String(student._id)) || !sectionsForGrade(student.grade).length}
                         onChange={(event) => handleSectionAssignment([String(student._id)], student.grade, event.target.value)}
                         aria-label={`Assign section to ${student.name}`}
-                        className="input min-w-36"
+                        className="input min-w-28"
                       >
                         <option value="">No section</option>
                         {sectionsForGrade(student.grade).map((section) => (
@@ -835,7 +882,7 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
                         ))}
                       </select>
                     </td>
-                    <td className="px-4 py-2.5">
+                    <td data-label="Login" className="px-4 py-2.5">
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-ink">
                           {student.username || "Pending"}
@@ -851,28 +898,28 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
                           </button>
                         )}
                       </div>
-                      <div className="text-xs font-semibold text-muted">Student login ID</div>
+                      <div className="text-xs text-muted">Student login ID</div>
                     </td>
-                    <td className="px-4 py-2.5">
+                    <td data-label="Parent" className="px-4 py-2.5">
                       <div className="font-semibold text-ink">
                         {student.parentName || "Not provided"}
                       </div>
-                      <div className="text-xs font-semibold text-muted">
+                      <div className="text-xs text-muted">
                         {student.parentContactNumber ||
                           student.parentPhone ||
                           student.parentEmail ||
                           "No contact"}
                       </div>
                     </td>
-                    <td className="px-4 py-2.5">
+                    <td data-label="Contact" className="px-4 py-2.5">
                       <div className="font-semibold text-ink">
                         {student.email || "No email"}
                       </div>
-                      <div className="text-xs font-semibold text-muted">
+                      <div className="text-xs text-muted">
                         {student.phone || "No phone"}
                       </div>
                     </td>
-                    <td className="px-4 py-2.5 text-right">
+                    <td data-cell="actions" className="px-4 py-2.5 text-right">
                       {student.status === "TRANSFERRED_OUT" ? (
                         // Out of the school's control: history only, plus undo for a mistake.
                         <button
@@ -883,10 +930,10 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
                           <FaUndo aria-hidden /> Undo transfer
                         </button>
                       ) : (
-                      <div className="flex items-center justify-end gap-2">
+                      <div className="flex items-center justify-end gap-2 md:gap-0.5">
                         <button
                           onClick={() => setTransferOutStudent(student)}
-                          className="btn-icon btn-ghost inline-flex items-center justify-center transition-colors"
+                          className="btn-icon btn-ghost btn-sm inline-flex items-center justify-center transition-colors"
                           title="Transfer out (to a school not on Praavyo)"
                           aria-label={`Transfer ${student.name} out to another school`}
                         >
@@ -894,22 +941,25 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
                         </button>
                         <button
                           onClick={() => handleEdit(student)}
-                          className="btn-icon btn-ghost inline-flex items-center justify-center transition-colors"
+                          className="btn-icon btn-ghost btn-sm inline-flex items-center justify-center transition-colors"
                           title="Edit Student"
+                          aria-label={`Edit ${student.name}`}
                         >
                           <FaEdit />
                         </button>
                         <button
                           onClick={() => requestResetPassword(student)}
-                          className="btn-icon btn-ghost inline-flex items-center justify-center transition-colors"
+                          className="btn-icon btn-ghost btn-sm inline-flex items-center justify-center transition-colors"
                           title="Reset Password"
+                          aria-label={`Reset password of ${student.name}`}
                         >
                           <FaKey />
                         </button>
                         <button
                           onClick={() => requestDelete(student)}
-                          className="btn-icon btn-soft-danger inline-flex items-center justify-center transition-colors"
+                          className="btn-icon btn-soft-danger btn-sm inline-flex items-center justify-center transition-colors"
                           title="Delete Student"
+                          aria-label={`Delete ${student.name}`}
                         >
                           <FaTrash />
                         </button>

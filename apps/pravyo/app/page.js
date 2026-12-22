@@ -1,12 +1,12 @@
 import Link from "next/link";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
 import SchoolPromotion from "@/models/SchoolPromotion";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import MagazineIssue from "@/models/MagazineIssue";
-import { getActiveSchoolPromotions } from "@/lib/schoolPromotions";
-import { diversifyBySchool } from "@/lib/schoolDiversifiedFeed";
+import { getActiveSchoolPromotions } from "@/lib/schools/schoolPromotions";
+import { diversifyBySchool } from "@/lib/schools/schoolDiversifiedFeed";
 import HomepageHeroCarousel from "@/components/public/HomepageHeroCarousel";
 import HomeScrollMemory from "@/components/public/HomeScrollMemory";
 import PublicExplorePanel from "@/components/public/PublicExplorePanel";
@@ -16,13 +16,13 @@ import AppDate from "@/components/common/AppDate";
 import {
   getWritingPreviewText,
   WritingPreview,
-} from "@/components/WritingContent";
+} from "@/components/writing/WritingContent";
 import {
   serializeWritingImage,
   serializeWritingImages,
   WritingCover,
   WritingTags,
-} from "@/components/WritingMedia";
+} from "@/components/writing/WritingMedia";
 import { ArrowRight as FaArrowRight, CalendarDays as FaCalendarAlt, Feather as FaFeatherAlt, Calendar as FaRegCalendarAlt, Shield as FaShieldAlt } from "lucide-react";
 import "@/models/Student";
 import "@/models/User";
@@ -312,7 +312,7 @@ async function getHomepageData() {
 
 function EmptyPanel({ title, description, href = "", action = "" }) {
   return (
-    <section className="empty-state">
+    <section className="empty-state p-6 text-center">
       <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-card bg-brand-soft shadow-card">
         <FaFeatherAlt className="text-xl text-brand" />
       </div>
@@ -356,7 +356,7 @@ function AuthorLine({ name, school, badge = "Published Writing", onBrand = false
         </p>
       </div>
       <span
-        className={`badge badge-neutral shrink-0 font-semibold uppercase tracking-wide ${
+        className={`badge badge-neutral shrink-0 font-semibold ${
           onBrand
             ? "border-white/30 bg-white/15 text-white"
             : "border-brand-line bg-brand-soft text-brand"
@@ -484,7 +484,7 @@ function RightColumn({ schools, event }) {
             <span className="flex h-7 w-7 items-center justify-center rounded-control bg-surface">
               <FaCalendarAlt className="text-xs text-white" />
             </span>
-            <p className="text-xs font-semibold uppercase tracking-wide text-white">Upcoming Event</p>
+            <p className="text-xs font-semibold text-white">Upcoming Event</p>
           </div>
           <h3 className="font-semibold leading-snug text-white">{event.title}</h3>
           <p className="mt-2 text-sm leading-6 text-white">
@@ -573,7 +573,7 @@ function MobileVoiceFeed({ writings }) {
               style={{ background: "var(--color-brand)" }}
             />
             <div className="mb-3 flex items-center justify-between">
-              <span className="badge badge-brand inline-flex items-center font-semibold uppercase tracking-wide">
+              <span className="badge badge-brand inline-flex items-center font-semibold">
                 {getCategoryLabel(item.category)}
               </span>
               <span className="text-2xs text-subtle"><AppDate value={item.date} /></span>
@@ -629,7 +629,7 @@ export default async function Home() {
       <PublicSiteNav active="home" />
       <HomeScrollMemory />
 
-      <div className="mx-auto grid max-w-[1480px] gap-5 px-1 pb-28 pt-3 sm:px-4 md:px-5 md:pb-10 xl:grid-cols-[230px_minmax(0,1fr)]">
+      <div className="mx-auto grid max-w-[1480px] gap-5 px-4 pb-28 pt-3 sm:px-4 md:px-5 md:pb-10 xl:grid-cols-[230px_minmax(0,1fr)]">
         <PublicExplorePanel active="home" variant="home" />
 
         <div className="min-w-0">

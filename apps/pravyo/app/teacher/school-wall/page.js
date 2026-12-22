@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
-import { authOptions } from "@/lib/authOptions";
-import DashboardLayout from "@/components/DashboardLayout";
+import { authOptions } from "@/lib/auth/authOptions";
+import DashboardLayout from "@/components/layout/DashboardLayout";
 import SchoolWallFeed from "@/components/student/SchoolWallFeed";
 
 export const metadata = {
@@ -21,7 +21,6 @@ export default async function TeacherSchoolWallPage() {
           endpoint="/api/teacher/school-wall"
           surface={null}
           articleHrefPrefix="/teacher/school-wall/"
-          showStudentNav={false}
         />
       </div>
     </DashboardLayout>

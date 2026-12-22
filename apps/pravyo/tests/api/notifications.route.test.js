@@ -1,7 +1,7 @@
-jest.mock("@/lib/parentAccess", () => ({
+jest.mock("@/lib/parents/parentAccess", () => ({
   requireParentSession: jest.fn(),
 }));
-jest.mock("@/lib/parentNotifications", () => ({
+jest.mock("@/lib/notifications/parentNotifications", () => ({
   listParentNotifications: jest.fn(),
   countUnreadParentNotifications: jest.fn(),
   markParentNotificationsSeen: jest.fn(),
@@ -9,14 +9,14 @@ jest.mock("@/lib/parentNotifications", () => ({
   markAllParentNotificationsRead: jest.fn(),
 }));
 
-import { requireParentSession } from "@/lib/parentAccess";
+import { requireParentSession } from "@/lib/parents/parentAccess";
 import {
   listParentNotifications,
   countUnreadParentNotifications,
   markParentNotificationsSeen,
   markParentNotificationRead,
   markAllParentNotificationsRead,
-} from "@/lib/parentNotifications";
+} from "@/lib/notifications/parentNotifications";
 import { GET as LIST } from "@/app/api/notifications/route";
 import { GET as COUNT } from "@/app/api/notifications/unread-count/route";
 import { PATCH as SEEN } from "@/app/api/notifications/mark-seen/route";

@@ -1,14 +1,14 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Achievement from "@/models/Achievement";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import User from "@/models/User";
 import "@/models/Event";
 import "@/models/PerformanceProgram";
 import "@/models/Training";
-import { successResponse, internalServerError } from "@/lib/apiResponse";
-import { requireParentChild } from "@/lib/parentAccess";
-import { isActiveCertificateRecord } from "@/lib/certificates";
-import { normalizeWritingCategory } from "@/lib/writingCategories";
+import { successResponse, internalServerError } from "@/lib/infrastructure/apiResponse";
+import { requireParentChild } from "@/lib/parents/parentAccess";
+import { isActiveCertificateRecord } from "@/lib/events/certificates";
+import { normalizeWritingCategory } from "@pravyo/core/writingCategories";
 
 export const dynamic = "force-dynamic";
 

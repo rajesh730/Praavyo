@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ClipboardCheck, FileSpreadsheet } from "lucide-react";
-import DashboardLayout from "@/components/DashboardLayout";
+import DashboardLayout from "@/components/layout/DashboardLayout";
 import PageHeader from "@/components/ui/PageHeader";
 
 export const dynamic = "force-dynamic";

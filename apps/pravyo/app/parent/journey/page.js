@@ -131,7 +131,7 @@ export default function ParentJourneyPage() {
       </div>
 
       <div className="flex items-center gap-3">
-        <span className="shrink-0 text-xs font-semibold text-muted">
+        <span className="shrink-0 text-xs text-muted">
           {t("journey.groupBy")}
         </span>
         <div role="radiogroup" aria-label={t("journey.groupBy")} className="tabs">

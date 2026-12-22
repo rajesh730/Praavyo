@@ -1,7 +1,7 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
-jest.mock("@/lib/transferNotifications", () => ({
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
+jest.mock("@/lib/notifications/transferNotifications", () => ({
   notifyReleaseRequested: jest.fn(),
   notifyAdmissionRequested: jest.fn(),
 }));

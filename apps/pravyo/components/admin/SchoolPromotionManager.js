@@ -1,10 +1,11 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect -- this effect starts async promotion data loading. */
 
+import PhoneFilters from "@/components/common/PhoneFilters";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Megaphone as FaBullhorn, Pause as FaPause, Play as FaPlay, Search as FaSearch, Star as FaStar, RefreshCw as FaSyncAlt } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
-import EmptyState from "@/components/EmptyState";
+import EmptyState from "@/components/shared/EmptyState";
 import LoadingState from "@/components/ui/LoadingState";
 import PageHeader from "@/components/ui/PageHeader";
 
@@ -248,7 +249,7 @@ export default function SchoolPromotionManager() {
 
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
           <label className="block min-w-0 lg:flex-1">
-            <span className="mb-1.5 flex items-center gap-2 text-2xs font-semibold uppercase text-muted">
+            <span className="mb-1.5 flex items-center gap-2 text-2xs font-semibold text-muted">
               <FaSearch className="text-brand-strong" />
               Search school
             </span>
@@ -259,8 +260,9 @@ export default function SchoolPromotionManager() {
               className="input w-full transition-colors"
             />
           </label>
+          <PhoneFilters active={(schoolProvince !== "All Provinces" ? 1 : 0) + (schoolDistrict !== "All Districts" ? 1 : 0)}>
           <label className="block min-w-0 lg:w-72">
-            <span className="mb-1.5 block text-2xs font-semibold uppercase text-muted">
+            <span className="mb-1.5 block text-2xs font-semibold text-muted">
               Province
             </span>
             <select
@@ -277,7 +279,7 @@ export default function SchoolPromotionManager() {
             </select>
           </label>
           <label className="block min-w-0 lg:w-72">
-            <span className="mb-1.5 block text-2xs font-semibold uppercase text-muted">
+            <span className="mb-1.5 block text-2xs font-semibold text-muted">
               District
             </span>
             <select
@@ -298,6 +300,7 @@ export default function SchoolPromotionManager() {
             <FaSyncAlt />
             Clear
           </button>
+          </PhoneFilters>
         </div>
       </section>
 
@@ -317,8 +320,8 @@ export default function SchoolPromotionManager() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1120px] text-left text-sm text-brand-strong">
-              <thead className="bg-surface-2 text-xs uppercase text-muted">
+            <table className="phone-rows w-full min-w-[1120px] text-left text-sm text-ink">
+              <thead className="bg-surface-2 text-xs text-muted">
                 <tr>
                   <th className="p-3">School Name</th>
                   <th className="p-3">Principal</th>
@@ -342,17 +345,17 @@ export default function SchoolPromotionManager() {
                       key={school.id}
                       className="border-t border-line transition-colors hover:bg-surface"
                     >
-                      <td className="p-3 font-semibold text-brand-strong">
+                      <td data-cell="main" className="p-3 font-semibold text-ink">
                         <div>{school.name}</div>
-                        <div className="mt-1 max-w-xs truncate text-xs font-semibold text-muted">
+                        <div className="mt-1 max-w-xs truncate text-xs text-muted">
                           {school.location || "Location not listed"}
                         </div>
                       </td>
-                      <td className="p-3 font-semibold">
+                      <td data-label="Principal" className="p-3">
                         {school.principalName || "-"}
                       </td>
-                      <td className="p-3 font-semibold">{school.email || "-"}</td>
-                      <td className="p-3">
+                      <td data-label="Email" className="break-all p-3">{school.email || "-"}</td>
+                      <td data-cell="side" className="p-3">
                         <span
                           className={`badge badge-neutral inline-flex text-xs ${
                             STATUS_STYLES[state] || STATUS_STYLES.OFF
@@ -361,7 +364,7 @@ export default function SchoolPromotionManager() {
                           {state}
                         </span>
                       </td>
-                      <td className="p-3">
+                      <td data-label="Rotation" className="p-3">
                         <button
                           type="button"
                           disabled={isBusy}
@@ -382,7 +385,7 @@ export default function SchoolPromotionManager() {
                           {priority === "PREMIUM" ? "High rotation" : "Normal rotation"}
                         </button>
                       </td>
-                      <td className="p-3 text-xs font-semibold text-muted">
+                      <td data-label="Seen" className="p-3 text-sm text-muted">
                         {promotion ? (
                           <>
                             {promotion.impressionCount || 0} views /{" "}
@@ -392,7 +395,7 @@ export default function SchoolPromotionManager() {
                           "No spotlight yet"
                         )}
                       </td>
-                      <td className="p-3">
+                      <td data-cell="actions" className="p-3">
                         <div className="flex flex-wrap justify-end gap-2">
                           {isActive ? (
                             <button

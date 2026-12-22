@@ -1,24 +1,28 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { Suspense, useMemo, useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import DashboardLayout from "@/components/DashboardLayout";
-import CredentialsModal from "@/components/CredentialsModal";
-import NoticeManager from "@/components/NoticeManager";
+import DashboardLayout from "@/components/layout/DashboardLayout";
+import CredentialsModal from "@/components/auth/CredentialsModal";
+import NoticeManager from "@/components/notices/NoticeManager";
+import OrganizerReviewQueue from "@/components/admin/OrganizerReviewQueue";
 import SchoolPromotionManager from "@/components/admin/SchoolPromotionManager";
 import PageHeader from "@/components/ui/PageHeader";
 import AlertBanner from "@/components/ui/AlertBanner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import LoadingState from "@/components/ui/LoadingState";
-import EmptyState from "@/components/EmptyState";
+import EmptyState from "@/components/shared/EmptyState";
+import RowToggle from "@/components/shared/RowToggle";
 import SendEventForm from "./SendEventForm";
+import EventFilterBar from "@/components/events/EventFilterBar";
 import EventCard from "./EventCard";
 import PlatformEventsKindSwitch from "@/components/trainings/PlatformEventsKindSwitch";
 import AdminTrainingsManager from "@/components/trainings/AdminTrainingsManager";
-import { formatNepalDateTime, formatTimeAgo } from "@/lib/nepalTime";
+import { formatNepalDateTime, formatTimeAgo } from "@/lib/shared/nepalTime";
 
-import { Ban as FaBan, CalendarDays as FaCalendarAlt, Circle as FaCircle, ToggleRight as FaToggleOn, ToggleLeft as FaToggleOff, CircleCheck as FaCheckCircle, CircleX as FaTimesCircle, ListFilter as FaFilter, KeyRound as FaKey, Layers as FaLayerGroup, Plus as FaPlus, Search as FaSearch, Users as FaUsers } from "lucide-react";
+import { Ban as FaBan, CalendarDays as FaCalendarAlt, Circle as FaCircle, ToggleRight as FaToggleOn, ToggleLeft as FaToggleOff, CircleCheck as FaCheckCircle, CircleX as FaTimesCircle, KeyRound as FaKey, Plus as FaPlus, Search as FaSearch, Users as FaUsers } from "lucide-react";
 import {
   isCompletedEvent,
   isLiveEvent,
@@ -26,7 +30,7 @@ import {
   isTerminalEvent,
   matchesEventFacets,
   matchesEventListFilter,
-} from "@/lib/eventListTaxonomy";
+} from "@/lib/events/eventListTaxonomy";
 
 const FETCH_TIMEOUT_MS = 10000;
 
@@ -62,9 +66,6 @@ function newestEventsFirst(events = []) {
   return [...events].sort((a, b) => eventSortTime(b) - eventSortTime(a));
 }
 
-function formatEventType(value) {
-  return String(value || "EVENT").replaceAll("_", " ");
-}
 
 async function fetchJsonWithTimeout(url) {
   const controller = new AbortController();
@@ -80,7 +81,7 @@ async function fetchJsonWithTimeout(url) {
       throw new Error(`${url} failed with ${res.status}`);
     }
 
-    return await res.json();
+    return await readJson(res);
   } finally {
     clearTimeout(timeoutId);
   }
@@ -126,7 +127,7 @@ function AdminDashboardContent() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [eventWorkspaceTab, setEventWorkspaceTab] = useState("manage");
-  const [eventStatusFilter, setEventStatusFilter] = useState("LIVE");
+  const [eventStatusFilter, setEventStatusFilter] = useState("ALL");
   const [eventSearch, setEventSearch] = useState("");
   const [eventTypeFilter, setEventTypeFilter] = useState("");
   const [eventGradeFilter, setEventGradeFilter] = useState("");
@@ -241,7 +242,7 @@ function AdminDashboardContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus }),
       });
-      const data = await res.json();
+      const data = await readJson(res);
       
       if (res.ok) {
         setSchools(
@@ -291,7 +292,7 @@ function AdminDashboardContent() {
       const res = await fetch(`/api/schools/${school._id}/reset-password`, {
         method: "POST",
       });
-      const data = await res.json();
+      const data = await readJson(res);
 
       if (!res.ok) {
         throw new Error(data.message || "Failed to reset school password");
@@ -343,7 +344,7 @@ function AdminDashboardContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(schoolForm),
       });
-      const data = await res.json();
+      const data = await readJson(res);
       if (!res.ok) throw new Error(data.message || "Failed to update school details");
       setSchools((current) =>
         current.map((school) =>
@@ -384,7 +385,7 @@ function AdminDashboardContent() {
       setConfirmState((current) => (current ? { ...current, busy: true } : current));
       setActionFeedback(null);
       const res = await fetch("/api/schools/" + school._id + "/status", { method: "DELETE" });
-      const data = await res.json();
+      const data = await readJson(res);
       if (!res.ok) throw new Error(data.message || "Failed to delete school");
       setSchools((current) => current.filter((item) => item._id !== school._id));
       setActionFeedback({
@@ -414,39 +415,6 @@ function AdminDashboardContent() {
       tone: "danger",
       busy: false,
     });
-  };
-
-  const requestEventApproval = (event, status) => {
-    const approving = status === "APPROVED";
-    setConfirmState({
-      type: "event-approval",
-      event,
-      newStatus: status,
-      title: approving ? "Approve this event?" : "Reject this event?",
-      message: approving
-        ? `${event.title} will be sent to matching schools. They will receive an in-app alert and push notification.`
-        : `${event.title} will stay hidden from schools. The organiser will receive a push notification.`,
-      confirmLabel: approving ? "Approve & notify schools" : "Reject event",
-      tone: approving ? "info" : "danger",
-      busy: false,
-    });
-  };
-
-  const reviewEvent = async (event, status) => {
-    try {
-      setConfirmState((current) => (current ? { ...current, busy: true } : current));
-      const res = await fetch(`/api/events/${event._id}/status`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || data.message || "Could not review event");
-      setEvents((current) => current.map((item) => item._id === event._id ? { ...item, ...data, status } : item));
-      setActionFeedback({ type: "success", title: status === "APPROVED" ? "Event approved" : "Event rejected", message: status === "APPROVED" ? "Matching schools have been notified." : "The organiser has been notified." });
-    } catch (error) {
-      setActionFeedback({ type: "error", title: "Event review failed", message: error.message });
-    } finally { setConfirmState(null); }
   };
 
   const cancelEvent = async (id) => {
@@ -666,71 +634,21 @@ function AdminDashboardContent() {
     eventVisibilityFilter,
     platformEvents,
   ]);
-  const eventMetricCards = [
-    {
-      key: "PENDING_APPROVAL",
-      label: "Needs Review",
-      value: eventMetrics.pendingApproval,
-      note: "Organiser events waiting for approval",
-      icon: FaCheckCircle,
-      tone: "amber",
-    },
-    {
-      key: "LIVE",
-      label: "Live",
-      value: eventMetrics.live,
-      note: "Rounds or results in progress",
-      icon: FaCalendarAlt,
-      tone: "blue",
-    },
-    {
-      key: "REGISTRATION",
-      label: "Registration Open",
-      value: eventMetrics.registrationOpen,
-      note: "Accepting school entries",
-      icon: FaUsers,
-      tone: "emerald",
-    },
-    {
-      key: "COMPLETED",
-      label: "Completed",
-      value: eventMetrics.completed,
-      note: "Results/certificates ready",
-      icon: FaCheckCircle,
-      tone: "blue",
-    },
-    {
-      key: "ARCHIVED",
-      label: "Cancelled",
-      value: eventMetrics.cancelled,
-      note: "Cancelled events",
-      icon: FaBan,
-      tone: "slate",
-    },
-  ];
-  const eventMetricTones = {
-    blue: "border-brand-line bg-brand-soft text-brand-strong",
-    emerald: "border-success-line bg-success-soft text-success",
-    slate: "border-line-strong bg-surface-2 text-ink",
-    amber: "border-warning-line bg-warning-soft text-warning",
-  };
   const eventFilterTabs = [
-    ["PENDING_APPROVAL", "Needs Review", FaCheckCircle, eventMetrics.pendingApproval],
-    ["LIVE", "Live", FaCircle, eventMetrics.live],
-    ["REGISTRATION", "Registration Open", FaUsers, eventMetrics.registrationOpen],
-    ["ALL", "All Events", FaCalendarAlt, eventMetrics.activeRecords],
-    ["COMPLETED", "Completed", FaCheckCircle, eventMetrics.completed],
-    ["ARCHIVED", "Cancelled", FaBan, eventMetrics.cancelled],
+    { key: "ALL", label: "All Events", icon: FaCalendarAlt, count: eventMetrics.activeRecords },
+    { key: "PENDING_APPROVAL", label: "Needs Review", icon: FaCheckCircle, count: eventMetrics.pendingApproval },
+    { key: "LIVE", label: "Live", icon: FaCircle, count: eventMetrics.live },
+    { key: "REGISTRATION", label: "Registration Open", icon: FaUsers, count: eventMetrics.registrationOpen },
+    { key: "COMPLETED", label: "Completed", icon: FaCheckCircle, count: eventMetrics.completed },
+    { key: "ARCHIVED", label: "Cancelled", icon: FaBan, count: eventMetrics.cancelled },
   ];
 
   return (
     <DashboardLayout>
-      <PageHeader
-        icon={FaLayerGroup}
-        eyebrow="Admin"
-        title="Dashboard"
-        description="Use the left menu to approve schools, manage events, publish notices, and update platform settings."
-      />
+      {/* Events and Spotlight name themselves below. */}
+      {!["events", "spotlight"].includes(activeTab) && <PageHeader
+        title={{ approvals: "Approvals", schools: "Schools", notices: "Notices" }[activeTab]}
+      />}
 
       {(loading || loadError) && (
         <div className="mb-4">
@@ -754,11 +672,12 @@ function AdminDashboardContent() {
 
       {/* Content */}
       {activeTab === "approvals" && (
-        <div className="space-y-4">
+        <div className="space-y-6">
+          <OrganizerReviewQueue />
           <div className="bg-surface p-4 sm:p-5 rounded-card border border-line-strong">
             <div className="mb-4 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                <p className="text-xs font-semibold text-muted">
                   School onboarding
                 </p>
                 <h2 className="mt-2 font-semibold text-ink">
@@ -855,7 +774,7 @@ function AdminDashboardContent() {
         <div className="bg-surface p-4 sm:p-5 rounded-card border border-line-strong">
           <div className="mb-4 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+              <p className="text-xs font-semibold text-muted">
                 Network
               </p>
               <h2 className="mt-2 font-semibold text-ink">
@@ -868,7 +787,7 @@ function AdminDashboardContent() {
           </div>
           <div className="mb-4 flex flex-col gap-3 rounded-card border border-line-strong bg-surface p-4 md:flex-row md:items-end">
             <label className="block min-w-0 flex-1">
-              <span className="mb-1.5 flex items-center gap-2 text-2xs font-semibold uppercase text-muted">
+              <span className="mb-1.5 flex items-center gap-2 text-2xs font-semibold text-muted">
                 <FaSearch className="text-brand-strong" />
                 Search school
               </span>
@@ -880,7 +799,7 @@ function AdminDashboardContent() {
               />
             </label>
             <label className="block min-w-0 md:w-56">
-              <span className="mb-1.5 block text-2xs font-semibold uppercase text-muted">
+              <span className="mb-1.5 block text-2xs font-semibold text-muted">
                 Province
               </span>
               <select
@@ -897,7 +816,7 @@ function AdminDashboardContent() {
               </select>
             </label>
             <label className="block min-w-0 md:w-56">
-              <span className="mb-1.5 block text-2xs font-semibold uppercase text-muted">
+              <span className="mb-1.5 block text-2xs font-semibold text-muted">
                 District
               </span>
               <select
@@ -960,8 +879,8 @@ function AdminDashboardContent() {
             </form>
           )}
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-ink">
-              <thead className="text-xs uppercase bg-surface text-subtle">
+            <table className="phone-rows is-folding w-full text-left text-sm text-ink">
+              <thead className="text-xs bg-surface text-subtle">
                 <tr>
                   <th className="p-3">School Name</th>
                   <th className="p-3">Principal</th>
@@ -985,14 +904,16 @@ function AdminDashboardContent() {
                         key={school._id}
                         className="border-b border-line-strong hover:bg-surface"
                       >
-                        <td className="p-3 font-medium text-ink">
+                        <td data-cell="main" className="p-3 font-medium text-ink">
                           {school.schoolName}
+                          <span className="block text-xs font-normal text-muted md:hidden">{school.district || school.schoolLocation || school.email}</span>
+                          <RowToggle label={school.schoolName} />
                         </td>
-                        <td className="p-3">{school.principalName || "-"}</td>
-                        <td className="p-3">{school.email}</td>
-                        <td className="p-3">{school.schoolPhone || <span className="font-semibold text-danger">Missing</span>}</td>
-                        <td className="p-3">{[school.municipality, school.district, school.province].filter(Boolean).join(", ") || school.schoolLocation || "-"}</td>
-                        <td className="p-3">
+                        <td data-label="Principal" className="p-3">{school.principalName || "-"}</td>
+                        <td data-label="Email" className="p-3">{school.email}</td>
+                        <td data-label="Phone" className="p-3">{school.schoolPhone || <span className="font-semibold text-danger">Missing</span>}</td>
+                        <td data-label="Location" className="p-3">{[school.municipality, school.district, school.province].filter(Boolean).join(", ") || school.schoolLocation || "-"}</td>
+                        <td data-label="Status" className="p-3">
                           <span
                             className={`badge badge-neutral text-xs ${
                               isActive
@@ -1003,7 +924,7 @@ function AdminDashboardContent() {
                             {status}
                           </span>
                         </td>
-                        <td className="p-3">
+                        <td data-label="Support" className="p-3">
                           <button
                             onClick={() => requestResetSchoolPassword(school)}
                             className="btn btn-primary btn-sm flex items-center gap-2 transition-colors"
@@ -1012,7 +933,7 @@ function AdminDashboardContent() {
                             Reset password
                           </button>
                         </td>
-                        <td className="p-3">
+                        <td data-cell="actions" className="p-3">
                           <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap">
                           <button
                             onClick={() =>
@@ -1051,7 +972,7 @@ function AdminDashboardContent() {
               </tbody>
             </table>
             {filteredRegisteredSchools.length === 0 && (
-              <div className="rounded-b-card border-x border-b border-line-strong bg-surface p-6 text-center text-sm font-semibold text-muted">
+              <div className="rounded-b-card border-x border-b border-line-strong bg-surface p-6 text-center text-sm text-muted">
                 No schools match your search.
               </div>
             )}
@@ -1104,151 +1025,34 @@ function AdminDashboardContent() {
             />
           ) : (
             <>
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-                {eventMetricCards.map((card) => {
-                  const Icon = card.icon;
-                  return (
-                    <button
-                      key={card.key}
-                      type="button"
-                      onClick={() => setEventStatusFilter(card.key)}
-                      className={` card transition-colors hover:border-brand-line hover:bg-surface-2 p-4 text-left transition-colors hover:border-brand-line ${
-                        eventStatusFilter === card.key ? "" : ""
-                      }`}
-                    >
-                      <div className="flex items-center gap-4">
-                        <span
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-control border ${
-                            eventMetricTones[card.tone]
-                          }`}
-                        >
-                          <Icon />
-                        </span>
-                        <span className="min-w-0">
-                          <strong className="block text-2xl font-semibold text-ink">
-                            {card.value}
-                          </strong>
-                          <span className="block truncate text-sm font-semibold text-ink">
-                            {card.label}
-                          </span>
-                          <span className="mt-1 block text-xs font-semibold text-muted">
-                            {card.note}
-                          </span>
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
               {lastError && (
                 <AlertBanner type="error" title="Event action failed" message={lastError} />
               )}
 
-              <section className="overflow-hidden rounded-card border border-line-strong bg-surface shadow-card">
-                <div className="border-b border-line-strong">
-                  <div className="flex flex-wrap gap-0 px-4">
-                    {eventFilterTabs.map(([key, label, Icon, count]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => setEventStatusFilter(key)}
-                        className={`relative inline-flex min-h-14 items-center gap-2 px-5 text-sm font-semibold transition-colors ${
-                          eventStatusFilter === key
-                            ? "text-brand-strong after:absolute after:bottom-0 after:left-0 after:h-[3px] after:w-full after:rounded-full after:bg-brand"
-                            : "text-ink hover:bg-surface hover:text-brand-strong"
-                        }`}
-                      >
-                        <Icon />
-                        {label}
-                        {count > 0 && (
-                          <span
-                            className={`ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-2xs font-semibold ${
-                              eventStatusFilter === key
-                                ? "bg-brand-soft text-brand-strong"
-                                : "bg-surface-2 text-muted"
-                            }`}
-                          >
-                            {count}
-                          </span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="grid gap-3 border-t border-line-strong p-4 sm:grid-cols-2 xl:grid-cols-[minmax(240px,1fr)_150px_150px_150px_auto_auto]">
-                    <div className="relative">
-                      <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-                      <input
-                        type="text"
-                        value={eventSearch}
-                        onChange={(event) => setEventSearch(event.target.value)}
-                        placeholder="Search events..."
-                        className="input w-full pl-11 pr-4 transition-colors"
-                      />
-                    </div>
-                    <select
-                      value={eventTypeFilter}
-                      onChange={(event) => setEventTypeFilter(event.target.value)}
-                      className={`input transition-colors ${
-                        showEventFilters ? "" : "hidden"
-                      }`}
-                    >
-                      <option value="">All Types</option>
-                      {eventTypes.map((type) => (
-                        <option key={type} value={type}>
-                          {formatEventType(type)}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      value={eventGradeFilter}
-                      onChange={(event) => setEventGradeFilter(event.target.value)}
-                      className={`input transition-colors ${
-                        showEventFilters ? "" : "hidden"
-                      }`}
-                    >
-                      <option value="">All Grades</option>
-                      {eventGradeOptions.map((grade) => (
-                        <option key={grade} value={grade}>
-                          {grade}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      value={eventVisibilityFilter}
-                      onChange={(event) => setEventVisibilityFilter(event.target.value)}
-                      className={`input transition-colors ${
-                        showEventFilters ? "" : "hidden"
-                      }`}
-                    >
-                      <option value="">All Visibility</option>
-                      <option value="INVITED">School Visible</option>
-                      <option value="PUBLIC">Public</option>
-                      <option value="PRIVATE">Private</option>
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEventSearch("");
-                        setEventTypeFilter("");
-                        setEventGradeFilter("");
-                        setEventVisibilityFilter("");
-                      }}
-                      className="btn btn-secondary inline-flex items-center justify-center gap-2 transition-colors"
-                    >
-                      Clear
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowEventFilters((value) => !value)}
-                      className="btn btn-secondary inline-flex items-center justify-center gap-2 transition-colors"
-                    >
-                      <FaFilter />
-                      Filters
-                    </button>
-                  </div>
-                </div>
+              <section className="card overflow-hidden">
+                <EventFilterBar
+                  tabs={eventFilterTabs}
+                  activeFilter={eventStatusFilter}
+                  onFilterChange={setEventStatusFilter}
+                  search={eventSearch}
+                  onSearchChange={setEventSearch}
+                  typeFilter={eventTypeFilter}
+                  onTypeChange={setEventTypeFilter}
+                  typeOptions={eventTypes}
+                  gradeFilter={eventGradeFilter}
+                  onGradeChange={setEventGradeFilter}
+                  gradeOptions={eventGradeOptions}
+                  visibilityFilter={eventVisibilityFilter}
+                  onVisibilityChange={setEventVisibilityFilter}
+                  showFilters={showEventFilters}
+                  onToggleFilters={() => setShowEventFilters((value) => !value)}
+                  onClear={() => {
+                    setEventSearch("");
+                    setEventTypeFilter("");
+                    setEventGradeFilter("");
+                    setEventVisibilityFilter("");
+                  }}
+                />
 
                 <div className="p-4">
                   {filteredPlatformEvents.length === 0 ? (
@@ -1266,7 +1070,6 @@ function AdminDashboardContent() {
                           onCancel={() => requestCancelEvent(event)}
                           onPermanentDelete={() => requestPermanentDeleteEvent(event)}
                           onUpdateStatus={updateEventStatus}
-                          onApproval={requestEventApproval}
                           isDeleting={deletingId === event._id}
                           onEdit={(selectedEvent) => setEditingEvent(selectedEvent)}
                           actionMode={
@@ -1291,22 +1094,9 @@ function AdminDashboardContent() {
 
       {/* Edit Event Modal */}
       {editingEvent && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim"
-          onClick={() => setEditingEvent(null)}
-        >
-          <div
-            className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-surface rounded-card shadow-pop border border-line-strong"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setEditingEvent(null)}
-              className="btn btn-primary absolute right-4 top-4 z-10"
-            >
-              Close
-            </button>
-            <div className="p-1">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim sm:p-4">
+          <div className="relative h-full w-full max-w-3xl overflow-y-auto bg-surface sm:h-auto sm:max-h-[90vh] sm:rounded-card sm:shadow-pop">
+            <div className="h-full">
               <SendEventForm
                 onEventCreated={() => {
                   fetchData();
@@ -1347,8 +1137,6 @@ function AdminDashboardContent() {
             cancelEvent(confirmState.event._id);
           } else if (confirmState?.type === "event-permanent-delete") {
             permanentlyDeleteEvent(confirmState.event._id);
-          } else if (confirmState?.type === "event-approval") {
-            reviewEvent(confirmState.event, confirmState.newStatus);
           }
         }}
       />

@@ -1,8 +1,8 @@
 "use client";
 
 import { PenTool as FaPenNib } from "lucide-react";
-import WritingContent from "@/components/WritingContent";
-import { WritingCover, WritingGallery, WritingTags } from "@/components/WritingMedia";
+import WritingContent from "@/components/writing/WritingContent";
+import { WritingCover, WritingGallery, WritingTags } from "@/components/writing/WritingMedia";
 import {
   getCategoryMeta,
   MagazineArticleMeta,

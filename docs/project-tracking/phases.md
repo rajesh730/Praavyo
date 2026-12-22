@@ -1,0 +1,34 @@
+# Phases and current work
+
+Updated 2026-12-21. The product already has implemented features. These stages organize safe ongoing delivery; they do not claim that development starts from zero or that an existing deployment is launch-ready.
+
+Statuses: `proposed`, `planned`, `in progress`, `blocked`, `verified locally`, `verified on preview`, `deployed`. A stage passes only with its stated evidence. Local documentation completion does not require deployment.
+
+## Existing project baseline
+
+The existing product spans 29 feature and six shared/operating areas in [project status](project-status.md), with source/test ownership in [feature map](feature-map.md). Source is present for these areas; earlier aggregate local tests/build are recorded in [verification](verification.md). Current per-feature browser/live acceptance is not established. The stages below organize further work across this existing product rather than representing its entire development history.
+
+| Stage | Outcome and scope | Owner role | Dependencies | Exit evidence | Status |
+| --- | --- | --- | --- | --- | --- |
+| P0 - Whole-project context | Maintain feature/shared/service registers, source inventory, task boundaries and evidence. | Coding assistant; owner maintains priorities | Current guides, file tree, and worktree inspected | Source inventory fresh, records linked, tooling checks pass, handoff recorded | Verified locally; T-001/T-002 complete, maintained per subsequent task |
+| P1 - Verify one selected journey | Demonstrate the next owner-selected user workflow and its access boundaries on local/test data. | Engineer; owner selects journey | A concrete request and test identities | Relevant tests and browser evidence for that journey; unresolved defects recorded | Proposed; journey not selected |
+| P2 - Deliver focused increments | Implement prioritized feature/fix requests without incidental cross-feature changes. | Engineer/design role as needed | Per-task brief and known dependency impact | Acceptance evidence, task diff reviewed, affected docs updated | Proposed; repeats per request |
+| P3 - Prepare a release | Verify a particular candidate against [go-live gates](go-live-checklist.md). | Engineer and release owner | Candidate revision, test environment, service/recovery evidence | Dated pre-deployment gate results and rollback plan for that candidate | Proposed; unscheduled, candidate unknown |
+| P4 - Release and observe | Perform an authorized release and verify real user journeys and service health. | Release owner | P3 evidence and explicit deployment authorization | Deployment record, smoke checks, monitoring observation, rollback decision | Proposed; unscheduled, no deployment authorized here |
+
+## Current queue
+
+| ID | Outcome | Scope / exclusions | Owner role | Dependency / next action | Acceptance evidence | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| T-001 | Make project context and task boundaries reusable. | Tracking docs and three documentation entry points; no runtime edits | Coding assistant | No remaining task step; use the process for the next requested task | [Audit entry](audit-log.md#t-001---project-tracking-folder---2026-12-21) | Verified locally; complete |
+| T-002 | Track the whole project and keep the source inventory fresh. | Feature/shared/data/service/test/operations registers, docs and inventory tooling; no product runtime edits | Coding assistant | No remaining task step; keep affected records current with the next request | [Audit entry](audit-log.md#t-002---whole-project-tracking-baseline---2026-12-21) | Verified locally; complete |
+
+No additional feature priority is assumed. P1-P4 are a proposed delivery sequence, not approved scope or promised dates. Existing audits and the restructure's pending work are not automatically new tickets.
+
+The project-wide [gaps/backlog](risks-and-backlog.md) keeps uncertainty and candidates visible. Select items into this queue only with a concrete objective and acceptance evidence; keep unrelated work out of a feature task.
+
+## Add a work item
+
+Give it a stable ID, requested user outcome, precise scope/exclusions, proposed owner role, dependencies, observable acceptance evidence, status, and next action. Link its [change brief](change-template.md). Estimate only after the relevant path is understood; record an estimate range and confidence if useful. There is no delivery estimate for unspecified work.
+
+Prioritize confirmed access/data failures and blocked user journeys before polish. Record unrelated findings with evidence and a next action; keep hypotheses labeled until checked. If a task is blocked, state the blocker and the smallest action that can resolve it.

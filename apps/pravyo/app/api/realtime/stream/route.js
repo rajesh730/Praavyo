@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
-import { getSessionSchoolId, requireApiSession, sameId } from "@/lib/authz";
-import { subscribeRealtimeEvent } from "@/lib/realtimeBus";
+import { getSessionSchoolId, requireApiSession, sameId } from "@/lib/auth/authz";
+import { subscribeRealtimeEvent } from "@/lib/infrastructure/realtimeBus";
 import {
   isMessagingChannel,
   canAccessChannel,
-} from "@/lib/messagingChannels";
+} from "@/lib/messaging/messagingChannels";
 import {
   isNotificationChannel,
   canAccessNotificationChannel,
-} from "@/lib/notificationChannels";
+} from "@/lib/notifications/notificationChannels";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

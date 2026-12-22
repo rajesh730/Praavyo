@@ -26,6 +26,6 @@ export function reportFormatOf() {
 }
 
 // `format` is accepted and ignored so existing callers keep working.
-export default function ReportCard({ report, lang = 'en', format }) {
+export default function ReportCard({ report, lang = 'en', format: _format }) {
   return <ClassicReport report={report} lang={lang} />;
 }

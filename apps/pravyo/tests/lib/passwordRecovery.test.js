@@ -6,7 +6,7 @@ jest.mock("@pravyo/db/models/PasswordResetToken", () => ({
   default: { findOne: jest.fn(), updateOne: jest.fn(), updateMany: jest.fn(), create: jest.fn() },
 }));
 jest.mock("@pravyo/db/iemis", () => ({ findSignInStudentsByIemis: jest.fn() }));
-jest.mock("@/lib/passwordGenerator", () => ({ DEFAULT_STUDENT_PASSWORD: "password@123" }));
+jest.mock("@/lib/auth/passwordGenerator", () => ({ DEFAULT_STUDENT_PASSWORD: "password@123" }));
 
 import Student from "@/models/Student";
 import Teacher from "@/models/Teacher";
@@ -21,7 +21,7 @@ import {
   maskEmail,
   newPasswordProblem,
   resetPasswordWithToken,
-} from "@/lib/passwordRecovery";
+} from "@/lib/auth/passwordRecovery";
 
 const TOKEN = "b".repeat(64);
 const chain = (value) => ({ select: () => chain(value), lean: async () => value });

@@ -3,7 +3,7 @@ import connectDB from "./connect.js";
 import SignInEvent from "./models/SignInEvent.js";
 import PlatformActivity from "./models/PlatformActivity.js";
 import User from "./models/User.js";
-import { PLATFORM_ACTIVITY_ACTIONS, activityLabel } from "./platformActivityActions.js";
+import { PLATFORM_ACTIVITY_ACTIONS, activityLabel } from "@pravyo/core/platformActivityActions";
 
 /**
  * Super Admin tracking: sign-ins and the platform activity feed.

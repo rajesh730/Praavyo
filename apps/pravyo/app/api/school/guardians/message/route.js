@@ -1,4 +1,4 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import Parent from "@/models/Parent";
 import ParentStudentLink from "@/models/ParentStudentLink";
@@ -9,11 +9,11 @@ import {
   errorResponse,
   validationError,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireApiSession, getSessionSchoolId } from "@/lib/authz";
-import { getEquivalentGradeValues } from "@/lib/schoolGrades";
-import { appendMessage } from "@/lib/parentMessaging";
-import { createParentNotificationsForTargets } from "@/lib/parentNotifications";
+} from "@/lib/infrastructure/apiResponse";
+import { requireApiSession, getSessionSchoolId } from "@/lib/auth/authz";
+import { getEquivalentGradeValues } from "@/lib/academics/schoolGrades";
+import { appendMessage } from "@/lib/messaging/parentMessaging";
+import { createParentNotificationsForTargets } from "@/lib/notifications/parentNotifications";
 
 export const dynamic = "force-dynamic";
 

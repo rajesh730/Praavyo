@@ -3,20 +3,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import Link from "next/link";
-import { Bell as FaBell, CalendarDays as FaCalendarAlt, CircleCheck as FaCheckCircle, Circle as FaCircle, Eye as FaEye, LogOut as FaSignOutAlt, Trophy as FaTrophy, Users as FaUsers } from "lucide-react";
-import EmptyState from "@/components/EmptyState";
+import { CalendarDays as FaCalendarAlt, CircleCheck as FaCheckCircle, Circle as FaCircle, Trophy as FaTrophy, Users as FaUsers } from "lucide-react";
+import EmptyState from "@/components/shared/EmptyState";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import AppDate from "@/components/common/AppDate";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
-import { isTeamEventLike } from "@/lib/eventParticipationFormat";
+import { isTeamEventLike } from "@/lib/events/eventParticipationFormat";
 import {
   formatEventWorkflowStatus,
   getRegistrationLockMessage,
   getEventNextActionLabel,
   getEventWorkflowStatus,
-} from "@/lib/eventWorkflow";
+} from "@pravyo/core/eventWorkflow";
 import EventFilterBar from "@/components/events/EventFilterBar";
 import EventListCard from "@/components/events/EventListCard";
 import { useDashboardLink } from "@/components/dashboard/DashboardLinkProvider";
@@ -27,7 +27,7 @@ import {
   isTerminalEvent,
   matchesEventFacets,
   matchesEventListFilter,
-} from "@/lib/eventListTaxonomy";
+} from "@/lib/events/eventListTaxonomy";
 
 // Sub-tabs that carry a "new activity" red dot map to a seen-surface.
 const TAB_SEEN_SURFACE = {
@@ -340,13 +340,6 @@ export default function StudentEventsManager() {
                 const primaryHref = `/student/events/${event._id}${
                   finished ? "?tab=results" : ""
                 }`;
-                const rowStats = [
-                  ["Registration", formatStudentStatus(studentStatus), finished ? "Finished" : "Student status"],
-                  ["Participants", registered, getEventUnitLabel(event)],
-                  ["Stage", currentStage, finished ? "Finished" : "In progress"],
-                  ["Results", finished ? "Published" : "Pending", finished ? "Ready" : "-"],
-                  ["Certificates", finished ? "Available" : "Pending", finished ? "Ready" : "-"],
-                ];
                 const steps = [
                   {
                     label: "Registration",
@@ -374,142 +367,68 @@ export default function StudentEventsManager() {
                   <EventListCard
                     key={event._id}
                   >
-                    <div className="grid gap-3 px-4 py-3 xl:grid-cols-[minmax(360px,1.18fr)_minmax(520px,1fr)_190px] xl:items-start">
-                      <div className="flex min-w-0 gap-3">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-brand-soft text-lg text-brand-strong">
-                          {finished ? <FaTrophy /> : <FaCalendarAlt />}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex min-w-0 flex-wrap items-center gap-2">
-                            <h3 className="max-w-[260px] truncate font-semibold text-ink">
-                              {event.title}
-                            </h3>
-                            <span className="badge badge-brand uppercase">
-                              {formatType(event.eventType)}
-                            </span>
-                            {event.eventScope === "PLATFORM" && (
-                              <span className="badge badge-brand uppercase">
-                                Platform
-                              </span>
-                            )}
-                            {cancelled && (
-                              <span className="badge badge-danger uppercase">
-                                Cancelled
-                              </span>
-                            )}
-                            <span className={`badge badge-neutral uppercase ${statusClasses(studentStatus)}`}>
-                              {formatStudentStatus(studentStatus)}
-                            </span>
-                            <span
-                              title={gradeTitle}
-                              className="badge badge-neutral max-w-[180px] truncate uppercase"
-                            >
-                              {gradeSummary}
-                            </span>
-                          </div>
-                          <p className="mt-2 line-clamp-1 text-sm text-muted">
-                            {event.description || "No event description added yet."}
-                          </p>
-                          <div className="mt-3 flex flex-wrap gap-4 text-xs font-semibold text-muted">
-                            <span className="inline-flex items-center gap-1.5">
-                              <FaCalendarAlt />
-                              <AppDate value={event.date} fallback="Not set" />
-                            </span>
-                            <span className="inline-flex items-center gap-1.5">
-                              <FaUsers />
-                              {registered} {getEventUnitLabel(event)}
-                            </span>
-                            <span className="truncate">Next: {getStudentNextAction(event)}</span>
-                          </div>
+                    <div className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-6">
+                      <div className="min-w-0">
+                        <div className="flex items-start justify-between gap-3">
+                          <h3 className="min-w-0 break-words text-base">{event.title}</h3>
+                          <span className={`badge shrink-0 ${cancelled ? "badge-danger" : statusClasses(studentStatus)}`}>
+                            {cancelled ? "Cancelled" : formatStudentStatus(studentStatus)}
+                          </span>
                         </div>
+                        <p className="mt-1 text-sm text-muted">
+                          <AppDate value={event.date} fallback="No date" />, {isTeamEventLike(event) ? "teams" : "one by one"},{" "}
+                          <span title={gradeTitle}>{gradeSummary}</span>
+                          {event.eventScope === "PLATFORM" && ", with other schools"}
+                        </p>
+                        <p className="mt-1 line-clamp-2 text-sm text-ink">{event.description}</p>
+                        <p className="mt-2 text-sm text-ink">
+                          <strong>{registered}</strong> {getEventUnitLabel(event)} joined, {currentStage}
+                        </p>
+                        {!cancelled && (
+                          <>
+                            <ol className="steps mt-3" aria-label="Progress">
+                              {steps.map((step) => (
+                                <li key={step.label} className={step.active ? "is-now" : step.complete ? "is-done" : ""} aria-current={step.active ? "step" : undefined}>
+                                  <span className="max-sm:sr-only">{step.label}</span>
+                                </li>
+                              ))}
+                            </ol>
+                          </>
+                        )}
+                        <p className="mt-1 text-sm text-muted">Next: {getStudentNextAction(event)}</p>
                       </div>
 
-                      <div className="min-h-[96px] border-l border-line pl-4">
-                        <div className="grid grid-cols-5 gap-0 divide-line">
-                          {rowStats.map(([label, value, detail]) => (
-                            <div key={label} className="min-w-0 px-3 first:pl-0">
-                              <p className="truncate text-2xs font-semibold text-muted">
-                                {label}
-                              </p>
-                              <p className="mt-1 truncate text-base font-semibold text-ink">
-                                {value}
-                              </p>
-                              <p className="truncate text-2xs font-semibold text-muted">
-                                {detail}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                        <div className="mt-3 border-t border-line pt-2">
-                          <div className="flex flex-wrap gap-3 text-2xs font-semibold text-muted">
-                            {steps.map((step) => (
-                              <span key={step.label} className="inline-flex items-center gap-1.5">
-                                <FaCircle
-                                  className={
-                                    step.active
-                                      ? "text-brand-strong"
-                                      : step.complete
-                                      ? "text-success"
-                                      : "text-subtle"
-                                  }
-                                />
-                                {step.label}
-                              </span>
-                            ))}
-                          </div>
-                          <p className="mt-3 text-xs font-semibold text-muted">
-                            Next: {getEventNextActionLabel(event)}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="relative flex flex-col gap-2 border-l border-line pl-4">
+                      <div className="flex flex-wrap gap-2 lg:w-48 lg:flex-col">
                         {event.canRequest && !event.participationStatus && !finished && !cancelled ? (
-                          <button
-                            type="button"
-                            onClick={() => enroll(event)}
-                            className="btn btn-primary btn-sm inline-flex items-center justify-center gap-2 transition-colors"
-                          >
-                            <FaCheckCircle />
-                            Enroll
-                          </button>
+                          <>
+                            <button type="button" onClick={() => enroll(event)} className="btn btn-primary max-lg:w-full">
+                              Join event
+                            </button>
+                            <Link href={primaryHref} className="btn btn-secondary max-lg:flex-1">
+                              See details
+                            </Link>
+                          </>
                         ) : (
-                          <Link
-                            href={primaryHref}
-                            className="btn btn-primary btn-sm inline-flex items-center justify-center gap-2 transition-colors"
-                          >
-                            <FaEye />
-                            {finished ? "View Result" : "View Event"}
+                          <Link href={primaryHref} className="btn btn-primary max-lg:w-full">
+                            {finished ? "See results" : "Open event"}
                           </Link>
                         )}
-                        {event.canWithdraw && !finished && !cancelled && (
-                          <button
-                            type="button"
-                            onClick={() => withdraw(event)}
-                            className="btn btn-ghost btn-sm inline-flex items-center gap-2 transition-colors"
-                          >
-                            <FaSignOutAlt />
-                            Withdraw
-                          </button>
-                        )}
-                        <Link
-                          href={`/student/events/${event._id}?tab=notices`}
-                          className="btn btn-ghost btn-sm inline-flex items-center gap-2 transition-colors"
-                        >
-                          <FaBell />
-                          Event Notices
+                        <Link href={`/student/events/${event._id}?tab=notices`} className="btn btn-secondary max-lg:flex-1">
+                          Notices
                         </Link>
                         {finished && (
                           <button
                             type="button"
                             onClick={() => openStudentCertificate(event)}
                             disabled={certificateLoadingId === event._id}
-                            className="btn btn-ghost btn-sm inline-flex items-center gap-2 text-left transition-colors"
+                            className="btn btn-secondary max-lg:flex-1"
                           >
-                            <FaTrophy />
-                            {certificateLoadingId === event._id
-                              ? "Opening..."
-                              : "My Certificate"}
+                            {certificateLoadingId === event._id ? "Opening..." : "My certificate"}
+                          </button>
+                        )}
+                        {event.canWithdraw && !finished && !cancelled && (
+                          <button type="button" onClick={() => withdraw(event)} className="btn btn-soft-danger max-lg:flex-1">
+                            Withdraw
                           </button>
                         )}
                       </div>

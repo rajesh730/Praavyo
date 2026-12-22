@@ -1,8 +1,8 @@
-jest.mock("@/lib/db", () => jest.fn());
-jest.mock("@/lib/parentNotifications", () => ({
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
+jest.mock("@/lib/notifications/parentNotifications", () => ({
   createParentNotificationsForTargets: jest.fn().mockResolvedValue({ sent: 1 }),
 }));
-jest.mock("@/lib/emailService", () => ({
+jest.mock("@/lib/infrastructure/emailService", () => ({
   sendNoticeEmail: jest.fn().mockResolvedValue({ success: true }),
 }));
 jest.mock("@/models/Notice", () => ({ __esModule: true, default: {} }));
@@ -12,8 +12,8 @@ jest.mock("@/models/Parent", () => ({ __esModule: true, default: {} }));
 jest.mock("@/models/Student", () => ({ __esModule: true, default: {} }));
 jest.mock("@/models/User", () => ({ __esModule: true, default: {} }));
 
-import { createParentNotificationsForTargets } from "@/lib/parentNotifications";
-import { sendNoticeEmail } from "@/lib/emailService";
+import { createParentNotificationsForTargets } from "@/lib/notifications/parentNotifications";
+import { sendNoticeEmail } from "@/lib/infrastructure/emailService";
 import {
   InAppNotificationChannel,
   EmailNotificationChannel,

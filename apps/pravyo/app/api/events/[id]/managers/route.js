@@ -1,8 +1,8 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { APIError, successResponse } from "@/lib/apiResponse";
-import { getSessionSchoolId, sameId } from "@/lib/authz";
-import { activeSchoolTeacherIds } from "@/lib/eventManagers";
-import { publishEventRealtimeUpdate } from "@/lib/eventRealtime";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { APIError, successResponse } from "@/lib/infrastructure/apiResponse";
+import { getSessionSchoolId, sameId } from "@/lib/auth/authz";
+import { activeSchoolTeacherIds } from "@/lib/events/eventManagers";
+import { publishEventRealtimeUpdate } from "@/lib/events/eventRealtime";
 import Event from "@/models/Event";
 
 /**

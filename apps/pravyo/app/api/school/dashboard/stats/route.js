@@ -1,13 +1,13 @@
 import mongoose from "mongoose";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import Teacher from "@/models/Teacher";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
 import { teacherIdsAtSchool } from "@pravyo/db/teacherMemberships";
 import Event from "@/models/Event";
 import ActivityLog from "@/models/ActivityLog";
-import { successResponse, errorResponse } from "@/lib/apiResponse";
+import { successResponse, errorResponse } from "@/lib/infrastructure/apiResponse";
 
 /**
  * GET /api/school/dashboard/stats

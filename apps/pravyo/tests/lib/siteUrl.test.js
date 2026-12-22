@@ -1,5 +1,5 @@
-import { CANONICAL_SITE_URL, printableOrigin } from "@/lib/siteUrl";
-import { readTeacherCard, teacherCardUrl } from "@/lib/teacherCard";
+import { CANONICAL_SITE_URL, printableOrigin } from "@/lib/public/siteUrl";
+import { readTeacherCard, teacherCardUrl } from "@/lib/teachers/teacherCard";
 import { readParentCard } from "@/components/parent/QrCardScanner";
 
 describe("printableOrigin", () => {

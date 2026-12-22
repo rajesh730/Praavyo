@@ -1,7 +1,7 @@
 "use client";
 
 import { MapPin, Trash2 } from "lucide-react";
-import { MAP_EMBED_HELP, parseGoogleMapEmbed } from "@/lib/googleMapEmbed";
+import { MAP_EMBED_HELP, parseGoogleMapEmbed } from "@/lib/location/googleMapEmbed";
 
 // Settings > Contact & Location: the school's Google Maps location. Shows a
 // live preview of exactly what the public school page will show.

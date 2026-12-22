@@ -1,9 +1,9 @@
 import { NotificationChannel } from "./NotificationChannel";
-import { createParentNotificationsForTargets } from "@/lib/parentNotifications";
-import { sendNoticeEmail } from "@/lib/emailService";
+import { createParentNotificationsForTargets } from "@/lib/notifications/parentNotifications";
+import { sendNoticeEmail } from "@/lib/infrastructure/emailService";
 import Conversation from "@/models/Conversation";
 import Message from "@/models/Message";
-import { appendMessage } from "@/lib/parentMessaging";
+import { appendMessage } from "@/lib/messaging/parentMessaging";
 
 /**
  * Concrete delivery channels (§34).

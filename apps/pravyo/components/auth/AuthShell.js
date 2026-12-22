@@ -58,7 +58,7 @@ export default function AuthShell({ links, title, description, children, footer 
   return (
     <div className="">
       <AuthTopBar links={links} />
-      <div className="flex items-center justify-center px-0 pb-12 sm:px-4">
+      <div className="flex items-center justify-center px-4 pb-12">
         <AuthCard title={title} description={description} footer={footer}>
           {children}
         </AuthCard>

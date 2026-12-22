@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
-import { getSessionSchoolId, requireApiSession } from "@/lib/authz";
-import { normalizeGradeValue, resolveSchoolGrades } from "@/lib/schoolGrades";
-import { sectionIsValid } from "@/lib/gradeSections";
+import connectDB from "@/lib/infrastructure/db";
+import { getSessionSchoolId, requireApiSession } from "@/lib/auth/authz";
+import { normalizeGradeValue, resolveSchoolGrades } from "@/lib/academics/schoolGrades";
+import { sectionIsValid } from "@/lib/academics/gradeSections";
 import mongoose from "mongoose";
 import SchoolConfig from "@/models/SchoolConfig";
 import Student from "@/models/Student";

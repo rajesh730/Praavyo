@@ -1,10 +1,10 @@
 import mongoose from "mongoose";
-import { defineRoute } from "@/lib/routeHandler";
-import { APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { APIError } from "@/lib/infrastructure/apiResponse";
 import Student from "@/models/Student";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
-import { serializeAuthoredEra } from "@/lib/writingProvenance";
-import { buildOwnRecordsLookupForSession } from "@/lib/studentIdentity";
+import { serializeAuthoredEra } from "@/lib/writing/writingProvenance";
+import { buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity";
 
 export const dynamic = "force-dynamic";
 

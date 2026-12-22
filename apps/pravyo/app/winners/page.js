@@ -1,11 +1,11 @@
 import Link from "next/link";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Achievement from "@/models/Achievement";
-import { getActiveCertificateFilter } from "@/lib/certificates";
-import { formatPlacement } from "@/lib/displayFormat";
+import { getActiveCertificateFilter } from "@/lib/events/certificates";
+import { formatPlacement } from "@/lib/shared/displayFormat";
 import PublicExplorePanel from "@/components/public/PublicExplorePanel";
 import PublicSiteNav from "@/components/public/PublicSiteNav";
-import { ArrowRight as FaArrowRight, Award as FaAward, BadgeCheck as FaCertificate, Medal as FaMedal, School as FaSchool, Trophy as FaTrophy } from "lucide-react";
+import { ArrowRight as FaArrowRight, Medal as FaMedal, School as FaSchool, Trophy as FaTrophy } from "lucide-react";
 import AppDate from "@/components/common/AppDate";
 import "@/models/Event";
 import "@/models/Student";
@@ -71,7 +71,7 @@ function WinnerCard({ winner, featured = false }) {
           <h2 className={`${featured ? "mt-4 text-3xl" : "mt-3 text-xl"} font-semibold leading-tight text-ink`}>
             {winner.studentName}
           </h2>
-          <p className="mt-2 text-sm font-semibold text-muted">
+          <p className="mt-2 text-sm text-muted">
             {winner.eventTitle}
           </p>
           <Link
@@ -86,11 +86,11 @@ function WinnerCard({ winner, featured = false }) {
 
       <div className="mt-5 grid gap-3 border-t border-line pt-4 sm:grid-cols-3">
         <div>
-          <p className="text-2xs font-semibold uppercase text-muted">Awarded</p>
+          <p className="text-2xs font-semibold text-muted">Awarded</p>
           <p className="mt-1 text-sm font-semibold text-ink"><AppDate value={winner.date} fallback="Recently" /></p>
         </div>
         <div>
-          <p className="text-2xs font-semibold uppercase text-muted">Certificate</p>
+          <p className="text-2xs font-semibold text-muted">Certificate</p>
           <p className="mt-1 text-sm font-semibold text-ink">
             {winner.certificateHref ? "Issued" : "Not public"}
           </p>
@@ -131,36 +131,17 @@ export default async function WinnersPage() {
         <PublicExplorePanel active="winners" />
 
         <div className="min-w-0 space-y-4">
-          <section className="card p-4 sm:p-5">
-            <p className="text-xs font-semibold uppercase text-brand-strong">
-              Winners
+          <section>
+            <h1 className="font-semibold text-ink">Winners</h1>
+            <p className="mt-1 text-sm text-muted">
+              Students who won, with their event, school and certificate.
             </p>
-            <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-end">
-              <div>
-                <h1 className="text-3xl font-semibold leading-tight text-ink md:text-3xl">
-                  Celebrated students, certificates, and school success.
-                </h1>
-                <p className="mt-4 max-w-2xl text-sm font-semibold leading-7 text-muted">
-                  A focused public record of Praavyo achievements. Each winner links
-                  back to the event, school, and certificate when available.
-                </p>
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                {[
-                  [winners.length, "Awards", FaAward],
-                  [schools, "Schools", FaSchool],
-                  ["Public", "Certificates", FaCertificate],
-                ].map(([value, label, Icon]) => (
-                  <div key={label} className="rounded-card bg-surface-2 p-4 text-center">
-                    <Icon className="mx-auto text-brand-strong" />
-                    <p className="mt-2 text-xl font-semibold text-ink">{value}</p>
-                    <p className="text-2xs font-semibold uppercase text-muted">
-                      {label}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
+            {winners.length > 0 && (
+              <p className="mt-2 text-sm text-ink">
+                <strong>{winners.length}</strong> {winners.length === 1 ? "award" : "awards"} from <strong>{schools}</strong>{" "}
+                {schools === 1 ? "school" : "schools"}
+              </p>
+            )}
           </section>
 
           {featured ? (
@@ -171,7 +152,7 @@ export default async function WinnersPage() {
               <h2 className="mt-4 text-xl font-semibold text-ink">
                 No public winners yet
               </h2>
-              <p className="mt-2 text-sm font-semibold text-muted">
+              <p className="mt-2 text-sm text-muted">
                 Winners will appear after results and certificates are published.
               </p>
               <Link

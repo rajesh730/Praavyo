@@ -1,12 +1,12 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { APIError, successResponse } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { APIError, successResponse } from "@/lib/infrastructure/apiResponse";
 import User from "@/models/User";
 import {
   canonicalDistrict,
   isUsableMunicipality,
   knownMunicipalities,
   municipalityKey,
-} from "@/lib/nepalLocations";
+} from "@/lib/location/nepalLocations";
 
 export const dynamic = "force-dynamic";
 

@@ -80,11 +80,11 @@ export default function SectionManager() {
   if (loading) return <p className="p-4 text-sm text-muted sm:p-5">Loading sections...</p>;
 
   return (
-    <section className="mx-auto max-w-5xl space-y-4 p-4 sm:p-5">
+    <section className="max-w-5xl space-y-4">
       <header>
-        <h1 className="font-semibold text-ink">Manage Sections</h1>
+        <h1>Sections</h1>
         <p className="mt-1 text-sm text-muted">
-          The sections listed here are the only ones shown anywhere in Pravyo and CAS. Changes save immediately.
+          The sections listed here are the only ones shown anywhere in Praavyo and CAS. Changes save immediately.
           Published results keep the section they were issued under, even after it is deleted.
         </p>
       </header>

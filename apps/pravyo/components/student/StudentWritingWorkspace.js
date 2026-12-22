@@ -1,28 +1,28 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect -- this effect starts async writing data loading. */
 
+import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowLeft as FaArrowLeft, ArrowRight as FaArrowRight, BookOpen as FaBookOpen, CalendarDays as FaCalendarAlt, CircleCheck as FaCheckCircle, Clock as FaClock, Cloud as FaCloud, SquarePen as FaEdit, EllipsisVertical as FaEllipsisV, Eye as FaEye, Feather as FaFeatherAlt, FileText as FaFileAlt, Earth as FaGlobeAsia, Heart as FaHeart, House as FaHome, Image as FaImage, Layers as FaLayerGroup, Lightbulb as FaLightbulb, Lock as FaLock, Send as FaPaperPlane, PenTool as FaPenNib, Plus as FaPlus, File as FaRegFileAlt, School as FaSchool, Star as FaStar, Tags as FaTags, X as FaTimes, Trash2 as FaTrash, Trophy as FaTrophy } from "lucide-react";
-import EmptyState from "@/components/EmptyState";
+import EmptyState from "@/components/shared/EmptyState";
 import AppDate from "@/components/common/AppDate";
-import Modal from "@/components/Modal";
-import StudentQuickNav from "@/components/student/StudentQuickNav";
+import Modal from "@/components/shared/Modal";
 import ImageUploadField from "@/components/media/ImageUploadField";
 import AlertBanner from "@/components/ui/AlertBanner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import LoadingState from "@/components/ui/LoadingState";
-import WritingContent, { stripWritingMarkup } from "@/components/WritingContent";
+import WritingContent, { stripWritingMarkup } from "@/components/writing/WritingContent";
 import RichWritingEditor from "@/components/writing/RichWritingEditor";
 import {
   getWritingBodyImages,
   getWritingLeadImage,
-} from "@/components/WritingMedia";
+} from "@/components/writing/WritingMedia";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 import {
   WRITING_CATEGORIES,
   normalizeWritingCategory,
-} from "@/lib/writingCategories";
+} from "@pravyo/core/writingCategories";
 
 const MAX_WRITING_CHARACTERS = 50000;
 
@@ -435,7 +435,7 @@ function WritingEditor({
     if (!forMagazine || portfolioOnly) return undefined;
     let live = true;
     fetch("/api/student/magazine-issues", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : { issues: [] }))
+      .then((res) => (res.ok ? readJson(res) : { issues: [] }))
       .then((payload) => {
         if (!live) return;
         const issues = Array.isArray(payload.issues) ? payload.issues : [];
@@ -473,15 +473,15 @@ function WritingEditor({
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-2 text-xs font-semibold text-muted">
+        <div className="flex items-center gap-2 text-xs text-muted">
           <FaCloud />
-          {form.id ? activeEditingLabel : "Saved as draft"}
+          {form.id ? activeEditingLabel : "Not saved yet"}
         </div>
       </div>
 
       {!portfolioOnly && (
         <div className="flex flex-col gap-2 px-4 pt-4 sm:flex-row sm:items-center">
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted">Send to</span>
+          <span className="text-xs font-semibold text-muted">Send to</span>
           <div role="group" aria-label="Send to" className="grid grid-cols-2 rounded-control border border-line bg-surface-2 p-0.5 sm:inline-grid">
             {[
               { id: "FREE_WRITE", label: "School wall", icon: FaSchool },
@@ -515,7 +515,7 @@ function WritingEditor({
             </p>
           ) : (
             <label className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted">Which magazine?</span>
+              <span className="text-xs font-semibold text-muted">Which magazine?</span>
               <select
                 className="input sm:max-w-sm"
                 value={chosenIssueOpen ? form.requestedIssue : ""}
@@ -975,7 +975,7 @@ function WritingListItem({
           {getWorkflowMessage(writing)}
         </p>
         <PlacementRow writing={writing} className="mt-2.5" />
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-muted">
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted">
           <span><AppDate value={writing.updatedAt} /></span>
           <span>{getWordCount(writing.content)} words</span>
           <span>{getReadTime(writing.content)} min read</span>
@@ -1028,7 +1028,7 @@ function SidebarPanels({ counts, libraryCounts, totalWords }) {
         <p className="mt-4 text-sm font-semibold leading-6 text-ink">
           Words have power. Use yours to inspire the world.
         </p>
-        <p className="mt-3 text-xs font-semibold text-muted">
+        <p className="mt-3 text-xs text-muted">
           School writing studio
         </p>
       </section>
@@ -1408,7 +1408,6 @@ export default function StudentWritingWorkspace() {
 
   return (
     <div className="space-y-4 text-ink">
-      <StudentQuickNav className="sm:hidden" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold text-ink">Writing</h1>
         <button
@@ -1487,7 +1486,7 @@ export default function StudentWritingWorkspace() {
                     }`}
                   >
                     <span className="min-w-0">
-                      <span className="block text-xs font-semibold uppercase leading-4">
+                      <span className="block text-xs font-semibold leading-4">
                         {label}
                       </span>
                       <strong className="mt-2 block text-2xl font-semibold leading-none text-ink">
@@ -1606,7 +1605,7 @@ export default function StudentWritingWorkspace() {
                   {getWorkflowMessage(readingWriting)}
                 </p>
                 <PlacementRow writing={readingWriting} className="mt-3" />
-                <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-muted">
+                <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted">
                   <span className="inline-flex items-center gap-1.5">
                     <FaCalendarAlt />
                     Updated <AppDate value={readingWriting.updatedAt} mode="dateTime" />

@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useState } from "react";
 import {
   useParentApp,
@@ -7,7 +8,7 @@ import {
 } from "@/components/parent/ParentAppContext";
 import StatusCard from "@/components/parent/StatusCard";
 import ParentEmptyState from "@/components/parent/ParentEmptyState";
-import { formatParentDate } from "@/lib/parentFormat";
+import { formatParentDate } from "@/lib/parents/parentFormat";
 import Glyph from "@/components/ui/Glyph";
 
 /**
@@ -48,7 +49,7 @@ export default function ParentEventsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ studentId: selectedChildId }),
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Failed to register");
       await load();
     } catch (err) {
@@ -216,7 +217,7 @@ function Section({ title, emoji, items, children }) {
 
   return (
     <section>
-      <h2 className="mb-2 flex items-center gap-2 font-semibold uppercase tracking-wide text-muted">
+      <h2 className="mb-2 flex items-center gap-2 font-semibold text-muted">
         <Glyph emoji={emoji} />
         {title}
         <span className="badge badge-neutral text-xs">

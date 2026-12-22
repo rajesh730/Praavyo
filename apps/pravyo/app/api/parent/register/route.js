@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Parent from "@/models/Parent";
 import { createParentWithUniqueId } from "@pravyo/db/parentIdentity";
 import {
@@ -7,8 +7,8 @@ import {
   errorResponse,
   validationError,
   internalServerError,
-} from "@/lib/apiResponse";
-import { applyRateLimit } from "@/lib/rateLimit";
+} from "@/lib/infrastructure/apiResponse";
+import { applyRateLimit } from "@/lib/auth/rateLimit";
 
 export const dynamic = "force-dynamic";
 

@@ -230,7 +230,7 @@ function ParentLogin() {
               fallbackHint={t.typeInstead}
             />
 
-            <p className="py-4 text-center text-sm font-semibold text-muted">
+            <p className="py-4 text-center text-sm text-muted">
               {t.or}
             </p>
 

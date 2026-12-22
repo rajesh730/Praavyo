@@ -1,6 +1,6 @@
 import { GRADE_BANDS } from '@pravyo/core/casGrading';
 import { bsAcademicYearLabel } from '@pravyo/core/nepaliDate';
-import { pickBilingual } from '../../lib/casBilingual.js';
+import { pickBilingual } from '../../lib/curriculum/casBilingual.js';
 
 /**
  * Shared strings and the grading scale for both report formats.

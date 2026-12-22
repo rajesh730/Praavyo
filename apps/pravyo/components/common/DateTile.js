@@ -1,6 +1,6 @@
 "use client";
 
-import { dateTileParts, formatDate, formatWeekday, normalizeCalendar } from "@/lib/nepaliDate";
+import { dateTileParts, formatDate, formatWeekday, normalizeCalendar } from "@/lib/shared/nepaliDate";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
 
 /**

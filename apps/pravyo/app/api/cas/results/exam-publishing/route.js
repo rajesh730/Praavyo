@@ -1,5 +1,5 @@
-import { handler, jsonBody } from '@pravyo/cas/lib/casRoute';
-import { changeExamPublishing, loadExamPublishing } from '@pravyo/cas/lib/casReportService';
+import { handler, jsonBody } from '@pravyo/cas/lib/http/casRoute';
+import { changeExamPublishing, loadExamPublishing } from '@pravyo/cas/lib/report/casReportService';
 import { trackResultPublishing } from '@/lib/exams/publishTracking';
 
 export const dynamic = 'force-dynamic';

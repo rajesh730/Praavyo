@@ -4,7 +4,7 @@ jest.mock("@/models/Student", () => ({
 }));
 
 import Student from "@/models/Student";
-import { findStudentDuplicateMatches } from "@/lib/studentDuplicateCheck";
+import { findStudentDuplicateMatches } from "@/lib/students/studentDuplicateCheck";
 
 const SCHOOL = "school-a";
 const candidate = {

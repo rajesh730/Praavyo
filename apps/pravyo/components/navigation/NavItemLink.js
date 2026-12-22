@@ -19,10 +19,8 @@ export default function NavItemLink({
       aria-current={active ? "page" : undefined}
       className={`nav-item ${active ? "is-active" : ""} ${className}`}
     >
-      <Icon aria-hidden="true" />
-      <span className="min-w-0 flex-1 truncate">
-        {label}
-      </span>
+      <span className="nav-icon"><Icon aria-hidden="true" /></span>
+      <span className="nav-label">{label}</span>
       {indicator && (
         <WorkIndicatorBadge
           count={indicator.count}

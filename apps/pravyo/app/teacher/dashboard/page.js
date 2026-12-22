@@ -3,7 +3,7 @@
 import { Suspense, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import DashboardLayout from "@/components/DashboardLayout";
+import DashboardLayout from "@/components/layout/DashboardLayout";
 import TeacherEventOperations from "@/components/teacher/TeacherEventOperations";
 import ProgramManager from "@/components/programs/ProgramManager";
 import UpcomingPrograms from "@/components/programs/UpcomingPrograms";
@@ -13,6 +13,7 @@ import StudentsTab from "@/components/teacher/workspace/StudentsTab";
 import ProfileTab from "@/components/teacher/workspace/ProfileTab";
 import PublishingTab from "@/components/teacher/workspace/PublishingTab";
 import { useTeacherWorkspace } from "@/components/teacher/workspace/shared";
+import TodayPanel from "@/components/dashboard/TodayPanel";
 import PageHeader from "@/components/ui/PageHeader";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
@@ -113,7 +114,10 @@ function TeacherWorkspace() {
     body = (
       <>
         {tabKey === "overview" && (
-          <UpcomingPrograms className="mb-4" manageHref="/teacher/dashboard?tab=events" />
+          <>
+            <TodayPanel role="TEACHER" className="mb-5" />
+            <UpcomingPrograms className="mb-4" manageHref="/teacher/dashboard?tab=events" />
+          </>
         )}
         <Component workspace={workspace} reload={reload} />
       </>

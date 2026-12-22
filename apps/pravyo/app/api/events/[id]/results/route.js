@@ -1,23 +1,23 @@
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
 import Achievement from "@/models/Achievement";
 import EventRound from "@/models/EventRound";
 import AuditLog from "@/models/AuditLog";
-import { requireApiSession } from "@/lib/authz";
+import { requireApiSession } from "@/lib/auth/authz";
 import {
   canManageEventRounds,
   getEnrolledStudentForEvent,
-} from "@/lib/eventRoundAccess";
+} from "@/lib/events/eventRoundAccess";
 import {
   buildCertificateCode,
   buildCertificatePath,
   sanitizeScorecardCriteria,
-} from "@/lib/results";
-import { publishEventRealtimeUpdate } from "@/lib/eventRealtime";
-import { planRepublishedCertificates, retireCertificateCodes } from "@/lib/certificateRevocation";
-import { syncAchievementNotifications } from "@/lib/achievementNotifications";
+} from "@/lib/events/results";
+import { publishEventRealtimeUpdate } from "@/lib/events/eventRealtime";
+import { planRepublishedCertificates, retireCertificateCodes } from "@/lib/events/certificateRevocation";
+import { syncAchievementNotifications } from "@/lib/notifications/achievementNotifications";
 // Result computation lives in the domain layer; this route only handles HTTP.
 import {
   achievementsToParticipantEntries,
@@ -28,7 +28,7 @@ import {
   getRoundResultContext,
   mergeAchievements,
   placementLabel,
-} from "@/lib/eventResults";
+} from "@/lib/events/eventResults";
 
 export const dynamic = "force-dynamic";
 

@@ -2,7 +2,7 @@
 /* eslint-disable react-hooks/set-state-in-effect -- this effect hydrates the list and subscribes to realtime updates. */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNotification } from "@/components/NotificationSystem";
+import { useNotification } from "@/components/notifications/NotificationSystem";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 import AppDate from "@/components/common/AppDate";
 
@@ -109,7 +109,7 @@ export default function PublicEventNoticeList({
                   {String(notice.type || "GENERAL").replaceAll("_", " ")}
                 </span>
                 {notice.publishedAt && (
-                  <span className="text-xs font-semibold text-muted">
+                  <span className="text-xs text-muted">
                     <AppDate value={notice.publishedAt} />
                   </span>
                 )}

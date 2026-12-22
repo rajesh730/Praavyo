@@ -8,7 +8,7 @@ import AlertBanner from "@/components/ui/AlertBanner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import ImageUploadField from "@/components/media/ImageUploadField";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
-import { formatMonthYear } from "@/lib/nepaliDate";
+import { formatMonthYear } from "@/lib/shared/nepaliDate";
 import PortfolioVerification from "./PortfolioVerification";
 
 export const KIND_OPTIONS = [
@@ -216,7 +216,7 @@ export default function MyPortfolio({ role = "STUDENT" }) {
               <div className="space-y-2">
                 <div>
                   <p className="label">Project photos or evidence</p>
-                  <p className="text-xs font-semibold text-muted">Add up to six images. They stay private unless this entry is public.</p>
+                  <p className="text-xs text-muted">Add up to six images. They stay private unless this entry is public.</p>
                 </div>
                 {form.media?.length > 0 && (
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -249,14 +249,14 @@ export default function MyPortfolio({ role = "STUDENT" }) {
                 <option value="PRIVATE">Private — only me</option>
                 <option value="PUBLIC">Public — on my public profile</option>
               </select>
-              <p className="mt-1 text-xs font-semibold text-muted">
+              <p className="mt-1 text-xs text-muted">
                 {form.visibility === "PUBLIC"
                   ? "Anyone with your public profile link can see this entry."
                   : "Private entries never appear on your public profile."}
               </p>
             </div>
             {form.wasVerified && (
-              <p className="text-xs font-semibold text-muted">
+              <p className="text-xs text-muted">
                 Changing the type, title, organisation, dates, description or link removes the verification. You can ask again afterwards.
               </p>
             )}
@@ -273,7 +273,7 @@ export default function MyPortfolio({ role = "STUDENT" }) {
         {!entries && !error && <p className="text-sm text-muted">Loading your portfolio…</p>}
 
         {entries?.length === 0 && !form && (
-          <p className="rounded-card border border-dashed border-line-strong p-4 text-sm font-semibold text-muted">
+          <p className="rounded-card border border-dashed border-line-strong p-4 text-sm text-muted">
             Nothing here yet. Add a course you took, an award you won, a project you built or a skill you learned.
           </p>
         )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CalendarDays, Music } from "lucide-react";
@@ -15,7 +16,7 @@ export default function UpcomingPrograms({ manageHref, className = "" }) {
 
   useEffect(() => {
     fetch("/api/programs?upcoming=1", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => (res.ok ? readJson(res) : null))
       .then((payload) => setPrograms(payload?.data?.programs || []))
       .catch(() => setPrograms([]));
   }, []);

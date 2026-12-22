@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight as FaArrowRight, FileText as FaFileAlt } from "lucide-react";
@@ -16,7 +17,7 @@ export default function StudentResultCard() {
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/cas-published", { signal: controller.signal, cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error("unavailable"))))
+      .then((response) => (response.ok ? readJson(response) : Promise.reject(new Error("unavailable"))))
       .then((result) => setState({ reports: result.data || [], error: false }))
       .catch((error) => {
         if (error.name !== "AbortError") setState({ reports: [], error: true });
@@ -36,7 +37,7 @@ export default function StudentResultCard() {
         <FaFileAlt aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-xs font-semibold uppercase tracking-wide text-muted">My Result</span>
+        <span className="block text-xs font-semibold text-muted">My Result</span>
         <span className="block text-lg font-semibold text-ink">
           {state.reports === null
             ? "Checking for results…"

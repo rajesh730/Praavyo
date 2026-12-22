@@ -22,7 +22,7 @@ export default function manifest() {
     // White splash background so the navy logo mark stays visible (on a navy
     // background the logo nearly vanished, leaving ghosted "traces").
     background_color: "#ffffff",
-    theme_color: "#0b3b70",
+    theme_color: "#052a5e",
     icons: [
       // A "maskable" icon is cropped to the platform's shape (circle, squircle,
       // rounded square). Listing the same file as both `any` and `maskable` is

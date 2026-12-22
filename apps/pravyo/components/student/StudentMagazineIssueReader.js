@@ -22,7 +22,7 @@ function IssueCoverArt({ issue, articles }) {
       <FaFeatherAlt className="absolute bottom-8 left-10 text-2xl text-white" />
 
       <div className="relative flex min-h-[360px] flex-col justify-end">
-        <p className="text-xs font-semibold uppercase tracking-wide text-white">
+        <p className="text-xs font-semibold text-white">
           Praavyo School Magazine
         </p>
         <h1 className="mt-4 max-w-xl text-2xl font-semibold leading-tight md:text-2xl">
@@ -131,7 +131,7 @@ export default function StudentMagazineIssueReader({
         <IssueCoverArt issue={issue} articles={articles} />
 
         <aside className="card p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-brand-strong">
+          <p className="text-xs font-semibold text-brand-strong">
             Issue Contents
           </p>
           <h2 className="mt-2 font-semibold text-ink">
@@ -151,7 +151,7 @@ export default function StudentMagazineIssueReader({
                   <p className="line-clamp-1 text-sm font-semibold text-ink">
                     {article.title}
                   </p>
-                  <p className="mt-1 text-xs font-semibold text-muted">
+                  <p className="mt-1 text-xs text-muted">
                     {article.authorStudent?.name || "Student"}
                   </p>
                 </div>

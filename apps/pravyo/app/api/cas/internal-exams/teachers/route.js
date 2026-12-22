@@ -1,5 +1,5 @@
 import { internalExamHandler } from '@/lib/exams/internalExamLock';
-import { listExamTeachers } from '@pravyo/cas/lib/internalExamService';
+import { listExamTeachers } from '@pravyo/cas/lib/internal-exam/internalExamService';
 
 export const dynamic = 'force-dynamic';
 

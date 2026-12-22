@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef } from "react";
-import { Settings, ClipboardList } from "lucide-react";
+import { Settings } from "lucide-react";
 import { useParentApp } from "./ParentAppContext";
 import ChildSwitcher from "./ChildSwitcher";
 import ParentBottomNav, { ParentNavRail } from "./ParentBottomNav";
@@ -52,17 +52,10 @@ export default function ParentAppShell({ children }) {
         <header ref={headerRef} className={`${styles.header} cas-print-hide`}>
           <div className={styles.toolbar}>
             <Link href="/parent" className={styles.brand}>
-              <strong>Praavyo.</strong><span>{t("home.parentSpace")}</span>
+              <strong>Praavyo</strong><span>{t("home.parentSpace")}</span>
             </Link>
             <div className={styles.tools}>
               <InstallAppButton />
-              {[
-                { href: "/parent/notices", label: t("notices.title"), icon: ClipboardList, count: badges["/parent/notices"] },
-              ].map(({ href, label, icon: Icon, count }) => <Link key={href} href={href} aria-label={label} title={label}
-                aria-current={pathname === href ? "page" : undefined} className={styles.tool}>
-                <Icon aria-hidden="true" strokeWidth={1.8} />
-                {count > 0 && <span className={styles.badge} aria-label={t("nav.newCount", { count })}>{count > 9 ? "9+" : count}</span>}
-              </Link>)}
               <ParentNotificationBell />
               <Link
                 href="/parent/settings"

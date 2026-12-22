@@ -1,14 +1,14 @@
-jest.mock("@/lib/websiteApiAuth", () => ({
+jest.mock("@/lib/public/websiteApiAuth", () => ({
   requireWebsiteApiKey: jest.fn(),
   websitePagination: jest.fn(() => ({ page: 1, limit: 12, skip: 0 })),
   paginatedData: jest.fn(),
 }));
-jest.mock("@/lib/inquiryIntake", () => ({ receiveInquiry: jest.fn() }));
-jest.mock("@/lib/schoolAdmission", () => ({ getAdmissionSeason: jest.fn() }));
+jest.mock("@/lib/admissions/inquiryIntake", () => ({ receiveInquiry: jest.fn() }));
+jest.mock("@/lib/admissions/schoolAdmission", () => ({ getAdmissionSeason: jest.fn() }));
 
-import { requireWebsiteApiKey } from "@/lib/websiteApiAuth";
-import { receiveInquiry } from "@/lib/inquiryIntake";
-import { getAdmissionSeason } from "@/lib/schoolAdmission";
+import { requireWebsiteApiKey } from "@/lib/public/websiteApiAuth";
+import { receiveInquiry } from "@/lib/admissions/inquiryIntake";
+import { getAdmissionSeason } from "@/lib/admissions/schoolAdmission";
 import { GET, POST } from "@/app/api/v1/website/[resource]/route";
 import { GET as GET_DETAIL } from "@/app/api/v1/website/[resource]/[id]/route";
 

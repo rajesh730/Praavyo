@@ -1,10 +1,10 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import { unstable_cache } from "next/cache";
 import User from "@/models/User";
 import Student from "@/models/Student";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
-import { getActiveSchoolPromotions } from "@/lib/schoolPromotions";
+import { getActiveSchoolPromotions } from "@/lib/schools/schoolPromotions";
 import PublicExplorePanel from "@/components/public/PublicExplorePanel";
 import PublicSchoolsDirectory from "@/components/public/PublicSchoolsDirectory";
 import PublicSiteNav from "@/components/public/PublicSiteNav";

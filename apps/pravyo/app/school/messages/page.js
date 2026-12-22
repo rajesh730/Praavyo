@@ -1,17 +1,18 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import { useSession } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import { Search, Inbox, Send, Check, X } from "lucide-react";
-import DashboardLayout from "@/components/DashboardLayout";
+import DashboardLayout from "@/components/layout/DashboardLayout";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import SchoolConversation from "@/components/school/SchoolConversation";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
-import { schoolMessagesChannel } from "@/lib/messagingChannels";
-import { formatRelativeShort } from "@/lib/parentFormat";
+import { schoolMessagesChannel } from "@/lib/messaging/messagingChannels";
+import { formatRelativeShort } from "@/lib/parents/parentFormat";
 
 /**
  * Parent messages — one screen for the whole channel.
@@ -80,7 +81,7 @@ export default function SchoolMessagesPage() {
       if (search.trim()) url.searchParams.set("search", search.trim());
 
       const res = await fetch(url.toString(), { cache: "no-store" });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Could not load messages");
 
       setRows(json.data.rows || []);
@@ -104,7 +105,7 @@ export default function SchoolMessagesPage() {
   useEffect(() => {
     let active = true;
     fetch("/api/school/grade-structure", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => (res.ok ? readJson(res) : null))
       .then((data) => active && data && setGrades(data.grades || []))
       .catch(() => {});
     return () => {
@@ -262,7 +263,7 @@ export default function SchoolMessagesPage() {
         <div className="card divide-y divide-line">
           {/* Row 1 — who, and the send button for exactly that audience */}
           <div className="flex flex-col gap-3 p-3 lg:flex-row lg:items-center">
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted lg:w-24">Message to</span>
+            <span className="text-xs font-semibold text-muted lg:w-24">Message to</span>
             <div role="group" aria-label="Message to" className="grid grid-cols-3 rounded-control border border-line bg-surface-2 p-0.5 sm:inline-grid sm:w-auto">
               {SCOPES.map((option) => (
                 <button key={option.id} type="button" aria-pressed={scope === option.id} onClick={() => chooseScope(option.id)}
@@ -289,7 +290,7 @@ export default function SchoolMessagesPage() {
 
           {/* Row 2 — find someone, and which rows to show */}
           <div className="flex flex-col gap-3 p-3 md:flex-row md:items-center">
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted lg:w-24">Find</span>
+            <span className="text-xs font-semibold text-muted lg:w-24">Find</span>
             <label className="relative flex-1">
               <span className="sr-only">Search parent or student</span>
               <Search aria-hidden size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
@@ -324,7 +325,7 @@ export default function SchoolMessagesPage() {
               </div>
             ) : (
               <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
-                <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+                <span className="text-xs font-semibold text-muted">
                   {scope === "ALL" ? "Whole school" : grade ? gradeName : scope === "GRADE" ? "No grade chosen" : "All grades"} · {plural(visible.length, "parent")}
                 </span>
                 {choosing && pickable.length > 1 && (
@@ -524,7 +525,7 @@ function PersonRow({ row, selectable, query, active, picked, onPick, onOpen }) {
               )}
             </span>
             {unread ? (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-2xs font-bold uppercase tracking-wide text-white">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-2xs font-bold text-white">
                 New <span className="rounded-full bg-white/25 px-1">{row.unreadCount}</span>
               </span>
             ) : null}
@@ -558,7 +559,7 @@ function Composer({ title, subtitle, target, warning = "", onSent, onCancel }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ subject, message, ...target }),
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Could not send");
       setResult(json.data);
     } catch (err) {

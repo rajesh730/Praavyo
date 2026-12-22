@@ -1,8 +1,9 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
-import { Music, Trophy } from "lucide-react";
+import { ArrowLeft, Music, Trophy } from "lucide-react";
 import EventEditorForm from "./EventEditorForm";
 import SchoolOwnedEventsManager from "./SchoolOwnedEventsManager";
 import ProgramManager from "@/components/programs/ProgramManager";
@@ -11,8 +12,8 @@ import ProgramManager from "@/components/programs/ProgramManager";
 // everything below) and performance programs (Dashain, Tihar: no competition,
 // a participation certificate for each student who performs).
 const KINDS = [
-  { id: "competition", label: "Competition", hint: "Rounds, scores and winners", icon: Trophy },
-  { id: "performance", label: "Performance program", hint: "Dashain, Tihar… no competition", icon: Music },
+  { id: "competition", label: "Competitions", hint: "Rounds, scores and winners", icon: Trophy },
+  { id: "performance", label: "Programs", hint: "Dashain, Tihar… no competition", icon: Music },
 ];
 
 const SCHOOL_TABS = [
@@ -38,7 +39,7 @@ export default function SchoolEventWorkspace() {
         });
 
         if (teachersRes.ok) {
-          const teachersData = await teachersRes.json();
+          const teachersData = await readJson(teachersRes);
           setTeachers(
             Array.isArray(teachersData.teachers) ? teachersData.teachers : []
           );
@@ -56,40 +57,22 @@ export default function SchoolEventWorkspace() {
 
   return (
     <div className="space-y-4">
-      <div role="tablist" aria-label="Event kind" className="grid gap-2 sm:grid-cols-2">
-        {KINDS.map(({ id, label, hint, icon: Icon }) => {
-          const on = kind === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              onClick={() => setKind(id)}
-              className={`flex items-center gap-3 rounded-card border p-3 text-left transition-colors ${on ? "border-brand bg-brand-soft" : "border-line bg-surface hover:bg-surface-2"}`}
-            >
-              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-control ${on ? "bg-brand text-white" : "bg-surface-2 text-muted"}`}>
-                <Icon aria-hidden size={20} />
-              </span>
-              <span className="min-w-0">
-                <span className="block font-semibold text-ink">{label}</span>
-                <span className="block text-xs text-muted">{hint}</span>
-              </span>
+      {!(kind === "competition" && selectedSection === "create") && (
+        <div role="tablist" aria-label="Event kind" className="tabs tabs-fill">
+          {KINDS.map(({ id, label, hint, icon: Icon }) => (
+            <button key={id} type="button" role="tab" aria-selected={kind === id} title={hint} onClick={() => setKind(id)} className="tab">
+              <Icon aria-hidden size={18} /> {label}
             </button>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      )}
 
       {kind === "performance" && <ProgramManager mode="school" teachers={teachers} />}
 
       {kind === "competition" && selectedSection === "create" && (
-        <div className="space-y-4">
-          <button
-            type="button"
-            onClick={() => setActiveSection("hosted")}
-            className="btn btn-secondary inline-flex items-center justify-center transition-colors"
-          >
-            Back to school events
+        <div className="space-y-1">
+          <button type="button" onClick={() => setActiveSection("hosted")} className="btn btn-ghost -ml-3">
+            <ArrowLeft aria-hidden /> School events
           </button>
           <EventEditorForm
             teachers={teachers}

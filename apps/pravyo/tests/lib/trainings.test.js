@@ -12,7 +12,7 @@ jest.mock("@/models/Achievement", () => ({
   __esModule: true,
   default: { deleteMany: jest.fn(), insertMany: jest.fn(), find: jest.fn() },
 }));
-jest.mock("@/lib/certificateRevocation", () => ({ retireCertificateCodes: jest.fn(async () => 0) }));
+jest.mock("@/lib/events/certificateRevocation", () => ({ retireCertificateCodes: jest.fn(async () => 0) }));
 jest.mock("@/models/Student", () => ({ __esModule: true, default: { find: jest.fn() } }));
 jest.mock("@/models/Teacher", () => ({ __esModule: true, default: { find: jest.fn() } }));
 jest.mock("@pravyo/db/models/TeacherMembership", () => ({ __esModule: true, default: { find: jest.fn() } }));
@@ -31,7 +31,7 @@ import {
   saveAttendance,
   saveRegistration,
   serializeRegistration,
-} from "@/lib/trainings";
+} from "@/lib/trainings/trainings";
 
 const SCHOOL = "65f0c0ffee0000000000aaaa";
 const S1 = "65f0c0ffee0000000000b001";
@@ -242,7 +242,7 @@ describe("return, undo and what the screens see", () => {
     Achievement.find.mockReturnValueOnce({ select: () => ({ lean: async () => withdrawn }) });
     await reopenRegistration(completed);
     // Printed certificates read "revoked" on /verify, not "not found".
-    const { retireCertificateCodes } = jest.requireMock("@/lib/certificateRevocation");
+    const { retireCertificateCodes } = jest.requireMock("@/lib/events/certificateRevocation");
     expect(retireCertificateCodes).toHaveBeenCalledWith(withdrawn, expect.objectContaining({ kind: "REVOKED" }));
     expect(Achievement.deleteMany).toHaveBeenCalledWith({ trainingRegistration: "r2" });
     expect(completed.status).toBe("SUBMITTED");

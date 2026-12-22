@@ -2,22 +2,22 @@ jest.mock("@/models/UserNotification", () => ({
   __esModule: true,
   default: { create: jest.fn() },
 }));
-jest.mock("@/lib/devicePush", () => ({
+jest.mock("@/lib/notifications/devicePush", () => ({
   pushUserNotifications: jest.fn(),
 }));
-jest.mock("@pravyo/core/webPush", () => ({
+jest.mock("@pravyo/platform/webPush", () => ({
   sendAccountPush: jest.fn(),
 }));
 
 import UserNotification from "@/models/UserNotification";
-import { pushUserNotifications } from "@/lib/devicePush";
-import { sendAccountPush } from "@pravyo/core/webPush";
+import { pushUserNotifications } from "@/lib/notifications/devicePush";
+import { sendAccountPush } from "@pravyo/platform/webPush";
 import {
   notifyTalentOrganizerOfSchoolDecision,
   notifyTalentOrganizerOfStudentDecision,
   notifyTalentSchoolOfRequest,
   notifyTalentStudentOfRequest,
-} from "@/lib/talentDiscoveryNotifications";
+} from "@/lib/notifications/talentDiscoveryNotifications";
 
 const request = {
   _id: "request-1",

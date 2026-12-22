@@ -1,25 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Archive,
-  ArchiveRestore,
-  Download,
-  GraduationCap,
-  Inbox,
-  Mail,
-  MailOpen,
-  Phone,
-  RefreshCw,
-  Search,
-  X,
-} from "lucide-react";
+import { Inbox, Archive, ArchiveRestore, Download, GraduationCap, Mail, MailOpen, Phone, RefreshCw, Search, X } from "lucide-react";
 import PublicShareButton from "@/components/public/PublicShareButton";
-import EmptyState from "@/components/EmptyState";
+import EmptyState from "@/components/shared/EmptyState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import DateTile from "@/components/common/DateTile";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
-import { formatRelativeDateTime } from "@/lib/nepaliDate";
+import { formatRelativeDateTime } from "@/lib/shared/nepaliDate";
 import { INQUIRY_EVENT } from "@/components/school/SchoolInquiryAlert";
 import { reloadWorkIndicators } from "@/lib/client/workIndicatorsStore";
 import { useSession } from "next-auth/react";
@@ -208,34 +196,27 @@ export default function SchoolInquiryInbox() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div className="flex min-w-0 items-start gap-3.5">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-card bg-brand-soft text-lg text-brand-strong">
-            <Inbox aria-hidden />
-          </span>
-          <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-ink">Inquiries</h2>
-            <p className="mt-0.5 max-w-2xl text-sm text-muted">
-              Questions and admission applications from your Praavyo public page and your own website. Reply by email or phone.
-            </p>
-          </div>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h1 className="font-semibold text-ink">Inquiries</h1>
+          <p className="mt-1 text-sm text-muted">Questions and admission applications from families.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-[1fr_auto_auto] gap-2 sm:flex">
           {/* Signed-in schools stay in the dashboard: share the form's link for families, don't open it. */}
           {publicUrl && (
-            <PublicShareButton href={publicUrl} title="inquiry form" label="Copy form link" className="btn btn-ghost" />
+            <PublicShareButton href={publicUrl} title="inquiry form" label="Copy form link" className="btn btn-secondary" />
           )}
           <button
             type="button"
             onClick={() => downloadCsv(visible)}
             disabled={!visible.length}
-            className="btn btn-ghost"
+            className="btn btn-secondary"
             title="Download the listed inquiries as a spreadsheet"
           >
             <Download aria-hidden /> CSV
           </button>
-          <button type="button" onClick={() => load(tab, source, type)} className="btn btn-secondary">
-            <RefreshCw aria-hidden /> Refresh
+          <button type="button" onClick={() => load(tab, source, type)} className="btn btn-secondary" aria-label="Refresh">
+            <RefreshCw aria-hidden /> <span className="max-sm:hidden">Refresh</span>
           </button>
         </div>
       </div>

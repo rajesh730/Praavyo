@@ -1,7 +1,7 @@
-jest.mock("@/lib/authz", () => ({
+jest.mock("@/lib/auth/authz", () => ({
   requireApiSession: jest.fn(),
 }));
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("bcryptjs", () => ({
   compare: jest.fn(),
   hash: jest.fn(),
@@ -15,7 +15,7 @@ jest.mock("@/models/User", () => ({
 }));
 
 import bcrypt from "bcryptjs";
-import { requireApiSession } from "@/lib/authz";
+import { requireApiSession } from "@/lib/auth/authz";
 import User from "@/models/User";
 import { POST as changePassword } from "@/app/api/organizer/password/route";
 import { POST as resetPassword } from "@/app/api/admin/talent-organizers/[id]/password/route";

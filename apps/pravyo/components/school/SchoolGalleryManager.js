@@ -16,10 +16,10 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import EmptyState from "@/components/EmptyState";
+import EmptyState from "@/components/shared/EmptyState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
-import { formatDate } from "@/lib/nepaliDate";
+import { formatDate } from "@/lib/shared/nepaliDate";
 import { compressImage } from "@/lib/client/compressImage";
 
 const MAX_PHOTOS = 60;
@@ -76,18 +76,12 @@ export default function SchoolGalleryManager() {
 
   return (
     <div className="space-y-4">
-      <div className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div className="flex min-w-0 items-start gap-3.5">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-card bg-brand-soft text-lg text-brand-strong">
-            <Images aria-hidden />
-          </span>
-          <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-ink">Gallery</h2>
-            <p className="mt-0.5 max-w-2xl text-sm text-muted">
-              Photo albums of school life. Public albums appear in the Gallery of your connected website
-              (Settings → Website); drafts stay here.
-            </p>
-          </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-semibold text-ink">Gallery</h1>
+          <p className="mt-1 text-sm text-muted">
+            Photo albums of school life. Public ones show on your website (Settings → Website); drafts stay here.
+          </p>
         </div>
         <button type="button" onClick={() => setCreating(true)} className="btn btn-primary">
           <Plus aria-hidden /> New album

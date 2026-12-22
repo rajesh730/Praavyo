@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getPublicEventsHubData } from "@/lib/publicEventsHub";
+import { getPublicEventsHubData } from "@/lib/public/publicEventsHub";
 
 export async function GET() {
   try {

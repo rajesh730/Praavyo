@@ -1,8 +1,8 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
 import { endTeacherWorkAtSchool } from "@pravyo/db/teacherMemberships";
-import { cleanText, loadSchoolTeacher, parseOptionalDate } from "@/lib/teacherAccounts";
+import { cleanText, loadSchoolTeacher, parseOptionalDate } from "@/lib/teachers/teacherAccounts";
 
 /**
  * Change a teacher's standing at THIS school only. Their account and any other

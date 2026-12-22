@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, Search } from "lucide-react";
 import { useParentApp } from "@/components/parent/ParentAppContext";
 import SchoolLogoMark from "@/components/public/SchoolLogoMark";
-import { formatParentDate } from "@/lib/parentFormat";
+import { formatParentDate } from "@/lib/parents/parentFormat";
 
 /**
  * Moving the selected child to another school, in three steps the parent can

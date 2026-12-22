@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { printableOrigin } from "@/lib/siteUrl";
-import { cardQrSvg, parentCardUrl, renderCardImage, shareOrDownloadImage } from "@/lib/cardQr";
+import { printableOrigin } from "@/lib/public/siteUrl";
+import { cardQrSvg, parentCardUrl, renderCardImage, shareOrDownloadImage } from "@/lib/shared/cardQr";
 import { X as FaTimes, Copy as FaCopy, Share2 as FaShareAlt, Printer as FaPrint, Check as FaCheck, ImageDown, LoaderCircle } from "lucide-react";
 
 /**

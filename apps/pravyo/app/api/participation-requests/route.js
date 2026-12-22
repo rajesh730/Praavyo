@@ -1,5 +1,5 @@
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import ParticipationRequest from "@/models/ParticipationRequest";
 import {
   successResponse,
@@ -7,13 +7,13 @@ import {
   validationError,
   notFoundError,
   internalServerError,
-} from "@/lib/apiResponse";
-import { gradeListContains } from "@/lib/schoolGrades";
+} from "@/lib/infrastructure/apiResponse";
+import { gradeListContains } from "@/lib/academics/schoolGrades";
 import {
   acquireEventCapacityLock,
   EventCapacityBusyError,
   releaseEventCapacityLock,
-} from "@/lib/eventCapacityLock";
+} from "@/lib/events/eventCapacityLock";
 
 const ACTIVE_REQUEST_STATUSES = ["APPROVED", "ENROLLED"];
 

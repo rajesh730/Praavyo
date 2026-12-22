@@ -1,4 +1,4 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import Parent from "@/models/Parent";
 import { createParentWithUniqueId } from "@pravyo/db/parentIdentity";
@@ -11,13 +11,13 @@ import {
   successResponse,
   validationError,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireApiSession, getSessionSchoolId } from "@/lib/authz";
-import { getEquivalentGradeValues } from "@/lib/schoolGrades";
+} from "@/lib/infrastructure/apiResponse";
+import { requireApiSession, getSessionSchoolId } from "@/lib/auth/authz";
+import { getEquivalentGradeValues } from "@/lib/academics/schoolGrades";
 import {
   isMeaningfulValue,
   hasImportableParentData,
-} from "@/lib/guardianRoster";
+} from "@/lib/parents/guardianRoster";
 
 export const dynamic = "force-dynamic";
 

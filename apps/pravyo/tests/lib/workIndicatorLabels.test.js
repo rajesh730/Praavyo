@@ -2,7 +2,7 @@ import {
   formatWorkIndicatorCount,
   getWorkIndicatorBadgeText,
   getWorkIndicatorDescriptor,
-} from "@/lib/workIndicatorLabels";
+} from "@/lib/notifications/workIndicatorLabels";
 
 describe("work indicator badge labels", () => {
   it("uses pending language for action items", () => {

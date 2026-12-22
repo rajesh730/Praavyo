@@ -1,7 +1,7 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { getSessionSchoolId } from "@/lib/authz";
-import { successResponse, validationError } from "@/lib/apiResponse";
-import { getWebPushPublicConfig } from "@/lib/webPush";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { getSessionSchoolId } from "@/lib/auth/authz";
+import { successResponse, validationError } from "@/lib/infrastructure/apiResponse";
+import { getWebPushPublicConfig } from "@/lib/infrastructure/webPush";
 import PushSubscription from "@/models/PushSubscription";
 
 export const dynamic = "force-dynamic";

@@ -15,12 +15,12 @@ import {
   Presentation,
   X,
 } from "lucide-react";
-import EmptyState from "@/components/EmptyState";
+import EmptyState from "@/components/shared/EmptyState";
 import TranslatableNotice from "@/components/notices/TranslatableNotice";
 import DateTile from "@/components/common/DateTile";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
 import useNotificationInbox from "@/lib/client/useNotificationInbox";
-import { formatRelativeDateTime } from "@/lib/nepaliDate";
+import { formatRelativeDateTime } from "@/lib/shared/nepaliDate";
 
 /**
  * Received Notices — what Praavyo, event organisers and the magazine desk
@@ -31,7 +31,7 @@ const TYPES = {
   GENERAL: { label: "Platform", from: "Praavyo", icon: FaDesktop, badge: "badge-brand", open: "Open" },
   EVENT: { label: "Event", from: "Event team", icon: FaBullhorn, badge: "badge-danger", open: "Open event" },
   MAGAZINE: { label: "Magazine", from: "Magazine desk", icon: FaBookOpen, badge: "badge-warning", open: "Open magazine" },
-  TRAINING: { label: "Training", from: "Praavyo", icon: Presentation, badge: "badge-success", open: "Register" },
+  TRAINING: { label: "Training", from: "", icon: Presentation, badge: "badge-success", open: "Register" },
   INQUIRY: { label: "Inquiry", from: "Public page or website", icon: Inbox, badge: "badge-success", open: "Open inquiries" },
 };
 const typeOf = (value) => TYPES[value] || TYPES.GENERAL;
@@ -239,8 +239,12 @@ export default function SchoolNoticeBoard() {
 
                     <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
                       <span lang={nepali ? "ne" : undefined}>{formatRelativeDateTime(notification.publishedAt, calendar)}</span>
-                      <span aria-hidden>·</span>
-                      <span>{type.from}</span>
+                      {type.from && (
+                        <>
+                          <span aria-hidden>·</span>
+                          <span>{type.from}</span>
+                        </>
+                      )}
                       {notification.event?.title && (
                         <>
                           <span aria-hidden>·</span>

@@ -7,7 +7,7 @@ import {
   ADMISSION_LIMITS,
   GUARDIAN_RELATIONS,
   INQUIRY_LIMITS,
-} from "@/lib/schoolInquiryLimits";
+} from "@/lib/admissions/schoolInquiryLimits";
 
 const EMPTY = {
   studentName: "",

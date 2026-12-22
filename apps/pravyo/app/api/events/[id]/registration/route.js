@@ -1,11 +1,11 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { APIError, successResponse } from "@/lib/apiResponse";
-import { runAfterResponse } from "@/lib/afterResponse";
-import { canReopenRegistration, getRegistrationCloseReason, getRegistrationWorkflowStatus } from "@/lib/eventWorkflow";
-import { publishEventRealtimeUpdate } from "@/lib/eventRealtime";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { APIError, successResponse } from "@/lib/infrastructure/apiResponse";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
+import { canReopenRegistration, getRegistrationCloseReason, getRegistrationWorkflowStatus } from "@pravyo/core/eventWorkflow";
+import { publishEventRealtimeUpdate } from "@/lib/events/eventRealtime";
 import Event from "@/models/Event";
 import EventSchoolInvitation from "@/models/EventSchoolInvitation";
-import { sendAccountPush } from "@pravyo/core/webPush";
+import { sendAccountPush } from "@pravyo/platform/webPush";
 
 export const dynamic = "force-dynamic";
 

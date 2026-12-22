@@ -1,4 +1,4 @@
-import { planPromotionReversal } from "@/lib/promotionCorrection";
+import { planPromotionReversal } from "@/lib/academics/promotionCorrection";
 
 const ACTIVE = 2025;
 

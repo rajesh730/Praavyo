@@ -1,8 +1,8 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { APIError, successResponse } from "@/lib/apiResponse";
-import { isActiveStudentQuery } from "@/lib/authz";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { APIError, successResponse } from "@/lib/infrastructure/apiResponse";
+import { isActiveStudentQuery } from "@/lib/auth/authz";
 import Student from "@/models/Student";
-import { canManageProgram, loadProgram } from "@/lib/performancePrograms";
+import { canManageProgram, loadProgram } from "@/lib/events/performancePrograms";
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

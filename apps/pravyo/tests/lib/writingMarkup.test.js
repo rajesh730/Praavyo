@@ -6,7 +6,7 @@ import {
   safeWritingHref,
   stripWritingMarkup,
   writingToEditorHtml,
-} from "@/lib/writingMarkup";
+} from "@/lib/writing/writingMarkup";
 
 // A tiny DOM stand-in: enough of Node for the serializer.
 const text = (value) => ({ nodeType: 3, nodeValue: value, childNodes: [] });

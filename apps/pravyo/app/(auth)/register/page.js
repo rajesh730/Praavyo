@@ -1,16 +1,17 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import React, { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import ProgressIndicator from "@/components/ProgressIndicator";
-import SearchableDropdown from "@/components/SearchableDropdown";
+import ProgressIndicator from "@/components/shared/ProgressIndicator";
+import SearchableDropdown from "@/components/shared/SearchableDropdown";
 import {
   nepalLocationData,
   schoolTypes,
   affiliationBoards,
   getAvailableDistricts,
-} from "@/lib/nepalLocationData";
+} from "@/lib/location/nepalLocationData";
 import { School as FaSchool, MapPin as FaMapMarkerAlt, UserRound as FaUserTie, Lock as FaLock, House as FaHome } from "lucide-react";
 
 const STEPS = [
@@ -281,7 +282,7 @@ export default function RegisterPage() {
         body: JSON.stringify(submitData),
       });
 
-      const data = await res.json();
+      const data = await readJson(res);
 
       if (res.ok) {
         router.push("/login");

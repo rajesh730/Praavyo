@@ -1,11 +1,11 @@
 import mongoose from "mongoose";
 import { revalidatePath } from "next/cache";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import MediaAsset from "@/models/MediaAsset";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
-import { deleteMediaAssets } from "@/lib/mediaCleanup";
-import { errorResponse, successResponse, validationError } from "@/lib/apiResponse";
+import { deleteMediaAssets } from "@/lib/media/mediaCleanup";
+import { errorResponse, successResponse, validationError } from "@/lib/infrastructure/apiResponse";
 
 function assetIdFromUrl(value) {
   const url = String(value || "").trim();

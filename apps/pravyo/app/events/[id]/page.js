@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ArrowLeft as FaArrowLeft, ArrowRight as FaArrowRight, CalendarDays as FaCalendarAlt, ClipboardList as FaClipboardList, MapPin as FaMapMarkerAlt, Calendar as FaRegCalendarAlt, School as FaSchool, Users as FaUsers } from "lucide-react";
-import connectDB from "@/lib/db";
-import { getActiveCertificateFilter } from "@/lib/certificates";
-import { formatEventDate } from "@/lib/eventUiStatus";
+import connectDB from "@/lib/infrastructure/db";
+import { getActiveCertificateFilter } from "@/lib/events/certificates";
+import { formatEventDate } from "@/lib/events/eventUiStatus";
 import Achievement from "@/models/Achievement";
 import Event from "@/models/Event";
 import EventNotice from "@/models/EventNotice";
@@ -56,7 +56,7 @@ function FactItem({ icon: Icon, label: title, value, className = "" }) {
           <Icon />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-2xs sm:text-2xs font-semibold uppercase tracking-wide text-muted truncate">
+          <span className="block text-2xs sm:text-2xs font-semibold text-muted truncate">
             {title}
           </span>
           <strong className="mt-0.5 block break-words text-xs sm:text-sm text-ink">
@@ -210,10 +210,10 @@ export default async function PublicEventPage({ params }) {
 
             <div className="mt-5 max-w-4xl">
               <div className="flex flex-wrap gap-2">
-                <span className="badge badge-neutral text-xs uppercase">
+                <span className="badge badge-neutral text-xs">
                   {label(event.eventType)}
                 </span>
-                <span className="badge badge-success text-xs uppercase">
+                <span className="badge badge-success text-xs">
                   Public
                 </span>
               </div>

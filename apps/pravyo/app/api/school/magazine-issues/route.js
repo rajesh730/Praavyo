@@ -1,20 +1,20 @@
 import { NextResponse, after } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import MagazineIssue from "@/models/MagazineIssue";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import {
   getCurrentMagazineIssue,
   getOrCreateCurrentMagazineIssue,
   serializeMagazineIssue,
-} from "@/lib/magazineIssues";
-import { publishWorkIndicatorsUpdate } from "@/lib/workIndicatorRealtime";
+} from "@/lib/writing/magazineIssues";
+import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
 import {
   announceMagazineIssueCreated,
   announceMagazinePublished,
   announceMagazineWritingOpen,
   setMagazineNoticeActive,
-} from "@/lib/magazineOpeningNotices";
+} from "@/lib/notifications/magazineOpeningNotices";
 
 // Telling the whole school (notices, parent messages, phone pushes) can take
 // seconds, so it runs after the response: the school's switch answers at once.

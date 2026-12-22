@@ -1,4 +1,4 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import GuardianInvitation, {
   generateInvitationCode,
   hashInvitationCode,
@@ -11,15 +11,15 @@ import ParentStudentLink, {
 import Parent from "@/models/Parent";
 import { createParentWithUniqueId } from "@pravyo/db/parentIdentity";
 import Student from "@/models/Student";
-import { issueParentAccess } from "@/lib/parentCredentials";
-import { normalizeParentId } from "@/lib/parentIdentity";
+import { issueParentAccess } from "@/lib/parents/parentCredentials";
+import { normalizeParentId } from "@/lib/parents/parentIdentity";
 import {
   successResponse,
   errorResponse,
   validationError,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireApiSession, getSessionSchoolId, sameId } from "@/lib/authz";
+} from "@/lib/infrastructure/apiResponse";
+import { requireApiSession, getSessionSchoolId, sameId } from "@/lib/auth/authz";
 
 export const dynamic = "force-dynamic";
 

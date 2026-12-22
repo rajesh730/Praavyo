@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import dbConnect from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import dbConnect from "@/lib/infrastructure/db";
 import EventRound from "@/models/EventRound";
 import RoundParticipant from "@/models/RoundParticipant";
 import ParticipationRequest from "@/models/ParticipationRequest";
-import { getManageableEventOrResponse } from "@/lib/eventRoundAccess";
-import { getInitialStatusForRound } from "@/lib/competitionFlow";
+import { getManageableEventOrResponse } from "@/lib/events/eventRoundAccess";
+import { getInitialStatusForRound } from "@/lib/events/competitionFlow";
 
 export async function POST(req, props) {
   try {

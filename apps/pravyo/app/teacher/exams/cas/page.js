@@ -1,4 +1,4 @@
-import AssessmentPage from '@pravyo/cas/components/AssessmentPage';
+import AssessmentPage from '@pravyo/cas/components/assessment/AssessmentPage';
 
 export const dynamic = 'force-dynamic';
 

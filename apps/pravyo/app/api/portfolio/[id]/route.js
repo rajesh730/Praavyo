@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
 import "@/models/Teacher";
 import "@/models/User";
@@ -10,7 +10,7 @@ import {
   resolvePortfolioOwner,
   serializePortfolioEntry,
   resolvePortfolioMedia,
-} from "@/lib/portfolio";
+} from "@/lib/portfolio/portfolio";
 
 export const dynamic = "force-dynamic";
 

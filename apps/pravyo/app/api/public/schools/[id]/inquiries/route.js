@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
-import connectDB from "@/lib/db";
-import { receiveInquiry } from "@/lib/inquiryIntake";
-import { errorResponse, internalServerError, successResponse } from "@/lib/apiResponse";
+import connectDB from "@/lib/infrastructure/db";
+import { receiveInquiry } from "@/lib/admissions/inquiryIntake";
+import { errorResponse, internalServerError, successResponse } from "@/lib/infrastructure/apiResponse";
 
 export const dynamic = "force-dynamic";
 

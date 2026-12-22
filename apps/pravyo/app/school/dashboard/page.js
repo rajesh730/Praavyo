@@ -1,13 +1,11 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { Suspense, useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { useSession } from "next-auth/react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import Sidebar from "@/components/Sidebar";
-import AppTabBar from "@/components/navigation/AppTabBar";
-import { getRoleNavigationLinks, isNavLinkActive } from "@/components/navigation/appNavigation";
-import SchoolNotificationCenter from "@/components/school/SchoolNotificationCenter";
+import { useRouter, useSearchParams } from "next/navigation";
+import DashboardLayout from "@/components/layout/DashboardLayout";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
 import PageHeader from "@/components/ui/PageHeader";
@@ -40,7 +38,7 @@ const TeacherManager = dynamic(
   }
 );
 const DashboardOverview = dynamic(
-  () => import("@/components/DashboardOverview"),
+  () => import("@/components/dashboard/DashboardOverview"),
   {
     loading: () => (
       <LoadingState title="Loading overview" message="Preparing school dashboard statistics." />
@@ -95,7 +93,7 @@ const FeedbackForm = dynamic(
   }
 );
 const EnhancedStudentRegistration = dynamic(
-  () => import("@/components/EnhancedStudentRegistration"),
+  () => import("@/components/school/EnhancedStudentRegistration"),
   {
     loading: () => (
       <LoadingState title="Loading student registration" message="Preparing the student registration form." />
@@ -103,7 +101,7 @@ const EnhancedStudentRegistration = dynamic(
   }
 );
 const EnhancedTeacherRegistration = dynamic(
-  () => import("@/components/EnhancedTeacherRegistration"),
+  () => import("@/components/school/EnhancedTeacherRegistration"),
   {
     loading: () => (
       <LoadingState title="Loading teacher registration" message="Preparing the teacher registration form." />
@@ -111,7 +109,7 @@ const EnhancedTeacherRegistration = dynamic(
   }
 );
 const SchoolSettingsManager = dynamic(
-  () => import("@/components/SchoolSettingsManager"),
+  () => import("@/components/settings/SchoolSettingsManager"),
   {
     loading: () => (
       <LoadingState title="Loading settings" message="Preparing school configuration." />
@@ -119,7 +117,7 @@ const SchoolSettingsManager = dynamic(
   }
 );
 const ShowcaseProfileManager = dynamic(
-  () => import("@/components/ShowcaseProfileManager"),
+  () => import("@/components/school/ShowcaseProfileManager"),
   {
     loading: () => (
       <LoadingState title="Loading showcase profile" message="Preparing your public school profile." />
@@ -153,7 +151,7 @@ const SchoolMagazineManager = dynamic(
     ),
   }
 );
-import { Clock as FaClock, ArrowLeftRight as FaExchangeAlt, School as FaSchool, Menu as FaBars } from "lucide-react";
+import { Clock as FaClock, ArrowLeftRight as FaExchangeAlt, School as FaSchool } from "lucide-react";
 import SchoolEventWorkspace from "@/components/events/SchoolEventWorkspace";
 const PlatformEventsManager = dynamic(
   () => import("@/components/events/PlatformEventsManager"),
@@ -168,7 +166,6 @@ function SchoolDashboardContent() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const pathname = usePathname();
   const tabParam = searchParams.get("tab");
   // The URL is the only source of the active tab. Overview's link has no
   // `?tab=`, so a missing param must mean "overview" — keeping the tab in
@@ -179,7 +176,6 @@ function SchoolDashboardContent() {
     : ["judging", "events"].includes(tabParam)
       ? "school-events"
       : tabParam;
-  const [isNavOpen, setIsNavOpen] = useState(false);
 
   // The old separate notice screens now live in Notices; bookmarks and
   // links saved before keep working.
@@ -188,21 +184,9 @@ function SchoolDashboardContent() {
     if (audience) router.replace(`/school/dashboard?tab=notices&section=school&audience=${audience}`);
   }, [tabParam, router]);
 
-  useEffect(() => {
-    if (!isNavOpen) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [isNavOpen]);
-
   const [schoolGrades, setSchoolGrades] = useState([]);
 
   const isPending = session?.user?.status === "PENDING";
-  const isRestricted = isPending;
 
   async function fetchData() {
     try {
@@ -213,7 +197,7 @@ function SchoolDashboardContent() {
       ]);
 
       if (gradesRes.ok) {
-        const gradesData = await gradesRes.json();
+        const gradesData = await readJson(gradesRes);
         const gradeOptions = gradesData.grades || gradesData.data?.grades || [];
         setSchoolGrades(
           gradeOptions
@@ -248,51 +232,8 @@ function SchoolDashboardContent() {
     );
   }
 
-  const tabLinks = isPending
-    ? []
-    : isRestricted && session?.user?.role === "SCHOOL_ADMIN"
-      ? getRoleNavigationLinks(session?.user?.role).filter((link) => link.name === "Settings")
-      : getRoleNavigationLinks(session?.user?.role);
-
   return (
-    <div className="min-h-dvh">
-      {isNavOpen && (
-        <button
-          type="button"
-          aria-label="Close navigation overlay"
-          onClick={() => setIsNavOpen(false)}
-          className="app-backdrop"
-        />
-      )}
-      <Sidebar
-        role={session?.user?.role}
-        isRestricted={isRestricted}
-        isPending={isPending}
-        isMobileOpen={isNavOpen}
-        onNavigate={() => setIsNavOpen(false)}
-      />
-
-      <div className="app-main">
-        <header className="app-topbar">
-          <button
-            type="button"
-            onClick={() => setIsNavOpen(true)}
-            className="btn-icon btn-ghost -ml-2 lg:hidden"
-            aria-label="Open menu"
-          >
-            <FaBars className="text-lg" />
-          </button>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold leading-tight text-ink">School Dashboard</p>
-            <p className="truncate text-xs text-muted">{session?.user?.name || session?.user?.email}</p>
-          </div>
-          <SchoolNotificationCenter />
-        </header>
-
-        <main className="overflow-x-hidden">
-        <div className="app-frame">
-
-
+    <DashboardLayout isPending={isPending}>
         {isPending && (
           <div className="rounded-card border border-brand bg-brand-soft p-4 sm:p-5 mb-4 flex items-center gap-4 text-brand-strong">
             <div className="p-3 bg-brand-soft rounded-full">
@@ -321,15 +262,8 @@ function SchoolDashboardContent() {
           <>
             {activeTab === "overview" && (
               <>
-                <PageHeader
-                  icon={FaExchangeAlt}
-                  eyebrow="School workspace"
-                  title="School Overview"
-                  description="Review your school's student, teacher, event, grade, and recent activity status from one place."
-                />
-                <div className="mt-5">
-                  <DashboardOverview />
-                </div>
+                <PageHeader title="Today" />
+                <DashboardOverview />
               </>
             )}
 
@@ -390,17 +324,7 @@ function SchoolDashboardContent() {
           </>
         )}
 
-        </div>
-        </main>
-      </div>
-
-      <AppTabBar
-        links={tabLinks}
-        isActive={(link) => isNavLinkActive(link, pathname, searchParams?.get("tab"))}
-        onOpenMenu={() => setIsNavOpen((open) => !open)}
-        menuOpen={isNavOpen}
-      />
-    </div>
+    </DashboardLayout>
   );
 }
 

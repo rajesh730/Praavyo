@@ -1,10 +1,11 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import AlertBanner from "@/components/ui/AlertBanner";
 import { DistrictSelect } from "@/components/location/NepalLocationFields";
-import { TALENT_CATEGORIES } from "@/lib/talentDiscovery";
+import { TALENT_CATEGORIES } from "@/lib/talent/talentDiscovery";
 
 const EMPTY_FORM = {
   organizationName: "",
@@ -39,7 +40,7 @@ export default function OrganizerApplyPage() {
   useEffect(() => {
     let live = true;
     fetch("/api/talent-discovery/categories", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => (res.ok ? readJson(res) : null))
       .then((data) => {
         const rows = data?.data?.categories;
         if (live && Array.isArray(rows) && rows.length) setCategories(rows);
@@ -92,7 +93,7 @@ export default function OrganizerApplyPage() {
           ← Back to sign in
         </Link>
         <div className="mt-6">
-          <p className="text-xs font-semibold uppercase tracking-wide text-brand-strong">Talent Discovery</p>
+          <p className="text-xs font-semibold text-brand-strong">Talent Discovery</p>
           <h1 className="mt-1 text-3xl font-semibold">Apply as an organiser</h1>
           <p className="mt-2 text-sm text-muted">
             Tell us about your club or organisation. Website and registration evidence are optional.

@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
-import { getActiveCertificateFilter } from "@/lib/certificates";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
+import { getActiveCertificateFilter } from "@/lib/events/certificates";
 import Achievement from "@/models/Achievement";
 import Event from "@/models/Event";
 import Student from "@/models/Student";
-import { buildStudentLookupForSession } from "@/lib/studentIdentity";
+import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
 
 export const dynamic = "force-dynamic";
 

@@ -1,8 +1,10 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
+import PhoneFilters from "@/components/common/PhoneFilters";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import DashboardLayout from "@/components/DashboardLayout";
+import DashboardLayout from "@/components/layout/DashboardLayout";
 import AlertBanner from "@/components/ui/AlertBanner";
 import AddedTalentsPanel from "@/components/admin/AddedTalentsPanel";
 
@@ -38,8 +40,8 @@ export default function TalentOrganizersPage() {
         fetch("/api/admin/talent-organizer-applications", { cache: "no-store" }),
       ]);
       const [organizersPayload, applicationsPayload] = await Promise.all([
-        organizersResponse.json(),
-        applicationsResponse.json(),
+        readJson(organizersResponse),
+        readJson(applicationsResponse),
       ]);
       if (!organizersResponse.ok) throw new Error(organizersPayload.message || "Could not load organiser accounts.");
       if (!applicationsResponse.ok) throw new Error(applicationsPayload.message || "Could not load organiser applications.");
@@ -190,26 +192,29 @@ export default function TalentOrganizersPage() {
   return (
     <DashboardLayout>
       <main className="mx-auto max-w-7xl space-y-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div><h1 className="font-semibold text-ink">Talent Organisers</h1><p className="mt-1 text-sm text-muted">Organisations that can run events across schools.</p></div>
+          <Link href="/organizer/apply" className="btn btn-secondary">View registration page</Link>
+        </div>
+
         {message && <AlertBanner type={message.type} message={message.message} />}
 
         <section className="card overflow-hidden">
-          <div className="flex flex-col gap-2 border-b border-line p-4 sm:flex-row sm:items-end sm:justify-between">
-            <div><p className="text-xs font-semibold uppercase tracking-wide text-muted">Network</p><h1 className="mt-2 text-xl font-semibold text-ink">Registered Talent Organisers</h1></div>
-            <div className="flex flex-wrap items-center gap-3"><p className="text-sm text-muted">Manage approved organisation access.</p><Link href="/organizer/apply" className="btn btn-secondary btn-sm">View registration page</Link></div>
-          </div>
-          <div className="flex flex-col gap-3 border-b border-line p-4 md:flex-row md:items-end">
-            <label className="block min-w-0 flex-1"><span className="mb-1.5 block text-2xs font-semibold uppercase text-muted">Search organiser</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search organisation, contact, email, phone, status, or location..." className="input w-full" /></label>
-            <label className="block min-w-0 md:w-56"><span className="mb-1.5 block text-2xs font-semibold uppercase text-muted">Province</span><select value={province} onChange={(event) => { setProvince(event.target.value); setDistrict("All Districts"); }} className="input w-full">{provinces.map((value) => <option key={value}>{value}</option>)}</select></label>
-            <label className="block min-w-0 md:w-56"><span className="mb-1.5 block text-2xs font-semibold uppercase text-muted">District</span><select value={district} onChange={(event) => setDistrict(event.target.value)} className="input w-full">{districts.map((value) => <option key={value}>{value}</option>)}</select></label>
+          <div className="flex flex-col gap-3 border-b border-line p-4 lg:flex-row lg:items-end">
+            <label className="block min-w-0 flex-1"><span className="mb-1.5 block text-2xs font-semibold text-muted">Search organiser</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search organisation, contact, email, phone, status, or location..." className="input w-full" /></label>
+            <PhoneFilters active={(province !== "All Provinces" ? 1 : 0) + (district !== "All Districts" ? 1 : 0)}>
+            <label className="block min-w-0 lg:w-56"><span className="mb-1.5 block text-2xs font-semibold text-muted">Province</span><select value={province} onChange={(event) => { setProvince(event.target.value); setDistrict("All Districts"); }} className="input w-full">{provinces.map((value) => <option key={value}>{value}</option>)}</select></label>
+            <label className="block min-w-0 lg:w-56"><span className="mb-1.5 block text-2xs font-semibold text-muted">District</span><select value={district} onChange={(event) => setDistrict(event.target.value)} className="input w-full">{districts.map((value) => <option key={value}>{value}</option>)}</select></label>
             {(search || province !== "All Provinces" || district !== "All Districts") && <button type="button" onClick={() => { setSearch(""); setProvince("All Provinces"); setDistrict("All Districts"); }} className="btn btn-secondary">Clear</button>}
+            </PhoneFilters>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[980px] text-left text-sm text-ink">
-              <thead className="bg-surface text-xs uppercase text-subtle"><tr><th className="p-3">Organisation</th><th className="p-3">Contact</th><th className="p-3">Email</th><th className="p-3">Phone</th><th className="p-3">Location</th><th className="p-3">Status</th><th className="p-3">Support</th><th className="p-3">Account</th></tr></thead>
+            <table className="phone-rows w-full min-w-[980px] text-left text-sm text-ink">
+              <thead className="bg-surface text-xs text-subtle"><tr><th className="p-3">Organisation</th><th className="p-3">Contact</th><th className="p-3">Email</th><th className="p-3">Phone</th><th className="p-3">Location</th><th className="p-3">Status</th><th className="p-3">Support</th><th className="p-3">Account</th></tr></thead>
               <tbody>
                 {filteredRows.map((row) => {
                   const active = ["APPROVED", "SUBSCRIBED"].includes(row.status);
-                  return <tr key={row.id} className="border-b border-line hover:bg-surface-2"><td className="p-3 font-medium">{row.organizationName || "Unnamed organisation"}<span className="mt-1 block text-xs font-normal text-muted">{row.organizationType || "Organisation"}</span></td><td className="p-3">{row.name || "-"}</td><td className="p-3">{row.email}</td><td className="p-3">{row.phone || <span className="font-semibold text-danger">Missing</span>}</td><td className="p-3">{locationOf(row)}</td><td className="p-3"><span className={statusClass(row.status)}>{row.status}</span></td><td className="p-3"><button type="button" onClick={() => resetPassword(row)} disabled={busyId === row.id} className="btn btn-primary btn-sm">Reset password</button></td><td className="p-3"><div className="flex flex-nowrap items-center gap-2 whitespace-nowrap"><button type="button" onClick={() => toggleStatus(row)} disabled={busyId === row.id} className={active ? "btn btn-danger btn-sm" : "btn btn-secondary btn-sm"}>{active ? "Deactivate" : "Activate"}</button><button type="button" onClick={() => startEdit(row)} className="btn btn-secondary btn-sm">Edit details</button><button type="button" onClick={() => deleteOrganizer(row)} disabled={busyId === row.id} className="btn btn-danger btn-sm">Delete</button></div></td></tr>;
+                  return <tr key={row.id} className="border-b border-line hover:bg-surface-2"><td data-cell="main" className="p-3 font-medium">{row.organizationName || "Unnamed organisation"}<span className="mt-1 block text-xs font-normal text-muted">{row.organizationType || "Organisation"}</span></td><td data-label="Contact" className="p-3">{row.name || "-"}</td><td data-label="Email" className="break-all p-3">{row.email}</td><td data-label="Phone" className="p-3">{row.phone || <span className="font-semibold text-danger">Missing</span>}</td><td data-label="Location" className="p-3">{locationOf(row)}</td><td data-cell="side" className="p-3"><span className={statusClass(row.status)}>{row.status}</span></td><td className="p-3"><button type="button" onClick={() => resetPassword(row)} disabled={busyId === row.id} className="btn btn-secondary btn-sm">Reset password</button></td><td data-cell="actions" className="p-3"><div className="flex flex-nowrap items-center gap-2 whitespace-nowrap"><button type="button" onClick={() => toggleStatus(row)} disabled={busyId === row.id} className={active ? "btn btn-soft-danger btn-sm" : "btn btn-secondary btn-sm"}>{active ? "Deactivate" : "Activate"}</button><button type="button" onClick={() => startEdit(row)} className="btn btn-secondary btn-sm">Edit details</button><button type="button" onClick={() => deleteOrganizer(row)} disabled={busyId === row.id} className="btn btn-soft-danger btn-sm">Delete</button></div></td></tr>;
                 })}
               </tbody>
             </table>

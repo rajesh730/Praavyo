@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import SignInEvent from "@pravyo/db/models/SignInEvent";
-import { ACCOUNT_TYPE_LABELS } from "@pravyo/db/platformActivityActions";
+import { ACCOUNT_TYPE_LABELS } from "@pravyo/core/platformActivityActions";
 import { PAGE_SIZE, dateRange, objectId, pageNumber, searchRegex, startOfNepalToday } from "@/lib/admin/trackingQuery";
 
 export const dynamic = "force-dynamic";

@@ -1,12 +1,12 @@
 jest.mock("@/models/Event", () => ({ __esModule: true, default: { find: jest.fn(), countDocuments: jest.fn() } }));
 jest.mock("@/models/PerformanceProgram", () => ({ __esModule: true, default: { find: jest.fn(), countDocuments: jest.fn() } }));
-jest.mock("@/lib/schoolAdmission", () => ({ getAdmissionSeason: jest.fn() }));
+jest.mock("@/lib/admissions/schoolAdmission", () => ({ getAdmissionSeason: jest.fn() }));
 
 import Event from "@/models/Event";
 import PerformanceProgram from "@/models/PerformanceProgram";
-import { websiteEvents, writingFilter } from "@/lib/websiteApi";
-import { GENERAL_INQUIRY_FIELDS, admissionFields } from "@/lib/inquiryForms";
-import { parseAdmissionApplication, parseInquiry } from "@/lib/schoolInquiries";
+import { websiteEvents, writingFilter } from "@/lib/public/websiteApi";
+import { GENERAL_INQUIRY_FIELDS, admissionFields } from "@/lib/admissions/inquiryForms";
+import { parseAdmissionApplication, parseInquiry } from "@/lib/admissions/schoolInquiries";
 
 const chain = (rows) => ({ select: () => ({ sort: () => ({ limit: () => ({ lean: () => Promise.resolve(rows) }) }) }) });
 const request = (query = "") => new Request(`https://www.praavyo.com/api/v1/website/events${query}`);

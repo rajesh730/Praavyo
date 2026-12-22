@@ -1,12 +1,12 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import {
   successResponse,
   errorResponse,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireApiSession, getSessionSchoolId } from "@/lib/authz";
-import { normalizeGradeValue } from "@/lib/schoolGrades";
+} from "@/lib/infrastructure/apiResponse";
+import { requireApiSession, getSessionSchoolId } from "@/lib/auth/authz";
+import { normalizeGradeValue } from "@/lib/academics/schoolGrades";
 import { OFF_ROSTER_STATUSES } from "@pravyo/db/studentStatus";
 
 // Helps a school assign a clash-free roll number when admitting a transfer

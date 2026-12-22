@@ -1,29 +1,29 @@
-import connectDB from "../../../../lib/db.js";
+import connectDB from "../../../../lib/infrastructure/db.js";
 import Student from "../../../../models/Student.js";
 import AcademicYear from "../../../../models/AcademicYear.js";
 import SchoolConfig from "../../../../models/SchoolConfig.js";
-import { resolveStudentSection } from "../../../../lib/gradeSections.js";
-import { successResponse, errorResponse } from "../../../../lib/apiResponse.js";
+import { resolveStudentSection } from "../../../../lib/academics/gradeSections.js";
+import { successResponse, errorResponse } from "../../../../lib/infrastructure/apiResponse.js";
 import {
   generatePlatformStudentId,
   generateUniqueStudentUsername,
-} from "../../../../lib/studentIdentity.js";
-import { normalizeGradeValue } from "../../../../lib/schoolGrades.js";
+} from "../../../../lib/students/studentIdentity.js";
+import { normalizeGradeValue } from "../../../../lib/academics/schoolGrades.js";
 import {
   getSessionSchoolId,
   isActiveStudentQuery,
   requireInstitutionRegistrationSession,
-} from "../../../../lib/authz.js";
+} from "../../../../lib/auth/authz.js";
 import {
   ensureActiveAcademicYear,
   makeEnrollmentEntry,
-} from "../../../../lib/studentEnrollment.js";
+} from "../../../../lib/students/studentEnrollment.js";
 import bcrypt from "bcryptjs";
-import { DEFAULT_STUDENT_PASSWORD } from "../../../../lib/passwordGenerator.js";
-import { linkGuardianFromStudentRecord } from "../../../../lib/guardianLinking.js";
-import { checkStudentIemis } from "@/lib/iemisRegistry";
+import { DEFAULT_STUDENT_PASSWORD } from "../../../../lib/auth/passwordGenerator.js";
+import { linkGuardianFromStudentRecord } from "../../../../lib/parents/guardianLinking.js";
+import { checkStudentIemis } from "@/lib/identity/iemisRegistry";
 import { OFF_ROSTER_STATUSES } from "@pravyo/db/studentStatus";
-import { findStudentDuplicateMatches } from "@/lib/studentDuplicateCheck";
+import { findStudentDuplicateMatches } from "@/lib/students/studentDuplicateCheck";
 
 export async function POST(req) {
   try {

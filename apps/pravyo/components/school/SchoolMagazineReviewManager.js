@@ -6,15 +6,15 @@ import { bsAcademicYearLabel } from "@pravyo/core/nepaliDate";
 import { BookOpen as FaBookOpen, Search as FaSearch } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
-import EmptyState from "@/components/EmptyState";
-import PaginationControls from "@/components/PaginationControls";
-import WritingContent from "@/components/WritingContent";
+import EmptyState from "@/components/shared/EmptyState";
+import PaginationControls from "@/components/shared/PaginationControls";
+import WritingContent from "@/components/writing/WritingContent";
 import {
   WritingCover,
   WritingGallery,
   WritingTags,
-} from "@/components/WritingMedia";
-import { getWritingCategoryLabel } from "@/lib/writingCategories";
+} from "@/components/writing/WritingMedia";
+import { getWritingCategoryLabel } from "@pravyo/core/writingCategories";
 import PublishingTable, { PlacementSwitch } from "@/components/school/PublishingTable";
 import WritingEditForm from "@/components/school/WritingEditForm";
 
@@ -216,10 +216,7 @@ export default function SchoolMagazineReviewManager({
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="font-semibold text-ink">Free Writing</h2>
-        <div className="mt-1 h-0.5 w-24 rounded-full bg-brand" />
-      </div>
+      <h2 className="sr-only">Free Writing</h2>
 
       {error && <AlertBanner type="error" title="School wall failed" message={error} />}
       {success && <AlertBanner type="success" title="School wall updated" message={success} />}
@@ -330,7 +327,7 @@ export default function SchoolMagazineReviewManager({
                 <h3 className="mt-3 font-semibold text-ink">
                   {selectedSubmission.title}
                 </h3>
-                <p className="mt-2 text-sm font-semibold text-muted">
+                <p className="mt-2 text-sm text-muted">
                   {selectedSubmission.authorStudent?.name || "Student"} -{" "}
                   {selectedSubmission.authorStudent?.grade || "Grade"} - Roll{" "}
                   {selectedSubmission.authorStudent?.rollNumber || "-"}

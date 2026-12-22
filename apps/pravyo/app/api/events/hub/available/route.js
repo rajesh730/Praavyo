@@ -1,16 +1,16 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import dbConnect from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import dbConnect from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
 import Student from "@/models/Student";
 import ParticipationRequest from "@/models/ParticipationRequest";
 import EventNotice from "@/models/EventNotice";
 import EventSchoolInvitation from "@/models/EventSchoolInvitation";
-import { buildEventPresentationState } from "@/lib/eventPresentation";
-import { isTeamEventLike } from "@/lib/eventParticipationFormat";
-import { getEquivalentGradeValues } from "@/lib/schoolGrades";
-import { buildStudentLookupForSession } from "@/lib/studentIdentity";
-import { getRegistrationCloseReason } from "@/lib/eventWorkflow";
+import { buildEventPresentationState } from "@/lib/events/eventPresentation";
+import { isTeamEventLike } from "@/lib/events/eventParticipationFormat";
+import { getEquivalentGradeValues } from "@/lib/academics/schoolGrades";
+import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { getRegistrationCloseReason } from "@pravyo/core/eventWorkflow";
 
 /**
  * GET /api/events/hub/available

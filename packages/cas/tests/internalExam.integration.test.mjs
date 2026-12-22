@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { register } from 'node:module';
 import mongoose from 'mongoose';
-import { startLocalMongo } from './helpers/localMongo.mjs';
+import { startLocalMongo } from '../../../scripts/shared/local-mongo.mjs';
 
 // Internal Exam end to end on an isolated MongoDB: school-wide structure →
 // exam → internal field marks → theory marks → results → publish.
@@ -33,8 +33,8 @@ describe('internal exam flow on an isolated MongoDB replica set', {
     mongo = await startLocalMongo(process.env.CAS_TEST_MONGOD);
     process.env.MONGODB_URI = mongo.uri;
     register('./helpers/service-loader.mjs', import.meta.url);
-    service = await import('../lib/internalExamService.js');
-    publishedResults = await import('../lib/internalPublishedResults.js');
+    service = await import('../lib/internal-exam/internalExamService.js');
+    publishedResults = await import('../lib/internal-exam/internalPublishedResults.js');
     [AcademicYear, Subject, Student, User, InternalExam] = await Promise.all([
       import('@pravyo/db/models/AcademicYear'), import('@pravyo/db/models/cas/CasSubject'),
       import('@pravyo/db/models/Student'), import('@pravyo/db/models/User'),
@@ -236,7 +236,7 @@ describe('internal exam flow on an isolated MongoDB replica set', {
   it('creates, edits and deletes an exam once for every grade', async () => {
     const { actor, year } = await fixture();
     const { default: SchoolConfig } = await import('@pravyo/db/models/SchoolConfig');
-    await SchoolConfig.collection.insertOne({ school: new mongoose.Types.ObjectId(actor.school), grades: ['Grade 1', 'Grade 2'] });
+    await SchoolConfig.collection.insertOne({ school: new mongoose.Types.ObjectId(actor.school), grades: ['Grade 1', 'Grade 2'], gradesCustomized: true });
     const academicYear = String(year._id);
     const names = async (grade) => (await service.listExams(actor, { academicYear, grade })).exams.map((row) => `${row.name}/${row.issueDate}`);
 

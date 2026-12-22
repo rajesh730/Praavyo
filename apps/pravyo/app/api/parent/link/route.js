@@ -1,4 +1,4 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import GuardianInvitation, {
   hashInvitationCode,
   MAX_INVITATION_ATTEMPTS,
@@ -10,9 +10,9 @@ import {
   errorResponse,
   validationError,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireParentSession } from "@/lib/parentAccess";
-import { applyRateLimit } from "@/lib/rateLimit";
+} from "@/lib/infrastructure/apiResponse";
+import { requireParentSession } from "@/lib/parents/parentAccess";
+import { applyRateLimit } from "@/lib/auth/rateLimit";
 
 export const dynamic = "force-dynamic";
 

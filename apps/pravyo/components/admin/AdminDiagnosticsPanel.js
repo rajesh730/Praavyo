@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Bell as FaBell, RadioTower as FaBroadcastTower, CircleCheck as FaCheckCircle, TriangleAlert as FaExclamationTriangle, HeartPulse as FaHeartbeat, RotateCw as FaRedoAlt, SatelliteDish as FaSatelliteDish } from "lucide-react";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
-import { formatDateTime as formatCalendarDateTime } from "@/lib/nepaliDate";
+import { formatDateTime as formatCalendarDateTime } from "@/lib/shared/nepaliDate";
 import AppDate from "@/components/common/AppDate";
 
 const DIAGNOSTIC_CHANNELS = [
@@ -48,7 +48,7 @@ function StatCard({ icon: Icon, label, value, tone = "blue" }) {
           <Icon />
         </span>
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide">{label}</p>
+          <p className="text-xs font-semibold">{label}</p>
           <p className="mt-1 text-2xl font-semibold">{value}</p>
         </div>
       </div>
@@ -64,7 +64,7 @@ function CheckRow({ label, ok, detail }) {
         <p className="mt-1 text-sm text-muted">{detail}</p>
       </div>
       <span
-        className={`badge badge-neutral inline-flex items-center gap-2 text-xs uppercase tracking-wide ${
+        className={`badge badge-neutral inline-flex items-center gap-2 text-xs ${
           ok
             ? "border border-success-line bg-success-soft text-success"
             : "border border-warning-line bg-warning-soft text-warning"
@@ -245,7 +245,7 @@ export default function AdminDiagnosticsPanel() {
       <div className="card p-4 sm:p-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+            <p className="text-xs font-semibold text-muted">
               Internal QA
             </p>
             <h1 className="mt-2 font-semibold text-ink">

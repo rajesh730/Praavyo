@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import Notice from "@/models/Notice";
 import EventNotice from "@/models/EventNotice";
 import UserNotification from "@/models/UserNotification";
-import { getSchoolNotificationPayload } from "@/lib/schoolNotifications";
-import { publishWorkIndicatorsUpdate } from "@/lib/workIndicatorRealtime";
+import { getSchoolNotificationPayload } from "@/lib/notifications/schoolNotifications";
+import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
 
 function normalizeNotifications(body) {
   return Array.isArray(body?.notifications)

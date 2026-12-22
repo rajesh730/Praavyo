@@ -1,14 +1,14 @@
-import { HttpError, jsonBody } from '@pravyo/cas/lib/casRoute';
-import { loadSchool, loadAcademicYears, loadStudents, loadAcademicYear, loadGradeSections } from '@pravyo/cas/lib/casContext';
-import { syncDefaultCurriculum } from '@pravyo/cas/lib/casLibraryService';
-import { listExams } from '@pravyo/cas/lib/casExamService';
-import { loadCurriculum } from '@pravyo/cas/lib/casCurriculumService';
-import { assertTeacherGradeAssignment, teacherGradeScope } from '@pravyo/cas/lib/casTeacherAssignmentService';
-import { loadThemes, loadStudentSheet, saveSheet, loadStudentSubjectProgress, examMarkProgress } from '@pravyo/cas/lib/casSheetService';
-import { loadProgressOptions } from '@pravyo/cas/lib/casProgressAccess';
+import { HttpError, jsonBody } from '@pravyo/cas/lib/http/casRoute';
+import { loadSchool, loadAcademicYears, loadStudents, loadAcademicYear, loadGradeSections } from '@pravyo/cas/lib/shared/casContext';
+import { syncDefaultCurriculum } from '@pravyo/cas/lib/curriculum/casLibraryService';
+import { listExams } from '@pravyo/cas/lib/exams/casExamService';
+import { loadCurriculum } from '@pravyo/cas/lib/curriculum/casCurriculumService';
+import { assertTeacherGradeAssignment, teacherGradeScope } from '@pravyo/cas/lib/exams/casTeacherAssignmentService';
+import { loadThemes, loadStudentSheet, saveSheet, loadStudentSubjectProgress, examMarkProgress } from '@pravyo/cas/lib/assessment/casSheetService';
+import { loadProgressOptions } from '@pravyo/cas/lib/assessment/casProgressAccess';
 import CasSubject from '@pravyo/db/models/cas/CasSubject';
 import { studentTakesSubject } from '@pravyo/core/subjectScope';
-import { publishRealtimeEvent } from '@/lib/realtimeBus';
+import { publishRealtimeEvent } from '@/lib/infrastructure/realtimeBus';
 
 /**
  * CAS endpoints shared by the two assessment APIs:

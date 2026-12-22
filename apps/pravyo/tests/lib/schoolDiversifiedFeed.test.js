@@ -1,4 +1,4 @@
-import { diversifyBySchool } from "@/lib/schoolDiversifiedFeed";
+import { diversifyBySchool } from "@/lib/schools/schoolDiversifiedFeed";
 
 function item(id, schoolId, date) {
   return { id, schoolId, date };

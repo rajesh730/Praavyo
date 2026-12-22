@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import UserSurfaceSeenState from "@/models/UserSurfaceSeenState";
-import { listFreeWriting } from "@/lib/freeWritingDesk";
+import { listFreeWriting } from "@/lib/writing/freeWritingDesk";
 
 // Free Writing for the whole school. Class teachers read the same list for
 // their own grades through /api/teacher/publishing (lib/freeWritingDesk.js).

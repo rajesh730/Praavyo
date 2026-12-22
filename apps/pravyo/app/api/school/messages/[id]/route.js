@@ -1,4 +1,4 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Conversation from "@/models/Conversation";
 import Message from "@/models/Message";
 import User from "@/models/User";
@@ -9,10 +9,10 @@ import {
   errorResponse,
   validationError,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireApiSession, getSessionSchoolId, sameId } from "@/lib/authz";
-import { appendMessage, publishThreadRead } from "@/lib/parentMessaging";
-import { createParentNotificationsForTargets } from "@/lib/parentNotifications";
+} from "@/lib/infrastructure/apiResponse";
+import { requireApiSession, getSessionSchoolId, sameId } from "@/lib/auth/authz";
+import { appendMessage, publishThreadRead } from "@/lib/messaging/parentMessaging";
+import { createParentNotificationsForTargets } from "@/lib/notifications/parentNotifications";
 
 export const dynamic = "force-dynamic";
 

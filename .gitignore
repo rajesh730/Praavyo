@@ -1,6 +1,7 @@
 # ── Dependencies and build output ────────────────────────────────────────
 node_modules/
 .next/
+.next-isolated/
 out/
 build/
 coverage/
@@ -10,8 +11,8 @@ next-env.d.ts
 .turbo/
 
 # ── Secrets ──────────────────────────────────────────────────────────────
-# Real values live only in .env.local on each machine and in the hosting
-# provider's environment settings. Only the documented template is committed.
+# Local settings live in apps/pravyo/.env.local; deployed settings live in
+# the hosting provider. Variable names are documented in docs/setup/environment.md.
 .env*
 !.env.example
 *.pem
@@ -56,3 +57,13 @@ tmp/
 assessment theme content/
 # Demo result PDFs contain real student names.
 Pravyo_CAS_*.pdf
+
+# Private source records and local rollback copies never belong in Git.
+docs/private/
+*.xlsx
+!**/*template*.xlsx
+docs/reference/curriculum/*.pdf
+
+# Generated previews, browser traces, and verification output.
+.artifacts/
+.playwright-cli/

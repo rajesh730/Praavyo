@@ -1,11 +1,11 @@
-import { handler, jsonBody, HttpError } from '@pravyo/cas/lib/casRoute';
+import { handler, jsonBody, HttpError } from '@pravyo/cas/lib/http/casRoute';
 import {
   libraryOverview,
   linkLibrarySubject,
   addLibraryThemes,
   previewThemeUpdate,
   applyThemeUpdate,
-} from '@pravyo/cas/lib/casLibraryService';
+} from '@pravyo/cas/lib/curriculum/casLibraryService';
 
 export const dynamic = 'force-dynamic';
 

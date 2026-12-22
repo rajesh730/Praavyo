@@ -2,7 +2,7 @@ jest.mock("@/models/User", () => ({ __esModule: true, default: { findById: jest.
 jest.mock("@/models/SchoolConfig", () => ({ __esModule: true, default: { findOne: jest.fn() } }));
 jest.mock("@/models/SchoolAdmission", () => ({ __esModule: true, default: { findOne: jest.fn() } }));
 
-import { parseAdmissionSettings, serializeAdmission } from "@/lib/schoolAdmission";
+import { parseAdmissionSettings, serializeAdmission } from "@/lib/admissions/schoolAdmission";
 
 const GRADES = ["Grade 1", "Grade 2", "Grade 3"];
 

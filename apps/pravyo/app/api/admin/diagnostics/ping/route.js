@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import { publishRealtimeEvent } from "@/lib/realtimeBus";
+import { requireApiSession } from "@/lib/auth/authz";
+import { publishRealtimeEvent } from "@/lib/infrastructure/realtimeBus";
 
 const STATIC_CHANNELS = new Set([
   "admin-diagnostics",

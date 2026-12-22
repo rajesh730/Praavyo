@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Send as FaPaperPlane } from "lucide-react";
 import { useParentApp } from "./ParentAppContext";
@@ -7,14 +8,14 @@ import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 import {
   parentMessagesChannel,
   MESSAGE_EVENTS,
-} from "@/lib/messagingChannels";
+} from "@/lib/messaging/messagingChannels";
 import {
   formatParentTime,
   formatDuration,
   formatFileSize,
-} from "@/lib/parentFormat";
+} from "@/lib/parents/parentFormat";
 import Glyph from "@/components/ui/Glyph";
-import { withDayBreaks } from "@/lib/messageDays";
+import { withDayBreaks } from "@/lib/messaging/messageDays";
 
 /**
  * The guardian's conversation with the school — messages and a composer.
@@ -57,7 +58,7 @@ export default function ParentChat({ conversationId = null, onLoaded }) {
           `/api/parent/messages?studentId=${encodeURIComponent(selectedChildId)}`,
           { cache: "no-store" }
         );
-        const listJson = await listRes.json();
+        const listJson = await readJson(listRes);
         if (!listRes.ok) {
           throw new Error(listJson.message || t("common.somethingWrong"));
         }
@@ -82,7 +83,7 @@ export default function ParentChat({ conversationId = null, onLoaded }) {
       const res = await fetch(`/api/parent/messages/${id}`, {
         cache: "no-store",
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || t("common.somethingWrong"));
 
       setState({
@@ -139,7 +140,7 @@ export default function ParentChat({ conversationId = null, onLoaded }) {
             body: JSON.stringify({ message: body, attachments }),
           }
         );
-        const json = await res.json();
+        const json = await readJson(res);
         if (!res.ok) throw new Error(json.message || "Failed to send");
       } else {
         // First message starts the thread. The topic only decides where it is
@@ -160,7 +161,7 @@ export default function ParentChat({ conversationId = null, onLoaded }) {
             attachments,
           }),
         });
-        const json = await res.json();
+        const json = await readJson(res);
         if (!res.ok) throw new Error(json.message || "Failed to send");
       }
 
@@ -219,7 +220,7 @@ export default function ParentChat({ conversationId = null, onLoaded }) {
             item.type === "day" ? (
               <div key={item.key} className="flex items-center gap-3 py-1" role="separator" aria-label={item.label}>
                 <span className="h-px flex-1 bg-line" />
-                <span className="rounded-full bg-surface px-3 py-0.5 text-2xs font-semibold text-muted shadow-card">{item.label}</span>
+                <span className="rounded-full bg-surface px-3 py-0.5 text-2xs text-muted shadow-card">{item.label}</span>
                 <span className="h-px flex-1 bg-line" />
               </div>
             ) : (
@@ -237,7 +238,7 @@ export default function ParentChat({ conversationId = null, onLoaded }) {
         <p className="bg-danger-soft px-4 py-2 text-xs text-danger">{state.error}</p>
       ) : null}
 
-      <footer className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-surface md:static md:z-auto">
+      <footer className="fixed inset-x-0 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] z-30 border-t border-line bg-surface md:static md:z-auto">
         <div className="mx-auto flex max-w-2xl items-end gap-2 p-3">
           <textarea
             rows={1}

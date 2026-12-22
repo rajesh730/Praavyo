@@ -2,7 +2,7 @@
 import Link from "next/link";
 import mongoose from "mongoose";
 import { notFound } from "next/navigation";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import User from "@/models/User";
 import Achievement from "@/models/Achievement";
@@ -11,28 +11,28 @@ import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
 import "@/models/MediaAsset";
 import "@/models/Event";
-import { getActiveCertificateFilter } from "@/lib/certificates";
-import { WritingPreview } from "@/components/WritingContent";
+import { getActiveCertificateFilter } from "@/lib/events/certificates";
+import { WritingPreview } from "@/components/writing/WritingContent";
 import {
   serializeWritingImage,
   serializeWritingImages,
   WritingCover,
   WritingTags,
-} from "@/components/WritingMedia";
+} from "@/components/writing/WritingMedia";
 import AppDate from "@/components/common/AppDate";
 import EnrollmentRange from "@/components/common/EnrollmentRange";
 import {
   formatAuthoredEra,
   getAuthoredSchoolName,
-} from "@/lib/writingProvenance";
+} from "@/lib/writing/writingProvenance";
 import PublicSiteNav from "@/components/public/PublicSiteNav";
 import PublicShareButton from "@/components/public/PublicShareButton";
 import SchoolLogoMark from "@/components/public/SchoolLogoMark";
 import StatTile from "@/components/ui/StatTile";
 import { ArrowRight as FaArrowRight, BookOpen as FaBookOpen, BadgeCheck as FaCertificate, CircleCheck as FaCheckCircle, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, Medal as FaMedal, PenTool as FaPenNib, Trophy as FaTrophy } from "lucide-react";
 import { academicYearDisplayLabel } from "@pravyo/core/nepaliDate";
-import { serializeStudentPublicProfile } from "@/lib/studentPublicProfile";
-import { PORTFOLIO_KIND_LABELS } from "@/lib/portfolio";
+import { serializeStudentPublicProfile } from "@/lib/portfolio/studentPublicProfile";
+import { PORTFOLIO_KIND_LABELS } from "@/lib/portfolio/portfolio";
 
 export const revalidate = 60;
 
@@ -313,7 +313,7 @@ function AchievementRow({ achievement }) {
             {formatPlacement(achievement.placement)}
           </span>
           {achievement.event?.title && (
-            <span className="text-xs font-semibold text-muted">
+            <span className="text-xs text-muted">
               {achievement.event.title}
             </span>
           )}
@@ -359,7 +359,7 @@ function WritingCard({ writing }) {
       </h3>
       <WritingCover coverImage={writing.coverImage} images={writing.images} title={writing.title} className="mt-3 aspect-[16/9]" />
       {formatAuthoredEra(writing) && (
-        <p className="mt-1.5 inline-flex items-center gap-1.5 text-2xs font-semibold text-muted">
+        <p className="mt-1.5 inline-flex items-center gap-1.5 text-2xs text-muted">
           <FaGraduationCap className="text-brand-strong" />
           {formatAuthoredEra(writing)}
         </p>
@@ -421,7 +421,7 @@ export default async function StudentPortfolioPage({ params }) {
 
       <div className="mx-auto max-w-5xl space-y-4 px-0 py-4 sm:px-6 sm:py-5">
         {/* breadcrumb + share */}
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-semibold text-muted">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
           <div className="flex items-center gap-2">
             <Link href="/" className="hover:text-brand-strong">
               Home
@@ -450,7 +450,7 @@ export default async function StudentPortfolioPage({ params }) {
           <div className="surface-brand relative px-5 py-7 sm:px-6">
             <div className="absolute inset-0" />
             <div className="relative flex flex-wrap items-center justify-between gap-3">
-              <span className="badge badge-neutral inline-flex items-center gap-2 text-xs uppercase tracking-wide">
+              <span className="badge badge-neutral inline-flex items-center gap-2 text-xs">
                 <FaCheckCircle />
                 Verified student portfolio
               </span>
@@ -471,7 +471,7 @@ export default async function StudentPortfolioPage({ params }) {
                     iconClassName="text-3xl"
                     shapeClassName="rounded-card"
                   />
-                  <span className="max-w-28 truncate text-2xs font-semibold uppercase text-muted">
+                  <span className="max-w-28 truncate text-2xs font-semibold text-muted">
                     {schoolName}
                   </span>
                 </div>
@@ -484,7 +484,7 @@ export default async function StudentPortfolioPage({ params }) {
                       <FaCheckCircle title="Verified by Praavyo" />
                     </span>
                   </div>
-                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold text-muted">
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
                     {student.grade && (
                       <span className="inline-flex items-center gap-1.5">
                         <FaGraduationCap className="text-brand-strong" /> {student.grade}

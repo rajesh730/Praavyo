@@ -1,14 +1,14 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import Parent from "@/models/Parent";
 import ParentStudentLink from "@/models/ParentStudentLink";
 import Conversation from "@/models/Conversation";
-import { successResponse, internalServerError } from "@/lib/apiResponse";
-import { requireApiSession, getSessionSchoolId } from "@/lib/authz";
-import { escapeRegex } from "@/lib/pagination";
-import { getEquivalentGradeValues } from "@/lib/schoolGrades";
-import { TOPIC_CATALOGUE } from "@/lib/parentMessaging";
-import { mergeDuplicateConversations } from "@/lib/mergeConversations";
+import { successResponse, internalServerError } from "@/lib/infrastructure/apiResponse";
+import { requireApiSession, getSessionSchoolId } from "@/lib/auth/authz";
+import { escapeRegex } from "@/lib/shared/pagination";
+import { getEquivalentGradeValues } from "@/lib/academics/schoolGrades";
+import { TOPIC_CATALOGUE } from "@/lib/messaging/parentMessaging";
+import { mergeDuplicateConversations } from "@/lib/messaging/mergeConversations";
 
 export const dynamic = "force-dynamic";
 

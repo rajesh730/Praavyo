@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ExternalLink as FaExternalLinkAlt, School as FaSchool, Search as FaSearch, Trophy as FaTrophy } from "lucide-react";
-import { formatPlacement } from "@/lib/displayFormat";
+import { formatPlacement } from "@/lib/shared/displayFormat";
 
 function placementTone(value) {
   const placement = String(value || "").toUpperCase();
@@ -57,11 +57,11 @@ export default function PublicResultsTable({ achievements = [], resultsPublished
       </div>
 
       {!resultsPublished ? (
-        <p className="mt-4 rounded-control bg-surface-2 p-4 text-sm font-semibold text-muted">
+        <p className="mt-4 rounded-control bg-surface-2 p-4 text-sm text-muted">
           Results are not published yet.
         </p>
       ) : achievements.length === 0 ? (
-        <p className="mt-4 rounded-control bg-surface-2 p-4 text-sm font-semibold text-muted">
+        <p className="mt-4 rounded-control bg-surface-2 p-4 text-sm text-muted">
           No public result records are available yet.
         </p>
       ) : (
@@ -93,7 +93,7 @@ export default function PublicResultsTable({ achievements = [], resultsPublished
           </div>
 
           {filtered.length === 0 ? (
-            <p className="mt-4 rounded-control bg-surface-2 p-4 text-sm font-semibold text-muted">
+            <p className="mt-4 rounded-control bg-surface-2 p-4 text-sm text-muted">
               No results match your search.
             </p>
           ) : (

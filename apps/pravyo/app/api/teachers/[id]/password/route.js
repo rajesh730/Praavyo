@@ -1,9 +1,9 @@
 import bcrypt from "bcryptjs";
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import Teacher from "@/models/Teacher";
 import User from "@/models/User";
-import { loadSchoolTeacher, worksElsewhere } from "@/lib/teacherAccounts";
+import { loadSchoolTeacher, worksElsewhere } from "@/lib/teachers/teacherAccounts";
 import { teacherCardToken } from "@pravyo/auth/teacherCardToken";
 
 // What a reset sets unless the school types its own. The teacher changes it

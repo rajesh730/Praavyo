@@ -8,7 +8,7 @@ import {
   getMaxGradeNumber,
   getNextGrade,
   isTopGrade,
-} from "@/lib/academicYear";
+} from "@/lib/academics/academicYear";
 
 describe("academicYear — calendar + year math", () => {
   it("normalizes calendar values, defaulting to AD", () => {

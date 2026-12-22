@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
+import { useSession } from "next-auth/react";
 import { subscribeRealtime } from "@/lib/client/realtimeClient";
 
 function normalizeChannels(channel) {
@@ -15,8 +16,13 @@ function normalizeChannels(channel) {
 // Subscribe to one or more realtime channels. All hooks share a single
 // multiplexed EventSource (see lib/realtimeClient) instead of each opening its
 // own connection, so a page no longer exhausts the browser's connection pool.
+//
+// The stream needs a sign-in. Signed-out visitors on public pages must not ask
+// for it: every refusal is retried, so the page would keep calling forever.
 export default function useRealtimeChannel(channel, onMessage, options = {}) {
-  const { enabled = true, onStatusChange } = options;
+  const { enabled: wanted = true, onStatusChange } = options;
+  const { status } = useSession();
+  const enabled = wanted && status === "authenticated";
   const onMessageRef = useRef(onMessage);
   const onStatusChangeRef = useRef(onStatusChange);
   const channels = useMemo(() => normalizeChannels(channel), [channel]);

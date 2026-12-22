@@ -1,4 +1,4 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import Event from "@/models/Event";
 import EventSchoolInvitation from "@/models/EventSchoolInvitation";
@@ -8,28 +8,28 @@ import {
   successResponse,
   errorResponse,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireApiSession } from "@/lib/authz";
-import { gradeListContains } from "@/lib/schoolGrades";
+} from "@/lib/infrastructure/apiResponse";
+import { requireApiSession } from "@/lib/auth/authz";
+import { gradeListContains } from "@/lib/academics/schoolGrades";
 import {
   removeStudentsFromCompetition,
   syncApprovedRequestsToRoundOne,
-} from "@/lib/competitionFlow";
+} from "@/lib/events/competitionFlow";
 import {
   ACTIVE_PARTICIPATION_REQUEST_STATUSES,
   applySchoolParticipationProjection,
   buildSchoolParticipationPresentation,
-} from "@/lib/participationPresentation";
-import { publishEventRealtimeUpdate } from "@/lib/eventRealtime";
-import { getRegistrationLockMessage } from "@/lib/eventWorkflow";
-import { isStudentSelfRegistrationAllowed } from "@/lib/eventInvitations";
+} from "@/lib/events/participationPresentation";
+import { publishEventRealtimeUpdate } from "@/lib/events/eventRealtime";
+import { getRegistrationLockMessage } from "@pravyo/core/eventWorkflow";
+import { isStudentSelfRegistrationAllowed } from "@/lib/events/eventInvitations";
 import {
   acquireEventCapacityLock,
   EventCapacityBusyError,
   releaseEventCapacityLock,
-} from "@/lib/eventCapacityLock";
+} from "@/lib/events/eventCapacityLock";
 // Participation rules live in the domain layer. This route decides status codes;
-// it does not decide who may enter an event. See docs/ARCHITECTURE.md §2.
+// it does not decide who may enter an event. See docs/architecture/system-architecture.md §2.
 import {
   applyDefaultTeamNames,
   capacityViolation,
@@ -41,9 +41,17 @@ import {
   resolveSchoolContactInfo,
   validateMultiTeamPayload,
   validateTeamSelection,
-} from "@/lib/eventParticipation";
-import { buildStudentLookupForSession } from "@/lib/studentIdentity";
+} from "@/lib/events/eventParticipation";
+import { newlyRegisteredStudents, notifyEventRegistration, registeredStudentIds } from "@/lib/notifications/eventRegistrationNotifications";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
+import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
 
+
+// Only students this save added hear about it, never those already in.
+async function tellNewlyRegistered(event, schoolId, before) {
+  const studentIds = await newlyRegisteredStudents(event._id, schoolId, before);
+  if (studentIds.length) runAfterResponse(() => notifyEventRegistration({ event, schoolId, studentIds }));
+}
 
 export async function POST(req, { params }) {
   let capacityLock = null;
@@ -313,6 +321,7 @@ export async function POST(req, { params }) {
       if (invitationBlocker) {
         return errorResponse(403, invitationBlocker);
       }
+      const registeredBefore = await registeredStudentIds(eventId, schoolId);
 
       if (normalizeParticipationFormat(event) === "TEAM") {
         const replacementResult = await replaceTeamParticipation({
@@ -327,6 +336,7 @@ export async function POST(req, { params }) {
         if (replacementResult?.error) {
           return errorResponse(400, replacementResult.error);
         }
+        await tellNewlyRegistered(event, schoolId, registeredBefore);
 
         publishEventRealtimeUpdate("participation-updated", {
           event,
@@ -530,6 +540,7 @@ export async function POST(req, { params }) {
         });
       }
 
+      await tellNewlyRegistered(event, schoolId, registeredBefore);
       publishEventRealtimeUpdate("participation-updated", {
         event,
         schoolId,
@@ -800,6 +811,7 @@ export async function PUT(req, { params }) {
     if (invitationBlocker) {
       return errorResponse(403, invitationBlocker);
     }
+    const registeredBefore = await registeredStudentIds(eventId, schoolId);
 
     if (normalizeParticipationFormat(event) === "TEAM") {
       const schoolRecord = await User.findById(schoolId).select("schoolName name").lean();
@@ -827,6 +839,7 @@ export async function PUT(req, { params }) {
       if (replacementResult?.error) {
         return errorResponse(400, replacementResult.error);
       }
+      await tellNewlyRegistered(event, schoolId, registeredBefore);
 
       publishEventRealtimeUpdate("participation-updated", {
         event,
@@ -1012,6 +1025,7 @@ export async function PUT(req, { params }) {
       createdBy: session.user.id,
     });
 
+    await tellNewlyRegistered(event, schoolId, registeredBefore);
     publishEventRealtimeUpdate("participation-updated", {
       event,
       schoolId,

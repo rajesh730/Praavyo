@@ -1,8 +1,8 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import Student from "@/models/Student";
-import { buildOwnRecordsLookupForSession } from "@/lib/studentIdentity";
-import { cleanStudentPublicProfileInput, serializeStudentPublicProfile } from "@/lib/studentPublicProfile";
+import { buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity";
+import { cleanStudentPublicProfileInput, serializeStudentPublicProfile } from "@/lib/portfolio/studentPublicProfile";
 
 export const dynamic = "force-dynamic";
 

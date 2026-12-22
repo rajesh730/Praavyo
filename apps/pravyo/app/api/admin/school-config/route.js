@@ -1,7 +1,7 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import User from "@/models/User";
-import { successResponse, errorResponse } from "@/lib/apiResponse";
-import { requireApiSession } from "@/lib/authz";
+import { successResponse, errorResponse } from "@/lib/infrastructure/apiResponse";
+import { requireApiSession } from "@/lib/auth/authz";
 
 /**
  * GET /api/admin/school-config

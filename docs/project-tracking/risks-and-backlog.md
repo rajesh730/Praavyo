@@ -1,0 +1,20 @@
+# Open gaps and backlog
+
+Baseline recorded 2026-12-21 during `T-002`. This register tracks known uncertainty and work candidates across the project. It is not a list of newly proven runtime vulnerabilities or an approved feature roadmap. No severity is inferred from a missing record.
+
+| ID | Type / affected IDs | Current state and evidence | Proposed owner role / next action | Close when |
+| --- | --- | --- | --- | --- |
+| G-01 | Evidence gap; all role features | Current comprehensive authenticated browser/journey evidence is absent from this tracking baseline; prior architecture review excludes it. | Engineer/QA: select the affected journey with the next requested change; record allowed/denied and mobile/print cases as relevant. | Candidate/task-specific checks are evidenced; avoid claiming all journeys from one screen |
+| G-02 | Release evidence; S-05/I-11 | Hosted CI run for the intended revision/runtime is unverified; workflow source exists. | Release owner: inspect actual CI results when preparing a candidate. | Named run/revision/runtime and result recorded |
+| G-03 | Operations evidence; S-06/I-01/I-05 | Backup retention/settings and a restore drill are not evidenced here. | Operations owner: verify configuration and a separate-target restore under its own operational scope. | Dated database/media recovery evidence and retention recorded |
+| G-04 | Documentation drift; F-04/F-15 | Older IEMIS/realtime domain notes contain pre-restructure path examples, including app-root `lib/iemisRegistry.js` and `lib/realtimeBus.js`; current paths are feature-grouped. | Engineer/docs: use current feature/inventory paths now; update the affected domain guide when touching its workflow. | Relevant guide's source/command pointers rechecked; behavioral prose remains evidence-based |
+| G-05 | Release evidence; I-02/I-03 | Actual hosted root/env scopes/origins/domain/deployed revision have not been checked by tracking tasks. | Release owner: verify the concrete candidate/target through hosting access. | Non-sensitive deployment/configuration evidence recorded |
+| G-06 | Business unknown; S-06/all paid services | Active plans, actual costs, renewal owners, pricing/adoption targets are unknown. | Project owner: supply actual invoice/usage/decision evidence as needed. | Known values and ownership recorded in accounting/requirements; no invented totals |
+| G-07 | Coverage limit; F-01-F-29/S-01-S-05 | Source and test presence are indexed; per-feature acceptance completeness and coverage metrics have not been measured. | Engineer/QA: establish meaningful behavior evidence for the selected feature, then update its row. | Relevant acceptance evidence is recorded; test count alone does not close the gap |
+| G-08 | Change coordination; whole worktree | A broad restructure and existing edits predate both tracking tasks and remain outside their ownership. | Project owner/engineer: preserve existing changes; review/commit/release only under a concrete request. | Owner-reviewed changes are identified and their own checks/release state recorded |
+
+## Adding an item
+
+Use a stable gap/issue ID, type (`confirmed defect`, `evidence gap`, `hypothesis`, `proposal`, or `operational dependency`), affected feature/shared/integration IDs, observed trigger, source/evidence/date, practical impact, owner role, next action, acceptance evidence, and status. Confirm a historical audit finding in current source before labeling it a current defect.
+
+Confirmed access/data failures and blocked journeys take precedence over polish when scheduling. Do not turn all gaps into immediate implementation tasks; link selected work into [phases](phases.md) with a [change brief](change-template.md). New product functionality needs an explicit requirement. Record closed items with task/evidence links rather than silently deleting their history.

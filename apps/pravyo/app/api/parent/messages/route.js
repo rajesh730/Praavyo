@@ -1,18 +1,18 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Conversation from "@/models/Conversation";
 import {
   successResponse,
   validationError,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireParentChild } from "@/lib/parentAccess";
+} from "@/lib/infrastructure/apiResponse";
+import { requireParentChild } from "@/lib/parents/parentAccess";
 import {
   getAvailableTopics,
   findOrCreateConversation,
   appendMessage,
   sanitiseAttachments,
   TOPIC_CATALOGUE,
-} from "@/lib/parentMessaging";
+} from "@/lib/messaging/parentMessaging";
 
 export const dynamic = "force-dynamic";
 

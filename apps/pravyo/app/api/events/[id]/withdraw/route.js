@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import dbConnect from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import dbConnect from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
 import Student from "@/models/Student";
 import ParticipationRequest from "@/models/ParticipationRequest";
-import { getRegistrationLockMessage } from "@/lib/eventWorkflow";
+import { getRegistrationLockMessage } from "@pravyo/core/eventWorkflow";
 
 /**
  * DELETE /api/events/[id]/withdraw

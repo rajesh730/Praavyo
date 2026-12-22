@@ -1,11 +1,11 @@
 import mongoose from "mongoose";
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
 import Student from "@/models/Student";
 import Teacher from "@/models/Teacher";
 import User from "@/models/User";
-import { notifyStudentOfDecision, teacherCanVerifyAt } from "@/lib/portfolioVerification";
+import { notifyStudentOfDecision, teacherCanVerifyAt } from "@/lib/portfolio/portfolioVerification";
 
 export const dynamic = "force-dynamic";
 

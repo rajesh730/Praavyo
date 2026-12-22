@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
-import { buildStudentLookupForSession } from "@/lib/studentIdentity";
-import { listOpenMagazineIssues } from "@/lib/magazineIssues";
+import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { listOpenMagazineIssues } from "@/lib/writing/magazineIssues";
 
 export const dynamic = "force-dynamic";
 

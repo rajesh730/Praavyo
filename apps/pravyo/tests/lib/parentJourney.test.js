@@ -1,4 +1,4 @@
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/Student", () => ({
   __esModule: true,
   default: { findOne: jest.fn() },
@@ -30,7 +30,7 @@ import {
   buildStudentJourney,
   groupJourney,
   matchesFilter,
-} from "@/lib/parentJourney";
+} from "@/lib/parents/parentJourney";
 
 /**
  * The Journey is DERIVED from source entities, so the properties worth testing

@@ -1,13 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import DashboardLayout from "@/components/DashboardLayout";
+import { useRouter, useSearchParams } from "next/navigation";
+import { CalendarPlus, Megaphone, Plus, Presentation, Search } from "lucide-react";
+import DashboardLayout from "@/components/layout/DashboardLayout";
 import AlertBanner from "@/components/ui/AlertBanner";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import EmptyState from "@/components/shared/EmptyState";
+import DatePickerField from "@pravyo/cas/components/ui/DatePickerField";
+import useCalendarPreference from "@/lib/client/useCalendarPreference";
+import AppDate from "@/components/common/AppDate";
 import TalentPicker from "@/components/talent/TalentPicker";
-import { AudienceLocationFields, DistrictSelect, ProvinceSelect } from "@/components/location/NepalLocationFields";
-import { describeAudience, provinceOfDistrict } from "@/lib/nepalLocations";
-import { buildGradeLabels } from "@/lib/schoolGrades";
+import AudiencePicker, { audienceFields, audiencePayload, audienceProblem } from "@/components/location/AudiencePicker";
+import { DistrictSelect, ProvinceSelect } from "@/components/location/NepalLocationFields";
+import { describeAudience, provinceOfDistrict } from "@/lib/location/nepalLocations";
+import { buildGradeLabels } from "@/lib/academics/schoolGrades";
 
 const EMPTY_FORM = {
   title: "",
@@ -17,49 +25,72 @@ const EMPTY_FORM = {
   description: "",
   registrationDeadline: "",
   eventDate: "",
-  reachType: "NATIONWIDE",
-  province: "",
-  district: "",
-  municipality: "",
-  selectedSchools: [],
   eligibleGrades: [],
+  ...audienceFields(null),
 };
-const REACH_OPTIONS = [
-  ["NATIONWIDE", "All Nepal", "Notify every active school in Nepal."],
-  ["PROVINCE", "One province", "Notify schools in one province."],
-  ["DISTRICT", "One district", "Notify schools in one district."],
-  ["MUNICIPALITY", "One municipality", "Notify schools in one municipality."],
-  ["SELECTED_SCHOOLS", "Selected schools", "Notify only schools you choose."],
+const EMPTY_SEARCH = { category: "", item: "", province: "", district: "", grade: "" };
+
+const TYPES = [
+  ["TALENT_REQUEST", "Looking for talent"],
+  ["AUDITION", "Audition"],
+  ["SCHOLARSHIP", "Scholarship"],
+  ["WORKSHOP", "Workshop"],
+  ["OTHER", "Something else"],
 ];
 
-function statusLabel(row) {
-  if (row.registrationStatus === "EXPIRED") return "Registration expired";
-  if (row.registrationStatus === "CLOSED") return "Registration closed";
-  return row.status === "PUBLISHED" ? "Open for school registrations" : row.status;
+function opportunityState(row) {
+  if (row.status === "PENDING") return { label: "Waiting for Praavyo", badge: "badge-warning" };
+  if (row.status === "REJECTED") return { label: "Not approved", badge: "badge-danger" };
+  if (row.registrationStatus === "EXPIRED") return { label: "Date passed", badge: "badge-neutral" };
+  if (row.registrationStatus === "CLOSED") return { label: "Closed", badge: "badge-neutral" };
+  return { label: "Open for schools", badge: "badge-success" };
 }
 
-export default function OrganizerTalentDiscoveryPage() {
-  const [categories, setCategories] = useState([]);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [opportunities, setOpportunities] = useState([]);
-  const [message, setMessage] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [closingId, setClosingId] = useState("");
-  const [requests, setRequests] = useState([]);
-  const [searchForm, setSearchForm] = useState({ category: "", item: "", province: "", district: "", grade: "" });
-  const [searchResults, setSearchResults] = useState(null);
-  const [searchingTalent, setSearchingTalent] = useState(false);
-  const [requestForm, setRequestForm] = useState(null);
-  const [sendingRequest, setSendingRequest] = useState(false);
-  const [schools, setSchools] = useState([]);
-  const [schoolQuery, setSchoolQuery] = useState("");
-  const [searchingSchools, setSearchingSchools] = useState(false);
+const REQUEST_STATE = {
+  PENDING_ADMIN: { label: "Waiting for Praavyo", badge: "badge-warning" },
+  PENDING_SCHOOL: { label: "Waiting for the school", badge: "badge-warning" },
+  PENDING_STUDENT: { label: "Waiting for the student", badge: "badge-warning" },
+  ACCEPTED: { label: "Accepted", badge: "badge-success" },
+  DECLINED: { label: "Declined", badge: "badge-neutral" },
+  WITHDRAWN: { label: "Withdrawn", badge: "badge-neutral" },
+  REJECTED: { label: "Not approved", badge: "badge-danger" },
+};
 
-  const grades = useMemo(() => buildGradeLabels(), []);
+async function api(url, options = {}) {
+  const res = await fetch(url, {
+    ...options,
+    headers: { "Content-Type": "application/json" },
+    body: options.body ? JSON.stringify(options.body) : undefined,
+    cache: "no-store",
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.message || "Something went wrong. Please try again.");
+  return json.data || {};
+}
+
+/**
+ * Where an organisation finds talent and offers opportunities. Requests and
+ * opportunities both go to Praavyo first; events and trainings have their own
+ * screens.
+ */
+function TalentDiscovery() {
+  const router = useRouter();
+  const view = useSearchParams().get("view") === "opportunities" ? "opportunities" : "find";
+  const [categories, setCategories] = useState([]);
+  const [message, setMessage] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    api("/api/talent-discovery/categories")
+      .then((data) => active && setCategories(data.categories || []))
+      .catch((error) => active && setMessage({ type: "error", message: error.message }));
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // A talent added from the picker joins this page's copy of the catalogue
-  // (before the category's "Other …" entry), so both forms can use it at once.
+  // (before the category's "Other …" entry), so both views can use it at once.
   const addToCatalog = (category, item) =>
     setCategories((current) =>
       current.map((row) => {
@@ -70,234 +101,423 @@ export default function OrganizerTalentDiscoveryPage() {
       })
     );
 
-  const load = async () => {
-    const response = await fetch("/api/organizer/opportunities", { cache: "no-store" });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload.message || "Could not load opportunities.");
-    setOpportunities(payload.data?.opportunities || []);
-  };
+  return (
+    <main className="space-y-4">
+      <div>
+        <h1>Talent</h1>
+        <p className="mt-1 text-sm text-muted">Find talented students, then invite them to an opportunity, an event or a training.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Link href="/organizer/events" className="btn btn-secondary btn-sm"><CalendarPlus aria-hidden /> Organise an event</Link>
+        <Link href="/organizer/trainings" className="btn btn-secondary btn-sm"><Presentation aria-hidden /> Offer a training</Link>
+      </div>
+      <div className="tabs" role="tablist" aria-label="Talent">
+        {[
+          ["find", "Find talent", Search],
+          ["opportunities", "My opportunities", Megaphone],
+        ].map(([value, label, Icon]) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            aria-selected={view === value}
+            onClick={() => {
+              setMessage(null);
+              router.replace(value === "find" ? "/organizer/talent-discovery" : "/organizer/talent-discovery?view=opportunities");
+            }}
+            className="tab"
+          >
+            <Icon aria-hidden /> {label}
+          </button>
+        ))}
+      </div>
+      {message && <AlertBanner type={message.type} title={message.title} message={message.message} />}
+      {view === "find" ? (
+        <FindTalent categories={categories} setMessage={setMessage} />
+      ) : (
+        <Opportunities categories={categories} onCatalogAdd={addToCatalog} setMessage={setMessage} />
+      )}
+    </main>
+  );
+}
 
-  const loadRequests = async () => {
-    const response = await fetch("/api/talent-discovery/requests", { cache: "no-store" });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload.message || "Could not load talent requests.");
-    setRequests(payload.data?.requests || []);
-  };
+function FindTalent({ categories, setMessage }) {
+  const [search, setSearch] = useState(EMPTY_SEARCH);
+  const [results, setResults] = useState(null);
+  const [searching, setSearching] = useState(false);
+  const [requests, setRequests] = useState([]);
+  const [asking, setAsking] = useState(null);
+  const [sending, setSending] = useState(false);
+  const grades = useMemo(() => buildGradeLabels(), []);
 
+  const loadRequests = useCallback(
+    () =>
+      api("/api/talent-discovery/requests")
+        .then((data) => setRequests(data.requests || []))
+        .catch((error) => setMessage({ type: "error", message: error.message })),
+    [setMessage]
+  );
   useEffect(() => {
-    Promise.all([
-      fetch("/api/talent-discovery/categories", { cache: "no-store" }),
-      fetch("/api/organizer/opportunities", { cache: "no-store" }),
-      fetch("/api/talent-discovery/requests", { cache: "no-store" }),
-    ])
-      .then(async ([categoryResponse, opportunityResponse, requestResponse]) => {
-        const [categoryPayload, opportunityPayload, requestPayload] = await Promise.all([categoryResponse.json(), opportunityResponse.json(), requestResponse.json()]);
-        if (!opportunityResponse.ok) throw new Error(opportunityPayload.message || "Could not load opportunities.");
-        setCategories(categoryPayload.data?.categories || []);
-        setOpportunities(opportunityPayload.data?.opportunities || []);
-        if (requestResponse.ok) setRequests(requestPayload.data?.requests || []);
-      })
-      .catch((error) => setMessage({ type: "error", message: error.message || "Could not load opportunities." }))
-      .finally(() => setLoading(false));
-  }, []);
+    const timer = setTimeout(loadRequests, 0);
+    return () => clearTimeout(timer);
+  }, [loadRequests]);
 
-  useEffect(() => {
-    if (form.reachType !== "SELECTED_SCHOOLS" || schoolQuery.trim().length < 2) {
-      // Reset the previous search results when the audience filter changes.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setSchools([]);
-      return undefined;
-    }
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      setSearchingSchools(true);
-      try {
-        const response = await fetch(`/api/organizer/event-schools?query=${encodeURIComponent(schoolQuery)}`, { signal: controller.signal });
-        const payload = await response.json().catch(() => ({}));
-        if (response.ok) setSchools(payload.data?.schools || []);
-      } catch (error) {
-        if (error.name !== "AbortError") setMessage({ type: "error", message: "School search failed. Try again or choose a wider audience." });
-      } finally {
-        setSearchingSchools(false);
-      }
-    }, 250);
-    return () => { clearTimeout(timer); controller.abort(); };
-  }, [form.reachType, schoolQuery]);
-
-  const update = (key, value) => setForm((current) => ({ ...current, [key]: value }));
-  const toggleSchool = (school) => {
-    const selected = form.selectedSchools.some((item) => item.id === school.id);
-    update("selectedSchools", selected ? form.selectedSchools.filter((item) => item.id !== school.id) : [...form.selectedSchools, school]);
-  };
-
-  const updateSearch = (key, value) => setSearchForm((current) => ({ ...current, [key]: value }));
-
-  const searchTalent = async (event) => {
+  async function runSearch(event) {
     event.preventDefault();
-    setSearchingTalent(true);
+    setSearching(true);
     setMessage(null);
     try {
-      const params = new URLSearchParams(Object.entries(searchForm).filter(([, value]) => value));
-      const response = await fetch(`/api/talent-discovery/search?${params.toString()}`, { cache: "no-store" });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Talent search failed.");
-      setSearchResults(payload.data || {});
+      const params = new URLSearchParams(Object.entries(search).filter(([, value]) => value));
+      setResults(await api(`/api/talent-discovery/search?${params}`));
     } catch (error) {
       setMessage({ type: "error", message: error.message });
     } finally {
-      setSearchingTalent(false);
+      setSearching(false);
     }
-  };
+  }
 
-  const sendTalentRequest = async (event) => {
+  async function sendRequest(event) {
     event.preventDefault();
-    if (!requestForm) return;
-    setSendingRequest(true);
+    setSending(true);
     setMessage(null);
     try {
-      const response = await fetch("/api/talent-discovery/requests", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestForm),
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Talent request could not be sent.");
-      setMessage({ type: "success", message: "Request sent. The school or student will decide whether to continue." });
-      setRequestForm(null);
+      await api("/api/talent-discovery/requests", { method: "POST", body: asking });
+      setMessage({ type: "success", title: "Sent to Praavyo for approval", message: "Once approved, the school and the student decide." });
+      setAsking(null);
       await loadRequests();
     } catch (error) {
       setMessage({ type: "error", message: error.message });
     } finally {
-      setSendingRequest(false);
+      setSending(false);
     }
+  }
+
+  const matches = results?.matches || [];
+  return (
+    <div className="space-y-4">
+      <form onSubmit={runSearch} className="card grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <TalentPicker
+          categories={categories}
+          value={{ category: search.category, item: search.item }}
+          onChange={({ category, item }) => setSearch((current) => ({ ...current, category, item }))}
+          emptyCategoryLabel="All categories"
+          emptyTalentLabel="All talents"
+        />
+        <label>
+          <span className="label">Province</span>
+          <ProvinceSelect value={search.province} emptyLabel="All provinces" onChange={(province) => setSearch((current) => ({ ...current, province, district: province && provinceOfDistrict(current.district) !== province ? "" : current.district }))} />
+        </label>
+        <label>
+          <span className="label">District</span>
+          <DistrictSelect value={search.district} province={search.province} emptyLabel="All districts" onChange={(district) => setSearch((current) => ({ ...current, district, province: district ? provinceOfDistrict(district) : current.province }))} />
+        </label>
+        <label>
+          <span className="label">Grade</span>
+          <select className="input w-full" value={search.grade} onChange={(event) => setSearch((current) => ({ ...current, grade: event.target.value }))}>
+            <option value="">All grades</option>
+            {grades.map((grade) => <option key={grade} value={grade}>{grade}</option>)}
+          </select>
+        </label>
+        <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+          <button type="submit" className="btn btn-primary max-sm:w-full" disabled={searching}><Search aria-hidden /> {searching ? "Searching..." : "Search talent"}</button>
+          {Object.values(search).some(Boolean) && (
+            <button type="button" className="btn btn-ghost" onClick={() => { setSearch(EMPTY_SEARCH); setResults(null); }}>Clear</button>
+          )}
+        </div>
+        <p className="text-sm text-muted sm:col-span-2 lg:col-span-4">Names and contacts stay hidden until the school and student agree.</p>
+      </form>
+
+      {results && (
+        <section className="card overflow-hidden" aria-label="Search results">
+          <h2 className="p-4 pb-2">{results.total || 0} {results.total === 1 ? "student" : "students"} found</h2>
+          {matches.length === 0 ? (
+            <p className="px-4 pb-4 text-sm text-muted">Try fewer filters.</p>
+          ) : (
+            <ul className="m-0 list-none divide-y divide-line p-0">
+              {matches.map((match) => (
+                <li key={match.id} className="p-4">
+                  <p className="font-semibold text-ink">Student, {match.gradeBand || "grade not listed"}</p>
+                  <p className="text-sm text-muted">{[match.school?.name, match.school?.district, match.school?.province].filter(Boolean).join(", ") || "School not listed"}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {(match.talentAreas || []).map((area) => (
+                      <button
+                        key={`${area.category}:${area.item}`}
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setAsking({ profileId: match.id, category: area.category, item: area.item, opportunityTitle: "", message: "" })}
+                      >
+                        Invite for {area.item}
+                      </button>
+                    ))}
+                  </div>
+                  {asking?.profileId === match.id && (
+                    <form onSubmit={sendRequest} className="mt-3 grid gap-3 rounded-card border border-brand-line bg-brand-soft p-3">
+                      <label>
+                        <span className="label">What are you offering? ({asking.item})</span>
+                        <input className="input w-full" maxLength={160} value={asking.opportunityTitle} onChange={(event) => setAsking((current) => ({ ...current, opportunityTitle: event.target.value }))} placeholder="Example: Singing audition" required autoFocus />
+                      </label>
+                      <label>
+                        <span className="label">Message <span className="font-normal text-muted">(optional)</span></span>
+                        <textarea className="input w-full" rows={3} value={asking.message} onChange={(event) => setAsking((current) => ({ ...current, message: event.target.value }))} />
+                      </label>
+                      <div className="flex gap-2">
+                        <button type="submit" className="btn btn-primary" disabled={sending}>{sending ? "Sending..." : "Send for approval"}</button>
+                        <button type="button" className="btn btn-ghost" onClick={() => setAsking(null)}>Cancel</button>
+                      </div>
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {requests.length > 0 && (
+        <section className="card overflow-hidden" aria-label="Your invitations">
+          <h2 className="p-4 pb-2">Your invitations</h2>
+          <ul className="m-0 list-none divide-y divide-line p-0">
+            {requests.map((request) => {
+              const state = REQUEST_STATE[request.status] || { label: String(request.status || ""), badge: "badge-neutral" };
+              return (
+                <li key={request.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink">{request.opportunityTitle || "Invitation"}</p>
+                    <p className="text-sm text-muted">{[request.item, request.school?.name].filter(Boolean).join(", ")}</p>
+                    {request.reviewReason && <p className="text-sm text-ink"><strong>Praavyo says:</strong> {request.reviewReason}</p>}
+                  </div>
+                  <span className={`badge ${state.badge}`}>{state.label}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+const dayOf = (value) => (value ? new Date(value).toISOString().slice(0, 10) : "");
+
+function Opportunities({ categories, onCatalogAdd, setMessage }) {
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [form, setForm] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [busy, setBusy] = useState("");
+  const [closing, setClosing] = useState(null);
+  const [problem, setProblem] = useState("");
+  const { calendar } = useCalendarPreference();
+  const grades = useMemo(() => buildGradeLabels(), []);
+
+  const load = useCallback(
+    () =>
+      api("/api/organizer/opportunities")
+        .then((data) => setRows(data.opportunities || []))
+        .catch((error) => setMessage({ type: "error", message: error.message }))
+        .finally(() => setLoading(false)),
+    [setMessage]
+  );
+  useEffect(() => {
+    const timer = setTimeout(load, 0);
+    return () => clearTimeout(timer);
+  }, [load]);
+
+  const set = (patch) => {
+    setProblem("");
+    setForm((current) => ({ ...current, ...patch }));
   };
 
-  const submit = async (event) => {
+  async function save(event) {
     event.preventDefault();
-    setSubmitting(true);
+    const found = audienceProblem(form);
+    if (found) return setProblem(found);
+    setSaving(true);
+    try {
+      const { id, title, opportunityType, category, talent, description, registrationDeadline, eventDate, eligibleGrades } = form;
+      await api("/api/organizer/opportunities", {
+        method: "POST",
+        body: { ...(id ? { id } : {}), title, opportunityType, category, talent, description, registrationDeadline, eventDate, eligibleGrades, targeting: audiencePayload(form) },
+      });
+      setMessage({ type: "success", title: "Sent to Praavyo for approval", message: "Schools hear about it once Praavyo approves. We will tell you either way." });
+      setForm(null);
+      await load();
+    } catch (error) {
+      setProblem(error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function changeStatus(row, status) {
+    setBusy(row.id);
     setMessage(null);
     try {
-      const response = await fetch("/api/organizer/opportunities", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...form,
-          targeting: { reachType: form.reachType, province: form.province, district: form.district, municipality: form.municipality, selectedSchools: form.selectedSchools.map((school) => school.id) },
-        }),
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Opportunity could not be published.");
-      setMessage({ type: "success", message: "Opportunity published. Matching schools, students and parents have been notified." });
-      setForm(EMPTY_FORM);
+      await api("/api/organizer/opportunities", { method: "PATCH", body: { id: row.id, status } });
+      setMessage({ type: "success", message: status === "CLOSED" ? "Opportunity closed." : "Opportunity open again." });
       await load();
     } catch (error) {
       setMessage({ type: "error", message: error.message });
     } finally {
-      setSubmitting(false);
+      setBusy("");
+      setClosing(null);
     }
+  }
+
+  const edit = (row) => {
+    setMessage(null);
+    setProblem("");
+    setForm({
+      id: row.id,
+      title: row.title,
+      opportunityType: row.opportunityType,
+      category: row.category,
+      talent: row.talent,
+      description: row.description,
+      registrationDeadline: dayOf(row.registrationDeadline),
+      eventDate: dayOf(row.eventDate),
+      eligibleGrades: row.eligibleGrades || [],
+      ...audienceFields(row.targeting),
+    });
   };
 
-  const updateStatus = async (row) => {
-    const nextStatus = row.status === "CLOSED" ? "PUBLISHED" : "CLOSED";
-    if (nextStatus === "CLOSED" && !window.confirm("Close this opportunity? Schools will not be able to register new students.")) return;
-    setClosingId(row.id);
-    setMessage(null);
-    try {
-      const response = await fetch("/api/organizer/opportunities", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: row.id, status: nextStatus }),
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Opportunity status could not be updated.");
-      setMessage({ type: "success", message: nextStatus === "CLOSED" ? "Opportunity closed." : "Opportunity reopened." });
-      await load();
-    } catch (error) {
-      setMessage({ type: "error", message: error.message });
-    } finally {
-      setClosingId("");
-    }
-  };
+  if (form) {
+    return (
+      <form onSubmit={save} className="card grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
+        <h2 className="sm:col-span-2">{form.id ? "Correct the opportunity" : "New opportunity"}</h2>
+        <label className="sm:col-span-2">
+          <span className="label">Name</span>
+          <input className="input w-full" maxLength={160} value={form.title} onChange={(event) => set({ title: event.target.value })} placeholder="Example: Student singers for national showcase" required autoFocus />
+        </label>
+        <label className="sm:col-span-2">
+          <span className="label">Kind</span>
+          <select className="input w-full" value={form.opportunityType} onChange={(event) => set({ opportunityType: event.target.value })}>
+            {TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        <TalentPicker
+          categories={categories}
+          value={{ category: form.category, item: form.talent }}
+          onChange={({ category, item }) => set({ category, talent: item })}
+          onCatalogAdd={onCatalogAdd}
+          allowAdd
+          required
+          talentLabel="Talent needed"
+        />
+        <label className="sm:col-span-2">
+          <span className="label">About it</span>
+          <textarea className="input w-full" rows={4} maxLength={1600} value={form.description} onChange={(event) => set({ description: event.target.value })} placeholder="What students will do, what you offer, and what schools should prepare." required />
+        </label>
+        <div>
+          <label htmlFor="opportunity-deadline" className="label">Last day to register <span className="font-normal text-muted">(optional)</span></label>
+          <DatePickerField id="opportunity-deadline" value={form.registrationDeadline} onChange={(registrationDeadline) => set({ registrationDeadline })} calendar={calendar} placeholder="Open until you close it" />
+        </div>
+        <div>
+          <label htmlFor="opportunity-date" className="label">Date <span className="font-normal text-muted">(optional)</span></label>
+          <DatePickerField id="opportunity-date" value={form.eventDate} onChange={(eventDate) => set({ eventDate })} calendar={calendar} placeholder="Not fixed yet" />
+        </div>
+        <fieldset className="m-0 border-0 p-0 sm:col-span-2">
+          <legend className="label">Grades</legend>
+          <div className="flex flex-wrap gap-1.5">
+            {["", ...grades].map((grade) => {
+              const on = grade ? form.eligibleGrades.includes(grade) : !form.eligibleGrades.length;
+              return (
+                <button
+                  key={grade || "all"}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => set({ eligibleGrades: !grade ? [] : on ? form.eligibleGrades.filter((item) => item !== grade) : [...form.eligibleGrades, grade] })}
+                  className={`btn btn-sm rounded-full border ${on ? "border-brand bg-brand-soft text-brand-strong" : "border-line-strong bg-surface text-body"}`}
+                >
+                  {grade || "All grades"}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+        <div className="sm:col-span-2"><AudiencePicker value={form} onChange={set} /></div>
+        <p className="text-sm text-muted sm:col-span-2">Praavyo checks it first. Once approved, these schools are told, each school picks its students, and each student confirms.</p>
+        {problem && <div className="sm:col-span-2"><AlertBanner type="error" title="Not sent" message={problem} /></div>}
+        <div className="flex flex-wrap gap-2 sm:col-span-2">
+          <button type="submit" className="btn btn-primary max-sm:w-full" disabled={saving}>{saving ? "Sending..." : "Send for approval"}</button>
+          <button type="button" className="btn btn-ghost" onClick={() => setForm(null)}>Cancel</button>
+        </div>
+      </form>
+    );
+  }
 
   return (
+    <div className="space-y-3">
+      <button type="button" className="btn btn-primary max-sm:w-full" onClick={() => { setMessage(null); setProblem(""); setForm({ ...EMPTY_FORM }); }}>
+        <Plus aria-hidden /> New opportunity
+      </button>
+      {loading ? (
+        <div className="card space-y-2 p-4"><div className="skeleton h-4 w-1/3" /><div className="skeleton h-3 w-2/3" /></div>
+      ) : rows.length === 0 ? (
+        <div className="card p-4"><EmptyState icon={Megaphone} title="No opportunities yet" description="Offer an audition, a scholarship or another chance for talented students." /></div>
+      ) : (
+        rows.map((row) => {
+          const state = opportunityState(row);
+          const waiting = ["PENDING", "REJECTED"].includes(row.status);
+          return (
+            <article key={row.id} className="card grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-6">
+              <div className="min-w-0">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="min-w-0 break-words text-base">{row.title}</h3>
+                  <span className={`badge shrink-0 ${state.badge}`}>{state.label}</span>
+                </div>
+                <p className="mt-1 text-sm text-muted">{row.talent}, {describeAudience(row.targeting)}</p>
+                {(row.registrationDeadline || row.eventDate) && (
+                  <p className="text-sm text-muted">
+                    {row.registrationDeadline && <>Register by <AppDate value={row.registrationDeadline} />. </>}
+                    {row.eventDate && <>On <AppDate value={row.eventDate} />.</>}
+                  </p>
+                )}
+                <p className="mt-1 line-clamp-2 text-sm text-ink">{row.description}</p>
+                {row.status === "REJECTED" && <p className="mt-2 text-sm text-ink"><strong>Praavyo asks:</strong> {row.reviewReason || "Please check the details."}</p>}
+                {!waiting && (
+                  <p className="mt-2 text-sm text-ink">
+                    <strong>{row.registrationCounts?.ACCEPTED || 0}</strong> students confirmed, {row.registrationCounts?.PENDING_STUDENT || 0} waiting
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2 lg:w-52 lg:flex-col">
+                {waiting ? (
+                  <button type="button" className={`btn max-lg:w-full ${row.status === "REJECTED" ? "btn-primary" : "btn-secondary"}`} onClick={() => edit(row)}>
+                    {row.status === "REJECTED" ? "Correct and send again" : "Edit"}
+                  </button>
+                ) : (
+                  row.registrationStatus !== "EXPIRED" && (
+                    <button type="button" className="btn btn-secondary max-lg:w-full" disabled={busy === row.id} onClick={() => (row.status === "CLOSED" ? changeStatus(row, "PUBLISHED") : setClosing(row))}>
+                      {row.status === "CLOSED" ? "Open again" : "Close"}
+                    </button>
+                  )
+                )}
+              </div>
+            </article>
+          );
+        })
+      )}
+      <ConfirmDialog
+        open={Boolean(closing)}
+        title="Close this opportunity?"
+        message="Schools will not be able to register more students. You can open it again."
+        confirmLabel="Close"
+        tone="danger"
+        busy={Boolean(busy)}
+        onClose={() => setClosing(null)}
+        onConfirm={() => changeStatus(closing, "CLOSED")}
+      />
+    </div>
+  );
+}
+
+export default function OrganizerTalentDiscoveryPage() {
+  return (
     <DashboardLayout>
-      <main className="mx-auto max-w-6xl space-y-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-brand-strong">Organisation workspace</p>
-            <h1 className="mt-1 text-3xl font-semibold text-ink">Talent opportunities</h1>
-            <p className="mt-2 max-w-3xl text-sm text-muted">Search for anonymous talent matches, request an introduction, or publish an opportunity for schools to manage.</p>
-          </div>
-          <Link href="/organizer/events" className="btn btn-secondary">Create an event</Link>
-        </div>
-        {message && <AlertBanner type={message.type} message={message.message} />}
-
-        <section className="card p-4 sm:p-6">
-          <div className="mb-5">
-            <h2 className="text-lg font-semibold text-ink">Search talent</h2>
-            <p className="mt-1 text-sm text-muted">Search only approved talent matches. Student names and contact details stay hidden until the school or student approves the introduction.</p>
-          </div>
-          <form onSubmit={searchTalent} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <TalentPicker
-              categories={categories}
-              value={{ category: searchForm.category, item: searchForm.item }}
-              onChange={({ category, item }) => setSearchForm((current) => ({ ...current, category, item }))}
-              emptyCategoryLabel="All categories"
-              emptyTalentLabel="All talents"
-            />
-            <label><span className="label">Province <span className="font-normal text-muted">(optional)</span></span><ProvinceSelect value={searchForm.province} emptyLabel="All provinces" onChange={(province) => setSearchForm((current) => ({ ...current, province, district: province && provinceOfDistrict(current.district) !== province ? "" : current.district }))} /></label>
-            <label><span className="label">District <span className="font-normal text-muted">(optional)</span></span><DistrictSelect value={searchForm.district} province={searchForm.province} emptyLabel="All districts" onChange={(district) => setSearchForm((current) => ({ ...current, district, province: district ? provinceOfDistrict(district) : current.province }))} /></label>
-            <label><span className="label">Grade <span className="font-normal text-muted">(optional)</span></span><select className="input w-full" value={searchForm.grade} onChange={(event) => updateSearch("grade", event.target.value)}><option value="">All grades</option>{grades.map((grade) => <option key={grade} value={grade}>{grade}</option>)}</select></label>
-            <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-4"><button type="submit" className="btn btn-primary" disabled={searchingTalent}>{searchingTalent ? "Searching..." : "Search talent"}</button>{Object.values(searchForm).some(Boolean) && <button type="button" className="btn btn-ghost" onClick={() => { setSearchForm({ category: "", item: "", province: "", district: "", grade: "" }); setSearchResults(null); }}>Clear filters</button>}</div>
-          </form>
-          {searchResults && <div className="mt-5 space-y-3"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold text-ink">{searchResults.total || 0} anonymous matches</h3><span className="text-sm text-muted">Choose a talent area to request an introduction.</span></div>{searchResults.matches?.length ? searchResults.matches.map((match) => <article key={match.id} className="rounded-card border border-line p-4"><div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><p className="font-semibold text-ink">Anonymous student · {match.gradeBand || "Grade not listed"}</p><p className="mt-1 text-sm text-muted">{match.school?.name || "School not listed"}{match.school?.district ? ` · ${match.school.district}` : ""}{match.school?.province ? `, ${match.school.province}` : ""}</p><div className="mt-2 flex flex-wrap gap-2">{(match.talentAreas || []).map((area) => <span key={`${area.category}:${area.item}`} className="badge badge-neutral">{area.item}</span>)}</div></div><div className="flex flex-wrap gap-2">{(match.talentAreas || []).map((area) => <button key={`${area.category}:${area.item}`} type="button" className="btn btn-secondary btn-sm" onClick={() => setRequestForm({ profileId: match.id, category: area.category, item: area.item, opportunityTitle: "", message: "" })}>Request introduction</button>)}</div></div></article>) : <p className="rounded-card border border-line p-4 text-sm text-muted">No approved matches found. Try a wider search.</p>}</div>}
-          {requestForm && <form onSubmit={sendTalentRequest} className="mt-5 rounded-card border border-brand/30 bg-brand-soft p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold text-ink">Request an introduction</h3><p className="mt-1 text-sm text-muted">The student remains anonymous until the required school/student approval is complete.</p></div><button type="button" className="btn btn-secondary btn-sm" onClick={() => setRequestForm(null)}>Cancel</button></div><div className="mt-4 grid gap-4 sm:grid-cols-2"><label><span className="label">Opportunity title</span><input className="input w-full" value={requestForm.opportunityTitle} onChange={(event) => setRequestForm((current) => ({ ...current, opportunityTitle: event.target.value }))} placeholder="Example: Singing audition" required /></label><label className="sm:col-span-2"><span className="label">Message <span className="font-normal text-muted">(optional)</span></span><textarea className="input min-h-24 w-full" value={requestForm.message} onChange={(event) => setRequestForm((current) => ({ ...current, message: event.target.value }))} placeholder="Tell the school what you are offering." /></label></div><button type="submit" className="btn btn-primary mt-4" disabled={sendingRequest}>{sendingRequest ? "Sending..." : "Send request"}</button></form>}
-          {requests.length > 0 && <div className="mt-5"><h3 className="font-semibold text-ink">Your talent requests</h3><div className="mt-2 divide-y divide-line rounded-card border border-line">{requests.map((request) => <div key={request.id} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm"><div><p className="font-semibold text-ink">{request.opportunityTitle || "Talent request"}</p><p className="text-muted">{request.item} · {request.school?.name || "School review"}</p></div><span className="badge badge-neutral">{String(request.status || "PENDING").replaceAll("_", " ")}</span></div>)}</div></div>}
-        </section>
-
-        <section className="card p-4 sm:p-6">
-          <div className="mb-5">
-            <h2 className="text-lg font-semibold text-ink">Publish a talent opportunity</h2>
-            <p className="mt-1 text-sm text-muted">After you publish, matching schools, their students and linked parents receive an in-app and push notification.</p>
-          </div>
-          <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-            <label className="sm:col-span-2"><span className="label">Opportunity title</span><input className="input w-full" value={form.title} onChange={(event) => update("title", event.target.value)} placeholder="Example: Student singers for national showcase" required /></label>
-            <TalentPicker
-              categories={categories}
-              value={{ category: form.category, item: form.talent }}
-              onChange={({ category, item }) => setForm((current) => ({ ...current, category, talent: item }))}
-              onCatalogAdd={addToCatalog}
-              allowAdd
-              required
-              talentLabel="Talent needed"
-            />
-            <label><span className="label">Registration deadline <span className="font-normal text-muted">(optional)</span></span><input type="date" className="input w-full" value={form.registrationDeadline} onChange={(event) => update("registrationDeadline", event.target.value)} /></label>
-            <label><span className="label">Opportunity date <span className="font-normal text-muted">(optional)</span></span><input type="date" className="input w-full" value={form.eventDate} onChange={(event) => update("eventDate", event.target.value)} /></label>
-            <label className="sm:col-span-2"><span className="label">Explain the opportunity</span><textarea className="input min-h-32 w-full" value={form.description} onChange={(event) => update("description", event.target.value)} placeholder="Explain what students will do, what you offer, and what schools should prepare." required /></label>
-            <fieldset className="sm:col-span-2">
-              <legend className="label">Who should receive this?</legend>
-              <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                {REACH_OPTIONS.map(([value, label, description]) => <label key={value} className={"flex cursor-pointer gap-3 rounded-card border p-3 " + (form.reachType === value ? "border-brand bg-brand-soft" : "border-line")}><input type="radio" name="reachType" checked={form.reachType === value} onChange={() => update("reachType", value)} /><span><span className="block text-sm font-semibold text-ink">{label}</span><span className="mt-1 block text-xs text-muted">{description}</span></span></label>)}
-              </div>
-              <div className="mt-3">
-                <AudienceLocationFields
-                  reachType={form.reachType}
-                  value={{ province: form.province, district: form.district, municipality: form.municipality }}
-                  onChange={(location) => setForm((current) => ({ ...current, ...location }))}
-                />
-              </div>
-              {form.reachType === "SELECTED_SCHOOLS" && <div className="mt-3 space-y-3"><input className="input w-full" value={schoolQuery} onChange={(event) => setSchoolQuery(event.target.value)} placeholder="Type at least 2 letters to search schools" />{searchingSchools && <p className="text-sm text-muted">Searching schools...</p>}<div className="grid gap-2 sm:grid-cols-2">{schools.map((school) => <button type="button" key={school.id} onClick={() => toggleSchool(school)} className={`rounded-control border p-3 text-left text-sm ${form.selectedSchools.some((item) => item.id === school.id) ? "border-success-line bg-success-soft" : "border-line"}`}><span className="font-semibold text-ink">{school.name}</span><span className="block text-xs text-muted">{[school.municipality, school.district, school.province].filter(Boolean).join(", ")}</span></button>)}</div>{form.selectedSchools.length > 0 && <p className="text-sm font-semibold text-success">{form.selectedSchools.length} school(s) selected</p>}</div>}
-            </fieldset>
-            <div className="rounded-card border border-warning-line bg-warning-soft p-4 text-sm text-body sm:col-span-2"><strong className="text-ink">How it works:</strong> your opportunity is sent to the selected audience; the school chooses a permitted student; the student confirms; then you see the registration status.</div>
-            <div className="sm:col-span-2"><button type="submit" className="btn btn-primary" disabled={submitting}>{submitting ? "Publishing…" : "Publish opportunity"}</button></div>
-          </form>
-        </section>
-
-        <section className="space-y-3">
-          <div><h2 className="text-xl font-semibold text-ink">Your opportunities</h2><p className="mt-1 text-sm text-muted">Close registration whenever you have enough students. After the deadline or opportunity date passes, registration automatically shows as expired.</p></div>
-          {loading ? <div className="card p-5 text-sm text-muted">Loading opportunities...</div> : opportunities.length === 0 ? <div className="card p-5 text-sm text-muted">You have not published an opportunity yet.</div> : opportunities.map((row) => <article key={row.id} className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><h3 className="font-semibold text-ink">{row.title}</h3><p className="mt-1 text-sm text-muted">{row.talent} · {describeAudience(row.targeting)}</p><p className="mt-1 text-xs text-muted">Register by: {row.registrationDeadline ? new Date(row.registrationDeadline).toLocaleDateString() : "No separate deadline"} · Opportunity date: {row.eventDate ? new Date(row.eventDate).toLocaleDateString() : "Not set"}</p><p className="mt-2 text-sm text-body">{row.description}</p><p className="mt-2 text-sm font-semibold text-ink">{statusLabel(row)}</p><p className="mt-1 text-xs text-muted">{row.registrationCounts?.PENDING_STUDENT || 0} waiting for student confirmation · {row.registrationCounts?.ACCEPTED || 0} accepted</p></div><button type="button" className="btn btn-secondary btn-sm" disabled={closingId === row.id || row.registrationStatus === "EXPIRED"} onClick={() => updateStatus(row)}>{closingId === row.id ? "Updating..." : row.status === "CLOSED" ? "Reopen registration" : "Close registration"}</button></article>)}
-        </section>
-      </main>
+      <Suspense fallback={null}>
+        <TalentDiscovery />
+      </Suspense>
     </DashboardLayout>
   );
 }

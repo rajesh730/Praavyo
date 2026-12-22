@@ -2,9 +2,9 @@ import {
   successResponse,
   notFoundError,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireParentSession } from "@/lib/parentAccess";
-import { markParentNotificationRead } from "@/lib/parentNotifications";
+} from "@/lib/infrastructure/apiResponse";
+import { requireParentSession } from "@/lib/parents/parentAccess";
+import { markParentNotificationRead } from "@/lib/notifications/parentNotifications";
 
 export const dynamic = "force-dynamic";
 

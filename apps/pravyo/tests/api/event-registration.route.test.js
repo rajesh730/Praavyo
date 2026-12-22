@@ -1,12 +1,12 @@
-jest.mock("@/lib/authz", () => ({ requireApiSession: jest.fn() }));
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/auth/authz", () => ({ requireApiSession: jest.fn() }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/Event", () => ({ __esModule: true, default: { findById: jest.fn() } }));
 jest.mock("@/models/EventSchoolInvitation", () => ({ __esModule: true, default: { find: jest.fn() } }));
-jest.mock("@/lib/afterResponse", () => ({ runAfterResponse: jest.fn() }));
-jest.mock("@/lib/eventRealtime", () => ({ publishEventRealtimeUpdate: jest.fn() }));
-jest.mock("@pravyo/core/webPush", () => ({ sendAccountPush: jest.fn() }));
+jest.mock("@/lib/infrastructure/afterResponse", () => ({ runAfterResponse: jest.fn() }));
+jest.mock("@/lib/events/eventRealtime", () => ({ publishEventRealtimeUpdate: jest.fn() }));
+jest.mock("@pravyo/platform/webPush", () => ({ sendAccountPush: jest.fn() }));
 
-import { requireApiSession } from "@/lib/authz";
+import { requireApiSession } from "@/lib/auth/authz";
 import Event from "@/models/Event";
 import EventSchoolInvitation from "@/models/EventSchoolInvitation";
 import { PUT } from "@/app/api/events/[id]/registration/route";

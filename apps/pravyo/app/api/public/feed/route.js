@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getPublicFeedItems } from "@/lib/publicFeed";
+import { getPublicFeedItems } from "@/lib/public/publicFeed";
 
 export async function GET(request) {
   try {

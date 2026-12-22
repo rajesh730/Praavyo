@@ -1,0 +1,87 @@
+# Change and verification log
+
+Append dated task records here. Use the [change template](change-template.md); keep [memory](memory.md) as the latest compact handoff. A record distinguishes what changed, what was checked, and what remains unknown. It does not certify untouched features.
+
+## T-001 - Project tracking folder - 2026-12-21
+
+Status: verified locally; documentation task complete. No deployment required or performed.
+
+Requested outcome: keep project context in one folder so a future assistant can find the relevant feature and avoid unnecessary edits elsewhere.
+
+Starting state: a broad repository restructure and application edits were already present, including untracked current documentation and root `AGENTS.md`. Those changes are outside this task. The three existing documentation entry points and initial worktree status were copied to ignored `.artifacts/project-tracking/baseline/` before editing; no baseline contains environment values.
+
+Owner role: coding assistant for this task; project owner supplies future priorities and operational authorization.
+
+### Scope and acceptance
+
+- Create `docs/project-tracking/` with rules, phases, product requirements, current memory, go-live gates, design, deployment, architecture, operating costs, and screenshot tracking.
+- Add a feature/impact map, change brief, decision record, and this audit log to support focused edits and handoffs.
+- Link the folder from root `AGENTS.md`, root `README.md`, and `docs/README.md`; keep existing guide responsibilities.
+- Acceptance: all requested subjects have useful current content, evidence/unknowns are explicit, links resolve, future assistants are directed here, and this task makes no application-code edits.
+- Excluded: application behavior, schema/data changes, migrations, service calls, new UI, deployment, notifications, commits, and unrelated restructure changes.
+
+### Sources and inspection limits
+
+Read the current root instructions, README/documentation index, system architecture, project map, product scope, setup/environment/command guides, maintenance/backups, local tooling, design reference index, and dated architecture review. Also inspected the admin activity page/API, sign-in/panel imports, authorization entry point, global styling definitions, manifests, hosting region configuration, structure checker, and relevant test filenames to ground the map. This was orientation for documentation, not a runtime/security audit.
+
+The older [architecture review](../operations/architecture-review-2026-12-21.md) contains its own prior test/build results. They are not claimed as results of `T-001`.
+
+### Validation
+
+| Check | Result | Evidence / limitation |
+| --- | --- | --- |
+| Structure and documentation links | Passed | Root `npm run check:structure` on 2026-12-21: seven workspaces, 1,257 source files, 213 document links, 288 client entry points; no reported import/dependency/cycle/layer violations. Local log: `.artifacts/project-tracking/structure-check.log` |
+| Content and task scope | Passed | Reviewed all 15 new Markdown files and compared root `AGENTS.md`, root `README.md`, and `docs/README.md` to the saved baseline: additive instructions/links only. The worktree status delta adds only the 15 tracking documents; pre-existing runtime/restructure edits remain outside this task. Review summary: `.artifacts/project-tracking/scope-review.txt` |
+| Application lint/tests/build | Not run; not applicable | Documentation/instruction changes only; runtime has not changed in this task |
+| Browser and new screenshots | Not run; not applicable | No visual behavior changes |
+| Hosting / production / release gates | Not assessed | No live verification or deployment in scope |
+
+### Handoff
+
+`T-001` and P0 are complete; memory and phases record the handoff. Future tasks start with memory/rules, select the relevant feature path, record a brief, and update evidence at completion. No next feature priority or launch date was assigned. All go-live gates remain unchecked.
+
+## T-002 - Whole-project tracking baseline - 2026-12-21
+
+Status: verified locally; complete. Owner role: coding assistant. Request: update the tracking system so it covers the whole project.
+
+### Scope and acceptance
+
+- Index all existing feature families and role surfaces, shared code, data/access contracts, integrations, tests, operations, and supporting documentation.
+- Add a current project status register, data/access map, integration register, verification ledger, and gaps/backlog. Expand the existing tracking files around the project rather than the documentation task alone.
+- Add a deterministic repository file inventory, a safe refresh command, and a read-only freshness check in the root check pipeline. Inventory metadata must not load environment files, execute application code, connect to services, or enumerate private/generated directories.
+- Expected files: `docs/project-tracking/`; root `AGENTS.md`, `README.md`, and `package.json`; `docs/README.md`, `docs/setup/commands.md`, `docs/architecture/system-architecture.md`, and `docs/reference/local-tooling.md`; new inventory implementation in `scripts/maintenance/project-inventory.mjs` and safety/regression tests in `scripts/tests/project-inventory.test.cjs`.
+- Excluded: app/package runtime behavior, schemas, stored data, deployment settings, notifications, commits, and existing restructure work.
+- Acceptance: every present feature family has a stable tracking ID and source/test starting points; all maintained source areas appear in the generated inventory; implementation, local verification, browser evidence, and live readiness remain distinct; refresh/check behavior is tested and documented.
+
+### Starting state and impact
+
+The T-001 tracking folder and broad pre-existing restructure were present. Baseline copies, revision, and worktree status are in ignored `.artifacts/project-tracking/T-002/baseline/`. Root command changes affect the local/CI verification pipeline only; the workflow already calls `npm run check`.
+
+### Validation plan
+
+Run inventory safety/regression tests, relevant tooling lint, `npm run docs:refresh`, `npm run check:tracking`, and `npm run check:structure`. Review the task delta against the saved baseline. No application imports/rendering or visual behavior change, so no application build/browser run is planned. Record test presence separately from tests actually rerun.
+
+### Completion evidence
+
+- Added six tracking documents: whole-project status, data/access, integrations, verification, gaps/backlog, and generated repository inventory. Expanded all 15 existing tracking documents; the folder now contains 21 Markdown files.
+- Indexed 29 feature and six shared/operating responsibilities across all seven role surfaces, plus 11 integration responsibilities. Source/test starting points, protected data contracts, evidence limits, and unselected gaps are recorded without inventing product completion or priorities.
+- Added `docs:refresh` and read-only `check:tracking`; root `check` includes freshness, so the existing CI command will check it when run. No workflow/deployment behavior or product runtime code changed. The new generator reads file metadata and writes only its inventory output; tests cover private/cache exclusions, route links, stable refresh, stale checks without writes, source preservation, and redirected-output refusal.
+- Reviewed the seven entry/control/owning-guide changes against their saved T-002 baselines. Root package changes add two maintenance commands and the freshness stage only; dependencies, lockfile, app imports, and schemas were not edited by this task. The pre-existing restructure remains separate.
+
+| Check | Result / evidence |
+| --- | --- |
+| Inventory generation and freshness | Passed; 1,405 maintained paths, including 132 page files and 317 API route files. Generated/cache/private/environment paths excluded. `npm run check:tracking` passes without writing. |
+| Tooling tests | `npm run test:tooling`: 22 passed, none failed/skipped. Log: `.artifacts/project-tracking/T-002/tooling-tests.log`. |
+| Focused tooling lint | `npm exec --no -- eslint scripts/maintenance/project-inventory.mjs scripts/tests/project-inventory.test.cjs`: passed. |
+| Structure/links | `npm run check:structure`: passed, seven workspaces, 1,259 source files, 1,737 document links, 288 client entries; no reported import/dependency/cycle/layer violations. Log: `.artifacts/project-tracking/T-002/structure-check.log`. |
+| Current pointers and register IDs | 302 current inline source/test pointers resolved; two intentionally retired path examples are recorded as G-04. All 35 feature/shared IDs match between status/map; 11 integration IDs registered. |
+| Content and scope review | Passed; 21 tracking files plus seven allowed entry/control guides and two new tooling files. Baseline/status review: `.artifacts/project-tracking/T-002/scope-review.txt`. |
+| Application/CAS/browser/build/live | Not rerun: product runtime/rendering is unchanged; historical runtime evidence remains explicitly separate. No service calls, production changes, notifications, commits, or deployment. |
+
+The first generated-link check caught unencoded parentheses in Next.js route-group paths. The generator now encodes them, its regression case includes `(auth)`, and the final link check passes. A source-pointer review separately identified the two deliberately quoted retired paths in G-04; they are not current navigation pointers.
+
+Handoff: T-002/P0 complete. Future tasks start from current memory and the affected project IDs, verify only relevant source/consumers, refresh paths when needed, and update affected records/evidence. Operational/business/browser gaps remain open; no additional feature or release work was selected.
+
+## Findings and follow-ups
+
+The current whole-project [gaps/backlog](risks-and-backlog.md) distinguishes missing evidence, confirmed documentation drift, and pre-existing work. No new runtime defect is asserted by the tracking tasks. Live settings, current browser journeys, hosted CI, recovery readiness, and costs remain unverified. Historical findings must be rechecked in affected source before becoming current defects.

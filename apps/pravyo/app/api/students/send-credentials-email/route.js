@@ -1,6 +1,6 @@
-import { successResponse, errorResponse } from "../../../../lib/apiResponse.js";
-import { requireApiSession } from "../../../../lib/authz.js";
-import { sendStudentCredentialsEmail } from "../../../../lib/emailService.js";
+import { successResponse, errorResponse } from "../../../../lib/infrastructure/apiResponse.js";
+import { requireApiSession } from "../../../../lib/auth/authz.js";
+import { sendStudentCredentialsEmail } from "../../../../lib/infrastructure/emailService.js";
 
 export async function POST(req) {
   try {

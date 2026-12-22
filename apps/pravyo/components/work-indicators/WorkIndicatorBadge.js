@@ -1,6 +1,6 @@
 "use client";
 
-import { getWorkIndicatorBadgeText } from "@/lib/workIndicatorLabels";
+import { getWorkIndicatorBadgeText } from "@/lib/notifications/workIndicatorLabels";
 
 export default function WorkIndicatorBadge({
   count,

@@ -3,7 +3,7 @@ import {
   parentMessagesChannel,
   isMessagingChannel,
   canAccessChannel,
-} from "@/lib/messagingChannels";
+} from "@/lib/messaging/messagingChannels";
 
 /**
  * These channels carry a family's private conversation with the school in real

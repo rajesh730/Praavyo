@@ -1,7 +1,7 @@
 import { getServerSession } from 'next-auth';
 import { redirect } from 'next/navigation';
-import { authOptions } from '@/lib/authOptions';
-import CasLayout from '@pravyo/cas/components/CasLayout';
+import { authOptions } from '@/lib/auth/authOptions';
+import CasLayout from '@pravyo/cas/components/layout/CasLayout';
 
 export const dynamic = 'force-dynamic';
 

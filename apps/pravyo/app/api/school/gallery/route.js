@@ -1,7 +1,7 @@
-import { defineRoute } from "@/lib/routeHandler";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import SchoolGalleryAlbum from "@/models/SchoolGalleryAlbum";
-import { GALLERY_LIMITS, parseAlbumInput, serializeAlbumForSchool } from "@/lib/schoolGallery";
-import { errorResponse, successResponse, validationError } from "@/lib/apiResponse";
+import { GALLERY_LIMITS, parseAlbumInput, serializeAlbumForSchool } from "@/lib/schools/schoolGallery";
+import { errorResponse, successResponse, validationError } from "@/lib/infrastructure/apiResponse";
 
 export const dynamic = "force-dynamic";
 

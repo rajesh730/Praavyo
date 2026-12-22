@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { publishCasChange, subscribeCasChanges } from './casSync.js';
-import { CAS_API_PREFIXES } from '../casApi.js';
+import { CAS_API_PREFIXES } from '../http/casApi.js';
 
 // Per-tab cache only: it makes ordinary in-app revisits instant without
 // persisting school data to disk or carrying it into a later login session.

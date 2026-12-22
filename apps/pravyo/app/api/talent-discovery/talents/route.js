@@ -1,6 +1,6 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { errorResponse, successResponse } from "@/lib/apiResponse";
-import { addTalentItem } from "@/lib/talentCatalog";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { errorResponse, successResponse } from "@/lib/infrastructure/apiResponse";
+import { addTalentItem } from "@/lib/talent/talentCatalog";
 
 export const dynamic = "force-dynamic";
 

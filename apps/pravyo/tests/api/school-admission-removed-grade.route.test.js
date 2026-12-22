@@ -1,16 +1,16 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }));
 jest.mock("@/models/SchoolAdmission", () => ({ __esModule: true, default: { findOneAndUpdate: jest.fn() } }));
-jest.mock("@/lib/schoolAdmission", () => {
-  const actual = jest.requireActual("@/lib/schoolAdmission");
+jest.mock("@/lib/admissions/schoolAdmission", () => {
+  const actual = jest.requireActual("@/lib/admissions/schoolAdmission");
   return { ...actual, getAdmissionSeason: jest.fn() };
 });
 
 import { getServerSession } from "next-auth";
 import SchoolAdmission from "@/models/SchoolAdmission";
-import { getAdmissionSeason } from "@/lib/schoolAdmission";
+import { getAdmissionSeason } from "@/lib/admissions/schoolAdmission";
 import { PUT } from "@/app/api/school/admission/route";
 
 /**

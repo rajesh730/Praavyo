@@ -1,7 +1,7 @@
-import { requireApiSession } from "@/lib/authz";
+import { requireApiSession } from "@/lib/auth/authz";
 import FAQ from "@/models/FAQ";
-import connectDB from "@/lib/db";
-import { successResponse, errorResponse } from "@/lib/apiResponse";
+import connectDB from "@/lib/infrastructure/db";
+import { successResponse, errorResponse } from "@/lib/infrastructure/apiResponse";
 
 export async function GET(req) {
   try {

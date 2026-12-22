@@ -3,7 +3,7 @@
 // These rules used to live inside app/api/events/[id]/participate/route.js and
 // could only be reached through an HTTP request. They are pure functions now,
 // so they are tested directly — that is the whole point of the extraction.
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 
 import {
   applyDefaultTeamNames,
@@ -13,7 +13,7 @@ import {
   normalizeTeamPayload,
   validateMultiTeamPayload,
   validateTeamSelection,
-} from "@/lib/eventParticipation";
+} from "@/lib/events/eventParticipation";
 
 const teamEvent = { participationFormat: "TEAM", minTeamSize: 2, maxTeamSize: 4 };
 const soloEvent = { participationFormat: "INDIVIDUAL" };

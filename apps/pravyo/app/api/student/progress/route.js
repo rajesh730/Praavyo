@@ -1,10 +1,10 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
-import { successResponse, errorResponse, internalServerError } from "@/lib/apiResponse";
-import { requireApiSession } from "@/lib/authz";
-import { buildStudentLookupForSession } from "@/lib/studentIdentity";
-import { loadChildProgress } from "@pravyo/cas/lib/casProgressAccess";
-import { buildStudentSubjectProgress } from "@pravyo/cas/lib/casSheetService";
+import { successResponse, errorResponse, internalServerError } from "@/lib/infrastructure/apiResponse";
+import { requireApiSession } from "@/lib/auth/authz";
+import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { loadChildProgress } from "@pravyo/cas/lib/assessment/casProgressAccess";
+import { buildStudentSubjectProgress } from "@pravyo/cas/lib/assessment/casSheetService";
 
 export const dynamic = "force-dynamic";
 

@@ -22,7 +22,7 @@ jest.mock("@pravyo/db/models/PushSubscription", () => ({
 import webPush from "web-push";
 import Parent from "@pravyo/db/models/Parent";
 import PushSubscription from "@pravyo/db/models/PushSubscription";
-import { sendPushNotifications } from "@pravyo/core/webPush";
+import { sendPushNotifications } from "@pravyo/platform/webPush";
 
 function selectedLean(rows) {
   return {

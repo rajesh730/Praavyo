@@ -1,14 +1,14 @@
-import connectDB from "../../../../../lib/db";
+import connectDB from "../../../../../lib/infrastructure/db";
 import User from "../../../../../models/User";
 import SchoolConfig from "../../../../../models/SchoolConfig";
-import { successResponse, errorResponse } from "../../../../../lib/apiResponse";
-import { resolveSchoolGrades } from "../../../../../lib/schoolGrades";
-import { gradesFromRecords } from "../../../../../lib/schoolGradeConfig";
+import { successResponse, errorResponse } from "../../../../../lib/infrastructure/apiResponse";
+import { resolveSchoolGrades } from "../../../../../lib/academics/schoolGrades";
+import { gradesFromRecords } from "../../../../../lib/academics/schoolGradeConfig";
 import {
   getSessionSchoolId,
   requireApiSession,
   sameId,
-} from "../../../../../lib/authz";
+} from "../../../../../lib/auth/authz";
 
 export async function GET(req, { params }) {
   try {

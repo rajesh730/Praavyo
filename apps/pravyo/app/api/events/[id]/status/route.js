@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
-import { runAfterResponse } from "@/lib/afterResponse";
-import { notifyOrganizerEventUpdate, syncEventSchoolInvitations } from "@/lib/eventInvitations";
-import { publishEventRealtimeUpdate } from "@/lib/eventRealtime";
-import { ensureEventNotice } from "@/lib/eventNotices";
+import { APIError } from "@/lib/infrastructure/apiResponse";
+import { decideReview } from "@/lib/talent/organizerReviews";
+import { syncEventSchoolInvitations } from "@/lib/events/eventInvitations";
+import { publishEventRealtimeUpdate } from "@/lib/events/eventRealtime";
+import { ensureEventNotice } from "@/lib/events/eventNotices";
 
 export async function PUT(req, { params }) {
   try {
@@ -19,7 +20,7 @@ export async function PUT(req, { params }) {
     }
 
     const { id } = await params;
-    const { status } = await req.json().catch(() => ({}));
+    const { status, reason } = await req.json().catch(() => ({}));
     if (!["PENDING", "APPROVED", "REJECTED"].includes(status)) {
       return NextResponse.json({ error: "Invalid status" }, { status: 400 });
     }
@@ -36,22 +37,31 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: "You cannot update this school event" }, { status: 403 });
     }
 
+    // An organisation's event is decided once, through the shared review gate.
+    if (event.ownerType === "ORGANIZER") {
+      if (status === "PENDING") {
+        return NextResponse.json({ error: "Approve or reject this event" }, { status: 400 });
+      }
+      const decided = await decideReview({
+        kind: "EVENT",
+        id,
+        decision: status === "APPROVED" ? "APPROVE" : "REJECT",
+        reason,
+        session,
+        request: req,
+      });
+      return NextResponse.json(decided);
+    }
+
     event.status = status;
     if (event.eventScope === "PLATFORM") {
-      event.visibility = status === "APPROVED" && event.ownerType !== "ORGANIZER" ? "PUBLIC" : "INVITED";
+      event.visibility = status === "APPROVED" ? "PUBLIC" : "INVITED";
       if (status !== "APPROVED") event.featuredOnLanding = false;
     }
     await event.save();
 
     if (event.eventScope === "PLATFORM" && role === "SUPER_ADMIN") {
       await syncEventSchoolInvitations(event._id, { createdBy: session.user.id });
-      if (event.ownerType === "ORGANIZER" && ["APPROVED", "REJECTED"].includes(status)) {
-        runAfterResponse(() =>
-          notifyOrganizerEventUpdate(event, {
-            kind: status === "APPROVED" ? "REVIEW_APPROVED" : "REVIEW_REJECTED",
-          })
-        );
-      }
     }
 
     if (event.eventScope === "SCHOOL" && status === "APPROVED") {
@@ -67,6 +77,7 @@ export async function PUT(req, { params }) {
     publishEventRealtimeUpdate("event-status-updated", { event });
     return NextResponse.json(event);
   } catch (error) {
+    if (error instanceof APIError) return NextResponse.json({ error: error.message }, { status: error.status });
     console.error("Error updating event status:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

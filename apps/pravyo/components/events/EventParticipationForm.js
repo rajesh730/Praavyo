@@ -1,12 +1,13 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useState, useEffect, memo, useCallback } from "react";
-import { School as FaSchool, Search as FaSearch, X as FaTimes, Check as FaCheck, Users as FaUsers } from "lucide-react";
+import { Plus as FaPlus, Search as FaSearch } from "lucide-react";
 import { useSession } from "next-auth/react";
-import { gradeListContains, normalizeGradeValue } from "@/lib/schoolGrades";
+import { gradeListContains, normalizeGradeValue } from "@/lib/academics/schoolGrades";
 import AppDate from "@/components/common/AppDate";
-import { isTeamEventLike } from "@/lib/eventParticipationFormat";
-import { getRegistrationLockMessage } from "@/lib/eventWorkflow";
+import { isTeamEventLike } from "@/lib/events/eventParticipationFormat";
+import { getRegistrationLockMessage } from "@pravyo/core/eventWorkflow";
 import AlertBanner from "@/components/ui/AlertBanner";
 
 function normalizeSchoolTeamBaseName(schoolName = "") {
@@ -51,9 +52,12 @@ function validateTeamDraft(team, { minTeamSize = 0, maxTeamSize = 0 } = {}) {
 
 const STUDENT_STATUS_FILTERS = [
   { id: "all", label: "All" },
-  { id: "UNREGISTERED", label: "Unregistered" },
-  { id: "REGISTERED", label: "Registered" },
+  { id: "UNREGISTERED", label: "Not joined" },
+  { id: "REGISTERED", label: "Joined" },
 ];
+
+const STATUS_LABELS = { PENDING: "Waiting", APPROVED: "Joined", ENROLLED: "Joined", REJECTED: "Not accepted" };
+const STATUS_TONES = { APPROVED: "badge-success", ENROLLED: "badge-success", REJECTED: "badge-danger" };
 
 const EventParticipationForm = memo(function EventParticipationForm({
   event,
@@ -100,7 +104,7 @@ const EventParticipationForm = memo(function EventParticipationForm({
     try {
       const res = await fetch(`/api/events/${event._id}/participate`);
       if (res.ok) {
-        const json = await res.json();
+        const json = await readJson(res);
         const data = json.data || json;
         const requests = Array.isArray(data.requests) ? data.requests : [];
         const participation = data.participation || null;
@@ -152,7 +156,7 @@ const EventParticipationForm = memo(function EventParticipationForm({
         cache: "no-store",
       });
       if (res.ok) {
-        const json = await res.json();
+        const json = await readJson(res);
         let fetchedGrades = json.grades || json.data?.grades || [];
 
         // Filter grades if event has restrictions
@@ -178,7 +182,7 @@ const EventParticipationForm = memo(function EventParticipationForm({
       setLoading(true);
       const res = await fetch("/api/students?page=1&limit=1000");
       if (res.ok) {
-        const data = await res.json();
+        const data = await readJson(res);
         setStudents(Array.isArray(data.students) ? data.students : []);
       } else {
         setStudents([]);
@@ -196,7 +200,7 @@ const EventParticipationForm = memo(function EventParticipationForm({
     loadGrades();
     // Sections are configured per grade in the school dashboard.
     fetch("/api/school/sections", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : {}))
+      .then((res) => (res.ok ? readJson(res) : {}))
       .then((data) => setSectionsByGrade(Object.fromEntries((data?.sections || []).map((row) => [normalizeGradeValue(row.grade), row.sections || []]))))
       .catch(() => setSectionsByGrade({}));
   }, [loadGrades, loadStudents]);
@@ -334,20 +338,6 @@ const EventParticipationForm = memo(function EventParticipationForm({
   const registeredAt = savedParticipation?.registeredAt
     ? new Date(savedParticipation.registeredAt)
     : null;
-  const registrationStateLabel = isEventLocked
-    ? "Locked"
-    : hasExistingParticipation
-    ? "Submitted"
-    : draftedTeams.length > 0 || formData.selectedStudents.length > 0
-    ? "Draft"
-    : "Not started";
-  const registrationStateTone = isEventLocked
-    ? "border-warning-line bg-warning-soft text-warning"
-    : hasExistingParticipation
-    ? "border-success-line bg-success-soft text-success"
-    : draftedTeams.length > 0 || formData.selectedStudents.length > 0
-    ? "border-brand-line bg-brand-soft text-brand"
-    : "border-line bg-surface text-ink";
   const canSubmitTeamRegistration =
     !isEventLocked &&
     isTeamEvent &&
@@ -558,1184 +548,276 @@ const EventParticipationForm = memo(function EventParticipationForm({
     }
   };
 
-  if (session?.user?.role === "SCHOOL_ADMIN") {
-    return (
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {feedback && (
-          <AlertBanner
-            type={feedback.type}
-            title={feedback.title}
-            message={feedback.message}
-          />
-        )}
+  const chosenIds = isTeamEvent ? activeTeam.studentIds.map(String) : formData.selectedStudents.map(String);
+  const pickable = filteredStudents.filter((student) => !isTeamEvent || !otherTeamStudentIds.has(String(student._id)));
+  const allShownChosen = pickable.length > 0 && pickable.every((student) => chosenIds.includes(String(student._id)));
+  const teamSizeText =
+    minTeamSize && maxTeamSize
+      ? `${minTeamSize} to ${maxTeamSize} members in a team.`
+      : minTeamSize
+        ? `At least ${minTeamSize} members in a team.`
+        : maxTeamSize
+          ? `At most ${maxTeamSize} members in a team.`
+          : "";
 
-        <section className="card p-4">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <div>
-              <p className="text-2xs font-semibold uppercase text-brand-strong">
-                School-managed registration
-              </p>
-              <h3 className="mt-1 font-semibold text-ink">
-                Phase 1 registration is handled by the school.
-              </h3>
-              <p className="mt-1 text-sm text-muted">
-                Students can see the event, but registration is submitted by the school.
-              </p>
-            </div>
-            <span className="badge badge-neutral w-fit text-xs">
-              {registrationStateLabel}
-            </span>
-          </div>
-        </section>
+  const updateActiveTeam = (change) =>
+    setFormData((prev) => ({
+      ...prev,
+      teams: prev.teams.map((team, index) => (index === activeTeamIndex ? { ...team, ...change } : team)),
+    }));
 
-        {isEventLocked && (
-          <div className="rounded-card border border-warning-line bg-warning-soft px-4 py-3 text-sm font-semibold text-warning">
-            {lockReason}
-          </div>
-        )}
+  const addTeam = () => {
+    setFormData((prev) => ({
+      ...prev,
+      teams: [
+        ...prev.teams,
+        { teamName: buildDefaultTeamName(schoolDisplayName, prev.teams.length), captainStudentId: "", studentIds: [] },
+      ],
+    }));
+    setActiveTeamIndex((formData.teams || []).length);
+  };
 
-        <div className="grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
-          <section className="space-y-4">
-            <div>
-              <h3 className="flex items-center gap-2 font-semibold text-ink">
-                <FaUsers className="text-brand-strong" />
-                {isTeamEvent ? "Team Registration" : "Individual Participant Registration"}
-              </h3>
-            </div>
+  const removeActiveTeam = () => {
+    setFormData((prev) => ({ ...prev, teams: prev.teams.filter((_, index) => index !== activeTeamIndex) }));
+    setActiveTeamIndex((index) => Math.max(0, index - 1));
+  };
 
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-card border border-brand-line bg-brand-soft p-4">
-                <p className="text-2xs font-semibold uppercase text-brand-strong">
-                  {isTeamEvent ? "Selected Team" : "Selected Students"}
-                </p>
-                <p className="mt-2 text-2xl font-semibold text-ink">
-                  {activeSelectedCount}
-                </p>
-              </div>
-              <div className="rounded-card border border-warning-line bg-warning-soft p-4">
-                <p className="text-2xs font-semibold uppercase text-warning">
-                  Selected in View
-                </p>
-                <p className="mt-2 text-2xl font-semibold text-ink">
-                  {visibleSelectedCount}
-                </p>
-              </div>
-              <div className="rounded-card border border-success-line bg-success-soft p-4">
-                <p className="text-2xs font-semibold uppercase text-success">
-                  Eligible Students
-                </p>
-                <p className="mt-2 text-2xl font-semibold text-ink">
-                  {filteredStudents.length}
-                </p>
-              </div>
-            </div>
-
-            {isTeamEvent ? (
-              <div className="card p-4">
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <div>
-                    <h4 className="text-sm font-semibold text-ink">Team Setup</h4>
-                    <p className="text-xs font-semibold text-muted">
-                      Build teams, choose captains, then submit.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={isEventLocked}
-                    onClick={() => {
-                      setFormData((prev) => ({
-                        ...prev,
-                        teams: [
-                          ...prev.teams,
-                          {
-                            teamName: buildDefaultTeamName(
-                              schoolDisplayName,
-                              prev.teams.length
-                            ),
-                            captainStudentId: "",
-                            studentIds: [],
-                          },
-                        ],
-                      }));
-                      setActiveTeamIndex((formData.teams || []).length);
-                    }}
-                    className="btn btn-primary btn-sm transition-colors"
-                  >
-                    Add Team
-                  </button>
-                </div>
-
-                <label className="text-xs font-semibold text-muted">Team Name</label>
-                <input
-                  type="text"
-                  value={activeTeam.teamName}
-                  disabled={isEventLocked}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      teams: prev.teams.map((team, index) =>
-                        index === activeTeamIndex
-                          ? { ...team, teamName: e.target.value }
-                          : team
-                      ),
-                    }))
-                  }
-                  className="input mt-2 w-full"
-                />
-
-                <label className="mt-4 block text-xs font-semibold text-muted">
-                  Captain
-                </label>
-                <select
-                  value={activeTeam.captainStudentId}
-                  disabled={isEventLocked || activeTeam.studentIds.length === 0}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      teams: prev.teams.map((team, index) =>
-                        index === activeTeamIndex
-                          ? { ...team, captainStudentId: e.target.value }
-                          : team
-                      ),
-                    }))
-                  }
-                  className="input mt-2 w-full"
-                >
-                  <option value="">Select captain</option>
-                  {activeTeam.studentIds.map((studentId) => {
-                    const student = students.find(
-                      (candidate) => String(candidate._id) === String(studentId)
-                    );
-                    return (
-                      <option key={studentId} value={studentId}>
-                        {student?.name || "Selected student"}
-                      </option>
-                    );
-                  })}
-                </select>
-
-                <div className="mt-4 space-y-2">
-                  {(formData.teams || []).map((team, index) => {
-                    const summary = validateTeamDraft(team, {
-                      minTeamSize,
-                      maxTeamSize,
-                    });
-                    return (
-                      <button
-                        key={`${team.teamName || "team"}-${index}`}
-                        type="button"
-                        onClick={() => setActiveTeamIndex(index)}
-                        className={` card transition-colors hover:border-brand-line hover:bg-surface-2 w-full px-3 py-2 text-left transition-colors ${
-                          index === activeTeamIndex
-                            ? "border-brand-line bg-brand-soft"
-                            : "border-line bg-surface hover:bg-surface"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="text-sm font-semibold text-ink">
-                            {team.teamName || `Team ${index + 1}`}
-                          </span>
-                          <span
-                            className={`badge badge-neutral ${
-                              summary.isValid
-                                ? "bg-success-soft text-success"
-                                : "bg-warning-soft text-warning"
-                            }`}
-                          >
-                            {summary.isValid ? "Valid" : "Needs fixes"}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs font-semibold text-muted">
-                          {team.studentIds.length} members
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : (
-              <div className="rounded-card border border-brand-line bg-brand-soft p-4 text-sm text-brand-strong">
-                <p className="font-semibold">
-                  Choose students from the list on the right.
-                </p>
-                <p className="mt-1 text-xs font-semibold">
-                  This event does not need team names or captains. After submit,
-                  registration is saved to this event.
-                </p>
-              </div>
-            )}
-          </section>
-
-          <section>
-            <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-              <div>
-                <h3 className="flex items-center gap-2 font-semibold text-ink">
-                  <FaUsers className="text-brand-strong" />
-                  Participant Roster
-                </h3>
-                <p className="mt-1 text-xs font-semibold text-muted">
-                  Select eligible students and review their registration state.
-                </p>
-              </div>
-            </div>
-
-            <div className="mb-3 flex flex-wrap gap-2">
-              {STUDENT_STATUS_FILTERS.map((filter) => (
-                <button
-                  key={filter.id}
-                  type="button"
-                  onClick={() => setInterestedFilter(filter.id)}
-                  className={`btn btn-ghost btn-sm transition-colors ${
-                    interestedFilter === filter.id
-                      ? "bg-brand text-white"
-                      : "border border-line bg-surface text-brand-strong hover:bg-surface"
-                  }`}
-                  style={
-                    interestedFilter === filter.id ? { color: "#ffffff" } : undefined
-                  }
-                >
-                  <span className="">
-                    {filter.label}
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            <div className="mb-3 grid gap-3 md:grid-cols-[minmax(0,1fr)_150px]">
-              <div className="card flex h-11 items-center gap-2 px-3">
-                <FaSearch className="text-muted" />
-                <input
-                  type="text"
-                  placeholder="Search students..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="input min-w-0 flex-1"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery("")}
-                    className="text-muted hover:text-brand-strong"
-                  >
-                    <FaTimes />
-                  </button>
-                )}
-              </div>
-              <select
-                value={gradeFilter}
-                onChange={(e) => { setGradeFilter(e.target.value); setSectionFilter("all"); }}
-                className="input"
-              >
-                <option value="all">All Grades</option>
-                {Array.isArray(grades) &&
-                  grades.map((grade) => {
-                    const val = grade._id || grade;
-                    const label = grade.name || grade;
-                    return (
-                      <option key={val} value={val}>
-                        {label}
-                      </option>
-                    );
-                  })}
-              </select>
-              {sectionOptions.length > 0 && (
-                <select
-                  value={sectionFilter}
-                  onChange={(e) => setSectionFilter(e.target.value)}
-                  className="input"
-                  aria-label="Filter by section"
-                >
-                  <option value="all">All Sections</option>
-                  {sectionOptions.map((section) => (
-                    <option key={section} value={section}>{section}</option>
-                  ))}
-                </select>
-              )}
-            </div>
-
-            <div className="card overflow-hidden">
-              {loading ? (
-                <div className="p-4 sm:p-5 text-center text-sm font-semibold text-muted">
-                  Loading students...
-                </div>
-              ) : filteredStudents.length === 0 ? (
-                <div className="p-4 sm:p-5 text-center">
-                  <p className="font-semibold text-ink">
-                    No students match the registration filters.
-                  </p>
-                  <p className="mt-1 text-sm text-muted">
-                    Clear search, change grade/status filters, or check this event&apos;s registration grades.
-                  </p>
-                </div>
-              ) : (
-                <div className="max-h-[420px] overflow-y-auto">
-                  <label className="btn btn-secondary flex cursor-pointer items-center gap-3">
-                    <input
-                      type="checkbox"
-                      disabled={isEventLocked}
-                      checked={
-                        filteredStudents.length > 0 &&
-                        filteredStudents
-                          .filter(
-                            (student) =>
-                              !isTeamEvent || !otherTeamStudentIds.has(String(student._id))
-                          )
-                          .every((student) =>
-                            (isTeamEvent
-                              ? activeTeam.studentIds
-                              : formData.selectedStudents
-                            ).includes(String(student._id))
-                          )
-                      }
-                      onChange={(e) => handleSelectAll(e.target.checked)}
-                      className="h-4 w-4 accent-purple-700"
-                    />
-                    Select All Visible
-                  </label>
-
-                  <div className="divide-line">
-                    {filteredStudents.map((student) => {
-                      const request = participationMap.get(student._id);
-                      const isSelected = isTeamEvent
-                        ? activeTeam.studentIds.includes(String(student._id))
-                        : formData.selectedStudents.includes(String(student._id));
-                      const isAssignedElsewhere =
-                        isTeamEvent && otherTeamStudentIds.has(String(student._id));
-                      const requestStatus = request?.status;
-
-                      return (
-                        <label
-                          key={student._id}
-                          className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm transition-colors ${
-                            isSelected
-                              ? "bg-brand-soft"
-                              : isAssignedElsewhere
-                              ? "cursor-not-allowed bg-surface opacity-70"
-                              : "hover:bg-surface"
-                          }`}
-                        >
-                          <input
-                            disabled={isEventLocked || isAssignedElsewhere}
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => handleStudentToggle(String(student._id))}
-                            className="h-4 w-4 accent-purple-700"
-                          />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate font-semibold text-ink">
-                              {student.name}
-                            </span>
-                            <span className="block text-xs font-semibold text-muted">
-                              {student.grade}
-                              {student.rollNumber ? ` - Roll ${student.rollNumber}` : ""}
-                            </span>
-                          </span>
-                          {requestStatus && (
-                            <span
-                              className={`badge badge-neutral ${
-                                requestStatus === "APPROVED"
-                                  ? "bg-success-soft text-success"
-                                  : requestStatus === "REJECTED"
-                                  ? "bg-danger-soft text-danger"
-                                  : "bg-warning-soft text-warning"
-                              }`}
-                            >
-                              {requestStatus}
-                            </span>
-                          )}
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-          </section>
-        </div>
-
-        <div className="flex justify-end gap-3 border-t border-line pt-4">
-          <button
-            type="button"
-            disabled={isEventLocked}
-            onClick={() => {
-              setFormData({
-                teamName: "",
-                captainStudentId: "",
-                selectedStudents: [],
-                teams: [
-                  {
-                    teamName: isTeamEvent
-                      ? buildDefaultTeamName(schoolDisplayName, 0)
-                      : "",
-                    captainStudentId: "",
-                    studentIds: [],
-                  },
-                ],
-              });
-              setActiveTeamIndex(0);
-            }}
-            className="btn btn-secondary inline-flex items-center transition-colors"
-          >
-            Clear
-          </button>
-          <button
-            type="submit"
-            disabled={
-              submitting ||
-              (isTeamEvent
-                ? totalSelectedTeamMembers === 0 || !canSubmitTeamRegistration
-                : formData.selectedStudents.length === 0) ||
-              isEventLocked
-            }
-            className="btn btn-primary inline-flex items-center gap-2 transition-colors"
-            style={{ color: "#ffffff" }}
-          >
-            <FaCheck />
-            <span className="">
-              {isEditing
-                ? isTeamEvent
-                  ? "Update Teams"
-                  : "Update Participants"
-                : isTeamEvent
-                ? "Submit Teams"
-                : "Submit Students"}{" "}
-              ({selectedParticipantCount})
-            </span>
-          </button>
-        </div>
-      </form>
-    );
-  }
+  const clearAll = () => {
+    setFormData({
+      teamName: "",
+      captainStudentId: "",
+      selectedStudents: [],
+      teams: [
+        {
+          teamName: isTeamEvent ? buildDefaultTeamName(schoolDisplayName, 0) : "",
+          captainStudentId: "",
+          studentIds: [],
+        },
+      ],
+    });
+    setActiveTeamIndex(0);
+  };
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h2 className="font-semibold text-ink mb-5">
-        {session?.user?.role === "STUDENT"
-          ? "Join Event:"
-          : isEditing
-          ? "Update Participation:"
-          : "Register Students:"}{" "}
-        <span className="text-success">{event.title}</span>
-      </h2>
-
-      {feedback && (
-        <div className="mb-4">
-          <AlertBanner
-            type={feedback.type}
-            title={feedback.title}
-            message={feedback.message}
-          />
-        </div>
-      )}
-
-      {session?.user?.role === "SCHOOL_ADMIN" && (
-        <div className="mb-4 rounded-card border border-success-line bg-success-soft p-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-success">
-                School-managed registration
-              </p>
-              <h3 className="mt-2 font-semibold text-ink">
-                {isTeamEvent
-                  ? "Create teams, choose members, then submit the roster."
-                  : "Select students, then submit them as participants."}
-              </h3>
-              <p className="mt-1 text-sm text-muted">
-                Students can see the event, but Phase 1 registration is handled by the school.
-              </p>
-            </div>
-            <div className={`card px-4 py-2 text-sm font-semibold ${registrationStateTone}`}>
-              {registrationStateLabel}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {session?.user?.role === "SCHOOL_ADMIN" && isTeamEvent && (
-        <div className="card mb-4 p-4">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div>
-              <h3 className="font-semibold text-ink">
-                Team Registration Summary
-              </h3>
-              <p className="mt-1 text-sm text-muted">
-                Check team validity before submission and track what is already saved for this event.
-              </p>
-            </div>
-            <div className={`card px-4 py-2 text-sm font-semibold ${registrationStateTone}`}>
-              {registrationStateLabel}
-            </div>
-          </div>
-
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            <div className="card px-4 py-3">
-              <div className="text-xs uppercase tracking-wide text-muted">
-                Allowed Teams
-              </div>
-              <div className="mt-1 text-2xl font-semibold text-ink">
-                {teamLimit || "Unlimited"}
-              </div>
-            </div>
-            <div className="card px-4 py-3">
-              <div className="text-xs uppercase tracking-wide text-muted">
-                Drafted Teams
-              </div>
-              <div className="mt-1 text-2xl font-semibold text-ink">
-                {draftedTeams.length}
-              </div>
-            </div>
-            <div className="card px-4 py-3">
-              <div className="text-xs uppercase tracking-wide text-muted">
-                Valid Teams
-              </div>
-              <div className="mt-1 text-2xl font-semibold text-success">
-                {validTeamCount}
-              </div>
-            </div>
-            <div className="card px-4 py-3">
-              <div className="text-xs uppercase tracking-wide text-muted">
-                Saved Registration
-              </div>
-              <div className="mt-1 text-lg font-semibold text-ink">
-                {savedTeamCount > 0 ? `${savedTeamCount} teams` : "None yet"}
-              </div>
-            </div>
-            <div className="card px-4 py-3">
-              <div className="text-xs uppercase tracking-wide text-muted">
-                Team Size Rule
-              </div>
-              <div className="mt-1 text-sm font-semibold text-ink">
-                {minTeamSize || "No minimum"} to {maxTeamSize || "No maximum"}
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-4 grid gap-3 xl:grid-cols-[1.2fr_1fr]">
-            <div className="card p-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold text-ink">
-                  Submission readiness
-                </span>
-                <span
-                  className={`badge badge-neutral text-xs ${
-                    canSubmitTeamRegistration
-                      ? "bg-success-soft text-success border border-success-line"
-                      : "bg-warning-soft text-warning border border-warning-line"
-                  }`}
-                >
-                  {canSubmitTeamRegistration
-                    ? "Ready to submit"
-                    : isEventLocked
-                    ? "Registration locked"
-                    : invalidTeamCount > 0
-                    ? `${invalidTeamCount} team${invalidTeamCount === 1 ? "" : "s"} need fixes`
-                    : "Build at least one valid team"}
-                </span>
-              </div>
-              <div className="mt-2 text-sm text-muted">
-                {teamLimit
-                  ? `This school can submit up to ${teamLimit} team${teamLimit === 1 ? "" : "s"} for this event.`
-                  : "This event does not set a school team limit."}
-                {totalTeamCapacity
-                  ? ` Event capacity is ${totalTeamCapacity} total team entries.`
-                  : " Event capacity is open unless the organizer closes registration."}
-              </div>
-              {registeredAt && (
-                <div className="mt-2 text-xs text-muted">
-                  Last saved registration:{" "}
-                  <AppDate value={registeredAt} mode="dateTime" />
-                </div>
-              )}
-              {savedTeamCount > 0 && (
-                <div className="mt-2 text-xs text-muted">
-                  Saved roster: {savedTeamCount} team{savedTeamCount === 1 ? "" : "s"} / {savedMemberCount} members
-                </div>
-              )}
-            </div>
-
-            <div className="card p-4">
-              <div className="text-sm font-semibold text-ink">Active team checks</div>
-              <div className="mt-3 space-y-2">
-                {draftedTeams.length === 0 ? (
-                  <div className="text-sm text-muted">
-                    No teams drafted yet. Add a team and select members to begin.
-                  </div>
-                ) : (
-                  draftedTeams.map((team, index) => {
-                    const summary = teamValidationSummaries[index];
-                    return (
-                      <div
-                        key={`${team.teamName || "team"}-summary-${index}`}
-                        className="card px-3 py-2"
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="text-sm font-semibold text-ink">
-                            {team.teamName || `Team ${index + 1}`}
-                          </div>
-                          <span
-                            className={`badge badge-neutral ${
-                              summary.isValid
-                                ? "bg-success-soft text-success border border-success-line"
-                                : "border border-danger-line bg-danger-soft text-danger"
-                            }`}
-                          >
-                            {summary.isValid ? "Valid" : "Needs fixes"}
-                          </span>
-                        </div>
-                        <div className="mt-1 text-xs text-muted">
-                          {summary.memberCount} members
-                          {team.captainStudentId ? " - Captain selected" : " - Captain missing"}
-                        </div>
-                        {!summary.isValid && (
-                          <div className="mt-2 text-xs font-semibold text-danger">
-                            {summary.issues.join(" - ")}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+    <form onSubmit={handleSubmit} className="space-y-4">
+      {feedback && <AlertBanner type={feedback.type} title={feedback.title} message={feedback.message} />}
 
       {isEventLocked && (
-        <div className="mb-4 rounded-card border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning">
-          {lockReason}
-        </div>
+        <p className="rounded-control bg-warning-soft px-3 py-2.5 text-sm font-medium text-warning">{lockReason}</p>
       )}
 
-      {/* 2-Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* LEFT COLUMN: Registration Setup */}
-        <div>
-          <div className="mb-5">
-            <h3 className="font-semibold text-success mb-4 flex items-center gap-2">
-              <FaUsers className="text-xl" />{" "}
-              {isTeamEvent ? "Team Setup" : "Registration Setup"}
-            </h3>
+      {savedParticipation && registeredAt && (
+        <p className="text-sm text-muted">
+          Last saved <AppDate value={registeredAt} mode="dateTime" />
+          {savedTeamCount > 0 ? `: ${savedTeamCount} team${savedTeamCount === 1 ? "" : "s"}, ${savedMemberCount} members.` : "."}
+        </p>
+      )}
 
-            {isTeamEvent && (
-              <div className="mb-4 rounded-card border border-brand bg-brand-soft p-4">
-                <h4 className="text-sm font-semibold uppercase tracking-wide text-brand">
-                  Team Setup
-                </h4>
-              <div className="mt-4 grid gap-4">
-                  <div>
-                    <label className="block text-muted font-medium mb-2">
-                      Team Name *
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Enter team name"
-                      value={activeTeam.teamName}
-                      disabled={isEventLocked}
-                      onChange={(e) =>
-                        setFormData((prev) => ({
-                          ...prev,
-                          teams: prev.teams.map((team, index) =>
-                            index === activeTeamIndex
-                              ? { ...team, teamName: e.target.value }
-                              : team
-                          ),
-                        }))
-                      }
-                      className="input w-full transition-colors"
-                    />
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="card px-4 py-3">
-                      <div className="text-xs uppercase tracking-wide text-muted">
-                        Team Size Rule
-                      </div>
-                        <div className="mt-1 text-sm text-ink">
-                        {minTeamSize || "No minimum"} to {maxTeamSize || "No maximum"} members
-                      </div>
-                    </div>
-                    <div className="card px-4 py-3">
-                      <div className="text-xs uppercase tracking-wide text-muted">
-                        Captain
-                      </div>
-                      <select
-                        value={activeTeam.captainStudentId}
-                        disabled={isEventLocked || activeTeam.studentIds.length === 0}
-                        onChange={(e) =>
-                          setFormData((prev) => ({
-                            ...prev,
-                            teams: prev.teams.map((team, index) =>
-                              index === activeTeamIndex
-                                ? { ...team, captainStudentId: e.target.value }
-                                : team
-                            ),
-                          }))
-                        }
-                        className="input mt-2 w-full"
-                      >
-                        <option value="">Select captain</option>
-                        {activeTeam.studentIds.map((studentId) => {
-                          const student = students.find(
-                            (candidate) => String(candidate._id) === String(studentId)
-                          );
-                          return (
-                            <option key={studentId} value={studentId}>
-                              {student?.name || "Selected student"}
-                            </option>
-                          );
-                        })}
-                      </select>
-                    </div>
-                  </div>
-                </div>
-                <div className="card p-4">
-                  <div className="mb-3 flex items-center justify-between">
-                    <h4 className="text-sm font-semibold uppercase tracking-wide text-muted">
-                      Teams
-                    </h4>
-                    <button
-                      type="button"
-                      disabled={isEventLocked}
-                      onClick={() => {
-                        setFormData((prev) => ({
-                          ...prev,
-                          teams: [
-                            ...prev.teams,
-                            {
-                              teamName: buildDefaultTeamName(
-                                schoolDisplayName,
-                                prev.teams.length
-                              ),
-                              captainStudentId: "",
-                              studentIds: [],
-                            },
-                          ],
-                        }));
-                        setActiveTeamIndex((formData.teams || []).length);
-                      }}
-                      className="btn btn-primary btn-sm font-semibold transition-colors"
-                    >
-                      Add Team
-                    </button>
-                  </div>
-                  <div className="space-y-2">
-                    {(formData.teams || []).map((team, index) => (
-                      <div
-                        key={`${team.teamName || "team"}-${index}`}
-                        className={`card flex items-center justify-between px-3 py-2 ${
-                          index === activeTeamIndex
-                            ? "border-success bg-success-soft"
-                            : "border-line bg-surface"
-                        }`}
-                    >
-                        <button
-                          type="button"
-                          onClick={() => setActiveTeamIndex(index)}
-                          className="flex-1 text-left"
-                        >
-                          <div className="text-sm font-semibold text-ink">
-                            {team.teamName || `Team ${index + 1}`}
-                          </div>
-                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-                            <span>{team.studentIds.length} members</span>
-                            {(() => {
-                              const summary = validateTeamDraft(team, {
-                                minTeamSize,
-                                maxTeamSize,
-                              });
-                              return (
-                                <span
-                                  className={`rounded-full px-2.5 py-0.5 font-semibold ${
-                                    summary.isValid
-                                      ? "border border-success-line bg-success-soft text-success"
-                                      : "border border-danger-line bg-danger-soft text-danger"
-                                  }`}
-                                >
-                                  {summary.isValid ? "Valid" : "Needs fixes"}
-                                </span>
-                              );
-                            })()}
-                          </div>
-                        </button>
-                        {(formData.teams || []).length > 1 && (
-                          <button
-                            type="button"
-                            disabled={isEventLocked}
-                            onClick={() => {
-                              setFormData((prev) => ({
-                                ...prev,
-                                teams: prev.teams.filter((_, current) => current !== index),
-                              }));
-                              setActiveTeamIndex((prev) =>
-                                prev > 0 && prev >= index ? prev - 1 : 0
-                              );
-                            }}
-                            className="btn btn-soft-danger btn-sm ml-3 font-semibold transition-colors"
-                          >
-                            Remove
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {!isTeamEvent && (
-              <div className="rounded-card border border-brand bg-brand-soft p-4">
-                <h4 className="text-sm font-semibold uppercase tracking-wide text-brand">
-                  Individual participant registration
-                </h4>
-                <div className="mt-4 grid gap-3">
-                  <div className="card px-4 py-3">
-                    <div className="text-xs uppercase tracking-wide text-muted">
-                      Selected students
-                    </div>
-                    <div className="mt-1 text-2xl font-semibold text-ink">
-                      {formData.selectedStudents.length}
-                    </div>
-                    <p className="mt-1 text-xs text-muted">
-                      Choose students from the list on the right. This event does not need team names or captains.
-                    </p>
-                  </div>
-                  <div className="card px-4 py-3 text-sm text-muted">
-                    After you submit, the registration is saved to this event and can be updated while registration is open.
-                  </div>
-                </div>
-              </div>
-            )}
-
+      {isTeamEvent && (
+        <section>
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h3>Teams</h3>
+            <button type="button" disabled={isEventLocked} onClick={addTeam} className="btn btn-secondary btn-sm">
+              <FaPlus aria-hidden /> Add team
+            </button>
           </div>
-        </div>
-
-        {/* RIGHT COLUMN: Participant roster */}
-        <div>
-          <h3 className="font-semibold text-success mb-2 flex items-center gap-2">
-            <FaUsers className="text-xl" /> {isTeamEvent ? "Team Members" : "Participant Roster"}
-          </h3>
-          <p className="text-muted text-sm mb-4">
-            {isTeamEvent
-              ? "Build the school team by selecting roster members."
-              : "Manage participation for your students."}
-            {formData.selectedStudents.length > 0 && (
-              <span className="text-success ml-2 font-semibold">
-                ({formData.selectedStudents.length} selected)
-              </span>
-            )}
-            {isTeamEvent && (
-              <span className="text-muted ml-2">
-                ({totalSelectedTeamMembers} members across {formData.teams.length} teams)
-              </span>
-            )}
+          <p className="mb-3 text-sm text-muted">
+            {teamSizeText} {teamLimit > 0 && `Your school can send up to ${teamLimit} team${teamLimit === 1 ? "" : "s"}.`}
           </p>
-
-          <div className="mb-4 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-card border border-success-line bg-success-soft px-4 py-3">
-              <div className="text-xs uppercase tracking-wide text-success">
-                {isTeamEvent ? "Roster Size" : "Selected Team"}
-              </div>
-              <div className="mt-1 text-2xl font-semibold text-ink">
-                {isTeamEvent ? activeTeam.studentIds.length : formData.selectedStudents.length}
-              </div>
-            </div>
-            <div className="card px-4 py-3">
-              <div className="text-xs uppercase tracking-wide text-muted">
-                Selected in View
-              </div>
-              <div className="mt-1 text-2xl font-semibold text-ink">
-                {visibleSelectedCount}
-              </div>
-            </div>
-            <div className="card px-4 py-3">
-                <div className="text-xs uppercase tracking-wide text-muted">
-                Eligible Students
-                </div>
-              <div className="mt-1 text-2xl font-semibold text-ink">
-                {filteredStudents.length}
-              </div>
-            </div>
-          </div>
-
-          {/* Filters */}
-          <div className="mb-4 space-y-3">
-            {/* Status Filter Tabs */}
-            <div className="flex flex-wrap gap-2">
-              {STUDENT_STATUS_FILTERS.map((filter) => (
-                <button
-                  key={filter.id}
-                  type="button"
-                  onClick={() => setInterestedFilter(filter.id)}
-                  className={`btn btn-ghost btn-sm font-medium transition-colors ${
-                    interestedFilter === filter.id
-                      ? "bg-success text-white"
-                      : "bg-surface-2 text-muted hover:bg-line"
-                  }`}
-                  style={
-                    interestedFilter === filter.id ? { color: "#ffffff" } : undefined
-                  }
-                >
-                  <span className="">
-                    {filter.label}
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            {/* Search & Class Filter */}
-            <div className="flex gap-3">
-              <div className="card flex-1 flex items-center gap-2 px-3 py-2">
-                <FaSearch className="text-muted" />
-                <input
-                  type="text"
-                  placeholder="Search student..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="input flex-1"
-                />
-                {searchQuery && (
+          <ul className="m-0 grid list-none gap-2 p-0">
+            {(formData.teams || []).map((team, index) => {
+              const summary = validateTeamDraft(team, { minTeamSize, maxTeamSize });
+              const on = index === activeTeamIndex;
+              return (
+                <li key={index} className={`rounded-card border ${on ? "border-brand" : "border-line"}`}>
                   <button
                     type="button"
-                    onClick={() => setSearchQuery("")}
-                    className="text-muted hover:text-muted"
+                    aria-expanded={on}
+                    onClick={() => setActiveTeamIndex(index)}
+                    className="flex min-h-13 w-full items-center justify-between gap-3 px-3 py-2 text-left"
                   >
-                    <FaTimes />
-                  </button>
-                )}
-              </div>
-              <select
-                value={gradeFilter}
-                onChange={(e) => { setGradeFilter(e.target.value); setSectionFilter("all"); }}
-                className="input"
-              >
-                <option value="all">All Grades</option>
-                {Array.isArray(grades) &&
-                  grades.map((grade) => {
-                    const val = grade._id || grade;
-                    const label = grade.name || grade;
-                    return (
-                      <option key={val} value={val}>
-                        {label}
-                      </option>
-                    );
-                  })}
-              </select>
-              {sectionOptions.length > 0 && (
-                <select
-                  value={sectionFilter}
-                  onChange={(e) => setSectionFilter(e.target.value)}
-                  className="input"
-                  aria-label="Filter by section"
-                >
-                  <option value="all">All Sections</option>
-                  {sectionOptions.map((section) => (
-                    <option key={section} value={section}>{section}</option>
-                  ))}
-                </select>
-              )}
-            </div>
-          </div>
-
-          {/* Unified List */}
-          <div className="card overflow-hidden">
-            {loading ? (
-              <div className="p-4 sm:p-5 text-center text-muted">
-                Loading students...
-              </div>
-            ) : filteredStudents.length === 0 ? (
-              <div className="p-4 sm:p-5 text-center text-muted">
-                <p className="font-semibold text-muted">
-                  No students match the registration filters.
-                </p>
-                <p className="mt-1 text-sm text-muted">
-                  Clear search, change grade/status filters, or check this event&apos;s registration grades.
-                </p>
-              </div>
-            ) : (
-              <div className="max-h-[500px] overflow-y-auto">
-                {/* Select Visible */}
-                <div className="flex items-center gap-3 p-4 bg-surface border-b border-line">
-                  <input
-                    type="checkbox"
-                    disabled={isEventLocked}
-                    checked={
-                      filteredStudents.length > 0 &&
-                      filteredStudents
-                        .filter(
-                          (student) => !isTeamEvent || !otherTeamStudentIds.has(String(student._id))
-                        )
-                        .every((student) =>
-                          (isTeamEvent ? activeTeam.studentIds : formData.selectedStudents).includes(
-                            String(student._id)
-                          )
-                        )
-                    }
-                    onChange={(e) => handleSelectAll(e.target.checked)}
-                    className="w-5 h-5 rounded-control cursor-pointer accent-emerald-500"
-                  />
-                  <span className="text-ink font-medium flex-1">
-                    {isTeamEvent ? "Add All Visible To Active Team" : "Select All Visible"}
-                  </span>
-                  {(isTeamEvent ? activeTeam.studentIds.length : formData.selectedStudents.length) >
-                    0 && (
-                    <span className="badge badge-success text-xs">
-                      {isTeamEvent
-                        ? activeTeam.studentIds.length
-                        : formData.selectedStudents.length} selected
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-ink">{team.teamName || `Team ${index + 1}`}</span>
+                      <span className="block text-xs text-muted">
+                        {team.studentIds.length} member{team.studentIds.length === 1 ? "" : "s"}
+                      </span>
                     </span>
-                  )}
-                </div>
-
-                {/* Students List */}
-                <div className="divide-line">
-                  {Array.isArray(filteredStudents) &&
-                    filteredStudents.map((student) => {
-                      const request = participationMap.get(student._id);
-                      const isSelected = isTeamEvent
-                        ? activeTeam.studentIds.includes(String(student._id))
-                        : formData.selectedStudents.includes(String(student._id));
-                      const isAssignedElsewhere =
-                        isTeamEvent && otherTeamStudentIds.has(String(student._id));
-                      const assignedTeamName = isAssignedElsewhere
-                        ? (formData.teams || []).find((team, index) =>
-                            index !== activeTeamIndex &&
-                            (team.studentIds || []).includes(String(student._id))
-                          )?.teamName || "another team"
-                        : "";
-                      const requestStatus = request?.status;
-
-                      return (
-                        <div
-                          key={student._id}
-                          className={`flex items-center gap-3 p-4 transition-colors ${
-                            isSelected
-                              ? "cursor-pointer border-l border-success bg-success-soft hover:bg-success-soft"
-                              : isAssignedElsewhere
-                              ? "cursor-not-allowed bg-surface opacity-70"
-                              : "cursor-pointer hover:bg-surface"
-                          }`}
-                          onClick={() =>
-                            !isAssignedElsewhere && handleStudentToggle(String(student._id))
-                          }
+                    <span className={`badge ${summary.isValid ? "badge-success" : "badge-warning"}`}>
+                      {summary.isValid ? "Ready" : "Not ready"}
+                    </span>
+                  </button>
+                  {on && (
+                    <div className="grid gap-3 border-t border-line p-3 sm:grid-cols-2">
+                      <div>
+                        <label className="label" htmlFor="team-name">Team name</label>
+                        <input
+                          id="team-name"
+                          type="text"
+                          value={team.teamName}
+                          disabled={isEventLocked}
+                          onChange={(e) => updateActiveTeam({ teamName: e.target.value })}
+                          className="input w-full"
+                        />
+                      </div>
+                      <div>
+                        <label className="label" htmlFor="team-captain">Captain</label>
+                        <select
+                          id="team-captain"
+                          value={team.captainStudentId}
+                          disabled={isEventLocked || team.studentIds.length === 0}
+                          onChange={(e) => updateActiveTeam({ captainStudentId: e.target.value })}
+                          className="input w-full"
                         >
-                          <input
-                            disabled={isEventLocked || isAssignedElsewhere}
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => handleStudentToggle(String(student._id))}
-                            className="w-5 h-5 rounded-control cursor-pointer accent-emerald-500"
-                            onClick={(e) => e.stopPropagation()}
-                          />
+                          <option value="">{team.studentIds.length ? "Choose the captain" : "Tick members first"}</option>
+                          {team.studentIds.map((studentId) => (
+                            <option key={studentId} value={studentId}>
+                              {students.find((student) => String(student._id) === String(studentId))?.name || "Chosen student"}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      {!summary.isValid && (
+                        <p className="text-sm text-warning sm:col-span-2">Still to do: {summary.issues.join(", ")}.</p>
+                      )}
+                      {formData.teams.length > 1 && (
+                        <button type="button" disabled={isEventLocked} onClick={removeActiveTeam} className="btn btn-soft-danger btn-sm justify-self-start">
+                          Remove this team
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
-                          <div className="flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <div className="text-ink font-medium">
-                                {student.name}
-                              </div>
-                              {isSelected && (
-                                <span className="badge badge-success uppercase tracking-wide">
-                                  {isTeamEvent
-                                    ? activeTeam.captainStudentId === String(student._id)
-                                      ? "Captain"
-                                      : "Team Member"
-                                    : "Selected"}
-                                </span>
-                              )}
-                              {isAssignedElsewhere && (
-                                <span className="badge badge-neutral uppercase tracking-wide">
-                                  In {assignedTeamName}
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-muted text-sm flex items-center gap-2">
-                              <FaSchool className="text-xs" />
-                              {student.grade}
-                              {student.rollNumber
-                                ? ` - Roll ${student.rollNumber}`
-                                : ""}
-                            </div>
-                          </div>
-
-                          <div className="flex flex-wrap items-center justify-end gap-2">
-                            {requestStatus === "PENDING" && (
-                              <span className="badge badge-warning text-xs">
-                                Pending
-                              </span>
-                            )}
-                            {requestStatus === "APPROVED" && (
-                              <span className="badge badge-success inline-flex items-center gap-1 text-xs">
-                                <FaCheck className="text-2xs" />
-                                Approved
-                              </span>
-                            )}
-                            {requestStatus === "REJECTED" && (
-                              <span className="badge badge-danger inline-flex items-center gap-1 text-xs">
-                                <FaTimes className="text-2xs" />
-                                Rejected
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                </div>
-              </div>
-            )}
+      <section>
+        <h3 className="mb-2">{isTeamEvent ? `Members of ${activeTeam.teamName || "this team"}` : "Students"}</h3>
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,1fr)_10rem_10rem]">
+          <div className="relative col-span-2 md:col-span-1">
+            <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
+            <input
+              type="search"
+              placeholder="Search a student"
+              aria-label="Search a student"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+              className="input w-full pl-11"
+            />
           </div>
+          <select
+            value={gradeFilter}
+            onChange={(e) => { setGradeFilter(e.target.value); setSectionFilter("all"); }}
+            className={`input ${sectionOptions.length ? "" : "max-md:col-span-2"}`}
+            aria-label="Grade"
+          >
+            <option value="all">All grades</option>
+            {(Array.isArray(grades) ? grades : []).map((grade) => (
+              <option key={grade._id || grade} value={grade._id || grade}>{grade.name || grade}</option>
+            ))}
+          </select>
+          {sectionOptions.length > 0 && (
+            <select value={sectionFilter} onChange={(e) => setSectionFilter(e.target.value)} className="input" aria-label="Section">
+              <option value="all">All sections</option>
+              {sectionOptions.map((section) => <option key={section} value={section}>{section}</option>)}
+            </select>
+          )}
         </div>
-      </div>
+        <div className="tabs tabs-fill mt-2" role="group" aria-label="Show">
+          {STUDENT_STATUS_FILTERS.map((filter) => (
+            <button
+              key={filter.id}
+              type="button"
+              aria-pressed={interestedFilter === filter.id}
+              onClick={() => setInterestedFilter(filter.id)}
+              className={`tab ${interestedFilter === filter.id ? "is-active" : ""}`}
+            >
+              {filter.label}
+            </button>
+          ))}
+        </div>
 
-      {/* Action Buttons */}
-      <div className="mt-5 flex gap-4 justify-end">
-        <button
-          type="button"
-          disabled={isEventLocked}
-          onClick={() => {
-            setFormData({
-              teamName: "",
-              captainStudentId: "",
-              selectedStudents: [],
-              teams: [
-                {
-                  teamName: isTeamEvent
-                    ? buildDefaultTeamName(schoolDisplayName, 0)
-                    : "",
-                  captainStudentId: "",
-                  studentIds: [],
-                },
-              ],
-            });
-            setActiveTeamIndex(0);
-          }}
-          className="btn btn-ghost font-medium transition-colors"
-        >
+        <div className="mt-3 overflow-hidden rounded-card border border-line">
+          {loading ? (
+            <p className="p-4 text-center text-sm text-muted">Loading students...</p>
+          ) : filteredStudents.length === 0 ? (
+            <p className="p-4 text-center text-sm text-muted">
+              No student found. Clear the search, or check which grades can join this event.
+            </p>
+          ) : (
+            <>
+              <label className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-line bg-surface-2 px-3 text-sm font-semibold text-ink">
+                <input
+                  type="checkbox"
+                  disabled={isEventLocked || pickable.length === 0}
+                  checked={allShownChosen}
+                  onChange={(e) => handleSelectAll(e.target.checked)}
+                />
+                <span className="flex-1">All {pickable.length} shown</span>
+                <span className="font-normal text-muted">{chosenIds.length} chosen</span>
+              </label>
+              <ul className="m-0 list-none divide-y divide-line p-0 lg:max-h-[30rem] lg:overflow-y-auto">
+                {filteredStudents.map((student) => {
+                  const id = String(student._id);
+                  const chosen = chosenIds.includes(id);
+                  const elsewhere = isTeamEvent && otherTeamStudentIds.has(id);
+                  const status = participationMap.get(id)?.status;
+                  const otherTeam = elsewhere
+                    ? (formData.teams || []).find((team, index) => index !== activeTeamIndex && team.studentIds.map(String).includes(id))
+                        ?.teamName || "another team"
+                    : "";
+                  return (
+                    <li key={id}>
+                      <label className={`flex min-h-13 items-center gap-3 px-3 py-2 ${chosen ? "bg-brand-soft" : ""} ${elsewhere ? "opacity-60" : "cursor-pointer"}`}>
+                        <input
+                          type="checkbox"
+                          disabled={isEventLocked || elsewhere}
+                          checked={chosen}
+                          onChange={() => handleStudentToggle(id)}
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-semibold text-ink">{student.name}</span>
+                          <span className="block truncate text-xs text-muted">
+                            {student.grade}{student.rollNumber ? `, roll ${student.rollNumber}` : ""}
+                            {elsewhere && `, in ${otherTeam}`}
+                          </span>
+                        </span>
+                        {status && (
+                          <span className={`badge ${STATUS_TONES[status] || "badge-warning"}`}>{STATUS_LABELS[status] || status}</span>
+                        )}
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+        </div>
+      </section>
+
+      <div className="action-bar lg:border-t lg:border-line lg:pt-4">
+        <button type="button" disabled={isEventLocked || selectedParticipantCount === 0} onClick={clearAll} className="btn btn-secondary">
           Clear
         </button>
         <button
           type="submit"
           disabled={
             submitting ||
-            (isTeamEvent
-              ? totalSelectedTeamMembers === 0 || !canSubmitTeamRegistration
-              : formData.selectedStudents.length === 0) ||
-            isEventLocked
+            isEventLocked ||
+            (isTeamEvent ? totalSelectedTeamMembers === 0 || !canSubmitTeamRegistration : formData.selectedStudents.length === 0)
           }
-          className="btn btn-primary transition-colors flex items-center gap-2"
-          style={{ color: "#ffffff" }}
+          className="btn btn-primary max-lg:flex-1"
         >
-          <FaCheck />{" "}
-          <span className="">
-            {session?.user?.role === "STUDENT"
-              ? "Confirm Participation"
-              : isEditing
-              ? isTeamEvent
-                ? "Update Teams"
-                : "Update Participants"
+          {submitting
+            ? "Saving..."
+            : session?.user?.role === "STUDENT"
+              ? "Confirm"
               : isTeamEvent
-              ? "Submit Teams"
-              : "Submit Students"}{" "}
-            ({selectedParticipantCount})
-          </span>
+                ? `Save ${draftedTeams.length} team${draftedTeams.length === 1 ? "" : "s"}`
+                : `Save ${selectedParticipantCount} student${selectedParticipantCount === 1 ? "" : "s"}`}
         </button>
       </div>
     </form>

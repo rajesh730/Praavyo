@@ -1,8 +1,8 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { ArrowRight, CircleAlert, Clock3, CircleCheck, Info } from "lucide-react";
-import { getStatus } from "@/lib/parentStatus";
+import { getStatus } from "@/lib/parents/parentStatus";
 import { useParentApp } from "./ParentAppContext";
 import styles from "./ParentDesign.module.css";
 import Glyph from "@/components/ui/Glyph";

@@ -1,7 +1,7 @@
-import { defineRoute } from '@/lib/routeHandler';
-import { successResponse, APIError } from '@/lib/apiResponse';
+import { defineRoute } from '@/lib/infrastructure/routeHandler';
+import { successResponse, APIError } from '@/lib/infrastructure/apiResponse';
 import Student from '@/models/Student';
-import { getEquivalentGradeValues } from '@/lib/schoolGrades';
+import { getEquivalentGradeValues } from '@/lib/academics/schoolGrades';
 import CasSubject from '@pravyo/db/models/cas/CasSubject';
 import { offeredToSection, subjectId } from '@pravyo/core/subjectScope';
 

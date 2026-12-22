@@ -1,18 +1,18 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Notice from "@/models/Notice";
 import {
   successResponse,
   errorResponse,
   validationError,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireParentChild } from "@/lib/parentAccess";
+} from "@/lib/infrastructure/apiResponse";
+import { requireParentChild } from "@/lib/parents/parentAccess";
 import {
   buildNoticeQuery,
   recordAcknowledgement,
   recordConsent,
-} from "@/lib/parentNotices";
-import { notifyGuardians } from "@/lib/parentNotifications";
+} from "@/lib/parents/parentNotices";
+import { notifyGuardians } from "@/lib/notifications/parentNotifications";
 
 export const dynamic = "force-dynamic";
 

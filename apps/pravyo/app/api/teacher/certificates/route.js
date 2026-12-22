@@ -1,9 +1,9 @@
-import { defineRoute } from "@/lib/routeHandler";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import Achievement from "@/models/Achievement";
 import "@/models/User";
 import "@/models/Training";
-import { getActiveCertificateFilter } from "@/lib/certificates";
-import { successResponse } from "@/lib/apiResponse";
+import { getActiveCertificateFilter } from "@/lib/events/certificates";
+import { successResponse } from "@/lib/infrastructure/apiResponse";
 
 export const dynamic = "force-dynamic";
 

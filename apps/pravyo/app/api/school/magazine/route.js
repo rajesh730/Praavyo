@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import Student from "@/models/Student";
 import "@/models/MagazineIssue";
-import { buildMagazineLifecycle } from "@/lib/lifecycle";
-import { serializeMagazineIssue } from "@/lib/magazineIssues";
-import { getEquivalentGradeValues } from "@/lib/schoolGrades";
+import { buildMagazineLifecycle } from "@/lib/shared/lifecycle";
+import { serializeMagazineIssue } from "@/lib/writing/magazineIssues";
+import { getEquivalentGradeValues } from "@/lib/academics/schoolGrades";
 
 export async function GET(request) {
   try {

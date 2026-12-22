@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import mongoose from "mongoose";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import User from "@/models/User";
 import AcademicYear from "@/models/AcademicYear";
@@ -11,20 +11,20 @@ import {
   successResponse,
   errorResponse,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireApiSession, getSessionSchoolId } from "@/lib/authz";
+} from "@/lib/infrastructure/apiResponse";
+import { requireApiSession, getSessionSchoolId } from "@/lib/auth/authz";
 import {
   notifyTransferRejected,
   notifyReleaseApproved,
   notifyAdmissionApproved,
-} from "@/lib/transferNotifications";
-import { normalizeGradeValue } from "@/lib/schoolGrades";
-import { generateUniqueStudentUsername } from "@/lib/studentIdentity";
+} from "@/lib/notifications/transferNotifications";
+import { normalizeGradeValue } from "@/lib/academics/schoolGrades";
+import { generateUniqueStudentUsername } from "@/lib/students/studentIdentity";
 import {
   ensureActiveAcademicYear,
   makeEnrollmentEntry,
   closeCurrentEnrollments,
-} from "@/lib/studentEnrollment";
+} from "@/lib/students/studentEnrollment";
 import { OFF_ROSTER_STATUSES } from "@pravyo/db/studentStatus";
 
 function generateTransferCode() {

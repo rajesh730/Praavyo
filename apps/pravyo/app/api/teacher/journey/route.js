@@ -1,11 +1,11 @@
-import { defineRoute } from '@/lib/routeHandler';
-import { successResponse, APIError } from '@/lib/apiResponse';
+import { defineRoute } from '@/lib/infrastructure/routeHandler';
+import { successResponse, APIError } from '@/lib/infrastructure/apiResponse';
 import Teacher from '@/models/Teacher';
 import User from '@/models/User';
 import CasSubject from '@pravyo/db/models/cas/CasSubject';
 import TeacherMembership from '@pravyo/db/models/TeacherMembership';
 import TeacherTeachingAssignment from '@pravyo/db/models/TeacherTeachingAssignment';
-import { serializeTeacherPublicProfile } from '@/lib/teacherPublicProfile';
+import { serializeTeacherPublicProfile } from '@/lib/portfolio/teacherPublicProfile';
 
 export const dynamic = 'force-dynamic';
 

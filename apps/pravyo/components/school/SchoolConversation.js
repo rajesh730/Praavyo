@@ -1,12 +1,13 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Send as FaPaperPlane, ArrowLeft, CheckCheck as FaCheckDouble } from "lucide-react";
-import { formatParentTime, formatDuration } from "@/lib/parentFormat";
+import { formatParentTime, formatDuration } from "@/lib/parents/parentFormat";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
-import { MESSAGE_EVENTS } from "@/lib/messagingChannels";
-import { withDayBreaks } from "@/lib/messageDays";
+import { MESSAGE_EVENTS } from "@/lib/messaging/messagingChannels";
+import { withDayBreaks } from "@/lib/messaging/messageDays";
 
 function initials(name) {
   const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
@@ -44,7 +45,7 @@ export default function SchoolConversation({
       const res = await fetch(`/api/school/messages/${conversationId}`, {
         cache: "no-store",
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Could not load");
       setState({ loading: false, data: json.data, error: "" });
     } catch (err) {
@@ -89,7 +90,7 @@ export default function SchoolConversation({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: text }),
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Could not send");
 
       setDraft("");
@@ -173,7 +174,7 @@ export default function SchoolConversation({
             item.type === "day" ? (
               <div key={item.key} className="flex items-center gap-3 py-1" role="separator" aria-label={item.label}>
                 <span className="h-px flex-1 bg-line" />
-                <span className="rounded-full bg-surface px-3 py-0.5 text-2xs font-semibold text-muted shadow-card">{item.label}</span>
+                <span className="rounded-full bg-surface px-3 py-0.5 text-2xs text-muted shadow-card">{item.label}</span>
                 <span className="h-px flex-1 bg-line" />
               </div>
             ) : (

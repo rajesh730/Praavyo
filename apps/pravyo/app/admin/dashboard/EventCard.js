@@ -1,19 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { Ban as FaBan, Bell as FaBell, CalendarDays as FaCalendarAlt, Circle as FaCircle, Check as FaCheck, Download as FaDownload, SquarePen as FaEdit, History as FaHistory, Trash2 as FaTrash, Trophy as FaTrophy, Users as FaUsers, X as FaX } from "lucide-react";
-import { isTeamEventLike } from "@/lib/eventParticipationFormat";
+import { isTeamEventLike } from "@/lib/events/eventParticipationFormat";
 import {
+  formatEventWorkflowStatus,
   getEventNextActionLabel,
   getEventWorkflowStatus,
-} from "@/lib/eventWorkflow";
-import { getEventDeletionPolicy } from "@/lib/eventDeletion";
+} from "@pravyo/core/eventWorkflow";
+import { getEventDeletionPolicy } from "@/lib/events/eventDeletion";
 import AppDate from "@/components/common/AppDate";
 import EventListCard from "@/components/events/EventListCard";
-
-function formatType(value) {
-  return String(value || "EVENT").replaceAll("_", " ");
-}
 
 function getEventUnitLabel(event) {
   return isTeamEventLike(event) ? "Teams" : "Students";
@@ -41,7 +37,6 @@ export default function EventCard({
   isDeleting,
   onEdit,
   onUpdateStatus,
-  onApproval,
   actionMode = "manage",
 }) {
   const isTeamEvent = isTeamEventLike(event);
@@ -61,22 +56,6 @@ export default function EventCard({
   const gradeSummary = formatGradeSummary(event.eligibleGrades || []);
   const gradeTitle =
     event.eligibleGrades?.length > 0 ? event.eligibleGrades.join(", ") : "All grades";
-
-  const rowStats = [
-    ["Registrations", registered, getEventUnitLabel(event)],
-    ["Schools", getSchoolCount(event), "Schools"],
-    ["Pending", event.pendingEntryCount ?? 0, "Requests"],
-    ["Approved", event.approvedEntryCount ?? 0, "Entries"],
-    [
-      "Results",
-      workflowStatus === "RESULTS_PUBLISHED" ? "Published" : "Draft",
-      workflowStatus === "RESULTS_DRAFT"
-        ? "Review"
-        : workflowStatus === "RESULTS_PUBLISHED"
-        ? "Ready"
-        : "-",
-    ],
-  ];
 
   const steps = [
     {
@@ -140,189 +119,101 @@ export default function EventCard({
 
   return (
     <EventListCard accent="purple">
-      <div className="grid gap-3 px-4 py-3 xl:grid-cols-[minmax(360px,1.18fr)_minmax(520px,1fr)_210px] xl:items-start">
-        <div className="flex min-w-0 gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-brand-soft text-lg text-brand-strong">
-            {event.resultsPublished ? <FaTrophy /> : <FaEdit />}
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h3 className="max-w-[260px] truncate font-semibold text-ink">
-                {event.title}
-              </h3>
-              <span className="badge badge-brand uppercase">
-                {formatType(event.eventType)}
+      <div className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-6">
+        <div className="min-w-0">
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="min-w-0 break-words text-base">{event.title}</h3>
+            {isOrganizerPending ? (
+              <span className="badge badge-warning shrink-0">Waiting for review</span>
+            ) : isCancelledState ? (
+              <span className="badge badge-danger shrink-0">Cancelled</span>
+            ) : eventState === "ARCHIVED" ? (
+              <span className="badge badge-neutral shrink-0">Archived</span>
+            ) : (
+              <span className={`badge shrink-0 ${isFinished ? "badge-success" : "badge-brand"}`}>
+                {formatEventWorkflowStatus(workflowStatus)}
               </span>
-              <span className="badge badge-neutral uppercase">
-                {isTeamEvent ? "Team Event" : "Individual Event"}
-              </span>
-              {(isCancelledState || eventState === "ARCHIVED") && (
-                <span
-                  className={`badge badge-neutral uppercase ${
-                    isCancelledState
-                      ? "bg-danger-soft text-danger"
-                      : "bg-surface-2 text-muted"
-                  }`}
-                >
-                  {isCancelledState ? "Cancelled" : "Archived"}
-                </span>
-              )}
-              {isOrganizerPending && <span className="badge bg-warning-soft text-warning uppercase">Waiting for review</span>}
-              <span
-                title={gradeTitle}
-                className="badge badge-brand max-w-[180px] truncate uppercase"
-              >
-                Visible to {gradeSummary}
-              </span>
-            </div>
-            <p className="mt-2 line-clamp-1 text-sm text-muted">
-              {event.description || "No event description added yet."}
-            </p>
-            <div className="mt-3 flex flex-wrap gap-4 text-xs font-semibold text-muted">
-              <span className="inline-flex items-center gap-1.5">
-                <FaCalendarAlt />
-                <AppDate value={event.date} fallback="Not set" />
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <FaUsers />
-                {registered} {getEventUnitLabel(event)}
-              </span>
-              <span className="truncate">Next: {nextAction}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="min-h-[96px] border-l border-line pl-4">
-          <div className="grid grid-cols-5 gap-0 divide-line">
-            {rowStats.map(([label, value, detail]) => (
-              <div key={label} className="min-w-0 px-3 first:pl-0">
-                <p className="truncate text-2xs font-semibold text-muted">
-                  {label}
-                </p>
-                <p className="mt-1 truncate text-base font-semibold text-ink">
-                  {value}
-                </p>
-                <p className="truncate text-2xs font-semibold text-muted">
-                  {detail}
-                </p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-3 border-t border-line pt-2">
-            <div className="flex flex-wrap gap-3 text-2xs font-semibold text-muted">
-              {steps.map((step) => (
-                <span key={step.label} className="inline-flex items-center gap-1.5">
-                  <FaCircle
-                    className={
-                      step.active
-                        ? "text-brand-strong"
-                        : step.complete
-                        ? "text-success"
-                        : "text-subtle"
-                    }
-                  />
-                  {step.label}
-                </span>
-              ))}
-            </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {isArchivedMode ? (
-                policy.canDelete ? (
-                  <button
-                    type="button"
-                    disabled={isDeleting}
-                    onClick={() => onPermanentDelete?.(event)}
-                    className="btn btn-soft-danger btn-sm inline-flex items-center gap-2 transition-colors"
-                  >
-                    <FaTrash />
-                    Delete Permanently
-                  </button>
-                ) : (
-                  <span
-                    title={policy.deleteBlockedReason}
-                    className="inline-flex min-h-9 items-center gap-2 rounded-control border border-line bg-surface-2 px-3.5 py-1.5 text-2xs font-semibold text-muted"
-                  >
-                    Kept for records — cannot delete
-                  </span>
-                )
-              ) : (
-                policy.canCancel && (
-                  <button
-                    type="button"
-                    disabled={isDeleting}
-                    onClick={() => onCancel?.(event)}
-                    className="btn btn-secondary btn-sm inline-flex items-center gap-2 transition-colors"
-                  >
-                    <FaBan />
-                    Cancel Event
-                  </button>
-                )
-              )}
-            {event.participants?.length > 0 && (
-              <button
-                type="button"
-                onClick={exportToCSV}
-                className="btn btn-secondary btn-sm inline-flex items-center gap-2 transition-colors"
-              >
-                <FaDownload />
-                Export
-              </button>
             )}
-            </div>
           </div>
-        </div>
-
-        <div className="relative flex flex-col gap-2 border-l border-line pl-4">
-          {isOrganizerPending && (
+          <p className="mt-1 text-sm text-muted">
+            <AppDate value={event.date} fallback="No date" />, {isTeamEvent ? "teams" : "one by one"},{" "}
+            <span title={gradeTitle}>{gradeSummary}</span>
+          </p>
+          <p className="mt-1 line-clamp-2 text-sm text-ink">{event.description}</p>
+          <p className="mt-2 text-sm text-ink">
+            <strong>{registered}</strong> {getEventUnitLabel(event).toLowerCase()} from <strong>{getSchoolCount(event)}</strong>{" "}
+            {getSchoolCount(event) === 1 ? "school" : "schools"}. {event.approvedEntryCount ?? 0} approved,{" "}
+            {event.pendingEntryCount ?? 0} waiting.
+          </p>
+          {!isArchivedMode && !isOrganizerPending && (
             <>
-              <p className="text-xs text-muted">Approve to notify the matching schools.</p>
-              <button type="button" onClick={() => onApproval?.(event, "APPROVED")} className="btn btn-primary btn-sm inline-flex items-center justify-center gap-2">
-                <FaCheck /> Approve &amp; notify schools
-              </button>
-              <button type="button" onClick={() => onApproval?.(event, "REJECTED")} className="btn btn-secondary btn-sm inline-flex items-center justify-center gap-2">
-                <FaX /> Reject event
-              </button>
+              <ol className="steps mt-3" aria-label="Progress">
+              {steps.map((step) => (
+                <li key={step.label} className={step.active ? "is-now" : step.complete ? "is-done" : ""} aria-current={step.active ? "step" : undefined}>
+                  <span className="max-sm:sr-only">{step.label}</span>
+                </li>
+              ))}
+            </ol>
+              <p className="mt-1 text-sm text-muted">Next: {nextAction}</p>
             </>
           )}
-          {!isOrganizerPending && (
-          <>
-          {isArchivedMode ? (
-            <button
-              type="button"
-              onClick={() => onUpdateStatus?.(event._id, "ACTIVE")}
-              className="btn btn-primary btn-sm inline-flex items-center justify-center gap-2 transition-colors"
-            >
-              <FaHistory />
-              Restore Event
+        </div>
+
+        <div className="flex flex-wrap gap-2 lg:w-52 lg:flex-col">
+          {isOrganizerPending ? (
+            <Link href="/admin/dashboard?tab=approvals" className="btn btn-primary max-lg:w-full">
+              Review
+            </Link>
+          ) : isArchivedMode ? (
+            <button type="button" onClick={() => onUpdateStatus?.(event._id, "ACTIVE")} className="btn btn-primary max-lg:w-full">
+              Restore event
             </button>
           ) : (
-            <Link
-              href={`/admin/events/${event._id}/manage?tab=registrations`}
-              className="btn btn-primary btn-sm inline-flex items-center justify-center gap-2 transition-colors"
-            >
-              Continue Management
-            </Link>
+            <>
+              <Link href={`/admin/events/${event._id}/manage?tab=registrations`} className="btn btn-primary max-lg:w-full">
+                Manage event
+              </Link>
+              {actionMode !== "completed" && (
+                <button type="button" onClick={() => onEdit?.(event)} className="btn btn-secondary max-lg:flex-1">
+                  Edit
+                </button>
+              )}
+              <Link href={`/admin/events/${event._id}/manage?tab=notices`} className="btn btn-secondary max-lg:flex-1">
+                Notices
+              </Link>
+            </>
           )}
-          {!isArchivedMode && actionMode !== "completed" && (
-            <button
-              type="button"
-              onClick={() => onEdit?.(event)}
-              className="btn btn-secondary btn-sm inline-flex items-center gap-2 transition-colors"
-            >
-              <FaEdit />
-              Edit Event
+          {event.participants?.length > 0 && (
+            <button type="button" onClick={exportToCSV} className="btn btn-secondary max-lg:flex-1">
+              Export
             </button>
           )}
-          {!isArchivedMode && (
-            <Link
-              href={`/admin/events/${event._id}/manage?tab=notices`}
-              className="btn btn-secondary btn-sm inline-flex items-center gap-2 transition-colors"
-            >
-              <FaBell />
-              Event Notices
-            </Link>
-          )}
-          </>
+          {isArchivedMode ? (
+            policy.canDelete ? (
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => onPermanentDelete?.(event)}
+                className="btn btn-soft-danger max-lg:flex-1"
+              >
+                Delete forever
+              </button>
+            ) : (
+              <span title={policy.deleteBlockedReason} className="self-center text-sm text-muted">
+                Kept for records
+              </span>
+            )
+          ) : (
+            policy.canCancel && (
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => onCancel?.(event)}
+                className="btn btn-soft-danger max-lg:flex-1"
+              >
+                Cancel event
+              </button>
+            )
           )}
         </div>
       </div>

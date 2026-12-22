@@ -1,12 +1,12 @@
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
-import { defineRoute } from "@/lib/routeHandler";
-import { APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { APIError } from "@/lib/infrastructure/apiResponse";
 import MagazineIssue from "@/models/MagazineIssue";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
-import { serializeMagazineIssue } from "@/lib/magazineIssues";
-import { serializeAuthoredEra } from "@/lib/writingProvenance";
-import { getTeacherMagazineSchool } from "@/lib/teacherMagazineDesk";
+import { serializeMagazineIssue } from "@/lib/writing/magazineIssues";
+import { serializeAuthoredEra } from "@/lib/writing/writingProvenance";
+import { getTeacherMagazineSchool } from "@/lib/writing/teacherMagazineDesk";
 
 function serializeArticle(article) {
   return {

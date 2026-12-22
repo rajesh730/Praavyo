@@ -111,16 +111,16 @@ export default function SchoolTalentDiscoveryManager() {
   };
 
   if (loading) {
-    return <div className="card p-5" role="status"><p className="text-sm font-semibold text-muted">Loading talent opportunities…</p></div>;
+    return <div className="card p-5" role="status"><p className="text-sm text-muted">Loading talent opportunities…</p></div>;
   }
 
   return (
     <div className="space-y-5">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-brand-strong">School-managed opportunities</p>
+        <p className="text-xs font-semibold text-brand-strong">School-managed opportunities</p>
         <h1 className="mt-1 text-2xl font-semibold text-ink">Talent Discovery</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted">
-          Approved organisations publish opportunities. Your school reviews the announcement, chooses a student whose talent permission is confirmed, and registers that student. The student then confirms participation.
+          Praavyo approves every opportunity before you see it. Your school reviews the announcement, chooses a student whose talent permission is confirmed, and registers that student. The student then confirms participation.
         </p>
       </div>
       {message && <AlertBanner type={message.type} message={message.message} />}
@@ -144,7 +144,7 @@ export default function SchoolTalentDiscoveryManager() {
                     <p className="font-semibold text-ink">{opportunity.title}</p>
                     <p className="text-sm text-muted">{opportunity.organizer} · {opportunity.talent} · {opportunity.opportunityType.replaceAll("_", " ")}</p>
                     <p className="mt-2 max-w-3xl text-sm text-body">{opportunity.description}</p>
-                    <p className="mt-2 text-xs font-semibold text-muted">
+                    <p className="mt-2 text-xs text-muted">
                       {opportunity.registrationDeadline ? "Register by " + new Date(opportunity.registrationDeadline).toLocaleDateString() : "No registration deadline"}
                       {opportunity.eventDate ? " · Opportunity date " + new Date(opportunity.eventDate).toLocaleDateString() : ""}
                     </p>
@@ -194,7 +194,7 @@ export default function SchoolTalentDiscoveryManager() {
       <section className="card overflow-hidden">
         <div className="border-b border-line p-4">
           <h2 className="font-semibold text-ink">Requests waiting for school review</h2>
-          <p className="mt-1 text-sm text-muted">These are older direct requests. Review them only when the school is the correct gatekeeper.</p>
+          <p className="mt-1 text-sm text-muted">An organisation Praavyo approved would like to meet one of your students. You decide first.</p>
         </div>
         {requests.filter((row) => row.status === "PENDING_SCHOOL").length === 0 ? (
           <p className="p-4 text-sm text-muted">No direct requests waiting for review.</p>

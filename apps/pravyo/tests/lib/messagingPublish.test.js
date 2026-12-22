@@ -1,5 +1,5 @@
-jest.mock("@/lib/db", () => jest.fn());
-jest.mock("@/lib/realtimeBus", () => ({
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
+jest.mock("@/lib/infrastructure/realtimeBus", () => ({
   publishRealtimeEvent: jest.fn(),
 }));
 jest.mock("@/models/Conversation", () => ({
@@ -15,10 +15,10 @@ jest.mock("@/models/SchoolConfig", () => ({ __esModule: true, default: {} }));
 jest.mock("@/models/User", () => ({ __esModule: true, default: {} }));
 jest.mock("@/models/Teacher", () => ({ __esModule: true, default: {} }));
 
-import { publishRealtimeEvent } from "@/lib/realtimeBus";
+import { publishRealtimeEvent } from "@/lib/infrastructure/realtimeBus";
 import Conversation from "@/models/Conversation";
 import Message from "@/models/Message";
-import { appendMessage, publishThreadRead } from "@/lib/parentMessaging";
+import { appendMessage, publishThreadRead } from "@/lib/messaging/parentMessaging";
 
 /**
  * Realtime publishing must never disturb messaging.

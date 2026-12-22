@@ -1,9 +1,9 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
-import { successResponse, internalServerError } from "@/lib/apiResponse";
-import { requireParentChild } from "@/lib/parentAccess";
-import { loadChildProgress } from "@pravyo/cas/lib/casProgressAccess";
-import { buildStudentSubjectProgress } from "@pravyo/cas/lib/casSheetService";
+import { successResponse, internalServerError } from "@/lib/infrastructure/apiResponse";
+import { requireParentChild } from "@/lib/parents/parentAccess";
+import { loadChildProgress } from "@pravyo/cas/lib/assessment/casProgressAccess";
+import { buildStudentSubjectProgress } from "@pravyo/cas/lib/assessment/casSheetService";
 
 export const dynamic = "force-dynamic";
 

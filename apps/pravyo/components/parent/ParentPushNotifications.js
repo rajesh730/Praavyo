@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from "react";
 
 function applicationServerKey(value) {
@@ -34,7 +35,7 @@ export default function ParentPushNotifications() {
       }
       try {
         const response = await fetch("/api/parent/push-subscription", { cache: "no-store" });
-        const json = await response.json();
+        const json = await readJson(response);
         if (!response.ok) throw new Error(json.message || "Could not load push settings");
         const config = json.data || {};
         const registration = await navigator.serviceWorker.getRegistration();
@@ -110,7 +111,7 @@ export default function ParentPushNotifications() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(subscription.toJSON()),
       });
-      const json = await response.json();
+      const json = await readJson(response);
       if (!response.ok) throw new Error(json.message || "Could not enable notifications");
       setState((current) => ({ ...current, loading: false, subscribed: true, permission }));
     } catch (error) {

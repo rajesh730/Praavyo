@@ -1,10 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Archive as FaArchive, Bell as FaBell, BadgeCheck as FaCertificate, ClipboardList as FaClipboardList, SquarePen as FaEdit, Globe as FaGlobe, Layers as FaLayerGroup, Users as FaUsers } from "lucide-react";
+import { Archive as FaArchive, SquarePen as FaEdit } from "lucide-react";
 import RoundsTab from "./RoundsTab";
 import EventOverviewTab from "./EventOverviewTab";
-import EventResultsManager from "@/components/EventResultsManager";
+import EventResultsManager from "@/components/events/EventResultsManager";
 import EventNoticeManager from "./EventNoticeManager";
 import EventParticipationForm from "./EventParticipationForm";
 import StudentEventCertificatesPanel from "./StudentEventCertificatesPanel";
@@ -55,31 +55,26 @@ export default function ManagementTabs({
       id: "overview",
       label: "Overview",
       count: null,
-      icon: FaClipboardList,
     },
     !isSuperAdminPlatformManager && !isReadOnly && {
       id: "registrations",
-      label: "Register Students",
+      label: "Students",
       count: allRequests.length,
-      icon: FaUsers,
     },
     canControlEventOperations && {
       id: "rounds",
       label: "Rounds",
       count: null,
-      icon: FaLayerGroup,
     },
     canControlEventOperations && !schoolManagesNoticesCentrally && {
       id: "notices",
       label: "Notices",
       count: null,
-      icon: FaBell,
     },
     {
       id: "results",
-      label: "Results & Certificates",
+      label: "Results",
       count: null,
-      icon: FaCertificate,
     },
   ].filter(Boolean);
   const normalizedTab = activeTab === "manage" ? "registrations" : activeTab;
@@ -96,11 +91,11 @@ export default function ManagementTabs({
   const quickActions = [
     !isReadOnly &&
       canControlEventOperations &&
-      !isCompletedEvent && { label: "Edit Event", icon: FaEdit, onClick: onEdit },
+      !isCompletedEvent && { label: "Edit", icon: FaEdit, onClick: onEdit },
     !isReadOnly &&
       canControlEventOperations &&
       !isCompletedEvent && {
-        label: "Archive Event",
+        label: "Archive",
         icon: FaArchive,
         onClick: onArchive,
         danger: true,
@@ -108,87 +103,45 @@ export default function ManagementTabs({
   ].filter((action) => action && typeof action.onClick === "function");
 
   return (
-    <div className="mb-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_240px]">
+    <div className="mb-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_240px] lg:items-start">
       <div className="card overflow-hidden">
-        <div className="flex overflow-x-auto border-b border-line bg-surface px-2">
+        <div role="tablist" aria-label="Parts of this event" className="scrollbar-hidden flex overflow-x-auto border-b border-line">
           {availableTabs.map((tab) => {
-            const Icon = tab.icon;
             const isSelected = selectedTab === tab.id;
-            const hasCount = tab.count !== null;
-            const hasParticipants = Number(tab.count || 0) > 0;
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`btn btn-ghost relative inline-flex shrink-0 items-center gap-2 transition-colors ${
-                  isSelected
-                    ? "bg-surface-2 text-brand-strong after:absolute after:bottom-0 after:left-2 after:right-2 after:h-[3px] after:rounded-full after:bg-brand"
-                    : "text-brand-strong hover:bg-surface hover:text-brand-strong"
-                }`}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={(clicked) => {
+                  setActiveTab(tab.id);
+                  clicked.currentTarget.scrollIntoView({ inline: "center", block: "nearest" });
+                }}
+                className={`min-h-12 shrink-0 border-b-[3px] px-4 text-sm ${isSelected ? "border-marigold font-semibold text-ink" : "border-transparent font-medium text-muted hover:text-ink"}`}
               >
-                <span
-                  className={`inline-flex h-7 w-7 items-center justify-center rounded-control text-xs transition-colors ${
-                    isSelected
-                      ? "bg-surface text-brand-strong shadow-card"
-                      : "bg-surface-2 text-brand-strong"
-                  }`}
-                >
-                  <Icon />
-                </span>
                 {tab.label}
-                {hasCount && (
-                  <span
-                    className={`badge badge-neutral inline-flex min-w-6 items-center justify-center ${
-                      hasParticipants
-                        ? "border-success-line bg-success-soft text-success"
-                        : "border-line-strong bg-surface text-brand-strong"
-                    }`}
-                    title={`${tab.count} participant${tab.count === 1 ? "" : "s"}`}
-                  >
-                    {tab.count}
-                  </span>
-                )}
+                {tab.count > 0 && <span className="ml-1.5 text-muted">{tab.count}</span>}
               </button>
             );
           })}
         </div>
 
-        <div className="bg-surface p-3 md:p-4">
+        <div className="p-4">
           {selectedTab === "overview" && (
             <EventOverviewTab
               event={event}
-              capacityInfo={capacityInfo}
               requests={requests}
               setActiveTab={setActiveTab}
             />
           )}
 
           {selectedTab === "registrations" && (
-            <div className="space-y-4">
-              {!isSuperAdminPlatformManager && (
-                <div className="card p-4">
-                  <div className="mb-4 flex flex-col gap-2 border-b border-line pb-4 md:flex-row md:items-end md:justify-between">
-                    <div>
-                      <h2 className="font-semibold text-ink">
-                        Register Students
-                      </h2>
-                      <p className="mt-1 text-sm text-muted">
-                        Add or update the students and teams for this competition.
-                      </p>
-                    </div>
-                    <div className="card px-3 py-2 text-xs font-semibold text-brand-strong">
-                      {capacityInfo.filled || 0}
-                      {capacityInfo.total ? `/${capacityInfo.total}` : ""} registered
-                    </div>
-                  </div>
-                  <EventParticipationForm
-                    event={event}
-                    isEditing={allRequests.length > 0}
-                    onSuccess={onDataChange}
-                  />
-                </div>
-              )}
-            </div>
+            <EventParticipationForm
+              event={event}
+              isEditing={allRequests.length > 0}
+              onSuccess={onDataChange}
+            />
           )}
 
           {selectedTab === "rounds" && (
@@ -223,7 +176,6 @@ export default function ManagementTabs({
             ) : (
               <EventResultsManager
                 fixedEventId={event.id || event._id}
-                embedded
                 // Only the event's operator can edit results. For a platform
                 // event a participating school can view their own students'
                 // results, so it is read-only for them.
@@ -240,76 +192,38 @@ export default function ManagementTabs({
         </div>
       </div>
 
-      <aside className="space-y-3">
+      <aside className="card p-4">
+        <dl className="m-0 divide-y divide-line">
+          {[
+            ["Schools taking part", capacityInfo.schoolCount || 1],
+            [event.participationFormat === "TEAM" ? "Teams joined" : "Students joined", capacityInfo.filled || 0],
+            canControlEventOperations && ["Rounds finished", completedRounds],
+            ["Certificates given", certificatesIssued || 0],
+          ].filter(Boolean).map(([name, value]) => (
+            <div key={name} className="flex items-center justify-between gap-3 py-2 text-sm first:pt-0">
+              <dt className="text-muted">{name}</dt>
+              <dd className="m-0 font-semibold text-ink">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {selectedTab === "notices" && (
+          <p className="border-t border-line pt-3 text-sm text-muted">
+            Published notices show on the public event page and on the school&apos;s event card.
+          </p>
+        )}
         {quickActions.length > 0 && (
-        <div className="card p-3">
-          <h3 className="mb-3 font-semibold text-ink">Event Actions</h3>
-          <div className="space-y-1.5">
+          <div className="mt-2 flex gap-2 border-t border-line pt-3 lg:flex-col">
             {quickActions.map((action) => {
               const Icon = action.icon;
               return (
-                <button
-                  key={action.label}
-                  type="button"
-                  onClick={action.onClick}
-                  className={`btn btn-ghost btn-sm flex w-full items-center justify-between text-left transition-colors ${
-                    action.danger ? "text-danger" : "text-brand-strong"
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <Icon />
-                    {action.label}
-                  </span>
-                  <span>&gt;</span>
+                <button key={action.label} type="button" onClick={action.onClick} className={`btn max-lg:flex-1 ${action.danger ? "btn-soft-danger" : "btn-secondary"}`}>
+                  <Icon aria-hidden /> {action.label}
                 </button>
               );
             })}
           </div>
-        </div>
-        )}
-
-        <div className="card p-3">
-          <h3 className="mb-3 font-semibold text-ink">At a Glance</h3>
-          <div className="space-y-3">
-            {[
-              ["Schools Participated", capacityInfo.schoolCount || 1, FaUsers],
-              ["Total Participant", capacityInfo.filled || 0, FaUsers],
-              canControlEventOperations && ["Rounds Completed", completedRounds, FaLayerGroup],
-              ["Certificates Issued", certificatesIssued || 0, FaCertificate],
-            ].filter(Boolean).map(([label, value, Icon]) => (
-              <div
-                key={label}
-                className="flex items-center justify-between gap-3 rounded-control bg-surface px-3 py-2"
-              >
-                <span className="inline-flex items-center gap-2 text-2xs font-semibold text-muted">
-                  <Icon className="text-brand-strong" />
-                  {label}
-                </span>
-                <strong className="text-sm font-semibold text-ink">{value}</strong>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {selectedTab === "notices" && (
-          <div className="rounded-card border border-success-line bg-success-soft p-4 shadow-card">
-            <div className="flex gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-success">
-                <FaGlobe />
-              </span>
-              <div>
-                <h3 className="font-semibold text-ink">
-                  Where notices appear
-                </h3>
-                <p className="mt-2 text-xs font-semibold leading-5 text-success">
-                  Published notices are visible on the public event page and in
-                  the school dashboard event card.
-                </p>
-              </div>
-            </div>
-          </div>
         )}
       </aside>
-      </div>
+    </div>
   );
 }

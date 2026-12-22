@@ -1,8 +1,8 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
-jest.mock("@/lib/parentCredentials", () => ({ issueParentAccess: jest.fn() }));
-jest.mock("@/lib/parentIdentity", () => ({ normalizeParentId: (v) => v }));
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
+jest.mock("@/lib/parents/parentCredentials", () => ({ issueParentAccess: jest.fn() }));
+jest.mock("@/lib/parents/parentIdentity", () => ({ normalizeParentId: (v) => v }));
 jest.mock("@/models/GuardianInvitation", () => ({
   __esModule: true,
   default: { find: jest.fn(), create: jest.fn() },
@@ -38,7 +38,7 @@ import { getServerSession } from "next-auth";
 import Parent from "@/models/Parent";
 import ParentStudentLink from "@/models/ParentStudentLink";
 import Student from "@/models/Student";
-import { issueParentAccess } from "@/lib/parentCredentials";
+import { issueParentAccess } from "@/lib/parents/parentCredentials";
 import { POST, PATCH } from "@/app/api/school/guardians/route";
 
 /**

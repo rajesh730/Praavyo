@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/authOptions";
-import connectDB from "@/lib/db";
+import { authOptions } from "@/lib/auth/authOptions";
+import connectDB from "@/lib/infrastructure/db";
 import Achievement from "@/models/Achievement";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
-import { loadOrganizerBrands, organizerBrandFor } from "@/lib/organizerBranding";
-import { isActiveCertificateRecord, isPublicTrainingCertificate } from "@/lib/certificates";
+import { ORGANIZER_FIELDS, trainingBrand } from "@/lib/trainings/trainingHost";
+import { loadOrganizerBrands, organizerBrandFor } from "@/lib/talent/organizerBranding";
+import { isActiveCertificateRecord, isPublicTrainingCertificate } from "@/lib/events/certificates";
 import CertificatePrintActions from "@/components/certificates/CertificatePrintActions";
 import CertificateSheet, {
   resolveEventOwnership,
@@ -32,7 +33,7 @@ async function getCertificate(id) {
         "title eventType eventOwnershipType ownerType ownerId createdBy date visibility participationFormat eventScope resultsPublished",
     })
     .populate("program", "title date venue certificatesPublishedAt")
-    .populate("training", "title duration audience status")
+    .populate({ path: "training", select: "title duration audience status ownerType organizer", populate: { path: "organizer", select: ORGANIZER_FIELDS } })
     .lean();
 
   if (!achievement?.school?._id) {
@@ -51,7 +52,7 @@ async function getCertificate(id) {
   return {
     ...achievement,
     schoolProfile: schoolProfile || null,
-    organizerBrand: organizerBrandFor(achievement.event, organizerBrands),
+    organizerBrand: trainingBrand(achievement.training) || organizerBrandFor(achievement.event, organizerBrands),
   };
 }
 
@@ -62,6 +63,11 @@ async function getCertificate(id) {
 // certificate is public while its training is on the public site (the public
 // training page links it: isPublicTrainingCertificate); otherwise it falls back
 // to this rule, where the teacher it was issued to also counts.
+const isIssuer = (achievement, userId) => {
+  const organizer = achievement.training?.organizer;
+  return Boolean(organizer && userId && String(organizer._id || organizer) === userId);
+};
+
 async function canViewProgramCertificate({ achievement, session }) {
   const role = session?.user?.role;
   const userId = String(session?.user?.id || "");
@@ -71,6 +77,8 @@ async function canViewProgramCertificate({ achievement, session }) {
 
   if (role === "SUPER_ADMIN") return true;
   if (role === "SCHOOL_ADMIN") return userId === schoolId;
+  // The organisation sees the certificates it issued.
+  if (role === "ORGANIZER") return isIssuer(achievement, userId);
   if (role === "TEACHER") {
     // A teacher keeps their own training certificate after moving school.
     return (teacherId && userId === teacherId) || String(session?.user?.schoolId || "") === schoolId;
@@ -136,7 +144,7 @@ export default async function CertificatePage({ params, searchParams }) {
     isActiveCertificateRecord(achievement) &&
     Boolean(
       isTrainingCertificate
-        ? true // issued only when Praavyo completes the school's training
+        ? true // issued only when the host completes the school's training
         : achievement?.program
           ? achievement.program?.certificatesPublishedAt
           : achievement?.event?.resultsPublished

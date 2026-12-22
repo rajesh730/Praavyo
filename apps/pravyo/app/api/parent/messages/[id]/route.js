@@ -1,4 +1,4 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Conversation from "@/models/Conversation";
 import Message from "@/models/Message";
 import Student from "@/models/Student";
@@ -8,13 +8,13 @@ import {
   errorResponse,
   validationError,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireParentSession } from "@/lib/parentAccess";
+} from "@/lib/infrastructure/apiResponse";
+import { requireParentSession } from "@/lib/parents/parentAccess";
 import {
   appendMessage,
   markConversationRead,
   sanitiseAttachments,
-} from "@/lib/parentMessaging";
+} from "@/lib/messaging/parentMessaging";
 
 export const dynamic = "force-dynamic";
 

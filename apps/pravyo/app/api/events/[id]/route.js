@@ -1,15 +1,18 @@
+import { APIError } from "@/lib/infrastructure/apiResponse";
+import { assertSelectedSchoolsActive, cleanAudienceTargeting } from "@/lib/schools/schoolAudience";
+import { announceSubmission, assertActiveOrganizer } from "@/lib/talent/organizerReviews";
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
-import { syncEventSchoolInvitations } from "@/lib/eventInvitations";
-import { getEventDeletionPolicy } from "@/lib/eventDeletion";
-import { validateEventDates } from "@/lib/eventDates";
-import { validateEventCapacity } from "@/lib/eventCapacity";
-import { normalizeGradeValue } from "@/lib/schoolGrades";
-import { publishEventRealtimeUpdate } from "@/lib/eventRealtime";
-import { normalizeEventWorkflowStatus } from "@/lib/eventWorkflow";
-import { canManageEventRecord, requireApiSession } from "@/lib/authz";
-import { activeSchoolTeacherIds } from "@/lib/eventManagers";
+import { syncEventSchoolInvitations } from "@/lib/events/eventInvitations";
+import { getEventDeletionPolicy } from "@/lib/events/eventDeletion";
+import { validateEventDates } from "@pravyo/core/eventDates";
+import { validateEventCapacity } from "@/lib/events/eventCapacity";
+import { normalizeGradeValue } from "@/lib/academics/schoolGrades";
+import { publishEventRealtimeUpdate } from "@/lib/events/eventRealtime";
+import { normalizeEventWorkflowStatus } from "@pravyo/core/eventWorkflow";
+import { canManageEventRecord, requireApiSession } from "@/lib/auth/authz";
+import { activeSchoolTeacherIds } from "@/lib/events/eventManagers";
 
 function normalizeParticipationFormat(value) {
   return value === "TEAM" ? "TEAM" : "INDIVIDUAL";
@@ -84,6 +87,7 @@ export async function PUT(req, props) {
       lifecycleStatus,
       eventWorkflowStatus,
       assignedMentors,
+      targeting,
     } = await req.json();
 
     await connectDB();
@@ -95,6 +99,26 @@ export async function PUT(req, props) {
 
     if (!canManageEventRecord(session, event)) {
       return NextResponse.json({ message: "Forbidden" }, { status: 403 });
+    }
+
+    const organizerEdit = session.user.role === "ORGANIZER";
+    if (organizerEdit) assertActiveOrganizer(session);
+    // What Praavyo approved is what schools joined: afterwards the organisation
+    // may still move dates and limits, not turn it into something else.
+    if (organizerEdit && event.status === "APPROVED") {
+      const sameText = (next, current) => next === undefined || String(next ?? "").trim() === String(current ?? "").trim();
+      const grades = (list) => (Array.isArray(list) ? list.map(normalizeGradeValue).filter(Boolean).sort().join("|") : "");
+      if (
+        !sameText(title, event.title) ||
+        !sameText(description, event.description) ||
+        (eventType && eventType !== event.eventType) ||
+        (eligibleGrades !== undefined && grades(eligibleGrades) !== grades(event.eligibleGrades))
+      ) {
+        return NextResponse.json(
+          { message: "The name, description, type and grades were approved by Praavyo and can no longer change. Ask Praavyo to correct them for you." },
+          { status: 409 }
+        );
+      }
     }
 
     if (date !== undefined || registrationDeadline !== undefined) {
@@ -302,7 +326,23 @@ export async function PUT(req, props) {
       event.eventWorkflowStatus = nextWorkflowStatus;
     }
 
+    // A corrected event that is not approved yet goes (back) to Praavyo.
+    const resubmitted = organizerEdit && ["PENDING", "REJECTED"].includes(event.status);
+    if (resubmitted) {
+      if (targeting) {
+        const cleaned = cleanAudienceTargeting(targeting);
+        await assertSelectedSchoolsActive(cleaned);
+        event.targeting = cleaned;
+      }
+      event.status = "PENDING";
+      event.reviewReason = "";
+      event.submittedAt = new Date();
+    }
+
     await event.save();
+    if (resubmitted) {
+      await announceSubmission({ kind: "EVENT", id: event._id, title: event.title, session, request: req });
+    }
 
     // An organiser restoring a cancelled event re-invites its schools (the
     // cancel withdrew them); an edit refreshes the title schools see.
@@ -323,6 +363,7 @@ export async function PUT(req, props) {
       { status: 200 }
     );
   } catch (error) {
+    if (error instanceof APIError) return NextResponse.json({ message: error.message }, { status: error.status });
     console.error("Update Event Error:", error);
     return NextResponse.json(
       { message: "Error updating event" },

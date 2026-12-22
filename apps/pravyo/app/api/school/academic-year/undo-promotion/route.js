@@ -1,14 +1,14 @@
 import mongoose from "mongoose";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import AcademicYear from "@/models/AcademicYear";
 import PromotionRun from "@/models/PromotionRun";
 import CasExam from "@pravyo/db/models/cas/CasExam";
 import CasAssessment from "@pravyo/db/models/cas/CasAssessment";
 import InternalExam from "@pravyo/db/models/cas/InternalExam";
-import { successResponse, errorResponse, internalServerError } from "@/lib/apiResponse";
-import { requireApiSession, getSessionSchoolId } from "@/lib/authz";
-import { stateFingerprint, studentState, undoBlocker, UNDO_WINDOW_DAYS } from "@/lib/promotionUndo";
+import { successResponse, errorResponse, internalServerError } from "@/lib/infrastructure/apiResponse";
+import { requireApiSession, getSessionSchoolId } from "@/lib/auth/authz";
+import { stateFingerprint, studentState, undoBlocker, UNDO_WINDOW_DAYS } from "@/lib/academics/promotionUndo";
 import { gradeRank } from "@pravyo/core/gradeLevels";
 
 export const dynamic = "force-dynamic";

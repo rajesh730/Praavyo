@@ -1,13 +1,13 @@
 import bcrypt from "bcryptjs";
-import { requireApiSession } from "@/lib/authz";
+import { requireApiSession } from "@/lib/auth/authz";
 import {
   errorResponse,
   successResponse,
   unauthorizedError,
   validationError,
-} from "@/lib/apiResponse";
-import connectDB from "@/lib/db";
-import { recordSettingsAudit } from "@/lib/settingsAudit";
+} from "@/lib/infrastructure/apiResponse";
+import connectDB from "@/lib/infrastructure/db";
+import { recordSettingsAudit } from "@/lib/settings/settingsAudit";
 import User from "@/models/User";
 
 function isStrongPassword(value) {

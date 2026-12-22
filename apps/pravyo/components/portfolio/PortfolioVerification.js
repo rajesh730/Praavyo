@@ -4,7 +4,7 @@ import { useState } from "react";
 import { BadgeCheck, Mail, UserCheck } from "lucide-react";
 import Input from "@/components/ui/Input";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
-import { formatDate } from "@/lib/nepaliDate";
+import { formatDate } from "@/lib/shared/nepaliDate";
 
 async function send(url, options) {
   const response = await fetch(url, options);
@@ -98,13 +98,13 @@ export default function PortfolioVerification({ entry, role = "STUDENT", onChang
   return (
     <div className="mt-2 space-y-2">
       {verification.status === "REQUESTED" && (
-        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <span>Waiting for {asked || "the verifier"} to confirm.</span>
           <button type="button" onClick={withdraw} disabled={busy} className="btn btn-ghost btn-sm">Withdraw request</button>
         </div>
       )}
       {verification.status === "DECLINED" && (
-        <p className="text-xs font-semibold text-muted">
+        <p className="text-xs text-muted">
           Not confirmed by {verification.decidedByName || "the verifier"}
           {verification.note ? `: "${verification.note}"` : "."} Edit the entry or ask someone else.
         </p>

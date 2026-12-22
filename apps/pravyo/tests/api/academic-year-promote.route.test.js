@@ -1,6 +1,6 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/Student", () => ({
   __esModule: true,
   default: { find: jest.fn(), distinct: jest.fn() },
@@ -22,8 +22,8 @@ jest.mock("@/models/PromotionRun", () => ({
   default: { create: jest.fn().mockResolvedValue({}) },
 }));
 // Real makeEnrollmentEntry / closeCurrentEnrollments; only stub the year lookup.
-jest.mock("@/lib/studentEnrollment", () => {
-  const actual = jest.requireActual("@/lib/studentEnrollment");
+jest.mock("@/lib/students/studentEnrollment", () => {
+  const actual = jest.requireActual("@/lib/students/studentEnrollment");
   return {
     ...actual,
     ensureActiveAcademicYear: jest.fn().mockResolvedValue({

@@ -1,10 +1,10 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import { applyRateLimit } from "@pravyo/auth/rateLimit";
 import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
 import Student from "@/models/Student";
 import Teacher from "@/models/Teacher";
-import { hashIssuerToken, notifyStudentOfDecision } from "@/lib/portfolioVerification";
+import { hashIssuerToken, notifyStudentOfDecision } from "@/lib/portfolio/portfolioVerification";
 
 export const dynamic = "force-dynamic";
 

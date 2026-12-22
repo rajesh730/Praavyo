@@ -1,7 +1,7 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
-jest.mock("@/lib/parentCredentials", () => ({
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
+jest.mock("@/lib/parents/parentCredentials", () => ({
   issueParentAccess: jest.fn(),
   revokeParentAccess: jest.fn(),
 }));
@@ -28,7 +28,7 @@ jest.mock("@/models/User", () => ({
   // complete card.
   default: { findById: jest.fn() },
 }));
-jest.mock("@/lib/parentJourney", () => ({ buildStudentJourney: jest.fn() }));
+jest.mock("@/lib/parents/parentJourney", () => ({ buildStudentJourney: jest.fn() }));
 
 import { getServerSession } from "next-auth";
 import Parent from "@/models/Parent";
@@ -38,7 +38,7 @@ import User from "@/models/User";
 import {
   issueParentAccess,
   revokeParentAccess,
-} from "@/lib/parentCredentials";
+} from "@/lib/parents/parentCredentials";
 import {
   GET,
   POST,

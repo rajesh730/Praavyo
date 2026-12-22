@@ -1,13 +1,11 @@
 import mongoose from "mongoose";
-import { defineRoute } from "@/lib/routeHandler";
-import { APIError, successResponse } from "@/lib/apiResponse";
-import { runAfterResponse } from "@/lib/afterResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { APIError, successResponse } from "@/lib/infrastructure/apiResponse";
+import { announceSubmission, assertActiveOrganizer } from "@/lib/talent/organizerReviews";
 import TalentOpportunity from "@pravyo/db/models/TalentOpportunity";
 import TalentDiscoveryRequest from "@pravyo/db/models/TalentDiscoveryRequest";
-import User from "@/models/User";
-import { resolveTalentItem } from "@/lib/talentCatalog";
-import { cleanAudienceTargeting } from "@/lib/schoolAudience";
-import { notifyTalentOpportunityPublished } from "@/lib/talentOpportunities";
+import { resolveTalentItem } from "@/lib/talent/talentCatalog";
+import { assertSelectedSchoolsActive, cleanAudienceTargeting } from "@/lib/schools/schoolAudience";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +19,7 @@ function serialize(row, counts = {}) {
   return {
     id: idOf(row._id),
     title: row.title,
+    reviewReason: row.status === "REJECTED" ? row.reviewReason || "" : "",
     opportunityType: row.opportunityType,
     category: row.category,
     talent: row.talent,
@@ -67,9 +66,7 @@ export const GET = defineRoute(
 export const POST = defineRoute(
   { roles: ["ORGANIZER"], errorMessage: "Failed to publish opportunity" },
   async ({ request, session }) => {
-    if (!["APPROVED", "SUBSCRIBED"].includes(String(session.user.status || "").toUpperCase())) {
-      throw new APIError("Your organisation account is not active yet", 403, "ACCOUNT_NOT_ACTIVE");
-    }
+    assertActiveOrganizer(session);
     const body = await request.json().catch(() => ({}));
     const title = clean(body.title, 160);
     const description = clean(body.description, 1600);
@@ -80,7 +77,7 @@ export const POST = defineRoute(
     const registrationDeadline = body.registrationDeadline ? new Date(body.registrationDeadline) : null;
     const eventDate = body.eventDate ? new Date(body.eventDate) : null;
     if (!title || !description || !category || !requestedTalent || !TYPES.includes(opportunityType)) {
-      throw new APIError("Complete the opportunity details before publishing", 400, "VALIDATION_ERROR");
+      throw new APIError("Complete the opportunity details before sending", 400, "VALIDATION_ERROR");
     }
     // Built-in or organiser-added talent, stored with its canonical spelling.
     const talent = await resolveTalentItem(category, requestedTalent);
@@ -90,17 +87,9 @@ export const POST = defineRoute(
     if (registrationDeadline && registrationDeadline.getTime() < Date.now()) throw new APIError("Registration deadline must be in the future", 400, "VALIDATION_ERROR");
     if (eventDate && registrationDeadline && registrationDeadline > eventDate) throw new APIError("Registration deadline cannot be after the event date", 400, "VALIDATION_ERROR");
 
-    if (targeting.reachType === "SELECTED_SCHOOLS") {
-      const count = await User.countDocuments({
-        _id: { $in: targeting.selectedSchools },
-        role: "SCHOOL_ADMIN",
-        status: { $in: ["APPROVED", "SUBSCRIBED"] },
-      });
-      if (count !== targeting.selectedSchools.length) throw new APIError("One or more selected schools are unavailable", 400, "VALIDATION_ERROR");
-    }
+    await assertSelectedSchoolsActive(targeting);
 
-    const opportunity = await TalentOpportunity.create({
-      organizer: session.user.id,
+    const details = {
       title,
       opportunityType,
       category,
@@ -110,12 +99,26 @@ export const POST = defineRoute(
       eligibleGrades: Array.isArray(body.eligibleGrades) ? body.eligibleGrades.map((grade) => clean(grade, 40)).filter(Boolean).slice(0, 20) : [],
       registrationDeadline,
       eventDate,
-      status: "PUBLISHED",
-      publishedAt: new Date(),
-    });
-    const populated = await TalentOpportunity.findById(opportunity._id).populate("organizer", "organizationName name").lean();
-    runAfterResponse(() => notifyTalentOpportunityPublished(populated));
-    return successResponse(201, "Opportunity published", { opportunity: serialize(populated) });
+      // Schools see nothing until the Super Admin approves it.
+      status: "PENDING",
+      submittedAt: new Date(),
+      reviewReason: "",
+    };
+    // With an id: a corrected version of one that is not approved yet.
+    let opportunity;
+    if (body.id) {
+      if (!mongoose.Types.ObjectId.isValid(String(body.id))) throw new APIError("Opportunity not found", 404, "NOT_FOUND");
+      opportunity = await TalentOpportunity.findOneAndUpdate(
+        { _id: String(body.id), organizer: session.user.id, status: { $in: ["PENDING", "REJECTED"] } },
+        { $set: details },
+        { new: true, runValidators: true }
+      );
+      if (!opportunity) throw new APIError("An approved opportunity can no longer be changed. Close it and send a new one.", 409, "ALREADY_APPROVED");
+    } else {
+      opportunity = await TalentOpportunity.create({ organizer: session.user.id, ...details });
+    }
+    await announceSubmission({ kind: "OPPORTUNITY", id: opportunity._id, title, session, request });
+    return successResponse(201, "Opportunity sent to Praavyo for approval", { opportunity: serialize(opportunity) });
   }
 );
 
@@ -130,16 +133,16 @@ export const PATCH = defineRoute(
     }
     const opportunity = await TalentOpportunity.findOne({ _id: id, organizer: session.user.id });
     if (!opportunity) throw new APIError("Opportunity not found", 404, "NOT_FOUND");
+    // Only what Praavyo approved can be closed or opened again.
+    if (!["PUBLISHED", "CLOSED"].includes(opportunity.status)) {
+      throw new APIError("Praavyo has not approved this opportunity yet", 409, "NEEDS_APPROVAL");
+    }
     if (status === "PUBLISHED" && isExpired(opportunity)) {
       throw new APIError("This opportunity cannot be reopened after its deadline or opportunity date", 409, "OPPORTUNITY_EXPIRED");
     }
     opportunity.status = status;
     opportunity.closedAt = status === "CLOSED" ? new Date() : null;
     await opportunity.save();
-    if (status === "PUBLISHED") {
-      const populated = await TalentOpportunity.findById(opportunity._id).populate("organizer", "organizationName name").lean();
-      runAfterResponse(() => notifyTalentOpportunityPublished(populated));
-    }
     return successResponse(200, status === "CLOSED" ? "Opportunity closed" : "Opportunity published", { opportunity: serialize(opportunity) });
   }
 );

@@ -4,7 +4,7 @@ import {
   assessmentExamFilter,
   examsThroughSelected,
   resultScopeKey,
-} from '../lib/casExamScope.js';
+} from '../lib/exams/casExamScope.js';
 
 test('cumulative scope includes exams only through the selected exam', () => {
   const exams = [{ _id: 'first' }, { _id: 'second' }, { _id: 'board' }];

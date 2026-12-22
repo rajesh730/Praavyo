@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { ALL_WRITING_CATEGORIES } from "../lib/writingCategories.js";
+import { ALL_WRITING_CATEGORIES } from "@pravyo/core/writingCategories";
 
 const MAX_WRITING_CONTENT_LENGTH = 50000;
 

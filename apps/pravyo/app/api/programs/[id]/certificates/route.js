@@ -1,8 +1,8 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { APIError, successResponse } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { APIError, successResponse } from "@/lib/infrastructure/apiResponse";
 import Achievement from "@/models/Achievement";
 import "@/models/Student";
-import { canManageProgram, loadProgram } from "@/lib/performancePrograms";
+import { canManageProgram, loadProgram } from "@/lib/events/performancePrograms";
 
 /** GET /api/programs/[id]/certificates — issued certificates, for staff. */
 export const GET = defineRoute(

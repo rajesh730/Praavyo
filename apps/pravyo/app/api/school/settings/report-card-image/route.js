@@ -1,10 +1,10 @@
 import mongoose from "mongoose";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import MediaAsset from "@/models/MediaAsset";
 import SchoolConfig from "@/models/SchoolConfig";
-import { deleteMediaAssets } from "@/lib/mediaCleanup";
-import { errorResponse, successResponse, validationError } from "@/lib/apiResponse";
+import { deleteMediaAssets } from "@/lib/media/mediaCleanup";
+import { errorResponse, successResponse, validationError } from "@/lib/infrastructure/apiResponse";
 
 function assetIdFromUrl(value) {
   const url = String(value || "").trim();

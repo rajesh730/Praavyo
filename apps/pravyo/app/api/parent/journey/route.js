@@ -1,12 +1,12 @@
-import { successResponse, internalServerError } from "@/lib/apiResponse";
-import { requireParentChild } from "@/lib/parentAccess";
+import { successResponse, internalServerError } from "@/lib/infrastructure/apiResponse";
+import { requireParentChild } from "@/lib/parents/parentAccess";
 import {
   buildStudentJourney,
   groupJourney,
   matchesFilter,
   JOURNEY_FILTERS,
   JOURNEY_GROUP_BY,
-} from "@/lib/parentJourney";
+} from "@/lib/parents/parentJourney";
 
 export const dynamic = "force-dynamic";
 

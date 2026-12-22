@@ -1,8 +1,8 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse } from "@/lib/infrastructure/apiResponse";
 import Teacher from "@/models/Teacher";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
-import { suggestTeacherUsername } from "@/lib/teacherAccounts";
+import { suggestTeacherUsername } from "@/lib/teachers/teacherAccounts";
 
 /**
  * Registration helper.

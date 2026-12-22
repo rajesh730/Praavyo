@@ -1,66 +1,62 @@
 "use client";
 
 import Link from "next/link";
-import { Menu } from "lucide-react";
+import { LayoutGrid } from "lucide-react";
+import { HREF_INDICATOR_KEYS } from "@/components/navigation/appNavigation";
+import useWorkIndicators from "@/lib/client/useWorkIndicators";
 
 /**
- * Phone bottom navigation for the signed-in shells.
+ * Phone bottom navigation for the signed-in shells: the role's daily screens
+ * (getTabLinks) and "More", which opens every other screen. Hidden from the
+ * lg breakpoint up, where the side menu is always visible.
  *
- * Shows the first few existing destinations of the user's navigation and a
- * "Menu" button that opens the full navigation drawer, so every module stays
- * reachable without inventing new routes. Hidden from the lg breakpoint up,
- * where the sidebar is always visible.
- *
- * `links` items: { name, href, icon }. `isActive(link)` decides the current
- * item using the same rule as the sidebar.
+ * `links`: the tabs. `allLinks`: the full menu, so "More" can carry a dot when
+ * something is waiting on a screen that has no tab of its own.
  */
-export default function AppTabBar({ links = [], isActive, onOpenMenu, menuOpen = false, max = 4 }) {
-  const primary = links.slice(0, max);
+export default function AppTabBar({ links = [], allLinks = links, isActive, onOpenMenu, menuOpen = false, indicatorsEnabled = true }) {
+  const { getCount } = useWorkIndicators({ enabled: indicatorsEnabled });
+  const countFor = (link) => (HREF_INDICATOR_KEYS[link.href] ? getCount(HREF_INDICATOR_KEYS[link.href]) : 0);
+  const tabHrefs = new Set(links.map((link) => link.href));
+  const others = allLinks.filter((link) => !tabHrefs.has(link.href));
+  const waitingInMore = others.some((link) => countFor(link) > 0);
+  const moreIsCurrent = menuOpen || others.some((link) => isActive?.(link));
+
   return (
     <nav className="tabbar cas-print-hide" aria-label="Primary">
-      {primary.map((link) => {
+      {links.map((link) => {
         const Icon = link.icon;
-        const active = isActive ? isActive(link) : false;
+        const active = !menuOpen && Boolean(isActive?.(link));
+        const count = countFor(link);
         return (
           <Link
             key={link.href}
             href={link.href}
+            onClick={menuOpen ? onOpenMenu : undefined}
             className={`tabbar-item ${active ? "is-active" : ""}`}
             aria-current={active ? "page" : undefined}
           >
-            {Icon ? <Icon aria-hidden="true" /> : null}
-            <span className="max-w-full truncate px-1">{shortLabel(link.name)}</span>
+            <span className="tabbar-icon">
+              {Icon ? <Icon aria-hidden="true" /> : null}
+              {count > 0 && <span className="count-badge" aria-label={`${count} new`}>{count > 9 ? "9+" : count}</span>}
+            </span>
+            <span className="max-w-full truncate px-0.5">{link.tab || link.name}</span>
           </Link>
         );
       })}
       <button
         type="button"
+        id="dashboard-mobile-nav-toggle"
         onClick={onOpenMenu}
-        className={`tabbar-item ${menuOpen ? "is-active" : ""}`}
+        className={`tabbar-item ${moreIsCurrent ? "is-active" : ""}`}
         aria-expanded={menuOpen}
-        aria-label="Open full menu"
+        aria-label={waitingInMore ? "More screens, something is waiting" : "More screens"}
       >
-        <Menu aria-hidden="true" />
-        <span>Menu</span>
+        <span className="tabbar-icon">
+          <LayoutGrid aria-hidden="true" />
+          {waitingInMore && !menuOpen && <span className="tabbar-dot" aria-hidden="true" />}
+        </span>
+        <span>More</span>
       </button>
     </nav>
   );
-}
-
-// Tab labels have room for about one word.
-function shortLabel(name = "") {
-  const map = {
-    "Manage Sections": "Sections",
-    "Student Transfer": "Transfers",
-    "Parents & Guardians": "Parents",
-    "Parent Messages": "Messages",
-    "My Workspace": "Workspace",
-    "My Profile": "Profile",
-    "Platform Events": "Events",
-    "School Events": "Events",
-    "School Magazine": "Magazine",
-    "Student Notices": "Notices",
-    "Received Notices": "Notices",
-  };
-  return map[name] || name;
 }

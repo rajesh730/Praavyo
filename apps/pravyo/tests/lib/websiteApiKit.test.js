@@ -1,8 +1,8 @@
 import vm from "node:vm";
-import { buildZip, crc32 } from "@/lib/zipStore";
-import { buildWebsiteApiKit, slugify, websiteApiKitFiles } from "@/lib/websiteApiKit";
-import { KEY_PLACEHOLDER, WEBSITE_API_ENDPOINTS, websiteApiGuide, websiteApiOpenApi } from "@/lib/websiteApiGuide";
-import { WEBSITE_LISTS, WEBSITE_DETAILS } from "@/lib/websiteApi";
+import { buildZip, crc32 } from "@/lib/shared/zipStore";
+import { buildWebsiteApiKit, slugify, websiteApiKitFiles } from "@/lib/public/websiteApiKit";
+import { KEY_PLACEHOLDER, WEBSITE_API_ENDPOINTS, websiteApiGuide, websiteApiOpenApi } from "@/lib/public/websiteApiGuide";
+import { WEBSITE_LISTS, WEBSITE_DETAILS } from "@/lib/public/websiteApi";
 
 const KEY = "prv_school_live_abcDEF123_-xyz";
 const API = "https://www.praavyo.com/api/v1/website";

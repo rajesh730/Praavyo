@@ -1,14 +1,14 @@
-jest.mock("@pravyo/core/webPush", () => ({ sendAccountPush: jest.fn() }));
+jest.mock("@pravyo/platform/webPush", () => ({ sendAccountPush: jest.fn() }));
 jest.mock("@/models/Student", () => ({ __esModule: true, default: { find: jest.fn() } }));
 jest.mock("@/models/Event", () => ({ __esModule: true, default: { findById: jest.fn() } }));
 jest.mock("@/models/EventSchoolInvitation", () => ({ __esModule: true, default: { find: jest.fn() } }));
 jest.mock("@/models/ParticipationRequest", () => ({ __esModule: true, default: { find: jest.fn() } }));
 
-import { sendAccountPush } from "@pravyo/core/webPush";
+import { sendAccountPush } from "@pravyo/platform/webPush";
 import Student from "@/models/Student";
 import EventSchoolInvitation from "@/models/EventSchoolInvitation";
 import ParticipationRequest from "@/models/ParticipationRequest";
-import { pushEventNoticePublished, pushNoticePublished, pushUserNotifications } from "@/lib/devicePush";
+import { pushEventNoticePublished, pushNoticePublished, pushUserNotifications } from "@/lib/notifications/devicePush";
 
 const distinct = (rows) => ({ distinct: jest.fn().mockResolvedValue(rows) });
 

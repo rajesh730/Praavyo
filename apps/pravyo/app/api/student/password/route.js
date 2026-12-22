@@ -1,8 +1,8 @@
 import bcrypt from "bcryptjs";
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import Student from "@/models/Student";
-import { DEFAULT_STUDENT_PASSWORD } from "@/lib/passwordGenerator";
+import { DEFAULT_STUDENT_PASSWORD } from "@/lib/auth/passwordGenerator";
 import { STUDENT_SIGN_IN_STATUSES } from "@pravyo/db/studentStatus";
 
 /**

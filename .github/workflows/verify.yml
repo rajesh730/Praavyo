@@ -1,0 +1,56 @@
+name: Verify
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # The official image provides mongod for the same temporary, loopback-only
+    # replica-set harness used locally. It is not a deployed application DB.
+    container: mongo:8.0.40
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.18.0', '24']
+    defaults:
+      run:
+        shell: bash
+    env:
+      CI: 'true'
+      NODE_ENV: test
+      CAS_TEST_MONGOD: /usr/bin/mongod
+      MONGODB_URI: mongodb://127.0.0.1:1/isolated_ci_guard
+      NEXTAUTH_SECRET: isolated-ci-tests-only
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Use the declared npm version
+        run: npm install --global npm@11.6.2
+      - name: Install locked workspaces
+        run: npm ci
+      - name: Check architecture, curriculum, lint, and tests
+        run: npm run check
+      - name: Compile and prerender against a disposable database
+        run: npm run build:isolated

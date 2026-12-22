@@ -1,0 +1,42 @@
+# Current project memory
+
+Last updated: 2026-12-21, task `T-002`. This is the compact whole-project handoff. Detail belongs in the registers and [audit log](audit-log.md), not a growing conversation transcript.
+
+## Current focus
+
+- The tracker covers 29 product feature areas, six shared/operating areas, 11 integration responsibilities, and public/admin/school/teacher/student/guardian/organiser surfaces.
+- Current [project status](project-status.md): feature source is present/indexed; full current browser/deployed acceptance remains unverified. There is no meaningful completion percentage or launch date in the supplied evidence.
+- T-001/T-002 are complete: 21 tracking documents cover the whole project, with automated source-path inventory refresh and a read-only freshness gate in root checks/CI.
+- T-002 edits documentation and inventory verification tooling/root commands only. It does not change product runtime, schemas, school data, hosting, or Git history.
+- Broad pre-existing restructure/app edits remain in the worktree. Preserve them and distinguish their evidence/ownership from tracking tasks.
+
+## Find the relevant context
+
+- Status/ownership/source: [project status](project-status.md), [feature map](feature-map.md), generated [inventory](repository-inventory.md). Search the relevant row/path; do not read the entire index by default.
+- Data/roles/services: [data/access](data-and-access.md), [integrations](integrations.md), [architecture](architecture.md).
+- Evidence and remaining work: [verification](verification.md), [gaps/backlog](risks-and-backlog.md), [phases](phases.md), [release gates](go-live-checklist.md).
+- Scope control: [rules](rules.md), [change brief](change-template.md), [requirements](product-requirements.md), [decisions](decisions.md).
+
+## Stable context
+
+- Visible brand: **Praavyo**. Technical namespace: `@pravyo/*`.
+- One Next.js app: `apps/pravyo`. CAS and internal exams are features in that app, sharing identity and persistence.
+- Run installation and routine commands from the repository root. One root lockfile; local environment only at `apps/pravyo/.env.local`.
+- Browser-safe rules: `packages/core`; shared server services: `packages/platform`; shared schemas: `packages/db`; app-specific helpers/models stay in the app.
+- App database access uses `apps/pravyo/lib/infrastructure/db.js`, which performs app-specific initialization.
+- Preserve tenant/role/parent-child access, institutional registration, historical enrollment, provenance, and published report snapshots.
+- Existing features include guardians, portfolios, writing, events, CAS, and internal exams. Historical documents are not evidence that these are absent.
+
+## Evidence and unknowns
+
+- T-002 indexes current paths and selected policy/schema/adapter contracts; it is not a full runtime audit.
+- T-002 passed 22 tooling tests (none skipped), focused lint, inventory freshness, structure/links, and content/ID/scope review. Inventory: 1,405 maintained paths, including 132 pages and 317 API routes. App/CAS tests, app build, browser, and live checks were not rerun for this tooling/documentation task.
+- The [2026-12-21 architecture review](../operations/architecture-review-2026-12-21.md) records earlier aggregate app/CAS/build verification; retain it as historical evidence, not current per-feature sign-off.
+- Hosted CI results, live deployment configuration, recovery drills, current authenticated browser journeys, and operating costs have not been verified by this task.
+- Launch readiness is **unverified**; see [release gates](go-live-checklist.md). Existing production availability, if any, does not establish readiness for the next release.
+
+## Resume here
+
+1. For the next request, name affected F/S/I IDs, write a brief, inspect relevant source/consumers, verify, and update affected status/evidence plus memory.
+2. Regenerate paths with `npm run docs:refresh` after additions/deletions/renames; `npm run check:tracking` is read-only and included in root `check`/CI. Semantic progress is updated by the task, not inferred by the generator.
+3. Keep unrelated gaps visible without implementing them incidentally. No additional feature priority or release operation is authorized by the baseline.

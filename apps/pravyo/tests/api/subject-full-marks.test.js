@@ -1,6 +1,6 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@pravyo/db", () => ({ __esModule: true, default: jest.fn() }));
 function mockModel() {
   return {
@@ -15,7 +15,7 @@ jest.mock("@pravyo/db/models/cas/CasSubject", () => mockModel());
 jest.mock("@pravyo/db/models/cas/InternalExam", () => mockModel());
 jest.mock("@pravyo/db/models/cas/InternalExamMark", () => mockModel());
 jest.mock("@pravyo/db/models/cas/InternalMarkScheme", () => ({ ...mockModel(), SCHOOL_WIDE_GRADE: "*" }));
-jest.mock("../../../../packages/cas/lib/casContext.js", () => ({
+jest.mock("@pravyo/cas/lib/shared/casContext", () => ({
   loadAcademicYear: jest.fn(async () => ({ id: "y", yearStart: 2083 })),
   loadGradeSections: jest.fn(async () => []),
   loadSchool: jest.fn(async () => ({ grades: ["Grade 9"] })),
@@ -32,7 +32,7 @@ import CasSubject from "@pravyo/db/models/cas/CasSubject";
 import InternalExam from "@pravyo/db/models/cas/InternalExam";
 import InternalExamMark from "@pravyo/db/models/cas/InternalExamMark";
 import InternalMarkScheme from "@pravyo/db/models/cas/InternalMarkScheme";
-import { listExams, loadSheet, saveMarks, unpublishExam, useCurrentScheme as applyCurrentScheme } from "@pravyo/cas/lib/internalExamService";
+import { listExams, loadSheet, saveMarks, unpublishExam, useCurrentScheme as applyCurrentScheme } from "@pravyo/cas/lib/internal-exam/internalExamService";
 import InternalExamReport from "@pravyo/db/models/cas/InternalExamReport";
 import { GET, PATCH } from "@/app/api/school/subjects/route";
 

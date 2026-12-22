@@ -1,9 +1,9 @@
 import mongoose from "mongoose";
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import MediaAsset from "@/models/MediaAsset";
 import User from "@/models/User";
-import { deleteMediaAssets } from "@/lib/mediaCleanup";
+import { deleteMediaAssets } from "@/lib/media/mediaCleanup";
 
 export const dynamic = "force-dynamic";
 

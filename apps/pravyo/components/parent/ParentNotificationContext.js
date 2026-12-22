@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useNotification } from "@/components/NotificationSystem";
+import { useNotification } from "@/components/notifications/NotificationSystem";
 import { useParentApp } from "@/components/parent/ParentAppContext";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 import {
@@ -21,7 +21,7 @@ import { deviceRingsForPush } from "@pravyo/ui/devicePush";
 import {
   NOTIFICATION_EVENTS,
   parentNotificationsChannel,
-} from "@/lib/notificationChannels";
+} from "@/lib/notifications/notificationChannels";
 
 const ParentNotificationContext = createContext(null);
 const SIGNAL_HISTORY_LIMIT = 40;

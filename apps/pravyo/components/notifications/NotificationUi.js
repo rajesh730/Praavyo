@@ -133,7 +133,7 @@ export function getNotificationTypeLabel(noticeType, { detailed = false } = {}) 
 
 export function NotificationTypeBadge({ noticeType, detailed = false }) {
   return (
-    <span className="badge badge-danger inline-flex uppercase tracking-wide">
+    <span className="badge badge-brand inline-flex">
       {getNotificationTypeLabel(noticeType, { detailed })}
     </span>
   );
@@ -142,7 +142,7 @@ export function NotificationTypeBadge({ noticeType, detailed = false }) {
 export function NotificationNewBadge({ isRead }) {
   if (isRead) return null;
   return (
-    <span className="badge badge-danger inline-flex font-semibold uppercase tracking-wide">
+    <span className="badge badge-danger inline-flex font-semibold">
       New
     </span>
   );

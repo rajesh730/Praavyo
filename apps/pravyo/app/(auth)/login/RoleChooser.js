@@ -35,7 +35,7 @@ const ROLES = [
     title: "Student",
     titleNe: "विद्यार्थी",
     description: "Your writing, events and journey",
-    hint: "Use the username your school gave you",
+    hint: "Use your IEMIS number and password",
     tone: "",
   },
   {

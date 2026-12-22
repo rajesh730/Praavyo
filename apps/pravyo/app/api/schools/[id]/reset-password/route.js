@@ -1,15 +1,15 @@
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import User from "@/models/User";
 import AuditLog from "@/models/AuditLog";
-import { hashPassword } from "@/lib/credentialGenerator";
+import { hashPassword } from "@/lib/auth/credentialGenerator";
 import { recordActivity, actorFrom } from "@pravyo/db/platformTracking";
 import {
   errorResponse,
   notFoundError,
   successResponse,
   unauthorizedError,
-} from "@/lib/apiResponse";
+} from "@/lib/infrastructure/apiResponse";
 
 const SCHOOL_RESET_TEMP_PASSWORD = "password@123";
 

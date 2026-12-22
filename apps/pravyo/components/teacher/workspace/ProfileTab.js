@@ -40,7 +40,7 @@ export default function ProfileTab({ workspace, reload }) {
           <CardHeading icon={BookOpen} title="My roles" description="The grades and subjects your school assigned to you." />
         </div>
         {grades.length === 0 ? (
-          <p className="m-4 rounded-card border border-dashed border-line-strong p-4 text-sm font-semibold text-muted">
+          <p className="m-4 rounded-card border border-dashed border-line-strong p-4 text-sm text-muted">
             Your school has not assigned you any grades or subjects yet.
           </p>
         ) : (<>
@@ -49,7 +49,7 @@ export default function ProfileTab({ workspace, reload }) {
               <li key={entry.grade} className="p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold text-ink">{entry.grade}</p>
-                  <span className="text-xs font-semibold text-muted">{entry.students} student{entry.students === 1 ? '' : 's'}</span>
+                  <span className="text-xs text-muted">{entry.students} student{entry.students === 1 ? '' : 's'}</span>
                 </div>
                 <RoleBadges entry={entry} />
               </li>

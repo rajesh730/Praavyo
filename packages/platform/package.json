@@ -1,0 +1,14 @@
+{
+  "name": "@pravyo/platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shared server services: HTTP responses, durable notifications, realtime transport, and Web Push.",
+  "exports": { "./*": "./*.js" },
+  "dependencies": {
+    "@pravyo/core": "*",
+    "@pravyo/db": "*",
+    "mongoose": "^9.0.0",
+    "web-push": "^3.6.7"
+  },
+  "peerDependencies": { "next": "^16.2.4" }
+}

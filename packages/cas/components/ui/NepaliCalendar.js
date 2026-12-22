@@ -103,7 +103,7 @@ function monthOf(view, calendar) {
   };
 }
 
-export default function NepaliCalendar({ value = '', onChange, calendar, min = '', max = '', className = '' }) {
+export default function NepaliCalendar({ value = '', onChange, calendar, min = '', max = '', yearsBack = 0, className = '' }) {
   const system = normalizeCalendar(calendar);
   const nepali = system === 'BS';
   const [view, setView] = useState(() => viewOf(value, system));
@@ -117,6 +117,11 @@ export default function NepaliCalendar({ value = '', onChange, calendar, min = '
       return { year: year + Math.floor(next / 12), month: ((next % 12) + 12) % 12 };
     });
   }
+
+  // `yearsBack`: offer a year list, for dates long ago such as a birthday.
+  const thisYear = viewOf(today, system).year;
+  const years = yearsBack > 0 ? Array.from({ length: yearsBack + 1 }, (_, index) => thisYear - index) : [];
+  if (years.length && !years.includes(view.year)) years.push(view.year);
 
   const outOfRange = (iso) => (min && iso < min) || (max && iso > max);
 
@@ -134,6 +139,17 @@ export default function NepaliCalendar({ value = '', onChange, calendar, min = '
           <ChevronRight aria-hidden />
         </button>
       </div>
+
+      {years.length > 0 && (
+        <select
+          value={view.year}
+          onChange={(event) => setView((current) => ({ ...current, year: Number(event.target.value) }))}
+          aria-label={nepali ? 'वर्ष' : 'Year'}
+          className="mb-2 w-full"
+        >
+          {years.map((year) => <option key={year} value={year}>{nepali ? toNepaliDigits(year) : year}</option>)}
+        </select>
+      )}
 
       {month && (
         <div className="grid grid-cols-7 gap-1 text-center" role="grid">

@@ -16,7 +16,7 @@ import {
   resolveTalentCategories,
   resolveTalentItem,
   talentKey,
-} from "@/lib/talentCatalog";
+} from "@/lib/talent/talentCatalog";
 
 const organizer = { user: { id: "507f1f77bcf86cd799439011", role: "ORGANIZER" } };
 const leanOf = (value) => ({ select: () => ({ lean: () => Promise.resolve(value), sort: () => ({ lean: () => Promise.resolve(value) }) }) });

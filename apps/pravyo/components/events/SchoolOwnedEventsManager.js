@@ -1,26 +1,27 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect, react-hooks/preserve-manual-memoization -- legacy event data loading intentionally synchronizes server data into local UI state. */
 
+import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import Link from "next/link";
 import { Ban as FaBan, CalendarDays as FaCalendarAlt, CircleCheck as FaCheckCircle, Circle as FaCircle, SquarePen as FaEdit, Plus as FaPlus, Trash2 as FaTrash, Trophy as FaTrophy, Undo2 as FaUndo, Users as FaUsers } from "lucide-react";
 import { useSession } from "next-auth/react";
 import EventEditorForm from "./EventEditorForm";
-import EmptyState from "@/components/EmptyState";
+import EmptyState from "@/components/shared/EmptyState";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import AppDate from "@/components/common/AppDate";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
-import { isTeamEventLike } from "@/lib/eventParticipationFormat";
+import { isTeamEventLike } from "@/lib/events/eventParticipationFormat";
 import {
   formatEventWorkflowStatus,
   getEventNextActionLabel,
   getEventWorkflowStatus,
-} from "@/lib/eventWorkflow";
-import { getEventDeletionPolicy } from "@/lib/eventDeletion";
+} from "@pravyo/core/eventWorkflow";
+import { getEventDeletionPolicy } from "@/lib/events/eventDeletion";
 import EventFilterBar from "@/components/events/EventFilterBar";
 import EventListCard from "@/components/events/EventListCard";
 import {
@@ -30,7 +31,7 @@ import {
   isTerminalEvent,
   matchesEventFacets,
   matchesEventListFilter,
-} from "@/lib/eventListTaxonomy";
+} from "@/lib/events/eventListTaxonomy";
 
 // Sub-tabs that carry a "new activity" red dot map to a seen-surface; clicking
 // the tab clears that surface until something new lands.
@@ -147,7 +148,7 @@ export default function SchoolOwnedEventsManager({
         return;
       }
 
-      const data = await res.json();
+      const data = await readJson(res);
       const schoolId = session?.user?.schoolId || session?.user?.id;
       const schoolEvents = (data.events || []).filter((event) => {
         const eventSchoolId = event.school?._id || event.school;
@@ -446,7 +447,6 @@ export default function SchoolOwnedEventsManager({
             setGradeFilter("");
             setVisibilityFilter("");
           }}
-          accent="purple"
           getNotificationCount={(surface) => getIndicator(surface).count}
           onSurfaceSeen={(surface) => void markSurfaceSeen(surface)}
         />
@@ -462,7 +462,7 @@ export default function SchoolOwnedEventsManager({
                   <p className="text-sm font-semibold text-ink">
                     Cancelled events
                   </p>
-                  <p className="mt-0.5 text-xs font-semibold text-muted">
+                  <p className="mt-0.5 text-xs text-muted">
                     Restore an event to bring it back, or permanently delete the
                     records you no longer need.
                   </p>
@@ -509,31 +509,9 @@ export default function SchoolOwnedEventsManager({
                   event.resultsPublished ||
                   eventState === "ARCHIVED";
                 const nextAction = getEventNextActionLabel(event);
-                const rowStats = [
-                  ["Registrations", registered, getEventUnitLabel(event)],
-                  isOrganizer
-                    ? [
-                        "Schools",
-                        event.schoolCounts?.approved || 0,
-                        `${event.schoolCounts?.pending || 0} awaiting`,
-                      ]
-                    : ["Schools", event.schoolCount || 1, "School"],
-                  ["Status", currentStage, isFinished ? "Finished" : "Needs action"],
-                  [
-                    "Results",
-                    workflowStatus === "RESULTS_PUBLISHED" ? "Published" : "Draft",
-                    workflowStatus === "RESULTS_DRAFT"
-                      ? "Review"
-                      : workflowStatus === "RESULTS_PUBLISHED"
-                      ? "Ready"
-                      : "-",
-                  ],
-                  [
-                    "Certificates",
-                    workflowStatus === "RESULTS_PUBLISHED" ? "Active" : "Preview",
-                    workflowStatus === "RESULTS_PUBLISHED" ? "Ready" : "-",
-                  ],
-                ];
+                // An organisation event waiting for (or refused by) Praavyo has no
+                // schools yet, so nothing to manage.
+                const review = isOrganizer && ["PENDING", "REJECTED"].includes(event.status) && !terminal ? event.status : "";
                 const steps = [
                   {
                     label: "Registration",
@@ -579,182 +557,102 @@ export default function SchoolOwnedEventsManager({
                     key={event._id}
                     accent="purple"
                   >
-                    <div className="grid gap-3 px-4 py-3 xl:grid-cols-[minmax(360px,1.18fr)_minmax(520px,1fr)_210px] xl:items-start">
-                      <div className="flex min-w-0 gap-3">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-brand-soft text-lg text-brand-strong">
-                          {event.resultsPublished ? <FaTrophy /> : <FaEdit />}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex min-w-0 flex-wrap items-center gap-2">
-                            <h3 className="max-w-[260px] truncate font-semibold text-ink">
-                              {event.title}
-                            </h3>
-                            <span className="badge badge-brand uppercase">
-                              {formatType(event.eventType)}
-                            </span>
-                            <span className="badge badge-neutral uppercase">
-                              {isTeamEvent ? "Team Event" : "Individual Event"}
-                            </span>
-                            {terminal && (
-                              <span
-                                className={`badge badge-neutral uppercase ${
-                                  eventState === "CANCELLED"
-                                    ? "bg-danger-soft text-danger"
-                                    : "bg-surface-2 text-muted"
-                                }`}
-                              >
-                                {eventState === "CANCELLED" ? "Cancelled" : "Archived"}
-                              </span>
-                            )}
-                            <span
-                              title={gradeTitle}
-                              className="badge badge-brand max-w-[180px] truncate uppercase"
-                            >
-                              Visible to {gradeSummary}
-                            </span>
-                          </div>
-                          <p className="mt-2 line-clamp-1 text-sm text-muted">
-                            {event.description}
+                    <div className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-6">
+                      <div className="min-w-0">
+                        <div className="flex items-start justify-between gap-3">
+                          <h3 className="min-w-0 break-words text-base">{event.title}</h3>
+                          <span className={`badge shrink-0 ${review ? "badge-warning" : terminal ? "badge-danger" : isFinished ? "badge-success" : "badge-brand"}`}>
+                            {review ? (review === "PENDING" ? "Waiting for Praavyo" : "Not approved") : terminal ? (eventState === "CANCELLED" ? "Cancelled" : "Archived") : currentStage}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-sm text-muted">
+                          <AppDate value={event.date} fallback="No date" />, {isTeamEvent ? "teams" : "one by one"},{" "}
+                          <span title={gradeTitle}>{gradeSummary}</span>
+                        </p>
+                        <p className="mt-1 line-clamp-2 text-sm text-ink">{event.description}</p>
+                        {review ? (
+                          <p className="mt-2 text-sm text-ink">
+                            {review === "PENDING"
+                              ? "Schools hear about it once Praavyo approves."
+                              : <><strong>Praavyo asks:</strong> {event.reviewReason || "Please check the details."} Edit it to send it again.</>}
                           </p>
-                          <div className="mt-3 flex flex-wrap gap-4 text-xs font-semibold text-muted">
-                            <span className="inline-flex items-center gap-1.5">
-                              <FaCalendarAlt />
-                              <AppDate value={event.date} fallback="Not set" />
-                            </span>
-                            <span className="inline-flex items-center gap-1.5">
-                              <FaUsers />
-                              {registered}
-                              {capacity ? `/${capacity}` : ""} {getEventUnitLabel(event)}
-                            </span>
-                            <span className="truncate">Next: {nextAction}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="min-h-[96px] border-l border-line pl-4">
-                        <div className="grid grid-cols-5 gap-0 divide-line">
-                          {rowStats.map(([label, value, detail]) => (
-                            <div key={label} className="min-w-0 px-3 first:pl-0">
-                              <p className="truncate text-2xs font-semibold text-muted">
-                                {label}
-                              </p>
-                              <p className="mt-1 truncate text-base font-semibold text-ink">
-                                {value}
-                              </p>
-                              <p className="truncate text-2xs font-semibold text-muted">
-                                {detail}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                        <div className="mt-3 border-t border-line pt-2">
-                          <div className="flex flex-wrap gap-3 text-2xs font-semibold text-muted">
-                            {steps.map((step) => (
-                              <span key={step.label} className="inline-flex items-center gap-1.5">
-                                <FaCircle
-                                  className={
-                                    step.active
-                                      ? "text-brand-strong"
-                                      : step.complete
-                                      ? "text-success"
-                                      : "text-subtle"
-                                  }
-                                />
-                                {step.label}
-                              </span>
-                            ))}
-                          </div>
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            {terminal ? (
-                              <div className="flex flex-wrap gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => handleRestore(event)}
-                                  className="btn btn-ghost btn-sm inline-flex items-center gap-2 transition-colors"
-                                >
-                                  <FaUndo />
-                                  Restore Event
-                                </button>
-                                {policy.canDelete ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => setClearTarget(event)}
-                                    className="btn btn-soft-danger btn-sm inline-flex items-center gap-2 transition-colors"
-                                  >
-                                    <FaTrash />
-                                    Clear Permanently
-                                  </button>
-                                ) : (
-                                  <span
-                                    title={policy.deleteBlockedReason}
-                                    className="inline-flex min-h-9 items-center gap-2 rounded-card bg-surface-2 px-4 text-2xs font-semibold text-muted"
-                                  >
-                                    Kept for records
-                                  </span>
-                                )}
-                              </div>
-                            ) : (
-                              policy.canCancel && (
-                                <button
-                                  type="button"
-                                  onClick={() => setCancelTarget(event)}
-                                  className="btn btn-ghost btn-sm inline-flex items-center gap-2 transition-colors"
-                                >
-                                  <FaBan />
-                                  Cancel Event
-                                </button>
-                              )
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="relative flex flex-col gap-2 border-l border-line pl-4">
-                        <Link
-                          href={config.manageHref(
-                            event._id,
-                            isFinished ? "results" : "registrations"
+                        ) : (
+                        <p className="mt-2 text-sm text-ink">
+                          <strong>{registered}{capacity ? ` of ${capacity}` : ""}</strong> {getEventUnitLabel(event)} joined
+                          {isOrganizer && (
+                            <>, <strong>{event.schoolCounts?.approved || 0}</strong> schools taking part, {event.schoolCounts?.pending || 0} waiting</>
                           )}
-                          className="btn btn-primary btn-sm inline-flex items-center justify-center gap-2 transition-colors"
+                        </p>
+                        )}
+                        {!terminal && !review && (
+                          <>
+                            <ol className="steps mt-3" aria-label="Progress">
+                              {steps.map((step) => (
+                                <li key={step.label} className={step.active ? "is-now" : step.complete ? "is-done" : ""} aria-current={step.active ? "step" : undefined}>
+                                  <span className="max-sm:sr-only">{step.label}</span>
+                                </li>
+                              ))}
+                            </ol>
+                            <p className="mt-1 text-sm text-muted">Next: {nextAction}</p>
+                          </>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap gap-2 lg:w-48 lg:flex-col">
+                        {!review && <Link
+                          href={config.manageHref(event._id, isFinished ? "results" : "registrations")}
+                          className="btn btn-primary max-lg:w-full"
                         >
-                          {isFinished ? "Results" : "Continue Management"}
-                        </Link>
+                          {isFinished ? "See results" : "Manage event"}
+                        </Link>}
                         {!isFinished && (
-                          <button
-                            type="button"
-                            onClick={() => setEditingEvent(event)}
-                            className="btn btn-ghost btn-sm inline-flex items-center gap-2 transition-colors"
-                          >
-                            <FaEdit />
-                            Edit Event
+                          <button type="button" onClick={() => setEditingEvent(event)} className={review === "REJECTED" ? "btn btn-primary max-lg:w-full" : "btn btn-secondary max-lg:flex-1"}>
+                            <FaEdit aria-hidden /> {review === "REJECTED" ? "Correct and send again" : "Edit"}
                           </button>
                         )}
                         {isOrganizer &&
+                          !review &&
                           !terminal &&
                           event.registrationStatus !== "REGISTRATION_CLOSED" &&
                           ["DRAFT", "OPEN_FOR_REGISTRATION"].includes(workflowStatus) && (
                             <button
                               type="button"
                               onClick={() => setRegistrationTarget({ event, action: "close" })}
-                              className="btn btn-ghost btn-sm inline-flex items-center gap-2 transition-colors"
+                              className="btn btn-secondary max-lg:flex-1"
                             >
-                              <FaBan />
-                              Stop Registration
+                              Stop joining
                             </button>
                           )}
-                        {isOrganizer && !terminal && event.canReopenRegistration && (
+                        {isOrganizer && !review && !terminal && event.canReopenRegistration && (
                           <button
                             type="button"
                             onClick={() => setRegistrationTarget({ event, action: "reopen" })}
-                            className="btn btn-ghost btn-sm inline-flex items-center gap-2 transition-colors"
+                            className="btn btn-secondary max-lg:flex-1"
                           >
-                            <FaUndo />
-                            Reopen Registration
+                            <FaUndo aria-hidden /> Open joining again
                           </button>
                         )}
-                        </div>
+                        {!terminal && policy.canCancel && (
+                          <button type="button" onClick={() => setCancelTarget(event)} className="btn btn-soft-danger max-lg:flex-1">
+                            Cancel event
+                          </button>
+                        )}
+                        {terminal && (
+                          <>
+                            <button type="button" onClick={() => handleRestore(event)} className="btn btn-secondary max-lg:flex-1">
+                              <FaUndo aria-hidden /> Restore
+                            </button>
+                            {policy.canDelete ? (
+                              <button type="button" onClick={() => setClearTarget(event)} className="btn btn-soft-danger max-lg:flex-1">
+                                <FaTrash aria-hidden /> Delete forever
+                              </button>
+                            ) : (
+                              <span title={policy.deleteBlockedReason} className="self-center text-sm text-muted">Kept for records</span>
+                            )}
+                          </>
+                        )}
+                      </div>
                     </div>
-
                   </EventListCard>
                 );
               })}
@@ -764,9 +662,9 @@ export default function SchoolOwnedEventsManager({
       </section>
 
       {editingEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim">
-          <div className="card relative max-h-[90vh] w-full max-w-4xl overflow-y-auto shadow-pop">
-            <div className="p-1">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim sm:p-4">
+          <div className="relative h-full w-full max-w-3xl overflow-y-auto bg-surface sm:h-auto sm:max-h-[90vh] sm:rounded-card sm:shadow-pop">
+            <div className="h-full">
               <EventEditorForm
                 teachers={teachers}
                 ownerMode={isOrganizer ? "organizer" : "school"}

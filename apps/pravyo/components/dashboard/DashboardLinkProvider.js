@@ -5,9 +5,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { X as FaTimes } from "lucide-react";
 import { downloadPdfFromPage } from "@pravyo/cas/lib/client/pdfDownload";
-import { useNotification } from "@/components/NotificationSystem";
+import { useNotification } from "@/components/notifications/NotificationSystem";
 import useIsFramed from "@/lib/client/useIsFramed";
-import { isDashboardPath, isSignedInAreaPath, resolveDashboardLink } from "@/lib/dashboardLinks";
+import { isDashboardPath, isSignedInAreaPath, resolveDashboardLink } from "@/lib/navigation/dashboardLinks";
 
 /**
  * Keeps signed-in people inside their dashboard (see lib/dashboardLinks.js).

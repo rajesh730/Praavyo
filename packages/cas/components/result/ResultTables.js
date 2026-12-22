@@ -167,7 +167,7 @@ export function FinalSummaryTable({ result, studentName, t }) {
 
       <div className="card mt-3 grid overflow-hidden sm:grid-cols-2">
         <div className="bg-brand-soft px-4 py-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+          <p className="text-xs font-semibold text-muted">
             {t('Final GPA calculation', 'Final GPA calculation')}
           </p>
           <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">
@@ -177,7 +177,7 @@ export function FinalSummaryTable({ result, studentName, t }) {
           </p>
         </div>
         <div className="bg-surface px-4 py-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+          <p className="text-xs font-semibold text-muted">
             {studentName ? t(`${studentName} final GPA`, `${studentName} final GPA`) : t('Final GPA', 'Final GPA')}
           </p>
           <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">

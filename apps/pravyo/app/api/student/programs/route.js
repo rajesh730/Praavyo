@@ -1,5 +1,5 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { APIError, successResponse } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { APIError, successResponse } from "@/lib/infrastructure/apiResponse";
 import PerformanceProgram from "@/models/PerformanceProgram";
 import Achievement from "@/models/Achievement";
 import {
@@ -7,7 +7,7 @@ import {
   isPerformanceLocked,
   loadProgram,
   programStage,
-} from "@/lib/performancePrograms";
+} from "@/lib/events/performancePrograms";
 
 /**
  * GET  /api/student/programs — the student's school programs that are still

@@ -2,11 +2,11 @@ jest.mock("next-auth", () => ({
   getServerSession: jest.fn(),
 }));
 
-jest.mock("@/lib/authOptions", () => ({
+jest.mock("@/lib/auth/authOptions", () => ({
   authOptions: {},
 }));
 
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 
 jest.mock("@/models/Notice", () => ({
   __esModule: true,
@@ -29,7 +29,7 @@ jest.mock("@/models/Event", () => ({
   },
 }));
 
-jest.mock("@/lib/realtimeBus", () => ({
+jest.mock("@/lib/infrastructure/realtimeBus", () => ({
   getRealtimeHealthSnapshot: jest.fn(() => ({
     provider: "in-memory",
     redisConfigured: false,
@@ -61,7 +61,7 @@ import Event from "@/models/Event";
 import {
   getRealtimeHealthSnapshot,
   publishRealtimeEvent,
-} from "@/lib/realtimeBus";
+} from "@/lib/infrastructure/realtimeBus";
 import { GET } from "@/app/api/admin/diagnostics/route";
 import { POST } from "@/app/api/admin/diagnostics/ping/route";
 
@@ -84,7 +84,7 @@ describe("admin diagnostics routes", () => {
 
     expect(response.status).toBe(401);
     // Unauthenticated requests return the standard apiResponse envelope from
-    // requireApiSession(), not a bare { message } — see docs/ARCHITECTURE.md §3.
+    // requireApiSession(), not a bare { message } — see docs/architecture/system-architecture.md §3.
     await expect(response.json()).resolves.toMatchObject({
       success: false,
       code: "UNAUTHORIZED",

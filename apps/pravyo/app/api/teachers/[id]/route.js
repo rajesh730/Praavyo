@@ -1,5 +1,5 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import Teacher from "@/models/Teacher";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
 import {
@@ -13,7 +13,7 @@ import {
   parseOptionalDate,
   suggestTeacherUsername,
   worksElsewhere,
-} from "@/lib/teacherAccounts";
+} from "@/lib/teachers/teacherAccounts";
 
 function serialize(teacher, membership, shared) {
   return {

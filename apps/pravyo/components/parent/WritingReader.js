@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { X as FaTimes } from "lucide-react";
 import { useParentApp, useParentFetch } from "./ParentAppContext";
-import { formatParentDate } from "@/lib/parentFormat";
-import { WritingCover, WritingGallery, WritingTags } from "@/components/WritingMedia";
-import WritingContent from "@/components/WritingContent";
+import { formatParentDate } from "@/lib/parents/parentFormat";
+import { WritingCover, WritingGallery, WritingTags } from "@/components/writing/WritingMedia";
+import WritingContent from "@/components/writing/WritingContent";
 
 /**
  * Full-screen reader for one piece of the child's writing (§6, §7).
@@ -74,7 +74,7 @@ export default function WritingReader({ writingId, onClose }) {
         >
           <FaTimes aria-hidden="true" className="h-5 w-5" />
         </button>
-        <p className="flex-1 truncate text-sm font-semibold text-muted">
+        <p className="flex-1 truncate text-sm text-muted">
           {t("child.writing")}
         </p>
       </header>

@@ -119,7 +119,7 @@ export default function FeedbackForm({ audience = "school", studentId = "", scho
         className="card p-3"
       >
         <div className="mb-5">
-          <p className="text-xs font-semibold uppercase text-brand-strong">
+          <p className="text-xs font-semibold text-brand-strong">
             Feedback
           </p>
           <h2 className="mt-2 font-semibold text-ink">
@@ -130,7 +130,7 @@ export default function FeedbackForm({ audience = "school", studentId = "", scho
 
         <div className="grid gap-4 md:grid-cols-[1fr_180px]">
           <label className="block">
-            <span className="mb-2 block text-xs font-semibold uppercase text-muted">
+            <span className="mb-2 block text-xs font-semibold text-muted">
               Feedback type
             </span>
             <select
@@ -147,7 +147,7 @@ export default function FeedbackForm({ audience = "school", studentId = "", scho
           </label>
 
           <label className="block">
-            <span className="mb-2 block text-xs font-semibold uppercase text-muted">
+            <span className="mb-2 block text-xs font-semibold text-muted">
               Rating
             </span>
             <select
@@ -166,7 +166,7 @@ export default function FeedbackForm({ audience = "school", studentId = "", scho
         </div>
 
         <label className="mt-4 block">
-          <span className="mb-2 block text-xs font-semibold uppercase text-muted">
+          <span className="mb-2 block text-xs font-semibold text-muted">
             Title
           </span>
           <input
@@ -178,7 +178,7 @@ export default function FeedbackForm({ audience = "school", studentId = "", scho
         </label>
 
         <label className="mt-4 block">
-          <span className="mb-2 block text-xs font-semibold uppercase text-muted">
+          <span className="mb-2 block text-xs font-semibold text-muted">
             Message
           </span>
           <textarea
@@ -212,7 +212,7 @@ export default function FeedbackForm({ audience = "school", studentId = "", scho
             message="Preparing your previous feedback."
           />
         ) : feedback.length === 0 ? (
-          <p className="mt-3 text-sm font-semibold text-muted">
+          <p className="mt-3 text-sm text-muted">
             No feedback sent yet.
           </p>
         ) : (
@@ -231,7 +231,7 @@ export default function FeedbackForm({ audience = "school", studentId = "", scho
                 <p className="mt-2 text-sm leading-6 text-muted">
                   {item.message}
                 </p>
-                <div className="mt-3 flex flex-wrap gap-3 text-xs font-semibold text-muted">
+                <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted">
                   <span>{item.type}</span>
                   {item.rating && (
                     <span className="inline-flex items-center gap-1">

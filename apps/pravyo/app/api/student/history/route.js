@@ -1,4 +1,4 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import User from "@/models/User";
 import Achievement from "@/models/Achievement";
@@ -8,9 +8,9 @@ import {
   successResponse,
   errorResponse,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireApiSession } from "@/lib/authz";
-import { buildOwnRecordsLookupForSession } from "@/lib/studentIdentity";
+} from "@/lib/infrastructure/apiResponse";
+import { requireApiSession } from "@/lib/auth/authz";
+import { buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity";
 import { academicYearDisplayLabel } from "@pravyo/core/nepaliDate";
 
 function displayAcademicYear(year, yearStart) {

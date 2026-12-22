@@ -1,5 +1,5 @@
-import { handler, jsonBody } from '@pravyo/cas/lib/casRoute';
-import { assignThemeExams, createExam, deleteExam, restoreExam, setCurrentExam, updateExam } from '@pravyo/cas/lib/casExamService';
+import { handler, jsonBody } from '@pravyo/cas/lib/http/casRoute';
+import { assignThemeExams, createExam, deleteExam, restoreExam, setCurrentExam, updateExam } from '@pravyo/cas/lib/exams/casExamService';
 import * as cas from '@/lib/exams/casEndpoints';
 
 export const dynamic = 'force-dynamic';

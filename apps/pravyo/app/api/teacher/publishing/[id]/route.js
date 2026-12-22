@@ -1,20 +1,20 @@
 import { NextResponse } from "next/server";
-import { runAfterResponse } from "@/lib/afterResponse";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
 import mongoose from "mongoose";
-import { defineRoute } from "@/lib/routeHandler";
-import { APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { APIError } from "@/lib/infrastructure/apiResponse";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
-import { recordLifecycleAudit } from "@/lib/lifecycle";
+import { recordLifecycleAudit } from "@/lib/shared/lifecycle";
 import {
   POSTED_STATUSES,
   classTeacherGrades,
   freeWritingQuery,
   isWritingInGrades,
   validateWritingEdit,
-} from "@/lib/freeWritingDesk";
-import { getTeacherMagazineSchool } from "@/lib/teacherMagazineDesk";
-import { notifySchoolWallShown } from "@/lib/schoolWallNotifications";
-import { notifyWritingMilestone } from "@/lib/writingMilestoneNotifications";
+} from "@/lib/writing/freeWritingDesk";
+import { getTeacherMagazineSchool } from "@/lib/writing/teacherMagazineDesk";
+import { notifySchoolWallShown } from "@/lib/notifications/schoolWallNotifications";
+import { notifyWritingMilestone } from "@/lib/notifications/writingMilestoneNotifications";
 
 export const dynamic = "force-dynamic";
 

@@ -1,9 +1,9 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import { applyRateLimit } from "@pravyo/auth/rateLimit";
-import { RESET_LINK_MINUTES, findRecoveryAccount, issueResetToken } from "@/lib/passwordRecovery";
-import { sendPasswordResetEmail } from "@/lib/emailService";
-import { printableOrigin, CANONICAL_SITE_URL } from "@/lib/siteUrl";
+import { RESET_LINK_MINUTES, findRecoveryAccount, issueResetToken } from "@/lib/auth/passwordRecovery";
+import { sendPasswordResetEmail } from "@/lib/infrastructure/emailService";
+import { printableOrigin, CANONICAL_SITE_URL } from "@/lib/public/siteUrl";
 
 export const dynamic = "force-dynamic";
 

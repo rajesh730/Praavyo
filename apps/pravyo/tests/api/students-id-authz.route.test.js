@@ -1,6 +1,6 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/Student", () => ({
   __esModule: true,
   default: {
@@ -14,10 +14,10 @@ jest.mock("@/models/User", () => ({
   default: { findOneAndUpdate: jest.fn() },
 }));
 jest.mock("bcryptjs", () => ({ hash: jest.fn() }));
-jest.mock("@/lib/passwordGenerator", () => ({
+jest.mock("@/lib/auth/passwordGenerator", () => ({
   DEFAULT_STUDENT_PASSWORD: "password@123",
 }));
-jest.mock("@/lib/studentIdentity", () => ({
+jest.mock("@/lib/students/studentIdentity", () => ({
   generateUniqueStudentUsername: jest.fn(),
 }));
 

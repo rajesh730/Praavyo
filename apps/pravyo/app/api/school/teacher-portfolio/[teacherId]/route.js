@@ -1,13 +1,13 @@
 import mongoose from "mongoose";
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
 import Teacher from "@/models/Teacher";
 import User from "@/models/User";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
 import "@/models/MediaAsset";
-import { serializePortfolioEntry } from "@/lib/portfolio";
-import { notifyTeachers } from "@/lib/teacherNotifications";
+import { serializePortfolioEntry } from "@/lib/portfolio/portfolio";
+import { notifyTeachers } from "@/lib/notifications/teacherNotifications";
 
 export const dynamic = "force-dynamic";
 

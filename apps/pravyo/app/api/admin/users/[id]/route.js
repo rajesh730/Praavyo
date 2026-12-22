@@ -1,15 +1,15 @@
 import bcrypt from "bcryptjs";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import User from "@/models/User";
-import { recordSettingsAudit } from "@/lib/settingsAudit";
+import { recordSettingsAudit } from "@/lib/settings/settingsAudit";
 import {
   errorResponse,
   notFoundError,
   successResponse,
   unauthorizedError,
   validationError,
-} from "@/lib/apiResponse";
+} from "@/lib/infrastructure/apiResponse";
 
 function serializeAdmin(user) {
   return {

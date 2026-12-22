@@ -3,7 +3,7 @@ import {
   EVENT_WORKFLOW_STATUSES,
   getRegistrationWorkflowStatus,
   normalizeEventWorkflowStatus,
-} from "../lib/eventWorkflow.js";
+} from "@pravyo/core/eventWorkflow";
 
 const scorecardCriterionSchema = new mongoose.Schema(
   {
@@ -76,6 +76,11 @@ const EventSchema = new mongoose.Schema(
       enum: ["PENDING", "APPROVED", "REJECTED"],
       default: "PENDING",
     },
+    // An organisation's event: why Praavyo rejected it, and who decided.
+    reviewReason: { type: String, default: "", trim: true, maxlength: 500 },
+    reviewedAt: { type: Date, default: null },
+    reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    submittedAt: { type: Date, default: null },
     lifecycleStatus: {
       type: String,
       enum: ["ACTIVE", "COMPLETED", "ARCHIVED", "CANCELLED"],

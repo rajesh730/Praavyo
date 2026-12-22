@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Modal from "@/components/Modal";
+import Modal from "@/components/shared/Modal";
 import AlertBanner from "@/components/ui/AlertBanner";
 
 const today = () => new Date().toISOString().slice(0, 10);

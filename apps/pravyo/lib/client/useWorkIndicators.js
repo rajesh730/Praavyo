@@ -10,7 +10,7 @@ import {
 } from "@/lib/client/workIndicatorsStore";
 
 const NOOP_UNSUBSCRIBE = () => {};
-const DISABLED_SNAPSHOT = { indicators: {}, loading: false, error: "" };
+const DISABLED_SNAPSHOT = { indicators: {}, loading: false, loaded: false, error: "" };
 
 // All instances read from one shared store (single fetch + poll + realtime
 // subscription for the whole tab), so mounting this hook in many components no
@@ -27,7 +27,7 @@ export default function useWorkIndicators({ enabled = true } = {}) {
     getServerWorkIndicatorsSnapshot
   );
 
-  const { indicators, loading, error } = state;
+  const { indicators, loading, loaded, error } = state;
 
   const loadIndicators = useCallback(
     (options) => (enabled ? reloadWorkIndicators(options) : Promise.resolve({})),
@@ -52,6 +52,7 @@ export default function useWorkIndicators({ enabled = true } = {}) {
   return useMemo(
     () => ({
       loading,
+      loaded,
       error,
       indicators,
       getCount,
@@ -59,6 +60,6 @@ export default function useWorkIndicators({ enabled = true } = {}) {
       loadIndicators,
       markSurfaceSeen,
     }),
-    [error, getCount, getIndicator, indicators, loadIndicators, loading, markSurfaceSeen]
+    [error, getCount, getIndicator, indicators, loadIndicators, loaded, loading, markSurfaceSeen]
   );
 }

@@ -2,14 +2,14 @@ import {
   successResponse,
   errorResponse,
   validationError,
-} from "@/lib/apiResponse";
+} from "@/lib/infrastructure/apiResponse";
 import Notice from "@/models/Notice";
-import { defineRoute } from "@/lib/routeHandler";
-import { buildPagination, escapeRegex, parsePagination } from "@/lib/pagination";
-import { publishNoticeRealtimeEvent } from "@/lib/noticeRealtime";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { buildPagination, escapeRegex, parsePagination } from "@/lib/shared/pagination";
+import { publishNoticeRealtimeEvent } from "@/lib/notifications/noticeRealtime";
 import { publishNoticeToParents } from "@/lib/notifications/service";
-import { pushNoticePublished } from "@/lib/devicePush";
-import { resolveTargetStudents } from "@/lib/noticeTargets";
+import { pushNoticePublished } from "@/lib/notifications/devicePush";
+import { resolveTargetStudents } from "@/lib/notices/noticeTargets";
 
 export const GET = defineRoute(
   { roles: [], errorMessage: "Failed to fetch notices" },

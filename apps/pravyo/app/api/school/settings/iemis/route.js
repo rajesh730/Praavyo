@@ -1,8 +1,8 @@
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import SchoolConfig from "@/models/SchoolConfig";
-import { checkSchoolIemis } from "@/lib/iemisRegistry";
-import { errorResponse, successResponse, validationError } from "@/lib/apiResponse";
+import { checkSchoolIemis } from "@/lib/identity/iemisRegistry";
+import { errorResponse, successResponse, validationError } from "@/lib/infrastructure/apiResponse";
 
 /**
  * The school's IEMIS registration number on its own, for the reminder that

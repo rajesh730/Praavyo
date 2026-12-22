@@ -1,10 +1,10 @@
-import { defineRoute } from "@/lib/routeHandler";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import User from "@/models/User";
 import SchoolWebsiteApiKey from "@/models/SchoolWebsiteApiKey";
-import { createWebsiteApiKey, hashWebsiteApiKey } from "@/lib/websiteApiAuth";
-import { buildWebsiteApiKit } from "@/lib/websiteApiKit";
-import { websiteOrigin } from "@/lib/websiteApi";
-import { errorResponse } from "@/lib/apiResponse";
+import { createWebsiteApiKey, hashWebsiteApiKey } from "@/lib/public/websiteApiAuth";
+import { buildWebsiteApiKit } from "@/lib/public/websiteApiKit";
+import { websiteOrigin } from "@/lib/public/websiteApi";
+import { errorResponse } from "@/lib/infrastructure/apiResponse";
 
 export const dynamic = "force-dynamic";
 

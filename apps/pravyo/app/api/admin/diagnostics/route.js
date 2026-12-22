@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import Notice from "@/models/Notice";
 import EventNotice from "@/models/EventNotice";
 import Event from "@/models/Event";
-import { getRealtimeHealthSnapshot } from "@/lib/realtimeBus";
+import { getRealtimeHealthSnapshot } from "@/lib/infrastructure/realtimeBus";
 
 export async function GET() {
   try {

@@ -5,9 +5,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import { BadgeCheck, ChevronLeft, ChevronRight, Printer, Search, X } from "lucide-react";
-import DashboardLayout from "@/components/DashboardLayout";
+import DashboardLayout from "@/components/layout/DashboardLayout";
 import AppDate from "@/components/common/AppDate";
-import EmptyState from "@/components/EmptyState";
+import EmptyState from "@/components/shared/EmptyState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
 import PageHeader from "@/components/ui/PageHeader";
@@ -30,10 +30,10 @@ const TYPES = [
   { id: "", label: "All types" },
   { id: "COMPETITION", label: "Competitions" },
   { id: "PROGRAM", label: "Performance programs" },
-  { id: "TRAINING", label: "Praavyo trainings" },
+  { id: "TRAINING", label: "Trainings" },
 ];
 
-const KIND_LABEL = { PROGRAM: "Performance program", TRAINING: "Praavyo training", COMPETITION: "Competition" };
+const KIND_LABEL = { PROGRAM: "Performance program", TRAINING: "Training", COMPETITION: "Competition" };
 const kindLabel = (kind) => KIND_LABEL[kind] || KIND_LABEL.COMPETITION;
 
 const AWARD_ORDER = ["WINNER", "RUNNER_UP", "THIRD_PLACE", "FINALIST", "MERIT", "SPECIAL_MENTION", "PARTICIPANT"];

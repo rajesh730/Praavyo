@@ -1,8 +1,8 @@
 import { getServerSession } from 'next-auth';
 import { redirect } from 'next/navigation';
-import { authOptions } from '@/lib/authOptions';
-import DashboardLayout from '@/components/DashboardLayout';
-import CasLayout from '@pravyo/cas/components/CasLayout';
+import { authOptions } from '@/lib/auth/authOptions';
+import DashboardLayout from '@/components/layout/DashboardLayout';
+import CasLayout from '@pravyo/cas/components/layout/CasLayout';
 import CurriculumPage from '@/app/school/cas/curriculum/page';
 
 export const dynamic = 'force-dynamic';

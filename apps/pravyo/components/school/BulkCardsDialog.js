@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect -- this effect hydrates the selected card data. */
 
+import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useState } from "react";
 import { X as FaTimes, QrCode as FaQrcode, TriangleAlert as FaExclamationTriangle } from "lucide-react";
 
@@ -48,7 +49,7 @@ export default function BulkCardsDialog({
       if (grade) url.searchParams.set("grade", grade);
 
       const res = await fetch(url.toString(), { cache: "no-store" });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Could not preview");
       setPreview(json.data);
     } catch (err) {
@@ -78,7 +79,7 @@ export default function BulkCardsDialog({
           includeActivated,
         }),
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Could not generate cards");
 
       if (!json.data.cards?.length) {

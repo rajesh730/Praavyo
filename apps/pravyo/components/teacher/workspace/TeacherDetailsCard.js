@@ -69,7 +69,7 @@ export default function TeacherDetailsCard({ teacher: loaded, subtitle, rows = [
         <Initials name={teacher.name} large />
         <div className="min-w-0">
           <h2 className="truncate font-semibold text-ink">{teacher.name}</h2>
-          <p className="truncate text-sm font-semibold text-muted">{subtitle || 'Teacher'}</p>
+          <p className="truncate text-sm text-muted">{subtitle || 'Teacher'}</p>
         </div>
       </div>
 
@@ -95,7 +95,7 @@ export default function TeacherDetailsCard({ teacher: loaded, subtitle, rows = [
         <dl className="mt-4 divide-y divide-line border-t border-line">
           {details.map(([label, value]) => (
             <div key={label} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2 py-2.5 text-sm">
-              <dt className="text-2xs font-semibold uppercase leading-5 text-muted">{label}</dt>
+              <dt className="text-2xs font-semibold leading-5 text-muted">{label}</dt>
               <dd className="break-words font-semibold text-ink">{value}</dd>
             </div>
           ))}
@@ -108,7 +108,7 @@ export default function TeacherDetailsCard({ teacher: loaded, subtitle, rows = [
           <Pencil aria-hidden size={16} /> Edit name, email or phone
         </button>
         {note && (
-          <p className="mt-3 rounded-control bg-surface-2 px-3 py-2 text-xs font-semibold text-muted">{note}</p>
+          <p className="mt-3 rounded-control bg-surface-2 px-3 py-2 text-xs text-muted">{note}</p>
         )}
       </>)}
       {children}

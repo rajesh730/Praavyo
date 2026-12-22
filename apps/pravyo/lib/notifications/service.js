@@ -1,11 +1,11 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Notice from "@/models/Notice";
 import NoticeReceipt from "@/models/NoticeReceipt";
 import ParentStudentLink from "@/models/ParentStudentLink";
 import Parent from "@/models/Parent";
 import Student from "@/models/Student";
 import User from "@/models/User";
-import { getEquivalentGradeValues } from "@/lib/schoolGrades";
+import { getEquivalentGradeValues } from "@/lib/academics/schoolGrades";
 import { normalizeNoticePriority } from "./NotificationChannel";
 import {
   InAppNotificationChannel,

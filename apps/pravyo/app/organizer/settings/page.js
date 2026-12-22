@@ -1,8 +1,9 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from "react";
 import { Image as FaImage } from "lucide-react";
-import DashboardLayout from "@/components/DashboardLayout";
+import DashboardLayout from "@/components/layout/DashboardLayout";
 import ChangePasswordCard from "@/components/teacher/workspace/ChangePasswordCard";
 import ImageUploadField from "@/components/media/ImageUploadField";
 import AlertBanner from "@/components/ui/AlertBanner";
@@ -26,7 +27,7 @@ function OrganizationLogoCard() {
   useEffect(() => {
     let live = true;
     fetch("/api/organizer/profile", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => (res.ok ? readJson(res) : null))
       .then((data) => live && setProfile(data?.data?.profile || { logoUrl: "" }))
       .catch(() => live && setProfile({ logoUrl: "" }));
     return () => {
@@ -75,7 +76,7 @@ function OrganizationLogoCard() {
       ) : (
         <div className="flex flex-col gap-4 sm:flex-row">
           <div className="shrink-0">
-            <p className="mb-2 text-2xs font-semibold uppercase text-muted">Logo preview</p>
+            <p className="mb-2 text-2xs font-semibold text-muted">Logo preview</p>
             <div className="grid h-24 w-24 place-items-center overflow-hidden rounded-card border border-line bg-white">
               {profile.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -117,7 +118,7 @@ export default function OrganizerSettingsPage() {
     <DashboardLayout>
       <main className="mx-auto max-w-3xl space-y-5">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-brand-strong">Account</p>
+          <p className="text-xs font-semibold text-brand-strong">Account</p>
           <h1 className="mt-1 text-2xl font-semibold text-ink">Settings</h1>
           <p className="mt-1 text-sm text-muted">Add your organisation logo, and keep your account secure.</p>
         </div>

@@ -1,6 +1,6 @@
 // The canonical session -> Student query, consolidated from 20 hand-copied
 // versions across 16 routes and 4 lib modules.
-import { buildStudentLookupForSession } from "@/lib/studentIdentity";
+import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
 
 describe("buildStudentLookupForSession", () => {
   const session = { user: { id: "u1", email: "kid@example.com" } };

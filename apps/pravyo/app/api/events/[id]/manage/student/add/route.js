@@ -1,16 +1,18 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import dbConnect from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import dbConnect from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
 import Student from "@/models/Student";
 import ParticipationRequest from "@/models/ParticipationRequest";
-import { syncApprovedRequestsToRoundOne } from "@/lib/competitionFlow";
-import { getRegistrationLockMessage } from "@/lib/eventWorkflow";
+import { syncApprovedRequestsToRoundOne } from "@/lib/events/competitionFlow";
+import { getRegistrationLockMessage } from "@pravyo/core/eventWorkflow";
+import { notifyEventRegistration } from "@/lib/notifications/eventRegistrationNotifications";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
 import {
   acquireEventCapacityLock,
   EventCapacityBusyError,
   releaseEventCapacityLock,
-} from "@/lib/eventCapacityLock";
+} from "@/lib/events/eventCapacityLock";
 
 const ACTIVE_REQUEST_STATUSES = ["PENDING", "APPROVED", "ENROLLED"];
 
@@ -80,6 +82,7 @@ export async function POST(req, { params }) {
 
     const now = new Date();
     const added = [];
+    const addedBySchool = new Map();
     const failed = [];
 
     // Process each student
@@ -178,6 +181,8 @@ export async function POST(req, { params }) {
           studentId: student._id,
           name: student.name,
         });
+        const schoolKey = String(student.school._id);
+        addedBySchool.set(schoolKey, [...(addedBySchool.get(schoolKey) || []), student._id]);
       } catch (error) {
         failed.push({
           studentId: student._id,
@@ -193,6 +198,9 @@ export async function POST(req, { params }) {
         eventId,
         createdBy: session.user.id,
       });
+      runAfterResponse(() =>
+        Promise.all([...addedBySchool].map(([schoolId, ids]) => notifyEventRegistration({ event, schoolId, studentIds: ids })))
+      );
     }
 
     return NextResponse.json(

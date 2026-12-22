@@ -1,5 +1,5 @@
 import Link from "next/link";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import User from "@/models/User";
 import Student from "@/models/Student";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
@@ -153,11 +153,11 @@ export default async function SearchPage({ searchParams }) {
 
         <div className="min-w-0 space-y-4">
           <section className="card p-4 sm:p-5">
-            <p className="text-xs font-semibold uppercase text-brand-strong">Search</p>
+            <p className="text-xs font-semibold text-brand-strong">Search</p>
             <h1 className="mt-2 text-3xl font-semibold text-ink">
               Find students &amp; schools
             </h1>
-            <p className="mt-2 text-sm font-semibold text-muted">
+            <p className="mt-2 text-sm text-muted">
               {q
                 ? `${total} result${total === 1 ? "" : "s"} for “${q}”.`
                 : "Search verified student portfolios and school profiles."}
@@ -173,7 +173,7 @@ export default async function SearchPage({ searchParams }) {
               <h2 className="mt-4 text-xl font-semibold text-ink">
                 No matches for “{q}”
               </h2>
-              <p className="mt-2 text-sm font-semibold text-muted">
+              <p className="mt-2 text-sm text-muted">
                 Try a different name. Only students who made their public profile
                 visible and schools with public profiles appear here.
               </p>
@@ -200,7 +200,7 @@ export default async function SearchPage({ searchParams }) {
                       <span className="block truncate text-sm font-semibold text-ink">
                         {student.name}
                       </span>
-                      <span className="block truncate text-xs font-semibold text-muted">
+                      <span className="block truncate text-xs text-muted">
                         {[student.grade, student.school].filter(Boolean).join(" · ")}
                       </span>
                     </span>
@@ -236,7 +236,7 @@ export default async function SearchPage({ searchParams }) {
                         {school.name}
                       </span>
                       {school.location && (
-                        <span className="block truncate text-xs font-semibold text-muted">
+                        <span className="block truncate text-xs text-muted">
                           {school.location}
                         </span>
                       )}

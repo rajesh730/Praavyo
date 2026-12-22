@@ -1,18 +1,18 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import ParentStudentLink from "@/models/ParentStudentLink";
 import Parent from "@/models/Parent";
 import Student from "@/models/Student";
 import User from "@/models/User";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/authOptions";
-import { getSessionSchoolId, sameId } from "@/lib/authz";
+import { authOptions } from "@/lib/auth/authOptions";
+import { getSessionSchoolId, sameId } from "@/lib/auth/authz";
 import ParentAccessCard from "@/components/school/ParentAccessCard";
 import PrintButton from "@/components/school/PrintButton";
 import Glyph from "@/components/ui/Glyph";
-import { printableOrigin } from "@/lib/siteUrl";
-import { parentCardUrl } from "@/lib/cardQr";
+import { printableOrigin } from "@/lib/public/siteUrl";
+import { parentCardUrl } from "@/lib/shared/cardQr";
 
 export const dynamic = "force-dynamic";
 

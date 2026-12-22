@@ -1,8 +1,8 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { MessageSquareText as FaCommentDots } from "lucide-react";
-import { authOptions } from "@/lib/authOptions";
-import DashboardLayout from "@/components/DashboardLayout";
+import { authOptions } from "@/lib/auth/authOptions";
+import DashboardLayout from "@/components/layout/DashboardLayout";
 import AdminFeedbackDashboard from "@/components/feedback/AdminFeedbackDashboard";
 import PageHeader from "@/components/ui/PageHeader";
 

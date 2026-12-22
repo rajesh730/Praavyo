@@ -1,4 +1,4 @@
-import { cardQrSvg } from "@/lib/cardQr";
+import { cardQrSvg } from "@/lib/shared/cardQr";
 
 /**
  * The printable Parent Access Card (§5).

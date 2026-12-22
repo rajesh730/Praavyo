@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { defineRoute } from "@/lib/routeHandler";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import MagazineIssue from "@/models/MagazineIssue";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
-import { serializeMagazineIssue } from "@/lib/magazineIssues";
-import { getTeacherMagazineSchool } from "@/lib/teacherMagazineDesk";
+import { serializeMagazineIssue } from "@/lib/writing/magazineIssues";
+import { getTeacherMagazineSchool } from "@/lib/writing/teacherMagazineDesk";
 
 /** The final school magazine is readable by every active teacher at school. */
 export const GET = defineRoute({ roles: ["TEACHER"], errorMessage: "Failed to load published magazines" }, async ({ session }) => {

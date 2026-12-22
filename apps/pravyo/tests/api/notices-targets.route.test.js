@@ -1,9 +1,9 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
-jest.mock("@/lib/noticeRealtime", () => ({ publishNoticeRealtimeEvent: jest.fn() }));
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
+jest.mock("@/lib/notifications/noticeRealtime", () => ({ publishNoticeRealtimeEvent: jest.fn() }));
 jest.mock("@/lib/notifications/service", () => ({ publishNoticeToParents: jest.fn() }));
-jest.mock("@/lib/devicePush", () => ({ pushNoticePublished: jest.fn() }));
+jest.mock("@/lib/notifications/devicePush", () => ({ pushNoticePublished: jest.fn() }));
 jest.mock("@/models/Student", () => ({ __esModule: true, default: { find: jest.fn() } }));
 jest.mock("@/models/Notice", () => {
   const Notice = jest.fn(function Notice(doc) {
@@ -167,7 +167,7 @@ describe("PATCH /api/notices/[id]", () => {
 });
 
 describe("excludedByChosenFamilies (student board)", () => {
-  const { excludedByChosenFamilies } = jest.requireActual("@/lib/noticeTargets");
+  const { excludedByChosenFamilies } = jest.requireActual("@/lib/notices/noticeTargets");
 
   it("shows a chosen-families notice only to those students", () => {
     const notice = { targetStudents: [STUDENT_A] };

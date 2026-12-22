@@ -69,16 +69,7 @@ export default function AdminFeedbackDashboard() {
   return (
     <div className="space-y-4">
       <section className="card p-3">
-        <p className="text-xs font-semibold uppercase text-brand-strong">
-          Platform Feedback
-        </p>
-        <h1 className="mt-2 font-semibold text-ink">
-          Feedback Inbox
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-muted">
-          Review feedback submitted by schools and students.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-3">
           <span className="rounded-control bg-surface-2 px-4 py-2 text-sm font-semibold text-brand-strong">
             {counts.total} total
           </span>
@@ -93,7 +84,7 @@ export default function AdminFeedbackDashboard() {
       <section className="card p-3">
         <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
           <label>
-            <span className="mb-1.5 flex items-center gap-2 text-xs font-semibold uppercase text-muted">
+            <span className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-muted">
               <FaFilter className="text-brand-strong" />
               Status
             </span>
@@ -108,7 +99,7 @@ export default function AdminFeedbackDashboard() {
             </select>
           </label>
           <label>
-            <span className="mb-1.5 block text-xs font-semibold uppercase text-muted">
+            <span className="mb-1.5 block text-xs font-semibold text-muted">
               Sender
             </span>
             <select
@@ -137,7 +128,7 @@ export default function AdminFeedbackDashboard() {
       {loading ? (
         <LoadingState title="Loading feedback" message="Preparing feedback inbox." />
       ) : feedback.length === 0 ? (
-        <section className="card p-6 text-center text-sm font-semibold text-muted">
+        <section className="card p-6 text-center text-sm text-muted">
           No feedback in this view.
         </section>
       ) : (
@@ -166,7 +157,7 @@ export default function AdminFeedbackDashboard() {
                   <p className="mt-2 text-sm leading-6 text-muted">
                     {item.message}
                   </p>
-                  <div className="mt-3 flex flex-wrap gap-3 text-xs font-semibold text-muted">
+                  <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted">
                     <span>{item.submitterName || "Unknown sender"}</span>
                     {item.schoolName && <span>{item.schoolName}</span>}
                     {item.rating && (

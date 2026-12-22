@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { defineRoute } from "@/lib/routeHandler";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import MagazineIssue from "@/models/MagazineIssue";
-import { serializeMagazineIssue } from "@/lib/magazineIssues";
-import { getTeacherMagazineScope } from "@/lib/teacherMagazineDesk";
+import { serializeMagazineIssue } from "@/lib/writing/magazineIssues";
+import { getTeacherMagazineScope } from "@/lib/writing/teacherMagazineDesk";
 
 // Read-only for teachers. The school owns the magazine's creation, title,
 // publishing and deletion. Teachers receive only issues that are either open

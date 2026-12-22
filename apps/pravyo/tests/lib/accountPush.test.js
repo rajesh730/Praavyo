@@ -16,7 +16,7 @@ import webPush from "web-push";
 import User from "@pravyo/db/models/User";
 import Student from "@pravyo/db/models/Student";
 import PushSubscription from "@pravyo/db/models/PushSubscription";
-import { sendAccountPush } from "@pravyo/core/webPush";
+import { sendAccountPush } from "@pravyo/platform/webPush";
 
 const selectedLean = (rows) => ({ select: jest.fn(() => ({ lean: jest.fn().mockResolvedValue(rows) })) });
 const device = (account, endpoint, authVersion = 0) => ({

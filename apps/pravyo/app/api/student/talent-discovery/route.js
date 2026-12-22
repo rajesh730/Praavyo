@@ -1,10 +1,10 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
-import { buildOwnRecordsLookupForSession } from "@/lib/studentIdentity";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
+import { buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity";
 import Student from "@/models/Student";
 import StudentTalentProfile from "@pravyo/db/models/StudentTalentProfile";
-import { serializeTalentProfile } from "@/lib/talentDiscovery";
-import { resolveTalentCategories } from "@/lib/talentCatalog";
+import { serializeTalentProfile } from "@/lib/talent/talentDiscovery";
+import { resolveTalentCategories } from "@/lib/talent/talentCatalog";
 
 export const dynamic = "force-dynamic";
 

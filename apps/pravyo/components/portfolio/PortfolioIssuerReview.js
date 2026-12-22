@@ -11,7 +11,7 @@ const KIND_LABEL = Object.fromEntries(KIND_OPTIONS);
 function Field({ label, children }) {
   return (
     <div className="card p-3">
-      <p className="text-2xs font-semibold uppercase tracking-wide text-muted">{label}</p>
+      <p className="text-2xs font-semibold text-muted">{label}</p>
       <div className="mt-1 text-sm font-semibold text-ink">{children || "—"}</div>
     </div>
   );

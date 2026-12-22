@@ -1,4 +1,4 @@
-import { Bell as FaBell, BookOpen as FaBookOpen, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, PieChart as FaChartPie, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, MessageSquareText as FaCommentDots, Feather as FaFeatherAlt, ArrowLeftRight as FaExchangeAlt, Globe as FaGlobe, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, House as FaHome, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, LayoutGrid as FaThLarge, Inbox as FaInbox, Images, UserRound, Search as FaSearch } from "lucide-react";
+import { Bell as FaBell, BookOpen as FaBookOpen, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, MessageSquareText as FaCommentDots, Feather as FaFeatherAlt, ArrowLeftRight as FaExchangeAlt, Globe as FaGlobe, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, House as FaHome, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, LayoutGrid as FaThLarge, Inbox as FaInbox, Images, UserRound, Search as FaSearch } from "lucide-react";
 
 export const PUBLIC_NAV_LINKS = [
   { label: "Home", href: "/", key: "home", icon: FaHome },
@@ -23,7 +23,7 @@ export const ADMIN_NAV_LINKS = [
 ];
 
 export const SCHOOL_NAV_LINKS = [
-  { name: "Overview", href: "/school/dashboard", icon: FaChartPie },
+  { name: "Home", href: "/school/dashboard", icon: FaHome },
   { name: "Students", href: "/school/dashboard?tab=students", icon: FaUsers },
   { name: "Manage Sections", href: "/school/dashboard?tab=sections", icon: FaThLarge },
   { name: "Manage Subjects", href: "/school/dashboard?tab=subjects", icon: FaBookOpen },
@@ -58,10 +58,9 @@ export const SCHOOL_NAV_LINKS = [
   { name: "History", href: "/school/dashboard?tab=history", icon: FaHistory },
 ];
 
-// One workspace, split into tabs. The first four also fill the phone tab bar,
-// so they are the daily ones; Events and Profile live under "Menu".
+// One workspace, split into tabs. NAV_LAYOUT below picks the phone tabs.
 export const TEACHER_NAV_LINKS = [
-  { name: "Overview", href: "/teacher/dashboard", icon: FaChalkboardTeacher },
+  { name: "Home", href: "/teacher/dashboard", icon: FaHome },
   // Exams: a chooser between CAS and the Internal Exam, as on the school
   // dashboard. Each opens the teacher's exam workspace (/teacher/exams/...).
   { name: "Exams", href: "/teacher/dashboard?tab=exams", icon: FaClipboardCheck },
@@ -89,8 +88,8 @@ export const TEACHER_NAV_LINKS = [
 export const LIFELONG_TEACHER_NAV_LINKS = TEACHER_NAV_LINKS.filter((link) => link.href === "/teacher/journey");
 
 export const STUDENT_NAV_LINKS = [
-  { name: "My Result", href: "/student/learning/cas", icon: FaGraduationCap },
-  { name: "My Activity", href: "/student/dashboard", icon: FaSchool },
+  { name: "My Result", href: "/student/learning/cas", icon: FaClipboardCheck },
+  { name: "Home", href: "/student/dashboard", icon: FaHome },
   { name: "Events", href: "/student/events", icon: FaCalendarAlt },
   { name: "Notices", href: "/student/notices", icon: FaBell },
   { name: "My Writing", href: "/student/writing", icon: FaFeatherAlt },
@@ -105,6 +104,7 @@ export const STUDENT_NAV_LINKS = [
 export const ORGANIZER_NAV_LINKS = [
   { name: "Talent & opportunities", href: "/organizer/talent-discovery", icon: FaSearch },
   { name: "Events", href: "/organizer/events", icon: FaCalendarAlt },
+  { name: "Trainings", href: "/organizer/trainings", icon: FaGraduationCap },
   { name: "Settings", href: "/organizer/settings", icon: FaCog },
 ];
 
@@ -115,16 +115,90 @@ export const LIFELONG_STUDENT_NAV_LINKS = STUDENT_NAV_LINKS.filter((link) =>
   ["/student/journey", "/student/learning/cas", "/student/account"].includes(link.href)
 );
 
-export const STUDENT_QUICK_NAV_LINKS = STUDENT_NAV_LINKS.filter((link) =>
-  ["/student/learning/cas", "/student/school-wall", "/student/magazine", "/student/writing", "/student/events"].includes(
-    link.href
-  )
-).map((link) => ({
-  label: link.name === "School Magazine" ? "Magazine" : link.name,
-  href: link.href,
-  match: link.href,
-  icon: link.icon,
-}));
+/**
+ * How each role's links are laid out.
+ *
+ * `tabs`: the four daily screens in the phone tab bar, as [name, label];
+ * everything is under "More" (and in the desktop side menu), in `groups`.
+ * A link missing from `groups` still shows, under "Other".
+ */
+const NAV_LAYOUT = {
+  SUPER_ADMIN: {
+    tabs: [["Approvals"], ["Schools"], ["Platform Events", "Events"], ["Notices"]],
+    groups: [
+      ["Schools", ["Approvals", "Schools", "School Spotlight", "Activity & Sign-ins"]],
+      ["Programmes", ["Platform Events", "Talent Organisers", "Notices", "Theme Library"]],
+      ["Platform", ["Feedback", "Diagnostics", "Settings"]],
+    ],
+  },
+  SCHOOL_ADMIN: {
+    tabs: [["Home"], ["Students"], ["Exams"], ["Notices"]],
+    groups: [
+      ["Every day", ["Home", "Students", "Exams", "Notices", "Parent Messages", "Inquiries"]],
+      ["People", ["Teachers", "Parents & Guardians", "Student Transfer", "Talent Discovery"]],
+      ["Activities", ["School Events", "Platform Events", "Certificates", "Publishing Desk", "Gallery"]],
+      ["School", ["Manage Sections", "Manage Subjects", "Public Profile", "Feedback", "Settings", "History"]],
+    ],
+  },
+  TEACHER: {
+    tabs: [["Home"], ["Exams"], ["Students"], ["Notices"]],
+    groups: [
+      ["Teaching", ["Home", "Exams", "Students", "Notices", "Events", "Publishing Desk"]],
+      ["School", ["School Wall", "School Magazine", "Feedback"]],
+      ["Me", ["Verifications", "My Journey", "My Profile"]],
+    ],
+  },
+  STUDENT: {
+    tabs: [["Home"], ["My Result", "Result"], ["My Writing", "Writing"], ["Notices"]],
+    groups: [
+      ["My work", ["Home", "My Result", "My Writing", "My Journey"]],
+      ["School", ["Notices", "Events", "School Wall", "School Magazine"]],
+      ["Help", ["Feedback", "Settings"]],
+    ],
+  },
+  ORGANIZER: { tabs: [["Events"], ["Trainings"], ["Talent & opportunities", "Talent"], ["Settings"]], groups: [] },
+};
+
+/** The links for the phone tab bar, each with a short `tab` label. */
+export function getTabLinks(role, links = []) {
+  const wanted = (NAV_LAYOUT[role]?.tabs || [])
+    .map(([name, tab]) => ({ link: links.find((item) => item.name === name), tab: tab || name }))
+    .filter((item) => item.link)
+    .map((item) => ({ ...item.link, tab: item.tab }));
+  // Reduced menus (left the school, account not open yet) are short enough to
+  // show whole.
+  return wanted.length >= 3 ? wanted : links.slice(0, 4);
+}
+
+/** The full menu in sections. No link is ever dropped. */
+export function groupNavLinks(role, links = []) {
+  const groups = (NAV_LAYOUT[role]?.groups || []).map(([title, names]) => ({
+    title,
+    links: names.map((name) => links.find((link) => link.name === name)).filter(Boolean),
+  }));
+  const placed = new Set(groups.flatMap((group) => group.links));
+  const rest = links.filter((link) => !placed.has(link));
+  return [...groups, { title: placed.size ? "Other" : null, links: rest }].filter((group) => group.links.length > 0);
+}
+
+/** Which work indicator (useWorkIndicators) each screen's badge shows. */
+export const HREF_INDICATOR_KEYS = {
+  "/admin/dashboard?tab=approvals": "admin.approvals",
+  "/admin/dashboard?tab=events": "admin.events",
+  "/admin/feedback": "admin.feedback",
+  "/admin/dashboard?tab=spotlight": "admin.spotlight",
+  "/school/dashboard?tab=student-transfers": "school.studentTransfers",
+  "/school/dashboard?tab=school-events": "school.schoolEvents",
+  "/school/dashboard?tab=platform-events": "school.platformEvents",
+  // Notices: the badge counts unread notices in its Received section.
+  "/school/dashboard?tab=notices": "school.receivedNotices",
+  "/school/dashboard?tab=magazine": "school.magazine",
+  "/school/dashboard?tab=inquiries": "school.inquiries",
+  "/student/events": "student.events",
+  "/student/notices": "student.notices",
+  "/student/school-wall": "student.schoolWall",
+  "/student/magazine": "student.schoolMagazine",
+};
 
 export function getRoleNavigationLinks(role, { lifelong = false } = {}) {
   if (role === "STUDENT" && lifelong) return LIFELONG_STUDENT_NAV_LINKS;
@@ -142,7 +216,9 @@ export function getRoleNavigationLinks(role, { lifelong = false } = {}) {
  * `?tab=`, or any nested route under a plain (tab-less) link.
  */
 export function isNavLinkActive(link, pathname, currentTab) {
-  const currentHref = (pathname || "") + (currentTab ? `?tab=${currentTab}` : "");
+  // The admin dashboard opens on Approvals when the address names no tab.
+  const tab = currentTab || (pathname === "/admin/dashboard" ? "approvals" : "");
+  const currentHref = (pathname || "") + (tab ? `?tab=${tab}` : "");
   const isNestedActive = !link.href.includes("?") && Boolean(pathname?.startsWith(`${link.href}/`));
   return link.href === currentHref || isNestedActive;
 }

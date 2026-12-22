@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
-import { getActiveCertificateFilter } from "@/lib/certificates";
-import { formatPlacementLabel } from "@/lib/results";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
+import { getActiveCertificateFilter } from "@/lib/events/certificates";
+import { formatPlacementLabel } from "@/lib/events/results";
 import { bsAcademicYearLabel } from "@pravyo/core/nepaliDate";
 import Achievement from "@/models/Achievement";
 import User from "@/models/User";

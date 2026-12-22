@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import SchoolConfig from "@/models/SchoolConfig";
 import AcademicYear from "@/models/AcademicYear";
@@ -7,22 +7,22 @@ import {
   successResponse,
   errorResponse,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireApiSession, getSessionSchoolId } from "@/lib/authz";
+} from "@/lib/infrastructure/apiResponse";
+import { requireApiSession, getSessionSchoolId } from "@/lib/auth/authz";
 import {
   ensureActiveAcademicYear,
   makeEnrollmentEntry,
   closeCurrentEnrollments,
-} from "@/lib/studentEnrollment";
+} from "@/lib/students/studentEnrollment";
 import {
   getOrderedGrades,
   getGradeNumber,
   getNextGrade,
   nextAcademicYear,
-} from "@/lib/academicYear";
-import { sectionIsValid } from "@/lib/gradeSections";
+} from "@/lib/academics/academicYear";
+import { sectionIsValid } from "@/lib/academics/gradeSections";
 import PromotionRun from "@/models/PromotionRun";
-import { stateFingerprint, studentState } from "@/lib/promotionUndo";
+import { stateFingerprint, studentState } from "@/lib/academics/promotionUndo";
 import { academicYearDisplayLabel } from "@pravyo/core/nepaliDate";
 
 async function resolveOrderedGrades(schoolId) {

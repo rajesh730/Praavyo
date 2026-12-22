@@ -1,8 +1,8 @@
-jest.mock("@/lib/db", () => jest.fn());
-jest.mock("@/lib/parentAccess", () => ({
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
+jest.mock("@/lib/parents/parentAccess", () => ({
   requireParentChild: jest.fn(),
 }));
-jest.mock("@/lib/parentNotifications", () => ({
+jest.mock("@/lib/notifications/parentNotifications", () => ({
   notifyGuardians: jest.fn().mockResolvedValue({ sent: 0 }),
 }));
 jest.mock("@/models/Event", () => ({
@@ -14,12 +14,12 @@ jest.mock("@/models/ParticipationRequest", () => ({
   default: { findOne: jest.fn(), create: jest.fn(), updateOne: jest.fn() },
 }));
 
-import { requireParentChild } from "@/lib/parentAccess";
-import { notifyGuardians } from "@/lib/parentNotifications";
+import { requireParentChild } from "@/lib/parents/parentAccess";
+import { notifyGuardians } from "@/lib/notifications/parentNotifications";
 import Event from "@/models/Event";
 import ParticipationRequest from "@/models/ParticipationRequest";
 import { POST } from "@/app/api/parent/events/[id]/register/route";
-import { errorResponse } from "@/lib/apiResponse";
+import { errorResponse } from "@/lib/infrastructure/apiResponse";
 
 const EVENT_ID = "7777777777777777777777e1";
 const AAYUSH = "1111111111111111111111a1";

@@ -1,8 +1,8 @@
 import { revalidatePath } from "next/cache";
-import { defineRoute } from "@/lib/routeHandler";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import SchoolAdmission from "@/models/SchoolAdmission";
-import { getAdmissionSeason, parseAdmissionSettings, serializeAdmission } from "@/lib/schoolAdmission";
-import { successResponse, validationError } from "@/lib/apiResponse";
+import { getAdmissionSeason, parseAdmissionSettings, serializeAdmission } from "@/lib/admissions/schoolAdmission";
+import { successResponse, validationError } from "@/lib/infrastructure/apiResponse";
 
 export const dynamic = "force-dynamic";
 

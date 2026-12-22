@@ -1,4 +1,4 @@
-jest.mock('@pravyo/cas/lib/casRoute', () => ({
+jest.mock('@pravyo/cas/lib/http/casRoute', () => ({
   handler: (fn) => fn,
   teacherHandler: (fn) => fn,
 }));

@@ -1,9 +1,9 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import SchoolConfig from "@/models/SchoolConfig";
 import User from "@/models/User";
-import { successResponse, errorResponse } from "@/lib/apiResponse";
-import { requireApiSession } from "@/lib/authz";
-import { gradesFromRecords } from "@/lib/schoolGradeConfig";
+import { successResponse, errorResponse } from "@/lib/infrastructure/apiResponse";
+import { requireApiSession } from "@/lib/auth/authz";
+import { gradesFromRecords } from "@/lib/academics/schoolGradeConfig";
 
 export async function GET(req) {
   try {

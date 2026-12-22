@@ -1,4 +1,4 @@
-import { handler, HttpError } from '@pravyo/cas/lib/casRoute';
+import { handler, HttpError } from '@pravyo/cas/lib/http/casRoute';
 
 export const dynamic = 'force-dynamic';
 

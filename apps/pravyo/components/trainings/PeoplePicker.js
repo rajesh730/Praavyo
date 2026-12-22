@@ -93,7 +93,7 @@ export default function PeoplePicker({ people, chosen, onChoose, readOnly = fals
               );
             })}
             {filtering && (
-              <button type="button" onClick={() => { setSearch(""); setGrade(""); setSection(""); }} className="ml-1 inline-flex items-center gap-1 text-xs font-semibold text-muted hover:text-ink">
+              <button type="button" onClick={() => { setSearch(""); setGrade(""); setSection(""); }} className="ml-1 inline-flex items-center gap-1 text-xs text-muted hover:text-ink">
                 <X aria-hidden /> Clear filters
               </button>
             )}

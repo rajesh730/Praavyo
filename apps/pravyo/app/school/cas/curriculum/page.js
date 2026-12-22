@@ -4,14 +4,14 @@ import { useState } from 'react';
 import { useRememberedState } from '@pravyo/ui/rememberedState';
 import Link from 'next/link';
 import { BookOpen as FaBookOpen, Pen as FaPen, Plus as FaPlus, Trash2 as FaTrash } from 'lucide-react';
-import { useCas } from '@pravyo/cas/components/CasLayout';
+import { useCas } from '@pravyo/cas/components/layout/CasLayout';
 import { useCasQuery, useCasMutation } from '@pravyo/cas/lib/client/useCas';
 import {
   PageHeader, Card, Button, Field, Input, Select, Alert, Spinner,
   Badge, EmptyState,
 } from '@pravyo/cas/components/ui/Kit';
-import CurriculumThemeTable from '@pravyo/cas/components/CurriculumThemeTable';
-import DefaultThemesPanel from '@pravyo/cas/components/DefaultThemesPanel';
+import CurriculumThemeTable from '@pravyo/cas/components/curriculum/CurriculumThemeTable';
+import DefaultThemesPanel from '@pravyo/cas/components/curriculum/DefaultThemesPanel';
 
 const emptySubject = (grade) => ({ grade, code: '', titleEn: '', titleNe: '', creditHours: '' });
 const emptyTheme = (subject) => ({
@@ -373,7 +373,7 @@ This affects only your school. A theme with recorded scores is archived instead,
         <Card>
           <div className="mb-4 flex flex-col gap-3 border-b border-line pb-3 md:flex-row md:items-start md:justify-between">
             <div className="min-w-0">
-              <p className="text-2xs font-semibold uppercase tracking-wide text-brand">
+              <p className="text-2xs font-semibold text-brand">
                 {grade} · {subject.code}
               </p>
               <h2 className="mt-1 font-semibold text-ink">

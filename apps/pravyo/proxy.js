@@ -1,7 +1,7 @@
 import { withAuth } from 'next-auth/middleware';
 import { NextResponse } from 'next/server';
-import { teacherRedirectForSchoolPath } from './lib/teacherAreaRoutes.js';
-import { dashboardHrefForPublicPath, isPublicPagePath } from './lib/dashboardLinks.js';
+import { teacherRedirectForSchoolPath } from './lib/navigation/teacherAreaRoutes.js';
+import { dashboardHrefForPublicPath, isPublicPagePath } from './lib/navigation/dashboardLinks.js';
 
 const DASHBOARD_BY_ROLE = {
     SUPER_ADMIN: '/admin/dashboard',

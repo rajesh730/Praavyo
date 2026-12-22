@@ -5,7 +5,7 @@
  * import `authOptions`, including `lib/authz.js`. With the config in
  * `app/api/auth/[...nextauth]/route.js`, every one of those imports pointed a
  * lower layer at the delivery layer, inverting the dependency rule in
- * `docs/ARCHITECTURE.md`. The route now imports this and does nothing else.
+ * `docs/architecture/system-architecture.md`. The route now imports this and does nothing else.
  *
  * Four roles authenticate here against THREE collections: `User`
  * (SUPER_ADMIN / SCHOOL_ADMIN / TEACHER), `Teacher`, `Student`, and `Parent`.

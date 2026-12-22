@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/authOptions';
-import { getActor } from '@pravyo/cas/lib/casAccess';
-import { publishedInternalCards } from '@pravyo/cas/lib/internalPublishedResults';
+import { authOptions } from '@/lib/auth/authOptions';
+import { getActor } from '@pravyo/cas/lib/http/casAccess';
+import { publishedInternalCards } from '@pravyo/cas/lib/internal-exam/internalPublishedResults';
 import InternalExamReport from '@pravyo/cas/components/report/InternalExamReport';
 import A4Viewport from '@pravyo/cas/components/report/A4Viewport';
 import ResultsPrintToolbar from '../../../cas/print/results/ResultsPrintToolbar';

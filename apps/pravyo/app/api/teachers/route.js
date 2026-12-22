@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { defineRoute } from "@/lib/routeHandler";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import Teacher from "@/models/Teacher";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
 import TeacherTeachingAssignment from "@pravyo/db/models/TeacherTeachingAssignment";
 import CasSubject from "@pravyo/db/models/cas/CasSubject";
 import SchoolConfig from "@/models/SchoolConfig";
 import { backfillTeacherMemberships } from "@pravyo/db/teacherMemberships";
-import { buildPagination, escapeRegex, parsePagination } from "@/lib/pagination";
+import { buildPagination, escapeRegex, parsePagination } from "@/lib/shared/pagination";
 
 const STATUS_FILTERS = {
   CURRENT: ["ACTIVE", "INACTIVE"],

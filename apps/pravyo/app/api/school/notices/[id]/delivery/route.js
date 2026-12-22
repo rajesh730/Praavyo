@@ -1,4 +1,4 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Notice from "@/models/Notice";
 import NoticeReceipt from "@/models/NoticeReceipt";
 import "@/models/Parent";
@@ -8,8 +8,8 @@ import {
   errorResponse,
   validationError,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireApiSession, getSessionSchoolId, sameId } from "@/lib/authz";
+} from "@/lib/infrastructure/apiResponse";
+import { requireApiSession, getSessionSchoolId, sameId } from "@/lib/auth/authz";
 import {
   publishNotice,
   resolveNoticeRecipients,

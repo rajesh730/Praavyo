@@ -1,12 +1,12 @@
-import { successResponse, errorResponse, internalServerError } from "@/lib/apiResponse";
-import { requireParentChild } from "@/lib/parentAccess";
+import { successResponse, errorResponse, internalServerError } from "@/lib/infrastructure/apiResponse";
+import { requireParentChild } from "@/lib/parents/parentAccess";
 import {
   TransferError,
   cancelTransfer,
   chooseNewSchool,
   getStudentTransferData,
   requestRelease,
-} from "@/lib/studentTransfers";
+} from "@/lib/students/studentTransfers";
 
 export const dynamic = "force-dynamic";
 

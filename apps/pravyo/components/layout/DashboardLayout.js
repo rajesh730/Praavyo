@@ -1,0 +1,139 @@
+'use client';
+
+import Sidebar from './Sidebar';
+import { useSession } from 'next-auth/react';
+import { signOutAndForgetDevice } from '@pravyo/ui/signOutDevice';
+import DevicePushBanner from '@/components/notifications/DevicePushBanner';
+import { useEffect, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
+import PravyoLogo from '@/components/brand/PravyoLogo';
+import IemisReminder from '@/components/school/IemisReminder';
+import AppTabBar from '@/components/navigation/AppTabBar';
+import InstallAppButton from '@pravyo/ui/installApp';
+import SchoolNotificationCenter from '@/components/school/SchoolNotificationCenter';
+import StudentNotificationCenter from '@/components/student/StudentNotificationCenter';
+import TeacherNotificationCenter from '@/components/teacher/TeacherNotificationCenter';
+import { getRoleNavigationLinks, getTabLinks, isNavLinkActive } from '@/components/navigation/appNavigation';
+
+const DEVICE_PUSH_ROLES = new Set(['STUDENT', 'TEACHER', 'SCHOOL_ADMIN', 'ORGANIZER']);
+
+const NOTIFICATION_CENTERS = {
+  SCHOOL_ADMIN: SchoolNotificationCenter,
+  STUDENT: StudentNotificationCenter,
+  TEACHER: TeacherNotificationCenter,
+};
+
+/**
+ * The signed-in frame for every role: side menu on desktop; app bar, tabs and
+ * the "More" page on phones. `isPending`: a school waiting for approval, which
+ * has no screens to open yet.
+ */
+export default function DashboardLayout({ children, isPending = false }) {
+  const { data: session } = useSession();
+  const [isNavOpen, setIsNavOpen] = useState(false);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const currentTab = searchParams?.get('tab');
+
+  useEffect(() => {
+    if (session?.error === 'SessionRevoked') {
+      signOutAndForgetDevice({ callbackUrl: '/login' });
+    }
+  }, [session]);
+
+  useEffect(() => {
+    if (!isNavOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const closeOnEscape = (event) => { if (event.key === 'Escape') setIsNavOpen(false); };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [isNavOpen]);
+
+  if (!session) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center px-4">
+        <div className="flex flex-col items-center text-center" role="status">
+          <PravyoLogo variant="icon" compact withSurface />
+          <div className="progress-bar mt-5 w-40" aria-hidden="true" />
+          <p className="mt-3 text-sm font-medium text-muted">Loading your workspace…</p>
+        </div>
+      </div>
+    );
+  }
+
+  const role = session?.user?.role || 'SCHOOL_ADMIN';
+  // Lifelong accounts (left the school) have no school notices to ring.
+  const isLifelong = Boolean(session?.user?.lifelong);
+  const navLinks = isPending ? [] : getRoleNavigationLinks(role, { lifelong: isLifelong });
+  const tabLinks = getTabLinks(role, navLinks);
+  const isActive = (link) => isNavLinkActive(link, pathname, currentTab);
+  const hasSchoolWork = !isPending && !isLifelong && !session?.error;
+  const NotificationCenter = hasSchoolWork ? NOTIFICATION_CENTERS[role] : null;
+
+  const userName = session?.user?.name || session?.user?.email || 'Praavyo';
+  const roleName = { SUPER_ADMIN: 'Praavyo admin', SCHOOL_ADMIN: 'School office', TEACHER: 'Teacher', STUDENT: 'Student', ORGANIZER: 'Organiser' }[role] || '';
+  const barSub = [roleName, role === 'SCHOOL_ADMIN' ? '' : session?.user?.schoolName].filter(Boolean).join(', ');
+
+  // A tab's own first screen needs no way back; everything deeper gets one.
+  const onTabScreen = tabLinks.some((link) => link.href.split('?')[0] === pathname && isActive(link));
+  const homeHref = (tabLinks[0] || {}).href || '/';
+  const goBack = () => (window.history.length > 1 ? router.back() : router.push(homeHref));
+
+  return (
+    <div className="min-h-dvh">
+      {/* Schools registered before IEMIS became compulsory are asked for it. */}
+      {role === 'SCHOOL_ADMIN' && !isPending && <IemisReminder />}
+
+      <Sidebar
+        role={role}
+        isPending={isPending}
+        isMobileOpen={isNavOpen}
+        onNavigate={() => setIsNavOpen(false)}
+      />
+
+      <div className="app-main">
+        {/* On desktop only the roles with a notification bell keep this bar. */}
+        <header className={`app-topbar cas-print-hide ${NotificationCenter ? '' : 'lg:hidden'}`}>
+          {onTabScreen || isPending ? (
+            <span className="lg:hidden"><span className="bar-logo"><PravyoLogo variant="icon" compact /></span></span>
+          ) : (
+            <button type="button" onClick={goBack} className="bar-back" aria-label="Go back"><ArrowLeft aria-hidden="true" /></button>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="bar-title">{userName}</p>
+            {barSub && <p className="bar-sub">{barSub}</p>}
+          </div>
+          {/* The side menu has it on desktop. */}
+          <span className="lg:hidden"><InstallAppButton /></span>
+          {NotificationCenter && <div className="bar-action"><NotificationCenter /></div>}
+        </header>
+
+        <main className="min-h-dvh overflow-x-hidden">
+          <div className="app-frame">
+            {/* Roles whose alerts ring the device (lib/devicePush.js). */}
+            {/* Not on the pages that show the full notifications card. */}
+            {DEVICE_PUSH_ROLES.has(role) && hasSchoolWork &&
+              pathname !== '/student/account' && currentTab !== 'settings' &&
+              !(pathname === '/teacher/dashboard' && currentTab === 'profile') && <DevicePushBanner role={role} />}
+            {children}
+          </div>
+        </main>
+      </div>
+
+      <AppTabBar
+        links={tabLinks}
+        allLinks={navLinks}
+        isActive={isActive}
+        onOpenMenu={() => setIsNavOpen((prev) => !prev)}
+        menuOpen={isNavOpen}
+        indicatorsEnabled={hasSchoolWork}
+      />
+    </div>
+  );
+}

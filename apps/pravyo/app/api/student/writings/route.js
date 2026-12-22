@@ -1,22 +1,22 @@
 import { NextResponse } from "next/server";
-import { runAfterResponse } from "@/lib/afterResponse";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
-import { publishWorkIndicatorsUpdate } from "@/lib/workIndicatorRealtime";
-import { notifySchoolMagazineSubmitted } from "@/lib/magazineNotifications";
-import { normalizeSubmissionSource, normalizeWritingCategory } from "@/lib/writingCategories";
-import { findOpenMagazineIssue } from "@/lib/magazineIssues";
-import { buildAuthoredEraSnapshot } from "@/lib/studentEnrollment";
-import { buildStudentLookupForSession } from "@/lib/studentIdentity";
+import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
+import { notifySchoolMagazineSubmitted } from "@/lib/notifications/magazineNotifications";
+import { normalizeSubmissionSource, normalizeWritingCategory } from "@pravyo/core/writingCategories";
+import { findOpenMagazineIssue } from "@/lib/writing/magazineIssues";
+import { buildAuthoredEraSnapshot } from "@/lib/students/studentEnrollment";
+import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
 import {
   cleanupRemovedWritingMedia,
   resolveWritingCover,
   resolveWritingImages,
-} from "@/lib/writingMedia";
-import { normalizeWritingTags } from "@/lib/writingTags";
-import { WAITING_FOR_SCHOOL } from "@/lib/studentWritings";
+} from "@/lib/writing/writingMedia";
+import { normalizeWritingTags } from "@/lib/writing/writingTags";
+import { WAITING_FOR_SCHOOL } from "@/lib/writing/studentWritings";
 
 function buildStudentLookup(session) {
   return {

@@ -11,7 +11,7 @@ import {
 import ChildAvatar from "@/components/parent/ChildAvatar";
 import ParentEmptyState from "@/components/parent/ParentEmptyState";
 import WritingReader from "@/components/parent/WritingReader";
-import { formatParentDate } from "@/lib/parentFormat";
+import { formatParentDate } from "@/lib/parents/parentFormat";
 import Glyph from "@/components/ui/Glyph";
 import { academicYearDisplayLabel, academicYearInCalendar } from "@pravyo/core/nepaliDate";
 
@@ -114,7 +114,7 @@ function ParentChildPortfolio() {
               className={`tab h-auto min-w-0 flex-col justify-center gap-1 px-1 py-2 text-xs ${active ? "text-brand" : ""}`}
             >
               <Icon aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={active ? 2.4 : 1.8} />
-              <span className="max-w-full truncate">{t(entry.labelKey)}</span>
+              <span className="max-w-full text-xs tracking-tight">{t(entry.labelKey)}</span>
             </button>
           );
         })}
@@ -148,7 +148,7 @@ function ParentChildPortfolio() {
                     <Glyph emoji={achievement.emoji} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <h3 className="font-semibold uppercase tracking-wide text-ink">
+                    <h3 className="font-semibold text-ink">
                       {achievement.title}
                     </h3>
                     <p className="text-sm font-semibold text-warning">
@@ -200,7 +200,7 @@ function ParentChildPortfolio() {
                     {writing.categoryEmoji}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-2xs font-semibold uppercase tracking-wide text-muted">
+                    <p className="text-2xs font-semibold text-muted">
                       {t(writing.categoryLabelKey)}
                     </p>
                     <h3 className="font-semibold leading-snug text-ink">
@@ -368,7 +368,7 @@ function ProfileTab({ child, schoolsAttended, calendar, t }) {
       </section>
 
       <section className="card p-4">
-        <h2 className="mb-3 font-semibold uppercase tracking-wide text-muted">
+        <h2 className="mb-3 font-semibold text-muted">
           {t("child.schoolsAttended")}
         </h2>
         <ol className="space-y-3">

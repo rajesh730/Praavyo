@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import User from "@/models/User";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 

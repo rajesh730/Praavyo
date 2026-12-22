@@ -3,11 +3,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
-import { Bell as FaBell, CircleCheck as FaCheckCircle, SquarePen as FaEdit, Ellipsis as FaEllipsisH, Eye as FaEye, Layers as FaLayerGroup, Play as FaPlay, Plus as FaPlus, Save as FaSave, Search as FaSearch, Trash2 as FaTrash, Trophy as FaTrophy, Users as FaUsers } from "lucide-react";
+import { Bell as FaBell, CircleCheck as FaCheckCircle, SquarePen as FaEdit, Ellipsis as FaEllipsisH, Play as FaPlay, Plus as FaPlus, Save as FaSave, Search as FaSearch, Trash2 as FaTrash, Trophy as FaTrophy } from "lucide-react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Spinner from "@/components/ui/Spinner";
 import AppDate from "@/components/common/AppDate";
-import { getEventStartState } from "@/lib/eventStartRules";
+import { getEventStartState } from "@/lib/events/eventStartRules";
 
 const NON_FINAL_STATUS_BUTTONS = [
   { value: "SELECTED", label: "Selected" },
@@ -46,58 +46,6 @@ function buildRoundForm(round) {
 
 function isFinalRoundRecord(round) {
   return round?.roundType === "FINAL" || Boolean(round?.isFinal);
-}
-
-function getStatusPillClass(status, active = false) {
-  if (status === "WINNER") {
-    return active
-      ? "border-warning bg-warning text-white"
-      : "";
-  }
-  if (status === "RUNNER_UP" || status === "THIRD_PLACE") {
-    return active
-      ? "border-brand bg-brand text-white"
-      : "border-brand bg-brand text-white";
-  }
-  if (status === "FINALIST" || status === "SELECTED") {
-    return active
-      ? "border-success bg-success text-white"
-      : status === "SELECTED"
-      ? ""
-      : "border-brand bg-brand text-white";
-  }
-  if (status === "DISQUALIFIED") {
-    return active
-      ? "border-danger bg-danger text-white"
-      : "";
-  }
-  if (status === "NOT_ATTEMPTED") {
-    return active
-      ? "border-line-strong bg-subtle text-white"
-      : "";
-  }
-  return active
-    ? "border-brand bg-brand text-white"
-    : "border-line bg-brand-soft text-muted";
-}
-
-function getStatusActionButtonClass(status, active = false) {
-  if (!active) {
-    return "border-line-strong bg-surface text-brand-strong hover:bg-surface";
-  }
-  if (status === "SELECTED" || status === "WINNER") {
-    return "";
-  }
-  if (status === "RUNNER_UP" || status === "THIRD_PLACE" || status === "FINALIST") {
-    return "";
-  }
-  if (status === "DISQUALIFIED") {
-    return "";
-  }
-  if (status === "NOT_ATTEMPTED") {
-    return "";
-  }
-  return "";
 }
 
 function summarizeTeamRoundParticipant(participant) {
@@ -217,7 +165,7 @@ export default function RoundsTab({
 
   const visibleParticipants = useMemo(() => {
     let participants = selectedRound?.participants || [];
-    if (participantFilter === "selected") {
+    if (participantFilter === "selected" && !isFinalRound) {
       participants = participants.filter(
         (participant) => participant.status === "SELECTED"
       );
@@ -242,7 +190,7 @@ export default function RoundsTab({
       });
     }
     return participants;
-  }, [participantFilter, selectedRound, isTeamEvent, gradeFilter, searchTerm]);
+  }, [participantFilter, selectedRound, isFinalRound, isTeamEvent, gradeFilter, searchTerm]);
 
   const roundMetrics = useMemo(() => {
     const participants = selectedRound?.participants || [];
@@ -471,646 +419,265 @@ export default function RoundsTab({
   return (
     <div className="space-y-4">
       {message && (
-        <div className="rounded-card border border-brand-line bg-brand-soft px-4 py-3 text-sm font-semibold text-brand-strong">
-          {message}
-        </div>
+        <p role="status" className="rounded-control bg-brand-soft px-3 py-2.5 text-sm font-medium text-brand-strong">{message}</p>
       )}
 
-      <div
-        className={`card px-4 py-4 ${
-          competitionLocked
-            ? "border-success-line bg-success-soft text-success"
-            : "border-brand-line bg-brand-soft text-brand-strong"
-        }`}
-      >
-        <div className="flex items-start gap-3">
-          <span
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
-              competitionLocked
-                ? "bg-success text-white"
-                : "bg-brand text-white"
-            }`}
-          >
-            {competitionLocked ? <FaCheckCircle /> : <FaLayerGroup />}
-          </span>
-          <div>
-            <h2 className="font-semibold">
-              {competitionLocked ? "Competition is closed" : "Competition rounds are active"}
-            </h2>
-            <p className="mt-1 text-sm opacity-90">
-              {competitionLocked
-                ? "All rounds are locked. Certificates and results are available in the Results & Certificates tab."
-                : `Approved ${isTeamEvent ? "teams" : "students"} move through each round automatically when selected.`}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="card overflow-visible">
-        <div className="flex flex-col gap-4 border-b border-line px-5 py-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h2 className="font-semibold text-ink">Rounds</h2>
-            <p className="mt-1 text-sm text-muted">
-              {readOnly
-                ? "View each round and its outcomes."
-                : rounds.length === 0
-                ? "Go live to create Round 1 and freeze the participant list."
-                : "Manage each round and update outcomes. Selected entries can move forward."}
-            </p>
-          </div>
-          {!competitionLocked &&
-            !readOnly &&
-            startState.mode !== "STARTED" &&
-            !loading &&
-            rounds.length === 0 && (
-            <button
-              type="button"
-              onClick={startEvent}
-              disabled={!startState.canStart || busyKey === "start-event"}
-              aria-busy={busyKey === "start-event"}
-              title={
-                startState.canStart
-                  ? "Start the event and begin rounds"
-                  : startState.reason
-              }
-              className="btn btn-primary inline-flex items-center gap-2"
-            >
-              {busyKey === "start-event" ? <Spinner /> : <FaPlay />}
-              <span className="">
-                {busyKey === "start-event" ? "Starting..." : "Go Live"}
-              </span>
+      <section>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2>Rounds</h2>
+          {!competitionLocked && !readOnly && (startState.mode === "STARTED" || rounds.length > 0) && (
+            <button type="button" onClick={openCreateRound} className="btn btn-secondary btn-sm">
+              <FaPlus aria-hidden /> Add round
             </button>
           )}
-          {(startState.mode === "STARTED" || rounds.length > 0) && (
-            <div className="flex items-center gap-3">
-              {/* Live is a status, not an action — the event is already running. */}
-              <span className="badge badge-danger inline-flex items-center gap-2 text-xs uppercase tracking-wide">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-danger opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-danger" />
-                </span>
-                Live
-              </span>
-              {!competitionLocked && !readOnly && (
-                <button
-                  type="button"
-                  onClick={openCreateRound}
-                  className="btn btn-primary inline-flex items-center gap-2"
-                >
-                  <FaPlus />
-                  <span className="">Add Round</span>
-                </button>
-              )}
-            </div>
-          )}
         </div>
+        {competitionLocked && (
+          <p className="mb-3 rounded-control bg-success-soft px-3 py-2.5 text-sm font-medium text-success">
+            This competition is finished, so its rounds cannot change. See the Results tab for the winners.
+          </p>
+        )}
 
-        <div className="overflow-x-auto md:overflow-visible">
-          <table className="min-w-full text-left">
-            <thead className="bg-surface text-2xs uppercase tracking-wide text-muted">
-              <tr>
-                <th className="px-4 py-2.5">Round</th>
-                <th className="px-4 py-2.5">Date</th>
-                <th className="px-4 py-2.5">
-                  {isTeamEvent ? "Teams" : "Participants"}
-                </th>
-                <th className="px-4 py-2.5">
-                  Selected {isTeamEvent ? "Teams" : ""}
-                </th>
-                <th className="px-4 py-2.5">Status</th>
-                <th className="px-4 py-2.5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan="6" className="px-4 py-7 text-center text-muted">
-                    Loading rounds...
-                  </td>
-                </tr>
-              ) : rounds.length === 0 ? (
-                <tr>
-                  <td colSpan="6" className="px-4 py-7 text-center text-muted">
-                    <p className="font-semibold text-ink">
-                      No rounds yet. Go live to create Round 1.
-                    </p>
-                    <p className="mt-1 text-sm">
-                      {startState.canStart
-                        ? `${startState.entryCount} ${startState.unitLabel} ready.`
-                        : startState.reason}
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                rounds.map((round, index) => {
-                  const roundKey = String(
-                    round?._id ||
-                      (round?.roundNumber !== undefined || round?.title
-                        ? `${round?.roundNumber ?? "round"}-${round?.title ?? "untitled"}`
-                        : `round-row-${index}`)
-                  );
-                  const participantCount = (round.participants || []).length;
-                  const roundSelectedCount = (round.participants || []).filter(
-                    (participant) => participant.status === "SELECTED"
-                  ).length;
-                  return (
-                    <tr
-                      key={roundKey}
-                      className={`border-t border-line ${
-                        String(selectedRoundId) === String(round._id)
-                          ? "bg-brand-soft"
-                          : "bg-surface"
-                      }`}
-                    >
-                      <td className="px-4 py-2.5">
-                        <div className="flex items-center gap-3">
-                          <span
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
-                              isFinalRoundRecord(round)
-                                ? "bg-brand-soft text-brand-strong"
-                                : round.status === "COMPLETED"
-                                ? "bg-success-soft text-success"
-                                : "bg-brand-soft text-brand-strong"
-                            }`}
-                          >
-                            {isFinalRoundRecord(round) ? <FaTrophy /> : round.roundNumber}
-                          </span>
-                          <span>
-                            <span className="block font-semibold text-ink">
-                              {round.title}
-                            </span>
-                            <span className="text-xs font-semibold text-muted">
-                              {isFinalRoundRecord(round)
-                                ? "Final Round"
-                                : round.roundNumber === 1
-                                ? "Preliminary Round"
-                                : `Round ${round.roundNumber}`}
-                            </span>
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-2.5 text-sm font-semibold text-muted">
-                        <AppDate value={round.date} fallback="Not set" />
-                      </td>
-                      <td className="px-4 py-2.5 text-sm text-muted">
-                        <strong className="block text-ink">{participantCount}</strong>
-                        {isTeamEvent ? "Teams" : participantCount === 1 ? "Student" : "Students"}
-                      </td>
-                      <td className="px-4 py-2.5 text-sm text-muted">
-                        <strong className="block text-ink">{roundSelectedCount}</strong>
-                        Selected
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <span className="badge badge-success inline-flex text-xs">
-                          {label(round.status)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <div className="flex justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedRoundId(String(round._id))}
-                            className="btn btn-secondary btn-sm"
-                          >
-                            {isFinalRoundRecord(round)
-                              ? readOnly
-                                ? "View Final"
-                                : "Manage Final"
-                              : "View Details"}
-                          </button>
-                          {!readOnly && (
-                          <div className="relative" data-round-action-menu>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setOpenRoundMenuId((current) =>
-                                  current === String(round._id) ? "" : String(round._id)
-                                )
-                              }
-                              disabled={competitionLocked}
-                              className="btn btn-ghost"
-                              title="Round actions"
-                              aria-haspopup="menu"
-                              aria-expanded={openRoundMenuId === String(round._id)}
-                            >
-                              <FaEllipsisH />
-                            </button>
-                            {openRoundMenuId === String(round._id) && (
-                              <div className="card absolute right-0 top-11 z-20 w-40 overflow-hidden py-1 shadow-pop">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setOpenRoundMenuId("");
-                                    openEditRound(round);
-                                  }}
-                                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-semibold text-brand-strong hover:bg-surface"
-                                  role="menuitem"
-                                >
-                                  <FaEdit />
-                                  Edit
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={busyKey === `delete-${round._id}`}
-                                  onClick={() => {
-                                    setOpenRoundMenuId("");
-                                    setDeleteTarget(round);
-                                  }}
-                                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-semibold text-danger hover:bg-danger-soft"
-                                  role="menuitem"
-                                >
-                                  <FaTrash />
-                                  Delete
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+        {loading ? (
+          <p className="py-6 text-center text-sm text-muted">Loading rounds...</p>
+        ) : rounds.length === 0 ? (
+          <div className="rounded-card border border-line p-5 text-center">
+            <p className="font-semibold text-ink">The event has not started</p>
+            <p className="mx-auto mt-1 max-w-md text-sm text-muted">
+              {readOnly
+                ? "Rounds appear here once it starts."
+                : startState.canStart
+                  ? `${startState.entryCount} ${startState.unitLabel} ready. Starting makes Round 1 and closes the list, so check the names first.`
+                  : startState.reason}
+            </p>
+            {!competitionLocked && !readOnly && startState.mode !== "STARTED" && (
+              <button
+                type="button"
+                onClick={startEvent}
+                disabled={!startState.canStart || busyKey === "start-event"}
+                aria-busy={busyKey === "start-event"}
+                className="btn btn-primary mt-4"
+              >
+                {busyKey === "start-event" ? <Spinner /> : <FaPlay aria-hidden />}
+                {busyKey === "start-event" ? "Starting..." : "Start the event"}
+              </button>
+            )}
+          </div>
+        ) : (
+          <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3">
+            {rounds.map((round, index) => {
+              const on = String(selectedRoundId) === String(round._id);
+              const entries = (round.participants || []).length;
+              const chosen = (round.participants || []).filter((participant) => participant.status === "SELECTED").length;
+              const final = isFinalRoundRecord(round);
+              return (
+                <li key={String(round?._id || `${round?.roundNumber ?? "round"}-${index}`)}>
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setSelectedRoundId(String(round._id))}
+                    className={`flex w-full items-center gap-3 rounded-card border p-3 text-left ${on ? "border-brand bg-brand-soft" : "border-line bg-surface hover:bg-surface-2"}`}
+                  >
+                    <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full font-semibold ${on ? "bg-brand text-white" : "bg-surface-2 text-ink"}`}>
+                      {final ? <FaTrophy aria-label="Final" size={18} /> : round.roundNumber}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-ink">{round.title}</span>
+                      <span className="block truncate text-xs text-muted">
+                        {entries} {isTeamEvent ? (entries === 1 ? "team" : "teams") : entries === 1 ? "student" : "students"}
+                        {final ? ", final" : `, ${chosen} selected`}
+                      </span>
+                      <span className="block truncate text-xs text-muted">
+                        <AppDate value={round.date} fallback="No date" />, {label(round.status).toLowerCase()}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       {selectedRound && (
-        <div className="card overflow-hidden">
-          <div className="flex flex-col gap-4 border-b border-brand-line bg-brand-soft px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-semibold text-ink">
-                  {selectedRound.title}
-                </h3>
-                <span className="badge badge-brand uppercase">
-                  {isFinalRound ? "Final Placement" : "Round Management"}
-                </span>
-              </div>
-              <p className="mt-2 text-xs font-semibold text-muted">
-                Date: <AppDate value={selectedRound.date} fallback="Not set" />
+        <section className="border-t border-line pt-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="break-words">{selectedRound.title}</h2>
+              <p className="mt-0.5 text-sm text-muted">
+                {isFinalRound
+                  ? `${roundMetrics.winners + roundMetrics.runnerUps + roundMetrics.thirdPlaces + roundMetrics.finalists} of ${roundMetrics.total} given a place`
+                  : `${roundMetrics.selected} of ${roundMetrics.total} selected so far`}
               </p>
             </div>
-            <div className="flex flex-wrap gap-2 lg:max-w-[720px]">
-              <button
-                type="button"
-                onClick={() => setParticipantFilter("all")}
-                className={`btn btn-ghost btn-sm inline-flex items-center gap-1.5 ${
-                  participantFilter === "all"
-                    ? "bg-brand text-white"
-                    : "border border-brand-line bg-surface text-brand-strong"
-                }`}
-              >
-                <FaTrophy />
-                <span className={participantFilter === "all" ? "" : ""}>
-                  {isFinalRound ? "Final Round" : selectedRound.title}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setParticipantFilter("selected")}
-                className={`btn btn-ghost btn-sm inline-flex items-center gap-1.5 ${
-                  participantFilter === "selected"
-                    ? "bg-brand text-white"
-                    : "border border-brand-line bg-surface text-brand-strong"
-                }`}
-              >
-                <FaUsers />
-                <span className={participantFilter === "selected" ? "" : ""}>
-                  Selected ({selectedCount})
-                </span>
-              </button>
-              {!readOnly && (
-              <button
-                type="button"
-                onClick={() => onAddNotice?.(selectedRound)}
-                disabled={competitionLocked}
-                className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"
-              >
-                <FaBell />
-                Add Notice
-              </button>
-              )}
-              {!readOnly && (
-              <button
-                type="button"
-                onClick={() => openEditRound(selectedRound)}
-                disabled={competitionLocked}
-                className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"
-              >
-                <FaEye />
-                Round Details
-              </button>
-              )}
-            </div>
+            {!readOnly && (
+              <div className="relative shrink-0" data-round-action-menu>
+                <button
+                  type="button"
+                  onClick={() => setOpenRoundMenuId((current) => (current === String(selectedRound._id) ? "" : String(selectedRound._id)))}
+                  disabled={competitionLocked}
+                  className="btn btn-secondary btn-icon"
+                  aria-label="More for this round"
+                  aria-haspopup="menu"
+                  aria-expanded={openRoundMenuId === String(selectedRound._id)}
+                >
+                  <FaEllipsisH aria-hidden />
+                </button>
+                {openRoundMenuId === String(selectedRound._id) && (
+                  <div role="menu" className="card absolute right-0 top-12 z-20 w-48 overflow-hidden py-1 shadow-pop">
+                    <button type="button" role="menuitem" onClick={() => { setOpenRoundMenuId(""); onAddNotice?.(selectedRound); }} className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm font-medium text-ink hover:bg-surface-2">
+                      <FaBell aria-hidden /> Send a notice
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => { setOpenRoundMenuId(""); openEditRound(selectedRound); }} className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm font-medium text-ink hover:bg-surface-2">
+                      <FaEdit aria-hidden /> Edit round
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={busyKey === `delete-${selectedRound._id}`}
+                      onClick={() => { setOpenRoundMenuId(""); setDeleteTarget(selectedRound); }}
+                      className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm font-medium text-danger hover:bg-danger-soft"
+                    >
+                      <FaTrash aria-hidden /> Delete round
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
-          <div className="grid gap-4 border-b border-brand-line px-5 py-4 md:grid-cols-4">
-            <div className="rounded-card border border-brand-line bg-brand-soft px-4 py-4">
-              <div className="text-xs font-semibold uppercase text-brand-strong">
-                {isTeamEvent ? "Teams In Round" : "Entries In Round"}
-              </div>
-              <div className="mt-2 text-2xl font-semibold text-ink">
-                {roundMetrics.total}
-              </div>
-              <p className="mt-2 text-sm text-muted">
-                {isTeamEvent
-                  ? "All approved teams currently active in this round."
-                  : "All approved participants currently active in this round."}
-              </p>
-            </div>
-            <div className="rounded-card border border-success-line bg-success-soft px-4 py-4">
-              <div className="text-xs font-semibold uppercase text-success">
-                Selected
-              </div>
-              <div className="mt-2 text-2xl font-semibold text-success">
-                {isFinalRound
-                  ? roundMetrics.winners +
-                    roundMetrics.runnerUps +
-                    roundMetrics.thirdPlaces +
-                    roundMetrics.finalists
-                  : roundMetrics.selected}
-              </div>
-              <p className="mt-2 text-sm text-success">
-                {isFinalRound
-                  ? "Participants with final placement."
-                  : isTeamEvent
-                  ? "Teams ready to move to the next stage."
-                  : "Participants ready to move to the next stage."}
-              </p>
-            </div>
-            <div className="rounded-card border border-brand-line bg-brand-soft px-4 py-4">
-              <div className="text-xs font-semibold uppercase text-brand-strong">
-                Awaiting Decision
-              </div>
-              <div className="mt-2 text-2xl font-semibold text-ink">
-                {roundMetrics.pending}
-              </div>
-              <p className="mt-2 text-sm text-muted">
-                Review these {isTeamEvent ? "teams" : "participants"} and set their
-                round outcome.
-              </p>
-            </div>
-            <div className="rounded-card border border-warning-line bg-warning-soft px-4 py-4">
-              <div className="text-xs font-semibold uppercase text-warning">
-                Advancement Mode
-              </div>
-              <div className="mt-2 text-lg font-semibold text-ink">
-                {isFinalRound ? "Final Placement" : "Qualification"}
-              </div>
-              <p className="mt-2 text-sm text-warning">
-                {isFinalRound
-                  ? `Mark ${isTeamEvent ? "team" : "participant"} outcomes here, then finalize to review and publish results.`
-                  : `Select ${isTeamEvent ? "teams" : "participants"} and send them to the next round or final.`}
-              </p>
-            </div>
+          {!isFinalRound && (
+          <div className="tabs tabs-fill mt-3" role="group" aria-label="Show">
+            {[["all", `All (${roundMetrics.total})`], ["selected", `Selected (${selectedCount})`]].map(([id, name]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={participantFilter === id}
+                onClick={() => setParticipantFilter(id)}
+                className={`tab ${participantFilter === id ? "is-active" : ""}`}
+              >
+                {name}
+              </button>
+            ))}
           </div>
+          )}
 
-          <div className="flex flex-col gap-3 border-b border-brand-line px-5 py-4 sm:flex-row sm:items-center">
-            <div className="relative flex-1">
-              <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-subtle" />
+          <div className="mt-3 flex gap-2">
+            <div className="relative min-w-0 flex-1">
+              <FaSearch className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
               <input
+                type="search"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder={
-                  isTeamEvent
-                    ? "Search by team or school name..."
-                    : "Search by student or school name..."
-                }
-                className="input w-full pl-9 pr-3"
+                placeholder={isTeamEvent ? "Search team or school" : "Search student or school"}
+                aria-label="Search"
+                className="input w-full pl-11"
               />
             </div>
             {!isTeamEvent && gradeOptions.length > 0 && (
-              <select
-                value={gradeFilter}
-                onChange={(e) => setGradeFilter(e.target.value)}
-                className="input sm:w-48"
-              >
-                <option value="all">All Grades</option>
+              <select value={gradeFilter} onChange={(e) => setGradeFilter(e.target.value)} className="input w-32 shrink-0 sm:w-48" aria-label="Grade">
+                <option value="all">All grades</option>
                 {gradeOptions.map((grade) => (
-                  <option key={grade} value={grade}>
-                    {/^\d+$/.test(grade) ? `Grade ${grade}` : grade}
-                  </option>
+                  <option key={grade} value={grade}>{/^\d+$/.test(grade) ? `Grade ${grade}` : grade}</option>
                 ))}
               </select>
             )}
-            {(searchTerm || gradeFilter !== "all") && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchTerm("");
-                  setGradeFilter("all");
-                }}
-                className="btn btn-secondary"
-              >
-                Clear
-              </button>
-            )}
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-left">
-              <thead className="bg-surface text-2xs uppercase tracking-wide text-muted">
-                <tr>
-                  <th className="px-4 py-2.5">School Name</th>
-                  <th className="px-4 py-2.5">
-                    {isTeamEvent ? "Team" : "Student Name"}
-                  </th>
-                  <th className="px-4 py-2.5">
-                    {isTeamEvent ? "Members" : "Grade"}
-                  </th>
-                  <th className="px-4 py-2.5">Current Status</th>
-                  {!readOnly && <th className="px-4 py-2.5">Update Status</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {visibleParticipants.length === 0 ? (
-                  <tr>
-                    <td colSpan={readOnly ? "4" : "5"} className="px-4 py-7 text-center text-muted">
-                      No {isTeamEvent ? "teams" : "participants"} in this view yet.
-                    </td>
-                  </tr>
-                ) : (
-                  visibleParticipants.map((participant) => (
-                    <tr
-                      key={String(
-                        participant._id ||
-                          participant.student?._id ||
-                          participant.student ||
-                          `${participant.school?._id || participant.school}-${participant.student?.name || "student"}`
-                      )}
-                      className="border-t border-line"
-                    >
-                      <td className="px-4 py-2.5 text-sm font-semibold text-brand-strong">
-                        {isTeamEvent
-                          ? summarizeTeamRoundParticipant(participant).schoolName
-                          : participant.school?.schoolName ||
-                            participant.school?.name ||
-                            "School"}
-                      </td>
-                      <td className="px-4 py-2.5 font-semibold text-ink">
-                        {isTeamEvent ? (
-                          <div>
-                            <div className="font-semibold text-ink">
-                              {summarizeTeamRoundParticipant(participant).teamName}
-                            </div>
-                            <div className="mt-1 text-xs text-muted">
-                              Captain: {summarizeTeamRoundParticipant(participant).captainName}
-                            </div>
-                            <div className="badge badge-neutral mt-2 inline-flex font-semibold uppercase tracking-wide">
-                              {summarizeTeamRoundParticipant(participant).memberCount} member
-                              {summarizeTeamRoundParticipant(participant).memberCount === 1 ? "" : "s"}
-                            </div>
-                          </div>
-                        ) : (
-                          participant.student?.name || "Student"
-                        )}
-                      </td>
-                      <td className="px-4 py-2.5 text-sm text-muted">
-                        {isTeamEvent ? (
-                          <div className="space-y-2">
-                            <div className="font-medium text-ink">
-                              {summarizeTeamRoundParticipant(participant).memberCount} members
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                              {summarizeTeamRoundParticipant(participant).members.length > 0 ? (
-                                summarizeTeamRoundParticipant(participant).members.map((member) => (
-                                  <span
-                                    key={member?._id || member?.studentId || member?.name}
-                                    className="badge badge-brand inline-flex text-xs font-medium"
-                                  >
-                                    {member?.name || "Member"}
-                                  </span>
-                                ))
-                              ) : (
-                                <span className="text-xs text-muted">
-                                  No members linked
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        ) : (
-                          participant.student?.grade || "N/A"
-                        )}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <span
-                          className={`badge badge-neutral inline-flex text-xs font-semibold ${getStatusPillClass(
-                            participant.status
-                          )}`}
-                        >
-                          <span className="">
-                            {label(participant.status)}
-                          </span>
-                        </span>
-                      </td>
-                      {!readOnly && (
-                      <td className="px-4 py-2.5">
-                        <div className="flex flex-nowrap gap-1.5 whitespace-nowrap">
-                          {statusButtons.map((button) => {
-                            const isActive = participant.status === button.value;
-                            return (
-                              <button
-                                key={`${String(participant._id || participant.student?._id || participant.student)}-${button.value}`}
-                                type="button"
-                                disabled={
-                                  competitionLocked ||
-                                  busyKey ===
-                                    `participant-${participant.teamKey || participant._id}`
-                                }
-                                onClick={() => updateParticipantStatus(participant, button.value)}
-                                className={`btn btn-secondary btn-sm font-semibold leading-tight ${getStatusActionButtonClass(
-                                  button.value,
-                                  isActive
-                                )}`}
-                              >
-                                <span className={isActive ? "" : ""}>
-                                  {button.label}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </td>
-                      )}
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {!readOnly && (
-          <div className="border-t border-line px-5 py-4">
-            <div className="flex flex-wrap justify-end gap-3">
-              {!isFinalRound && (
-                <>
-                  <button
-                    type="button"
-                    disabled={
-                      !isLatestRound ||
-                      competitionLocked ||
-                      busyKey === `advance-next-${selectedRound._id}` ||
-                      selectedCount === 0
-                    }
-                    onClick={() => moveSelected("next")}
-                    className="btn btn-primary"
-                  >
-                    <span className="">
-                      Send to Next Round ({selectedCount}{" "}
-                      {isTeamEvent ? "team" : "entry"}
-                      {selectedCount === 1 ? "" : "s"})
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={
-                      !isLatestRound ||
-                      competitionLocked ||
-                      busyKey === `advance-final-${selectedRound._id}` ||
-                      selectedCount === 0
-                    }
-                    onClick={() => moveSelected("final")}
-                    className="btn btn-primary"
-                  >
-                    <span className="">
-                      Send to Final Round ({selectedCount}{" "}
-                      {isTeamEvent ? "team" : "entry"}
-                      {selectedCount === 1 ? "" : "s"})
-                    </span>
-                  </button>
-                </>
-              )}
-              {isFinalRound && (
-                <button
-                  type="button"
-                  disabled={
-                    competitionLocked ||
-                    !isLatestRound ||
-                    busyKey === `close-${selectedRound._id}`
-                  }
-                  onClick={finalizeResults}
-                  className="btn btn-primary inline-flex items-center gap-2"
-                >
-                  <FaCheckCircle />
-                  <span className="">
-                    {busyKey === `close-${selectedRound._id}`
-                      ? "Preparing..."
-                      : "Finalize & Review Results"}
-                  </span>
+          {visibleParticipants.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted">
+              No {isTeamEvent ? "teams" : "students"} to show.
+              {(searchTerm || gradeFilter !== "all") && (
+                <button type="button" onClick={() => { setSearchTerm(""); setGradeFilter("all"); }} className="btn btn-ghost btn-sm ml-2">
+                  Clear search
                 </button>
               )}
-              {!isLatestRound && (
-                <div className="card px-4 py-2 text-sm text-muted">
-                  Only the latest round can send {isTeamEvent ? "teams" : "students"} forward or finalize results.
-                </div>
-              )}
-            </div>
-          </div>
+            </p>
+          ) : (
+            <ul className="m-0 mt-3 list-none divide-y divide-line rounded-card border border-line p-0">
+              {visibleParticipants.map((participant) => {
+                const team = isTeamEvent ? summarizeTeamRoundParticipant(participant) : null;
+                const school = team ? team.schoolName : participant.school?.schoolName || participant.school?.name || "School";
+                const key = String(
+                  participant._id || participant.student?._id || participant.student || `${participant.school?._id || participant.school}-${participant.student?.name || "student"}`
+                );
+                const busy = busyKey === `participant-${participant.teamKey || participant._id}`;
+                return (
+                  <li key={key} className="grid gap-2 p-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center xl:gap-4">
+                    <div className="min-w-0">
+                      <p className="break-words font-semibold text-ink">{team ? team.teamName : participant.student?.name || "Student"}</p>
+                      <p className="break-words text-sm text-muted">
+                        {team ? `Captain ${team.captainName}` : participant.student?.grade || "No grade"}, {school}
+                      </p>
+                      {team && (
+                        <p className="mt-0.5 break-words text-sm text-muted">
+                          {team.memberCount} member{team.memberCount === 1 ? "" : "s"}
+                          {team.members.length > 0 && `: ${team.members.map((member) => member?.name || "Member").join(", ")}`}
+                        </p>
+                      )}
+                    </div>
+                    {readOnly ? (
+                      <span className="badge badge-neutral justify-self-start">{label(participant.status)}</span>
+                    ) : (
+                      <div className={`grid gap-1.5 ${isFinalRound ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-3"}`} role="group" aria-label={`Result for ${team ? team.teamName : participant.student?.name || "student"}`}>
+                        {statusButtons.map((button) => {
+                          const on = participant.status === button.value;
+                          return (
+                            <button
+                              key={button.value}
+                              type="button"
+                              aria-pressed={on}
+                              disabled={competitionLocked || busy}
+                              onClick={() => updateParticipantStatus(participant, button.value)}
+                              className={`btn h-auto min-h-11 whitespace-normal px-1.5 py-1.5 text-sm leading-tight ${on ? (button.value === "DISQUALIFIED" ? "btn-danger" : "btn-primary") : "btn-secondary"}`}
+                            >
+                              {button.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </div>
+
+          {!readOnly && !competitionLocked && (
+            isLatestRound ? (
+              <div className="action-bar mt-4 lg:justify-end">
+                {isFinalRound ? (
+                  <button type="button" disabled={busyKey === `close-${selectedRound._id}`} onClick={finalizeResults} className="btn btn-primary max-lg:flex-1">
+                    <FaCheckCircle aria-hidden />
+                    {busyKey === `close-${selectedRound._id}` ? "Preparing..." : "Finish and check results"}
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busyKey === `advance-final-${selectedRound._id}` || selectedCount === 0}
+                      onClick={() => moveSelected("final")}
+                      className="btn btn-secondary max-lg:flex-1"
+                    >
+                      To the final ({selectedCount})
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyKey === `advance-next-${selectedRound._id}` || selectedCount === 0}
+                      onClick={() => moveSelected("next")}
+                      className="btn btn-primary max-lg:flex-1"
+                    >
+                      To next round ({selectedCount})
+                    </button>
+                  </>
+                )}
+              </div>
+            ) : (
+              <p className="mt-4 text-sm text-muted">
+                Only the latest round can send {isTeamEvent ? "teams" : "students"} forward or finish the event.
+              </p>
+            )
+          )}
+        </section>
       )}
 
       {roundModalOpen && (
@@ -1143,7 +710,7 @@ export default function RoundsTab({
                   className="input w-full"
                 />
               </label>
-              <label className="btn btn-secondary md:col-span-2 flex items-center gap-3">
+              <label className="flex min-h-12 cursor-pointer items-center gap-3 text-sm font-medium text-ink md:col-span-2">
                 <input
                   type="checkbox"
                   checked={Boolean(roundForm.isFinal)}
@@ -1168,9 +735,7 @@ export default function RoundsTab({
                 className="btn btn-primary inline-flex items-center gap-2 font-semibold"
               >
                 <FaSave />
-                <span className="">
-                  {busyKey === "round-save" ? "Saving..." : "Save Round"}
-                </span>
+                {busyKey === "round-save" ? "Saving..." : "Save round"}
               </button>
             </div>
           </form>

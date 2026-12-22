@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pencil, X } from 'lucide-react';
 import AlertBanner from '@/components/ui/AlertBanner';
 import LoadingState from '@/components/ui/LoadingState';
-import WritingContent from '@/components/WritingContent';
-import { WritingCover, WritingGallery, WritingTags } from '@/components/WritingMedia';
+import WritingContent from '@/components/writing/WritingContent';
+import { WritingCover, WritingGallery, WritingTags } from '@/components/writing/WritingMedia';
 import WritingEditForm from '@/components/school/WritingEditForm';
 import PublishingTable, { PlacementSwitch } from '@/components/school/PublishingTable';
 

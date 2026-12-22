@@ -1,7 +1,8 @@
 'use client';
+import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from 'react';
 import { useParentApp } from '@/components/parent/ParentAppContext';
-import DashboardLayout from '@/components/DashboardLayout';
+import DashboardLayout from '@/components/layout/DashboardLayout';
 import Report from './Report';
 import styles from './PublishedResults.module.css';
 import { academicYearDisplayLabel } from '@pravyo/core/nepaliDate';
@@ -27,7 +28,7 @@ function usePublished(childId, reportId, enabled) {
     const controller = new AbortController();
     const query = new URLSearchParams({ ...(childId ? { studentId: childId } : {}), ...(reportId ? { report: reportId } : {}) });
     fetch(`/api/cas-published?${query}`, { signal: controller.signal, cache: 'no-store' }).then(async response => {
-      const result = await response.json(); if (!response.ok) throw new Error(result.error || result.message || 'Result unavailable');
+      const result = await readJson(response); if (!response.ok) throw new Error(result.error || result.message || 'Result unavailable');
       setState({ data: result.data, error: '' });
     }).catch(error => { if (error.name !== 'AbortError') setState({ data: null, error: error.message }); });
     return () => controller.abort();
@@ -48,8 +49,8 @@ function Results({ role, childId, reportId }) {
   return <section className={styles.page}>
     {role === 'parent' ? <LearningSwitch /> : <StudentLearningSwitch />}
     <header className={styles.header}>
-      <p>Student Result / विद्यार्थी नतिजा</p>
-      <h1>Student Result</h1>
+      <h1>Results</h1>
+      <p lang="ne">विद्यार्थी नतिजा</p>
       {reports.length > 1 && <nav className={styles.years} aria-label="Published results">
         {reports.map(report => <a key={report._id} href={`/${role}/learning/cas/${report._id}`}
           aria-current={report._id === openId ? 'page' : undefined}>

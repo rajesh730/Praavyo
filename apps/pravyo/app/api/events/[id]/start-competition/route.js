@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import dbConnect from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import dbConnect from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
 import ParticipationRequest from "@/models/ParticipationRequest";
-import { syncApprovedRequestsToRoundOne } from "@/lib/competitionFlow";
-import { getEventStartState } from "@/lib/eventStartRules";
+import { syncApprovedRequestsToRoundOne } from "@/lib/events/competitionFlow";
+import { getEventStartState } from "@/lib/events/eventStartRules";
 
 function canManageEvent(session, event) {
   if (!session?.user || !event) return false;

@@ -10,7 +10,7 @@
  * records; letter grades exist only on the summary sheet, because that is the
  * document schools and parents already recognise.
  *
- * Dependency-free on purpose, so both apps can import it.
+ * Dependency-free on purpose, so the app and assessment screens can import it.
  */
 
 /**

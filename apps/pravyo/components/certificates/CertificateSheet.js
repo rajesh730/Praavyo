@@ -1,10 +1,10 @@
 import localFont from "next/font/local";
 import Image from "next/image";
 import QRCode from "qrcode";
-import { formatPlacementLabel } from "@/lib/results";
-import { normalizeImageUrl } from "@/lib/imageUrls";
-import { CANONICAL_SITE_URL, printableOrigin } from "@/lib/siteUrl";
-import pravyoLogo from "@/logo/pravyo logo by name.png";
+import { formatPlacementLabel } from "@/lib/events/results";
+import { normalizeImageUrl } from "@/lib/shared/imageUrls";
+import { CANONICAL_SITE_URL, printableOrigin } from "@/lib/public/siteUrl";
+import pravyoLogo from "@pravyo/ui/assets/pravyo-logo.png";
 import AppDate from "@/components/common/AppDate";
 import FittedCertificateName from "@/components/certificates/FittedCertificateName";
 
@@ -417,12 +417,12 @@ export default async function CertificateSheet({ achievement }) {
   // A performance-program certificate (Dashain Program, …) has no event: it
   // is always a school certificate for one performance.
   const program = achievement.program || null;
-  // A Praavyo training certificate: Praavyo trained at the school, so it is
-  // led by Praavyo with the school's logo beside it, like a platform event.
+  // A training certificate: whoever trained at the school (Praavyo, or an
+  // organisation) leads it, with the school's logo beside it.
   const training = achievement.training || null;
   const isTeacherRecipient = String(achievement.recipientType || "").toUpperCase() === "TEACHER";
   const ownershipType = training
-    ? "PLATFORM_EVENT"
+    ? training.ownerType === "ORGANIZER" ? "ORGANIZER_EVENT" : "PLATFORM_EVENT"
     : program
       ? "SCHOOL_EVENT"
       : resolveEventOwnership(achievement.event);
@@ -614,7 +614,7 @@ export default async function CertificateSheet({ achievement }) {
               <>
                 for successfully participating in the training{" "}
                 <span className="font-semibold text-[#9c6b0a]">‘{eventTitle}’</span>
-                {training.duration ? ` (${training.duration})` : ""}, conducted by Praavyo at{" "}
+                {training.duration ? ` (${training.duration})` : ""}, conducted by {isOrganizerHosted ? organizerBrand.name : "Praavyo"} at{" "}
                 <span className="font-semibold text-[#10142f]">{schoolName}</span>, in
                 recognition of the commitment to learning and growth.
               </>

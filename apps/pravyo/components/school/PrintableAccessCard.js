@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { cardQrSvg, parentCardUrl } from "@/lib/cardQr";
+import { cardQrSvg, parentCardUrl } from "@/lib/shared/cardQr";
 
 /**
  * A single Parent Access Card, rendered on the CLIENT.

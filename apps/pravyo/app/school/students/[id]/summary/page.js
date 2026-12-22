@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import PrintButton from "@/components/school/PrintButton";
@@ -28,7 +29,7 @@ export default function ParentSummaryPage() {
         const res = await fetch(`/api/school/students/${id}/summary`, {
           cache: "no-store",
         });
-        const json = await res.json();
+        const json = await readJson(res);
         if (!active) return;
         if (!res.ok) throw new Error(json.message || "Could not load summary");
         setState({ loading: false, data: json.data, error: "" });

@@ -1,5 +1,5 @@
 import { internalExamHandler } from '@/lib/exams/internalExamLock';
-import { publishedInternalCards } from '@pravyo/cas/lib/internalPublishedResults';
+import { publishedInternalCards } from '@pravyo/cas/lib/internal-exam/internalPublishedResults';
 
 export const dynamic = 'force-dynamic';
 

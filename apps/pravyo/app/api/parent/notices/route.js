@@ -1,9 +1,9 @@
-import { successResponse, internalServerError } from "@/lib/apiResponse";
-import { requireParentChild } from "@/lib/parentAccess";
+import { successResponse, internalServerError } from "@/lib/infrastructure/apiResponse";
+import { requireParentChild } from "@/lib/parents/parentAccess";
 import {
   listNoticesForStudent,
   sectionNotices,
-} from "@/lib/parentNotices";
+} from "@/lib/parents/parentNotices";
 
 export const dynamic = "force-dynamic";
 

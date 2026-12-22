@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import DashboardLayout from "@/components/DashboardLayout";
+import { ArrowLeft } from "lucide-react";
+import DashboardLayout from "@/components/layout/DashboardLayout";
 import EventEditorForm from "@/components/events/EventEditorForm";
 import SchoolOwnedEventsManager from "@/components/events/SchoolOwnedEventsManager";
 
@@ -21,18 +22,18 @@ export default function OrganizerEventsPage() {
             <button
               type="button"
               onClick={() => setSection("hosted")}
-              className="btn btn-secondary inline-flex items-center justify-center transition-colors"
+              className="btn btn-ghost -ml-3"
             >
-              Back to my events
+              <ArrowLeft aria-hidden /> My events
             </button>
             <EventEditorForm
               ownerMode="organizer"
               onEventCreated={() => {
                 setNotice({
                   type: "success",
-                  title: "Event created",
+                  title: "Sent to Praavyo for approval",
                   message:
-                    "The schools you chose, their students and linked parents have been notified. You will hear as each school responds.",
+                    "Schools hear about it once Praavyo approves. We will tell you either way.",
                 });
                 setRefreshKey((value) => value + 1);
                 setSection("hosted");

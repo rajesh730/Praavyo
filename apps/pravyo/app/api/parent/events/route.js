@@ -1,13 +1,14 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
 import ParticipationRequest from "@/models/ParticipationRequest";
 import Achievement from "@/models/Achievement";
-import { successResponse, internalServerError } from "@/lib/apiResponse";
-import { requireParentChild } from "@/lib/parentAccess";
-import { gradeListContains } from "@/lib/schoolGrades";
-import { isEventLive } from "@/lib/parentHome";
-import { isActiveCertificateRecord } from "@/lib/certificates";
-import { getRegistrationCloseReason } from "@/lib/eventWorkflow";
+import { successResponse, internalServerError } from "@/lib/infrastructure/apiResponse";
+import { requireParentChild } from "@/lib/parents/parentAccess";
+import { joinedEventIds } from "@/lib/events/eventInvitations";
+import { gradeListContains } from "@/lib/academics/schoolGrades";
+import { isEventLive } from "@/lib/parents/parentHome";
+import { isActiveCertificateRecord } from "@/lib/events/certificates";
+import { getRegistrationCloseReason } from "@pravyo/core/eventWorkflow";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,7 @@ export async function GET(request) {
 
     const now = new Date();
 
+    const joined = await joinedEventIds(student.school?._id || student.school);
     const [events, registrations, achievements] = await Promise.all([
       // The child's own school's events, plus public platform-wide events.
       Event.find({
@@ -41,6 +43,8 @@ export async function GET(request) {
         $or: [
           { school: student.school },
           { eventScope: "PLATFORM", visibility: "PUBLIC" },
+          // An organisation's event shows once the school takes part.
+          { _id: { $in: joined } },
         ],
       })
         .sort({ date: -1 })

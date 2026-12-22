@@ -1,8 +1,8 @@
 // capacityViolation is a domain rule, so it is imported from the domain layer
 // rather than through the route that happens to call it.
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 
-import { capacityViolation } from "@/lib/eventParticipation";
+import { capacityViolation } from "@/lib/events/eventParticipation";
 
 describe("capacityViolation (event over-enrollment guard)", () => {
   it("allows when under both limits", () => {

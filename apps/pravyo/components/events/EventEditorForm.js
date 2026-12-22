@@ -1,11 +1,19 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect -- effects hydrate the editor from changing server/route inputs. */
 
-import { useEffect, useMemo, useState } from "react";
-import { buildGradeLabels, normalizeGradeValue, sortGrades } from "@/lib/schoolGrades";
-import { validateEventCapacity } from "@/lib/eventCapacity";
-import { AudienceLocationFields } from "@/components/location/NepalLocationFields";
-import { canonicalDistrict, canonicalProvince, describeAudience, isUsableMunicipality } from "@/lib/nepalLocations";
+import { readJson } from "@/lib/client/readJson";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, X } from "lucide-react";
+import DatePickerField from "@pravyo/cas/components/ui/DatePickerField";
+import { dateOfIso } from "@pravyo/cas/components/ui/NepaliCalendar";
+import { useRememberedState } from "@pravyo/ui/rememberedState";
+import useCalendarPreference from "@/lib/client/useCalendarPreference";
+import { formatDate } from "@/lib/shared/nepaliDate";
+import { ChoiceList, EventManagersPicker, Field, ReviewCard } from "./EventEditorParts";
+import { buildGradeLabels, normalizeGradeValue, sortGrades } from "@/lib/academics/schoolGrades";
+import { validateEventCapacity } from "@/lib/events/eventCapacity";
+import AudiencePicker, { audienceFields, audiencePayload, audienceProblem } from "@/components/location/AudiencePicker";
+import { describeAudience } from "@/lib/location/nepalLocations";
 
 function getTodayInputValue() {
   const today = new Date();
@@ -13,27 +21,7 @@ function getTodayInputValue() {
   return today.toISOString().split("T")[0];
 }
 
-// Talent organisers choose which schools hear about their event.
-const REACH_OPTIONS = [
-  ["NATIONWIDE", "All Nepal", "Notify every active school in Nepal."],
-  ["PROVINCE", "One province", "Notify active schools in one province."],
-  ["DISTRICT", "One district", "Notify active schools in one district."],
-  ["MUNICIPALITY", "One municipality", "Notify active schools in one municipality."],
-  ["SELECTED_SCHOOLS", "Selected schools", "Notify only the schools you choose."],
-];
-
 const reachLabel = (targeting) => describeAudience(targeting || {});
-
-// Same rules as lib/schoolAudience.js cleanAudienceTargeting, checked early.
-function validateReach(formData) {
-  if (formData.reachType === "PROVINCE" && !canonicalProvince(formData.province)) return "Choose the province.";
-  if (["DISTRICT", "MUNICIPALITY"].includes(formData.reachType) && !canonicalDistrict(formData.district)) return "Choose the district.";
-  if (formData.reachType === "MUNICIPALITY" && !isUsableMunicipality(formData.municipality)) return "Enter the municipality name.";
-  if (formData.reachType === "SELECTED_SCHOOLS" && formData.selectedSchools.length === 0) {
-    return "Select at least one school.";
-  }
-  return "";
-}
 
 function buildInitialFormData(initialData, ownerMode) {
   const defaultScope = ownerMode === "school" ? "SCHOOL" : "PLATFORM";
@@ -77,11 +65,7 @@ function buildInitialFormData(initialData, ownerMode) {
     assignedMentors: (initialData?.assignedMentors || []).map((mentor) =>
       String(mentor?._id || mentor)
     ),
-    reachType: targeting.reachType || "NATIONWIDE",
-    province: targeting.province || "",
-    district: targeting.district || "",
-    municipality: targeting.municipality || "",
-    selectedSchools: Array.isArray(targeting.selectedSchools) ? targeting.selectedSchools : [],
+    ...audienceFields(targeting),
   };
 }
 
@@ -105,14 +89,20 @@ export default function EventEditorForm({
   const canChooseScope = isOrganizerFlow ? false : allowScopeSelection ?? isEditing;
   const defaultScope = resolvedOwnerMode === "school" ? "SCHOOL" : "PLATFORM";
   const isSchoolOwnedFlow = resolvedOwnerMode === "school";
-  // School search for "Selected schools" (organiser audience step).
-  const [schoolQuery, setSchoolQuery] = useState("");
-  const [schoolResults, setSchoolResults] = useState([]);
-  const [searchingSchools, setSearchingSchools] = useState(false);
+  // Until Praavyo approves it, an organisation can still correct everything;
+  // afterwards only dates and limits (the server enforces this).
+  const approvedOffer = isOrganizerFlow && isEditing && initialData?.status === "APPROVED";
 
-  const [formData, setFormData] = useState(() =>
-    buildInitialFormData(initialData, resolvedOwnerMode)
+  // A new event keeps what was typed while the person visits another screen.
+  // Editing always starts from the saved event.
+  const editState = useState(() => buildInitialFormData(initialData, resolvedOwnerMode));
+  const draftState = useRememberedState(`event-editor:${resolvedOwnerMode}`, () =>
+    buildInitialFormData(null, resolvedOwnerMode)
   );
+  const [formData, setFormData] = isEditing ? editState : draftState;
+  const { calendar } = useCalendarPreference();
+  const [problems, setProblems] = useState({});
+  const topRef = useRef(null);
   const [status, setStatus] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [schoolGrades, setSchoolGrades] = useState(() =>
@@ -129,7 +119,7 @@ export default function EventEditorForm({
     if (!isSchoolOwnedFlow) return undefined;
     let active = true;
     fetch("/api/teachers?status=ACTIVE&limit=200", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => (res.ok ? readJson(res) : null))
       .then((data) => {
         if (active && Array.isArray(data?.teachers)) setSchoolTeachers(data.teachers);
       })
@@ -138,49 +128,6 @@ export default function EventEditorForm({
       active = false;
     };
   }, [isSchoolOwnedFlow]);
-
-  useEffect(() => {
-    if (
-      !isOrganizerFlow ||
-      isEditing ||
-      formData.reachType !== "SELECTED_SCHOOLS" ||
-      schoolQuery.trim().length < 2
-    ) {
-      setSchoolResults([]);
-      return undefined;
-    }
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      setSearchingSchools(true);
-      try {
-        const res = await fetch(
-          `/api/organizer/event-schools?query=${encodeURIComponent(schoolQuery)}`,
-          { signal: controller.signal }
-        );
-        const data = await res.json().catch(() => ({}));
-        if (res.ok) setSchoolResults(data.data?.schools || data.schools || []);
-      } catch (error) {
-        if (error.name !== "AbortError") setSchoolResults([]);
-      } finally {
-        setSearchingSchools(false);
-      }
-    }, 250);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [isOrganizerFlow, isEditing, formData.reachType, schoolQuery]);
-
-  const toggleSchool = (school) =>
-    setFormData((prev) => {
-      const exists = prev.selectedSchools.some((item) => item.id === school.id);
-      return {
-        ...prev,
-        selectedSchools: exists
-          ? prev.selectedSchools.filter((item) => item.id !== school.id)
-          : [...prev.selectedSchools, school],
-      };
-    });
 
   const toggleManager = (teacherId) =>
     setFormData((prev) => {
@@ -203,8 +150,8 @@ export default function EventEditorForm({
     "OTHER",
   ];
   useEffect(() => {
-    setFormData(buildInitialFormData(initialData, resolvedOwnerMode));
-  }, [initialData, resolvedOwnerMode]);
+    if (initialData) setFormData(buildInitialFormData(initialData, resolvedOwnerMode));
+  }, [initialData, resolvedOwnerMode, setFormData]);
 
   useEffect(() => {
     let isActive = true;
@@ -221,7 +168,7 @@ export default function EventEditorForm({
         });
         if (!res.ok) throw new Error("Failed to load school grades");
 
-        const data = await res.json();
+        const data = await readJson(res);
         const grades = (data.grades || data.data?.grades || [])
           .map((grade) => normalizeGradeValue(grade.name || grade._id || grade))
           .filter(Boolean);
@@ -252,15 +199,7 @@ export default function EventEditorForm({
         schoolGrades.includes(normalizeGradeValue(grade))
       ),
     }));
-  }, [resolvedOwnerMode, schoolGrades]);
-
-  // "School Level (Nursery – Grade 9)": the school's first and last grade.
-  const getGradeRangeLabel = () => {
-    const ordered = sortGrades(schoolGrades);
-    if (ordered.length === 0) return "School Level";
-    if (ordered.length === 1) return `School Level (${ordered[0]})`;
-    return `School Level (${ordered[0]} – ${ordered[ordered.length - 1]})`;
-  };
+  }, [resolvedOwnerMode, schoolGrades, setFormData]);
 
   const handleGradeChange = (grade) => {
     setFormData((prev) => {
@@ -284,8 +223,7 @@ export default function EventEditorForm({
     });
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const saveEvent = async () => {
     setStatus("sending");
     setErrorMessage("");
 
@@ -301,7 +239,7 @@ export default function EventEditorForm({
         return;
       }
 
-      const audienceMessage = isOrganizerFlow && !isEditing ? validateReach(formData) : "";
+      const audienceMessage = isOrganizerFlow && !approvedOffer ? audienceProblem(formData) : "";
       if (audienceMessage) {
         setErrorMessage(audienceMessage);
         setStatus("error");
@@ -317,6 +255,7 @@ export default function EventEditorForm({
       if (capacityValidation.message) {
         setErrorMessage(capacityValidation.message);
         setStatus("error");
+        setActiveStep("registration");
         return;
       }
 
@@ -367,15 +306,7 @@ export default function EventEditorForm({
         // Organisers run their own events: no school teachers to assign.
         delete payload.assignedMentors;
         delete payload.eventScope;
-        if (!isEditing) {
-          payload.targeting = {
-            reachType: formData.reachType,
-            province: formData.province,
-            district: formData.district,
-            municipality: formData.municipality,
-            selectedSchools: formData.selectedSchools.map((school) => school.id),
-          };
-        }
+        if (!approvedOffer) payload.targeting = audiencePayload(formData);
       }
 
       const res = await fetch(url, {
@@ -388,6 +319,7 @@ export default function EventEditorForm({
         setStatus("success");
         if (!initialData) {
           setFormData(buildInitialFormData(null, resolvedOwnerMode));
+          setActiveStep("basic");
         }
         onEventCreated?.();
         setTimeout(() => setStatus(""), 3000);
@@ -405,13 +337,13 @@ export default function EventEditorForm({
 
   const steps = useMemo(
     () => [
-      { id: "basic", label: "Basic Details" },
-      ...(isOrganizerFlow ? [{ id: "schools", label: "School Audience" }] : []),
-      { id: "audience", label: "Student Audience" },
-      { id: "registration", label: "Registration Setup" },
-      { id: "review", label: isEditing ? "Review & Update" : "Review & Create" },
+      { id: "basic", label: "Event" },
+      ...(isOrganizerFlow ? [{ id: "schools", label: "Schools" }] : []),
+      { id: "audience", label: "Grades" },
+      { id: "registration", label: "Joining" },
+      { id: "review", label: "Check" },
     ],
-    [isOrganizerFlow, isEditing]
+    [isOrganizerFlow]
   );
   const activeStepIndex = steps.findIndex((step) => step.id === activeStep);
   useEffect(() => {
@@ -419,559 +351,290 @@ export default function EventEditorForm({
       setActiveStep("basic");
     }
   }, [activeStep, steps]);
-  const goToNextStep = () => {
-    const nextStep = steps[Math.min(activeStepIndex + 1, steps.length - 1)];
-    setActiveStep(nextStep.id);
+  const goTo = (id) => {
+    setActiveStep(id);
+    setErrorMessage("");
+    setStatus((current) => (current === "error" ? "" : current));
+    topRef.current?.scrollIntoView({ block: "start" });
   };
-  const goToPreviousStep = () => {
-    const previousStep = steps[Math.max(activeStepIndex - 1, 0)];
-    setActiveStep(previousStep.id);
+  const set = (field, value) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    setProblems((current) => ({ ...current, [field]: undefined }));
   };
-  const selectedGradesLabel =
-    formData.eligibleGrades.length > 0
-      ? formData.eligibleGrades.join(", ")
-      : "All grades can be registered";
-  const stepGuidance = {
-    basic: isSchoolOwnedFlow
-      ? "Keep this simple: title, date, description, and whether students join individually or in groups."
+
+  // What is missing or wrong on one step, by field name.
+  const problemsIn = (id) => {
+    const found = {};
+    if (id === "basic") {
+      if (!formData.title.trim()) found.title = "Write the name of the event.";
+      if (!formData.date) found.date = "Choose the date of the event.";
+      if (!formData.description.trim()) found.description = "Write a few words about the event.";
+    }
+    if (id === "schools" && !approvedOffer) {
+      const message = audienceProblem(formData);
+      if (message) found.schools = message;
+    }
+    if (id === "registration") {
+      const { message } = validateEventCapacity(formData);
+      if (message) found.maxParticipants = message;
+      const { minTeamSize, maxTeamSize } = formData;
+      if (isTeam && minTeamSize && maxTeamSize && Number(minTeamSize) > Number(maxTeamSize)) {
+        found.maxTeamSize = "The largest team cannot be smaller than the smallest.";
+      }
+    }
+    return found;
+  };
+
+  // "Next" checks this step; the last step checks them all, then saves.
+  const forward = (event) => {
+    event.preventDefault();
+    if (status === "sending") return;
+    for (const step of steps.slice(0, activeStepIndex + 1)) {
+      const found = problemsIn(step.id);
+      const first = Object.keys(found)[0];
+      if (first) {
+        setProblems(found);
+        if (step.id !== activeStep) setActiveStep(step.id);
+        setTimeout(() => document.getElementById(`event-${first}`)?.focus(), 0);
+        return;
+      }
+    }
+    setProblems({});
+    if (activeStep === "review") saveEvent();
+    else goTo(steps[activeStepIndex + 1].id);
+  };
+
+  const isTeam = formData.participationFormat === "TEAM";
+  const unit = isTeam ? "teams" : "students";
+  const showDate = (iso) => (iso ? formatDate(dateOfIso(iso), calendar) : "");
+  const field = (name) => ({
+    id: `event-${name}`,
+    value: formData[name],
+    onChange: (event) => set(name, event.target.value),
+    "aria-invalid": Boolean(problems[name]),
+    "aria-describedby": problems[name] ? `event-${name}-problem` : undefined,
+    className: `input w-full ${problems[name] ? "input-invalid" : ""}`,
+  });
+  const heading = isEditing
+    ? "Edit event"
+    : isSchoolOwnedFlow
+      ? "New school event"
       : isOrganizerFlow
-      ? "Name the event, choose its type and date, and say whether students join individually or in teams."
-      : "Set the public-facing basics for the platform event before deciding audience and limits.",
-    schools: isEditing
-      ? "The school audience was fixed when the event was published, because those schools were already notified."
-      : "Choose which schools hear about this event. Their admins, students and linked parents are notified when you create it.",
-    audience: isSchoolOwnedFlow
-      ? "Choose which grades can be registered. Every student in the school can still see the event."
-      : "Choose which grades can be registered for this platform event. Visibility stays available after school approval.",
-    registration: isSchoolOwnedFlow
-      ? "Teachers register students. Set only the deadline, total capacity, and team size if needed."
-      : "Schools register on behalf of students. Set total capacity and optional per-school limits.",
-    review: "Confirm the summary. After creation, manage registration, notices, rounds, results, and certificates from the event page.",
-  };
+        ? "New event"
+        : "New platform event";
+  const allGrades = schoolGrades.length > 0 && schoolGrades.every((grade) => formData.eligibleGrades.includes(grade));
 
   return (
-    <div className="bg-surface p-4 sm:p-5 rounded-card border border-line-strong">
-      <div className="flex justify-between items-center mb-4">
-        <div>
-          <h2 className="font-semibold text-ink">
-            {initialData
-              ? "Edit Event"
-              : resolvedOwnerMode === "school"
-              ? "Create School Event"
-              : isOrganizerFlow
-              ? "Create Event"
-              : "Create Platform Event"}
-          </h2>
-          {!initialData && (
-            <p className="text-sm text-subtle mt-1">
-              {resolvedOwnerMode === "school"
-                ? "Create internal events for your students. All school students can see them; registration rules control who can join."
-                : isOrganizerFlow
-                ? "Create an event for students across schools. Schools you reach decide whether to take part and register their students."
-                : "Create flagship platform events for the wider network."}
-            </p>
+    <form
+      onSubmit={forward}
+      noValidate
+      ref={topRef}
+      className={isEditing ? "flex min-h-full flex-col bg-surface" : "card scroll-mt-24 p-4 sm:p-5"}
+    >
+      <div className={isEditing ? "flex-1 p-4 sm:p-5" : ""}>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2>{heading}</h2>
+          {isEditing && onCancel && (
+            <button type="button" onClick={onCancel} className="btn btn-ghost btn-icon" aria-label="Close without saving">
+              <X aria-hidden />
+            </button>
           )}
         </div>
-        {initialData && onCancel && (
-          <button
-            onClick={onCancel}
-            className="text-subtle hover:text-ink text-sm underline"
-          >
-            Cancel Edit
-          </button>
-        )}
-      </div>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="rounded-card border border-line-strong bg-surface p-2">
-          <div className="grid gap-2 md:grid-cols-5">
-            {steps.map((step, index) => (
-              <button
-                key={step.id}
-                type="button"
-                onClick={() => setActiveStep(step.id)}
-                className={`btn btn-ghost text-left transition-colors ${
-                  activeStep === step.id
-                    ? "bg-brand text-white hover:bg-brand-strong hover:text-white"
-                    : index < activeStepIndex
-                    ? "bg-success-soft text-success hover:bg-success-soft"
-                    : "bg-surface text-ink hover:bg-subtle"
-                }`}
-              >
-                <span className="block text-xs opacity-75">Step {index + 1}</span>
-                <span className="font-semibold">{step.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
 
-        <div className="rounded-card border border-brand bg-brand px-4 py-3 text-sm text-white">
-          {stepGuidance[activeStep]}
-        </div>
+        <ol className="steps mb-5" aria-label="Steps">
+          {steps.map((step, index) => (
+            <li
+              key={step.id}
+              className={index === activeStepIndex ? "is-now" : index < activeStepIndex ? "is-done" : ""}
+              aria-current={index === activeStepIndex ? "step" : undefined}
+            >
+              {index + 1}. {step.label}
+            </li>
+          ))}
+        </ol>
 
         {activeStep === "basic" && (
-          <section className="space-y-4 rounded-card border border-line-strong bg-surface p-4">
-            <div>
-              <h3 className="font-semibold text-ink">Basic Details</h3>
-              <p className="mt-1 text-sm text-subtle">
-                {isSchoolOwnedFlow
-                  ? "Name the event and set the core details for your students."
-                  : "Name the event, choose the type, and set the main public details."}
-              </p>
-            </div>
-
-            <div className={`grid gap-4 ${isSchoolOwnedFlow ? "md:grid-cols-3" : "md:grid-cols-4"}`}>
-              <div className="md:col-span-2">
-                <label className="block text-ink mb-1 text-sm">
-                  Event Title *
-                </label>
-                <input
-                  type="text"
-                  value={formData.title}
-                  onChange={(e) =>
-                    setFormData({ ...formData, title: e.target.value })
-                  }
-                  className="input w-full"
-                  required
-                />
-              </div>
-              <div>
-                <label className="block text-ink mb-1 text-sm">
-                  Event Date *
-                </label>
-                <input
-                  type="date"
-                  value={formData.date}
-                  min={getTodayInputValue()}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      date: e.target.value,
-                      registrationDeadline:
-                        prev.registrationDeadline &&
-                        e.target.value &&
-                        prev.registrationDeadline > e.target.value
-                          ? e.target.value
-                          : prev.registrationDeadline,
-                    }))
-                  }
-                  className="input w-full"
-                  required
-                />
-              </div>
-              {!isSchoolOwnedFlow && (
-              <div>
-                <label className="block text-ink mb-1 text-sm">
-                  Event Type
-                </label>
-                {
-                  <select
-                    value={formData.eventType}
-                    onChange={(e) =>
-                      setFormData({ ...formData, eventType: e.target.value })
-                    }
-                    className="input w-full"
-                  >
-                    {eventTypes.map((type) => (
-                      <option key={type} value={type}>
-                        {type.replaceAll("_", " ")}
-                      </option>
-                    ))}
-                  </select>
-                }
-              </div>
-              )}
-            </div>
-
-            <div className="grid md:grid-cols-2 gap-4">
-              {!isSchoolOwnedFlow && !isOrganizerFlow && (
-              <div>
-                <label className="block text-ink mb-1 text-sm">
-                  Event Scope
-                </label>
-                <select
-                  value={formData.eventScope}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      eventScope: e.target.value,
-                      registrationMode:
-                        e.target.value === "SCHOOL"
-                          ? prev.registrationMode
-                          : "THROUGH_SCHOOL",
-                    }))
-                  }
-                  disabled={!canChooseScope}
-                  className="input w-full"
-                >
-                  <option value="PLATFORM">Platform event</option>
-                  {(canChooseScope || resolvedOwnerMode === "school") && (
-                    <option value="SCHOOL">School event</option>
-                  )}
-                </select>
-                {!canChooseScope && (
-                  <p className="text-xs text-muted mt-1">
-                    {resolvedOwnerMode === "school"
-                      ? "Events from this workspace are owned by your school."
-                      : "New events from this workspace are platform-owned flagship events."}
-                  </p>
-                )}
-              </div>
-              )}
-              <div>
-                <label className="block text-ink mb-1 text-sm">
-                Participant Type
-                </label>
-                <select
-                  value={formData.participationFormat}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      participationFormat: e.target.value,
-                      registrationMode:
-                        e.target.value === "TEAM"
-                          ? "THROUGH_SCHOOL"
-                          : prev.registrationMode,
-                      minTeamSize:
-                        e.target.value === "TEAM" ? prev.minTeamSize : "",
-                      maxTeamSize:
-                        e.target.value === "TEAM" ? prev.maxTeamSize : "",
-                    }))
-                  }
-                  className="input w-full"
-                >
-                  <option value="INDIVIDUAL">Individual students</option>
-                  <option value="TEAM">Group / team</option>
-                </select>
-                <p className="mt-1 text-xs text-muted">
-                  Choose group/team for football, quiz teams, group dance, debate teams, and other roster-based events.
-                </p>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-ink mb-1 text-sm">
-                Description *
-              </label>
-              <textarea
-                value={formData.description}
-                onChange={(e) =>
-                  setFormData({ ...formData, description: e.target.value })
-                }
-                className="input w-full"
-                required
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field name="title" label="Name of the event" problem={problems.title} wide>
+              <input type="text" autoComplete="off" {...field("title")} />
+            </Field>
+            <Field name="date" label="Date" problem={problems.date}>
+              <DatePickerField
+                id="event-date"
+                value={formData.date}
+                calendar={calendar}
+                min={getTodayInputValue()}
+                onChange={(value) => {
+                  set("date", value);
+                  // Joining can never close after the event itself.
+                  if (value && formData.registrationDeadline > value) set("registrationDeadline", value);
+                }}
               />
-            </div>
-          </section>
+            </Field>
+            {!isSchoolOwnedFlow && (
+              <Field name="eventType" label="Kind of event">
+                <select {...field("eventType")}>
+                  {eventTypes.map((type) => (
+                    <option key={type} value={type}>{readable(type)}</option>
+                  ))}
+                </select>
+              </Field>
+            )}
+            {canChooseScope && !isSchoolOwnedFlow && (
+              <Field name="eventScope" label="Who runs it">
+                <select
+                  {...field("eventScope")}
+                  onChange={(event) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      eventScope: event.target.value,
+                      registrationMode: event.target.value === "SCHOOL" ? prev.registrationMode : "THROUGH_SCHOOL",
+                    }))
+                  }
+                >
+                  <option value="PLATFORM">Praavyo (all schools)</option>
+                  <option value="SCHOOL">One school</option>
+                </select>
+              </Field>
+            )}
+            <ChoiceList
+              label="How students take part"
+              value={formData.participationFormat}
+              onChange={(value) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  participationFormat: value,
+                  registrationMode: value === "TEAM" ? "THROUGH_SCHOOL" : prev.registrationMode,
+                  minTeamSize: value === "TEAM" ? prev.minTeamSize : "",
+                  maxTeamSize: value === "TEAM" ? prev.maxTeamSize : "",
+                }))
+              }
+              options={[
+                ["INDIVIDUAL", "One by one", "Speech, drawing, solo song"],
+                ["TEAM", "In teams", "Football, quiz, group dance"],
+              ]}
+            />
+            <Field name="description" label="About the event" problem={problems.description} wide>
+              <textarea rows={4} {...field("description")} />
+            </Field>
+          </div>
         )}
 
         {activeStep === "schools" && isOrganizerFlow && (
-          <section className="space-y-4 rounded-card border border-line-strong bg-surface p-4">
-            <div>
-              <h3 className="font-semibold text-ink">School Audience</h3>
-              <p className="mt-1 text-sm text-subtle">
-                Matching schools, their students and linked parents get an in-app and push
-                notification. Each school then decides whether to take part.
+          <div className="grid gap-4">
+            {approvedOffer ? (
+              <p className="text-sm text-ink">
+                Sent to: <strong>{reachLabel(initialData?.targeting)}</strong>. These schools were already told, so this
+                cannot be changed.
               </p>
-            </div>
-
-            {isEditing ? (
-              <div className="rounded-control border border-line-strong bg-surface p-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                  Reached
-                </p>
-                <p className="mt-1 text-sm text-ink">{reachLabel(initialData?.targeting)}</p>
-              </div>
             ) : (
               <>
-                <div className="grid gap-2 md:grid-cols-5">
-                  {REACH_OPTIONS.map(([value, label, help]) => (
-                    <label
-                      key={value}
-                      className={`flex cursor-pointer flex-col rounded-control border p-3 text-sm transition-colors ${
-                        formData.reachType === value
-                          ? "border-brand bg-brand-soft"
-                          : "border-line-strong bg-surface hover:bg-surface-2"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2 font-semibold text-ink">
-                        <input
-                          type="radio"
-                          name="reachType"
-                          value={value}
-                          checked={formData.reachType === value}
-                          onChange={() => setFormData((prev) => ({ ...prev, reachType: value }))}
-                        />
-                        {label}
-                      </span>
-                      <span className="mt-1 text-xs text-muted">{help}</span>
-                    </label>
-                  ))}
-                </div>
-
-                <AudienceLocationFields
-                  reachType={formData.reachType}
-                  value={{
-                    province: formData.province,
-                    district: formData.district,
-                    municipality: formData.municipality,
+                <AudiencePicker
+                  value={formData}
+                  onChange={(patch) => {
+                    setFormData((prev) => ({ ...prev, ...patch }));
+                    setProblems({});
                   }}
-                  onChange={(location) => setFormData((prev) => ({ ...prev, ...location }))}
+                  problem={problems.schools}
                 />
-
-                {formData.reachType === "SELECTED_SCHOOLS" && (
-                  <div className="rounded-control border border-line-strong bg-surface p-3">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="text-sm font-semibold text-ink">Schools to notify</p>
-                      <span className="text-xs text-muted">
-                        {formData.selectedSchools.length} selected
-                      </span>
-                    </div>
-                    <input
-                      type="search"
-                      value={schoolQuery}
-                      onChange={(e) => setSchoolQuery(e.target.value)}
-                      placeholder="Type at least 2 letters to search schools"
-                      className="input mt-3 w-full"
-                    />
-                    {formData.selectedSchools.length > 0 && (
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {formData.selectedSchools.map((school) => (
-                          <button
-                            key={school.id}
-                            type="button"
-                            onClick={() => toggleSchool(school)}
-                            className="badge badge-brand"
-                            title="Remove"
-                          >
-                            {school.name} ×
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    <ul className="mt-2 max-h-64 divide-y divide-line overflow-y-auto">
-                      {searchingSchools && (
-                        <li className="py-2 text-sm text-muted">Searching schools...</li>
-                      )}
-                      {schoolResults.map((school) => (
-                        <li key={school.id}>
-                          <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2 text-sm">
-                            <input
-                              type="checkbox"
-                              checked={formData.selectedSchools.some((item) => item.id === school.id)}
-                              onChange={() => toggleSchool(school)}
-                            />
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate font-medium text-ink">{school.name}</span>
-                              <span className="block truncate text-xs text-muted">
-                                {[school.municipality, school.district, school.province]
-                                  .filter(Boolean)
-                                  .join(", ")}
-                              </span>
-                            </span>
-                          </label>
-                        </li>
-                      ))}
-                      {!searchingSchools &&
-                        schoolQuery.trim().length >= 2 &&
-                        schoolResults.length === 0 && (
-                          <li className="py-2 text-sm text-muted">
-                            No school matches “{schoolQuery}”.
-                          </li>
-                        )}
-                    </ul>
-                  </div>
-                )}
+                <p className="text-sm text-muted">
+                  Praavyo checks the event first. Once it is approved, these schools are told and each decides whether to
+                  take part and which students to send.
+                </p>
               </>
             )}
-          </section>
+          </div>
         )}
 
         {activeStep === "audience" && (
-          <section className="space-y-4 rounded-card border border-line-strong bg-surface p-4">
-            <div>
-              <h3 className="font-semibold text-ink">Registration Eligibility</h3>
-              <p className="mt-1 text-sm text-subtle">
-                Choose who can be registered for this event. This does not limit who can see the event or receive event updates.
-              </p>
-            </div>
-
-            <div>
-              <label className="block text-ink mb-2 text-sm">
-                Registration Grades
-              </label>
-              <div className="mb-3">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs text-muted uppercase font-semibold tracking-wide">
-                    {getGradeRangeLabel()}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => toggleGroup(schoolGrades)}
-                    className="text-xs text-brand hover:text-brand transition-colors"
-                  >
-                    {schoolGrades.every((g) => formData.eligibleGrades.includes(g))
-                      ? "Deselect All"
-                      : "Select All"}
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-2 bg-surface p-3 rounded-control border border-line-strong">
-                  {schoolGrades.length === 0 ? (
-                    <p className="col-span-full text-sm text-subtle">
-                      Loading grades...
-                    </p>
-                  ) : (
-                    schoolGrades.map((grade) => (
-                      <label
+          <fieldset className="m-0 min-w-0 border-0 p-0">
+            <legend className="label">Which grades can join?</legend>
+            <p className="mb-3 text-sm text-muted">
+              {formData.eligibleGrades.length === 0
+                ? "None chosen, so every grade can join."
+                : `${formData.eligibleGrades.length} chosen.`}{" "}
+              Everyone can still see the event.
+            </p>
+            {schoolGrades.length === 0 ? (
+              <p className="text-sm text-muted">Loading grades...</p>
+            ) : (
+              <>
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                  {schoolGrades.map((grade) => {
+                    const on = formData.eligibleGrades.includes(grade);
+                    return (
+                      <button
                         key={grade}
-                        className="btn btn-ghost flex items-center gap-2 cursor-pointer transition-colors select-none"
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => handleGradeChange(grade)}
+                        className={`btn px-2 ${on ? "btn-primary" : "btn-secondary"}`}
                       >
-                        <input
-                          type="checkbox"
-                          checked={formData.eligibleGrades.includes(grade)}
-                          onChange={() => handleGradeChange(grade)}
-                          className="rounded-control border-line-strong bg-subtle text-brand"
-                        />
-                        <span className="text-ink text-sm">{grade}</span>
-                      </label>
-                    ))
-                  )}
+                        {grade}
+                      </button>
+                    );
+                  })}
                 </div>
-              </div>
-            </div>
-          </section>
+                <button type="button" onClick={() => toggleGroup(schoolGrades)} className="btn btn-ghost mt-2">
+                  {allGrades ? "Clear all" : "Choose all"}
+                </button>
+              </>
+            )}
+          </fieldset>
         )}
 
         {activeStep === "registration" && (
-          <section className="space-y-4 rounded-card border border-line-strong bg-surface p-4">
-            <div>
-              <h3 className="font-semibold text-ink">
-                Registration Setup
-              </h3>
-              <p className="mt-1 text-sm text-subtle">
-                Set the deadline, capacity, and school-managed registration rules.
-              </p>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-3">
-          {isSchoolOwnedFlow && (
-          <div>
-            <label className="block text-ink mb-1 text-sm">
-              Registration Method
-            </label>
-            <div className="w-full rounded-control border border-line-strong bg-surface p-3 text-ink">
-              <div className="font-medium">
-                {formData.registrationMode === "DIRECT"
-                  ? "Students can enroll themselves"
-                  : "School registers students"}
-              </div>
-              <label className="mt-3 flex cursor-pointer items-start gap-2 text-sm text-ink">
-                <input
-                  type="checkbox"
-                  checked={formData.registrationMode === "DIRECT"}
-                  disabled={formData.participationFormat === "TEAM"}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      registrationMode: e.target.checked
-                        ? "DIRECT"
-                        : "THROUGH_SCHOOL",
-                    }))
-                  }
-                  className="mt-0.5 rounded-control border-line-strong bg-subtle text-brand"
+          <div className="grid gap-4 sm:grid-cols-2">
+            {isSchoolOwnedFlow &&
+              (isTeam ? (
+                <p className="text-sm text-muted sm:col-span-2">
+                  The school makes the teams, so students cannot join a team event by themselves.
+                </p>
+              ) : (
+                <ChoiceList
+                  label="Who adds the students?"
+                  value={formData.registrationMode === "DIRECT" ? "DIRECT" : "THROUGH_SCHOOL"}
+                  onChange={(value) => set("registrationMode", value)}
+                  options={[
+                    ["THROUGH_SCHOOL", "The school", "Teachers or the office add the names"],
+                    ["DIRECT", "Students themselves", "They tap Enroll; you can still edit the list"],
+                  ]}
                 />
-                <span>Let eligible students register themselves</span>
-              </label>
-            </div>
-            <p className="mt-1 text-xs text-muted">
-              {formData.participationFormat === "TEAM"
-                ? "Team events are school-managed so the school controls the final group list."
-                : formData.registrationMode === "DIRECT"
-                ? "Eligible students will see Enroll in their dashboard. You can still edit the participant list."
-                : "Teachers or school admins collect names and register students from the school dashboard."}
-            </p>
-          </div>
-          )}
-          <div>
-            <label className="block text-ink mb-1 text-sm">
-              Registration Deadline (optional)
-            </label>
-            <input
-              type="date"
-              value={formData.registrationDeadline}
-              min={getTodayInputValue()}
-              max={formData.date || undefined}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  registrationDeadline: e.target.value,
-                })
-              }
-              className="input w-full"
-            />
-          </div>
-          <div>
-            <label className="block text-ink mb-1 text-sm">
-              {formData.participationFormat === "TEAM"
-                ? "Total Team Capacity"
-                : "Total Student Capacity"}
-            </label>
-            <input
-              type="number"
-              value={formData.maxParticipants}
-              onChange={(e) =>
-                setFormData({ ...formData, maxParticipants: e.target.value })
-              }
-              className="input w-full"
-              placeholder="Unlimited"
-              min="1"
-            />
-            <p className="mt-1 text-xs text-muted">
-              {formData.participationFormat === "TEAM"
-                ? isSchoolOwnedFlow
-                  ? "Maximum teams from your school that can take part in this event."
-                  : "Maximum teams allowed across the full event."
-                : isSchoolOwnedFlow
-                ? "Maximum students from your school who can take part in this event."
-                : "Maximum students allowed across all schools."}
-            </p>
-          </div>
-          {!isSchoolOwnedFlow && (
-          <div>
-            <label className="block text-ink mb-1 text-sm">
-              {formData.participationFormat === "TEAM"
-                ? "Max Teams Per School"
-                : "Max Students Per School"}
-            </label>
-            <input
-              type="number"
-              value={formData.maxParticipantsPerSchool}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  maxParticipantsPerSchool: e.target.value,
-                })
-              }
-              className="input w-full"
-              placeholder="Unlimited"
-              min="1"
-              max={formData.maxParticipants || undefined}
-            />
-            <p className="mt-1 text-xs text-muted">
-              {formData.participationFormat === "TEAM"
-                ? "Maximum number of team entries a school can submit."
-                : "Maximum students one school can register."}
-            </p>
-            {formData.maxParticipants &&
-              formData.maxParticipantsPerSchool &&
-                Number(formData.maxParticipantsPerSchool) >
-                Number(formData.maxParticipants) && (
-              <p className="mt-1 text-xs text-danger">
-                Max students per school cannot exceed total student capacity.
-              </p>
+              ))}
+            <Field name="registrationDeadline" label="Last day to join" optional>
+              <DatePickerField
+                id="event-registrationDeadline"
+                value={formData.registrationDeadline}
+                calendar={calendar}
+                min={getTodayInputValue()}
+                max={formData.date}
+                onChange={(value) => set("registrationDeadline", value)}
+              />
+            </Field>
+            <Field
+              name="maxParticipants"
+              label={`Most ${unit} allowed`}
+              optional
+              problem={problems.maxParticipants}
+              hint={isSchoolOwnedFlow ? "Leave empty for no limit." : "Across all schools. Leave empty for no limit."}
+            >
+              <input type="number" inputMode="numeric" min="1" {...field("maxParticipants")} />
+            </Field>
+            {!isSchoolOwnedFlow && (
+              <Field name="maxParticipantsPerSchool" label={`Most ${unit} from one school`} optional hint="Leave empty for no limit.">
+                <input type="number" inputMode="numeric" min="1" {...field("maxParticipantsPerSchool")} />
+              </Field>
             )}
-          </div>
-          )}
-            </div>
+            {isTeam && (
+              <>
+                <Field name="minTeamSize" label="Smallest team" optional>
+                  <input type="number" inputMode="numeric" min="1" {...field("minTeamSize")} />
+                </Field>
+                <Field name="maxTeamSize" label="Largest team" optional problem={problems.maxTeamSize}>
+                  <input type="number" inputMode="numeric" min="1" {...field("maxTeamSize")} />
+                </Field>
+              </>
+            )}
             {isSchoolOwnedFlow && schoolTeachers && (
               <EventManagersPicker
                 teachers={schoolTeachers}
@@ -981,257 +644,104 @@ export default function EventEditorForm({
                 onQuery={setTeacherQuery}
               />
             )}
-            {formData.participationFormat === "TEAM" && (
-              <div className="grid gap-4 md:grid-cols-2">
-                <div>
-                  <label className="block text-ink mb-1 text-sm">
-                    Minimum Members Per Team
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.minTeamSize}
-                    onChange={(e) =>
-                      setFormData({ ...formData, minTeamSize: e.target.value })
-                    }
-                    className="input w-full"
-                    placeholder="Optional"
-                    min="1"
-                    max={formData.maxTeamSize || undefined}
-                  />
-                </div>
-                <div>
-                  <label className="block text-ink mb-1 text-sm">
-                    Maximum Members Per Team
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.maxTeamSize}
-                    onChange={(e) =>
-                      setFormData({ ...formData, maxTeamSize: e.target.value })
-                    }
-                    className="input w-full"
-                    placeholder="Optional"
-                    min={formData.minTeamSize || 1}
-                    max={formData.maxParticipants || undefined}
-                  />
-                </div>
-              </div>
-            )}
-          </section>
+          </div>
         )}
 
         {activeStep === "review" && (
-          <section className="space-y-4 rounded-card border border-line-strong bg-surface p-4">
-            <div>
-              <h3 className="font-semibold text-ink">
-                Review & Create
-              </h3>
-              <p className="mt-1 text-sm text-subtle">
-                Confirm the important settings before saving this event.
-              </p>
-            </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              {[ 
-                ["Title", formData.title || "Missing"],
-                ["Date", formData.date || "Missing"],
-                ...(isOrganizerFlow
-                  ? [
-                      ["Type", formData.eventType.replaceAll("_", " ")],
-                      [
-                        "Schools Reached",
-                        isEditing ? reachLabel(initialData?.targeting) : reachLabel(formData),
-                      ],
-                    ]
-                  : !isSchoolOwnedFlow
-                  ? [
-                      ["Scope", formData.eventScope.replaceAll("_", " ")],
-                      ["Type", formData.eventType.replaceAll("_", " ")],
-                    ]
+          <div className="grid gap-4">
+            <ReviewCard
+              title="Event"
+              onEdit={() => goTo("basic")}
+              rows={[
+                ["Name", formData.title],
+                ["Date", showDate(formData.date)],
+                ...(isSchoolOwnedFlow ? [] : [["Kind", readable(formData.eventType)]]),
+                ...(canChooseScope && !isSchoolOwnedFlow
+                  ? [["Who runs it", formData.eventScope === "SCHOOL" ? "One school" : "Praavyo (all schools)"]]
                   : []),
+                ["Taking part", isTeam ? "In teams" : "One by one"],
+                ["About", formData.description],
+              ]}
+            />
+            {isOrganizerFlow && (
+              <ReviewCard
+                title="Schools"
+                onEdit={() => goTo("schools")}
+                rows={[["Sent to", reachLabel(approvedOffer ? initialData?.targeting : formData)]]}
+              />
+            )}
+            <ReviewCard
+              title="Grades"
+              onEdit={() => goTo("audience")}
+              rows={[["Can join", formData.eligibleGrades.length ? formData.eligibleGrades.join(", ") : "Every grade"]]}
+            />
+            <ReviewCard
+              title="Joining"
+              onEdit={() => goTo("registration")}
+              rows={[
                 [
-                      "Participant Type",
-                      formData.participationFormat === "TEAM"
-                    ? "Group / team"
-                    : "Individual students",
-                ],
-                ["Visibility", isOrganizerFlow ? "Schools you reach" : "Public"],
-                [
-                  "Registration Method",
+                  "Added by",
                   isSchoolOwnedFlow
-                    ? formData.registrationMode === "DIRECT"
-                      ? "Students can enroll themselves"
-                      : "School registers students"
-                    : "School registers students (each school can let its students self-register)",
+                    ? formData.registrationMode === "DIRECT" ? "Students themselves" : "The school"
+                    : "Each school (it can let its students join by themselves)",
                 ],
-                ["Deadline", formData.registrationDeadline || "No deadline"],
+                ["Last day", showDate(formData.registrationDeadline) || "No last day"],
+                ["Limit", formData.maxParticipants ? `${formData.maxParticipants} ${unit}` : "No limit"],
+                ...(isSchoolOwnedFlow
+                  ? []
+                  : [["From one school", formData.maxParticipantsPerSchool ? `${formData.maxParticipantsPerSchool} ${unit}` : "No limit"]]),
+                ...(isTeam
+                  ? [["Team size", `${formData.minTeamSize || "Any"} to ${formData.maxTeamSize || "any"} members`]]
+                  : []),
                 ...(isSchoolOwnedFlow && schoolTeachers
                   ? [[
-                      "Managed By",
+                      "Managed by",
                       schoolTeachers
                         .filter((teacher) => (formData.assignedMentors || []).includes(String(teacher._id)))
                         .map((teacher) => teacher.name)
-                        .join(", ") || "School admin only",
+                        .join(", ") || "School office only",
                     ]]
                   : []),
-                ["Registration Grades", selectedGradesLabel],
-                [
-                  "Capacity",
-                  formData.maxParticipants
-                    ? `${
-                        formData.maxParticipants
-                      } total ${
-                        formData.participationFormat === "TEAM" ? "teams" : "students"
-                      }`
-                    : "Unlimited total capacity",
-                ],
-                ...(!isSchoolOwnedFlow
-                  ? [[
-                      "Per School Limit",
-                      formData.maxParticipantsPerSchool
-                        ? `${
-                            formData.maxParticipantsPerSchool
-                          } ${formData.participationFormat === "TEAM" ? "teams" : "students"}`
-                        : "Unlimited per school",
-                    ]]
-                  : []),
-                [
-                  "Team Size",
-                  formData.participationFormat === "TEAM"
-                    ? `${
-                        formData.minTeamSize || "No minimum"
-                      } to ${formData.maxTeamSize || "No maximum"} members per team`
-                    : "Not applicable",
-                ],
-              ].map(([name, value]) => (
-                <div
-                  key={name}
-                  className="rounded-card border border-line-strong bg-surface p-3"
-                >
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                    {name}
-                  </p>
-                  <p className="mt-1 text-sm text-ink">{value}</p>
-                </div>
-              ))}
-            </div>
-          </section>
+              ]}
+            />
+          </div>
         )}
 
-        <div className="flex flex-col gap-3 border-t border-line-strong pt-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={goToPreviousStep}
-              disabled={activeStepIndex === 0}
-              className="btn btn-primary font-semibold"
-            >
-              Back
-            </button>
-            {activeStep !== "review" ? (
-              <button
-                type="button"
-                onClick={goToNextStep}
-                className="btn btn-primary font-semibold"
-              >
-                Continue
-              </button>
-            ) : (
-              <button
-                type="submit"
-                disabled={status === "sending"}
-                className="btn btn-primary transition-colors"
-              >
-                {status === "sending"
-                  ? initialData
-                    ? "Updating..."
-                    : "Creating..."
-                  : initialData
-                  ? "Update Event"
-                  : "Create Event"}
-              </button>
-            )}
-          </div>
+        {status === "error" && (
+          <p role="alert" className="mt-4 rounded-control bg-danger-soft px-3 py-2.5 text-sm font-medium text-danger">
+            {errorMessage || "The event was not saved. Try again."}
+          </p>
+        )}
+        {status === "success" && (
+          <p role="status" className="mt-4 rounded-control bg-success-soft px-3 py-2.5 text-sm font-medium text-success">
+            {isEditing ? "Event updated." : "Event created."}
+          </p>
+        )}
+      </div>
 
-          {status === "success" && (
-            <span className="text-success text-sm">
-              Event {initialData ? "updated" : "created"} successfully!
-            </span>
+      <div className={isEditing ? "sticky bottom-0 flex gap-3 border-t border-line bg-surface p-4" : "action-bar mt-5"}>
+        {activeStepIndex > 0 && (
+          <button type="button" className="btn btn-secondary" onClick={() => goTo(steps[activeStepIndex - 1].id)}>
+            <ArrowLeft aria-hidden /> Back
+          </button>
+        )}
+        <button type="submit" disabled={status === "sending"} className="btn btn-primary max-lg:flex-1">
+          {activeStep !== "review" ? (
+            <>Next <ArrowRight aria-hidden /></>
+          ) : status === "sending" ? (
+            "Saving..."
+          ) : isEditing ? (
+            "Save changes"
+          ) : (
+            "Create event"
           )}
-          {status === "error" && (
-            <span className="text-danger text-sm">
-              {errorMessage || "Failed to save event."}
-            </span>
-          )}
-        </div>
-      </form>
-    </div>
+        </button>
+      </div>
+    </form>
   );
 }
 
-/**
- * "Teachers who manage this event": the chosen teachers see Manage Event on
- * their dashboard and can run rounds, participants and results. Everyone else
- * only sees the event listed.
- */
-function EventManagersPicker({ teachers, selected, onToggle, query, onQuery }) {
-  const needle = query.trim().toLowerCase();
-  const shown = teachers.filter(
-    (teacher) =>
-      !needle ||
-      [teacher.name, teacher.username, teacher.designation]
-        .filter(Boolean)
-        .some((value) => value.toLowerCase().includes(needle))
-  );
-
-  return (
-    <div className="rounded-control border border-line-strong bg-surface p-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm font-semibold text-ink">Teachers who manage this event</p>
-        <span className="text-xs text-muted">{selected.length} selected</span>
-      </div>
-      <p className="mt-1 text-xs text-muted">
-        Only these teachers get the Manage Event button. Leave empty to manage it yourself.
-      </p>
-      {teachers.length === 0 ? (
-        <p className="mt-3 text-sm text-muted">No active teachers at your school yet.</p>
-      ) : (
-        <>
-          {teachers.length > 8 && (
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => onQuery(event.target.value)}
-              placeholder="Search teachers"
-              className="input mt-3 w-full"
-            />
-          )}
-          <ul className="mt-2 max-h-64 divide-y divide-line overflow-y-auto">
-            {shown.map((teacher) => {
-              const id = String(teacher._id);
-              return (
-                <li key={id}>
-                  <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={selected.includes(id)}
-                      onChange={() => onToggle(id)}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium text-ink">{teacher.name}</span>
-                      {(teacher.designation || teacher.username) && (
-                        <span className="block truncate text-xs text-muted">
-                          {[teacher.designation, teacher.username].filter(Boolean).join(" · ")}
-                        </span>
-                      )}
-                    </span>
-                  </label>
-                </li>
-              );
-            })}
-            {shown.length === 0 && <li className="py-2 text-sm text-muted">No teacher matches “{query}”.</li>}
-          </ul>
-        </>
-      )}
-    </div>
-  );
+function readable(value) {
+  const text = String(value || "").replaceAll("_", " ").toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

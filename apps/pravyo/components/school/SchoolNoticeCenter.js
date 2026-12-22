@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Inbox, Megaphone } from "lucide-react";
-import NoticeManager from "@/components/NoticeManager";
+import NoticeManager from "@/components/notices/NoticeManager";
 import SchoolNoticeBoard from "@/components/school/SchoolNoticeBoard";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 

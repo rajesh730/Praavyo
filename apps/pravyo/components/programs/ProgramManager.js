@@ -170,7 +170,7 @@ All its certificates are deleted. Students and parents will no longer see them. 
       {loading ? (
         <LoadingState title="Loading programs" message="Fetching your school programs." />
       ) : programs.length === 0 ? (
-        <div className="card px-5 py-10 text-center text-sm text-muted">
+        <div className="card px-4 py-5 text-center text-sm text-muted">
           {isSchool
             ? "No programs yet. Create one, for example “Dashain Program”."
             : "No programs yet. When your school assigns you a program, it shows here."}
@@ -259,7 +259,7 @@ function ProgramTable({ programs, isSchool, busyId, onPublish, onView, onOpen })
     <div className="card overflow-hidden">
       {/* Wide screens: a real table. */}
       <table className="hidden w-full text-left text-sm md:table">
-        <thead className="border-b border-line bg-surface-2 text-xs font-semibold uppercase tracking-wide text-muted">
+        <thead className="border-b border-line bg-surface-2 text-xs font-semibold text-muted">
           <tr>
             <th scope="col" className="px-4 py-3">Program</th>
             <th scope="col" className="px-4 py-3">Date</th>
@@ -1058,7 +1058,7 @@ function ResultBadge({ status }) {
  * a line under the name.
  */
 function PerformerTable({ performance, others, lead, leadHeader = null, trail, trailHeader = null, rowClick, busy = false }) {
-  const th = "px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted";
+  const th = "px-3 py-2 text-left text-xs font-semibold text-muted";
   return (
     <table className="w-full text-sm">
       <thead className="border-b border-line">
@@ -1396,7 +1396,7 @@ function StudentSuggest({ programId, selected, onChange, exclude = new Set(), au
           <div className="flex items-center justify-between gap-2 border-b border-line bg-surface-2 px-3 py-2">
             <p className="text-sm font-semibold text-ink">{plural(selected.length, "student")} chosen</p>
             {selected.length > 1 && (
-              <button type="button" onClick={() => onChange([])} className="text-xs font-semibold text-muted hover:text-danger">
+              <button type="button" onClick={() => onChange([])} className="text-xs text-muted hover:text-danger">
                 Clear all
               </button>
             )}

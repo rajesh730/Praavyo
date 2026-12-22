@@ -1,12 +1,12 @@
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import ActivityLog from "@/models/ActivityLog";
 import {
   successResponse,
   errorResponse,
   internalServerError,
-} from "@/lib/apiResponse";
-import { getActivityLogs, getActivitySummary } from "@/lib/activityLog";
+} from "@/lib/infrastructure/apiResponse";
+import { getActivityLogs, getActivitySummary } from "@/lib/admin/activityLog";
 
 /**
  * GET /api/activity-logs

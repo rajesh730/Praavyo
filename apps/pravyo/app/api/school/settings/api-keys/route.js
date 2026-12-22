@@ -1,7 +1,7 @@
-import connectDB from "@/lib/db";
-import { errorResponse, internalServerError, successResponse } from "@/lib/apiResponse";
-import { requireApiSession, getSessionSchoolId } from "@/lib/authz";
-import { createWebsiteApiKey } from "@/lib/websiteApiAuth";
+import connectDB from "@/lib/infrastructure/db";
+import { errorResponse, internalServerError, successResponse } from "@/lib/infrastructure/apiResponse";
+import { requireApiSession, getSessionSchoolId } from "@/lib/auth/authz";
+import { createWebsiteApiKey } from "@/lib/public/websiteApiAuth";
 import SchoolWebsiteApiKey from "@/models/SchoolWebsiteApiKey";
 
 export async function GET() {

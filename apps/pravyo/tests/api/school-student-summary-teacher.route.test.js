@@ -1,10 +1,10 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/Student", () => ({ __esModule: true, default: { findOne: jest.fn() } }));
 jest.mock("@/models/User", () => ({ __esModule: true, default: { findById: jest.fn() } }));
 jest.mock("@/models/Notice", () => ({ __esModule: true, default: { findOne: jest.fn() } }));
-jest.mock("@/lib/parentJourney", () => ({ buildStudentJourney: jest.fn() }));
+jest.mock("@/lib/parents/parentJourney", () => ({ buildStudentJourney: jest.fn() }));
 jest.mock("@pravyo/db/models/TeacherTeachingAssignment", () => ({
   __esModule: true,
   default: { find: jest.fn() },
@@ -14,7 +14,7 @@ import { getServerSession } from "next-auth";
 import Student from "@/models/Student";
 import User from "@/models/User";
 import Notice from "@/models/Notice";
-import { buildStudentJourney } from "@/lib/parentJourney";
+import { buildStudentJourney } from "@/lib/parents/parentJourney";
 import TeacherTeachingAssignment from "@pravyo/db/models/TeacherTeachingAssignment";
 import { GET } from "@/app/api/school/students/[id]/summary/route";
 

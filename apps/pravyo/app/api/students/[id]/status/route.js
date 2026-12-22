@@ -1,12 +1,12 @@
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import {
   successResponse,
   errorResponse,
   internalServerError,
-} from "@/lib/apiResponse";
-import { logActivity } from "@/lib/activityLog";
+} from "@/lib/infrastructure/apiResponse";
+import { logActivity } from "@/lib/admin/activityLog";
 import { SCHOOL_READ_ONLY_STATUSES } from "@pravyo/db/studentStatus";
 
 /**

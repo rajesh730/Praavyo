@@ -1,7 +1,7 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import { applyRateLimit } from "@pravyo/auth/rateLimit";
-import { findUsableResetToken, resetPasswordWithToken } from "@/lib/passwordRecovery";
+import { findUsableResetToken, resetPasswordWithToken } from "@/lib/auth/passwordRecovery";
 
 export const dynamic = "force-dynamic";
 

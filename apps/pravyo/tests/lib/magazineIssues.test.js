@@ -4,7 +4,7 @@ jest.mock("@/models/MagazineIssue", () => ({
 }));
 
 import MagazineIssue from "@/models/MagazineIssue";
-import { findOpenMagazineIssue, listOpenMagazineIssues, serializeMagazineIssue } from "@/lib/magazineIssues";
+import { findOpenMagazineIssue, listOpenMagazineIssues, serializeMagazineIssue } from "@/lib/writing/magazineIssues";
 
 describe("open magazine issues", () => {
   it("lists only draft magazines explicitly opened for student writing", async () => {

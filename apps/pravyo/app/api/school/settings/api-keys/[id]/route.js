@@ -1,6 +1,6 @@
-import connectDB from "@/lib/db";
-import { errorResponse, internalServerError, successResponse } from "@/lib/apiResponse";
-import { requireApiSession, getSessionSchoolId } from "@/lib/authz";
+import connectDB from "@/lib/infrastructure/db";
+import { errorResponse, internalServerError, successResponse } from "@/lib/infrastructure/apiResponse";
+import { requireApiSession, getSessionSchoolId } from "@/lib/auth/authz";
 import SchoolWebsiteApiKey from "@/models/SchoolWebsiteApiKey";
 
 export async function DELETE(_request, { params }) {

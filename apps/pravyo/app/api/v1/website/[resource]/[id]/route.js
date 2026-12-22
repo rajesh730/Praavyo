@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireWebsiteApiKey } from "@/lib/websiteApiAuth";
-import { WEBSITE_DETAILS, websiteOrigin } from "@/lib/websiteApi";
+import { requireWebsiteApiKey } from "@/lib/public/websiteApiAuth";
+import { WEBSITE_DETAILS, websiteOrigin } from "@/lib/public/websiteApi";
 
 export const dynamic = "force-dynamic";
 

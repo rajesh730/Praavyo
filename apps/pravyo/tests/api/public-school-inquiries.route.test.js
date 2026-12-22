@@ -1,16 +1,16 @@
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/User", () => ({ __esModule: true, default: { exists: jest.fn() } }));
 jest.mock("@/models/SchoolInquiry", () => ({ __esModule: true, default: { create: jest.fn() } }));
-jest.mock("@/lib/rateLimit", () => ({ applyRateLimit: jest.fn() }));
-jest.mock("@/lib/schoolAdmission", () => ({ getAdmissionSeason: jest.fn() }));
-jest.mock("@/lib/inquiryNotifications", () => ({ notifySchoolInquiry: jest.fn() }));
-jest.mock("@/lib/afterResponse", () => ({ runAfterResponse: (task) => task() }));
+jest.mock("@/lib/auth/rateLimit", () => ({ applyRateLimit: jest.fn() }));
+jest.mock("@/lib/admissions/schoolAdmission", () => ({ getAdmissionSeason: jest.fn() }));
+jest.mock("@/lib/notifications/inquiryNotifications", () => ({ notifySchoolInquiry: jest.fn() }));
+jest.mock("@/lib/infrastructure/afterResponse", () => ({ runAfterResponse: (task) => task() }));
 
 import User from "@/models/User";
 import SchoolInquiry from "@/models/SchoolInquiry";
-import { applyRateLimit } from "@/lib/rateLimit";
-import { getAdmissionSeason } from "@/lib/schoolAdmission";
-import { notifySchoolInquiry } from "@/lib/inquiryNotifications";
+import { applyRateLimit } from "@/lib/auth/rateLimit";
+import { getAdmissionSeason } from "@/lib/admissions/schoolAdmission";
+import { notifySchoolInquiry } from "@/lib/notifications/inquiryNotifications";
 import { POST } from "@/app/api/public/schools/[id]/inquiries/route";
 
 const SCHOOL_ID = "65f0c0ffee0000000000abcd";

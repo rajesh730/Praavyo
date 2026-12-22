@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import dbConnect from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import dbConnect from "@/lib/infrastructure/db";
 import EventNotice from "@/models/EventNotice";
-import { getManageableEventOrResponse } from "@/lib/eventRoundAccess";
-import { publishRealtimeEvent } from "@/lib/realtimeBus";
-import { publishEventRealtimeUpdate } from "@/lib/eventRealtime";
-import { pushEventNoticePublished } from "@/lib/devicePush";
+import { getManageableEventOrResponse } from "@/lib/events/eventRoundAccess";
+import { publishRealtimeEvent } from "@/lib/infrastructure/realtimeBus";
+import { publishEventRealtimeUpdate } from "@/lib/events/eventRealtime";
+import { pushEventNoticePublished } from "@/lib/notifications/devicePush";
 
 const NOTICE_TYPES = [
   "GENERAL",

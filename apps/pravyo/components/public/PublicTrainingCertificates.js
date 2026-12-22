@@ -36,7 +36,7 @@ export default function PublicTrainingCertificates({ certificates = [] }) {
       </div>
 
       {certificates.length === 0 ? (
-        <p className="m-4 rounded-control bg-surface-2 p-4 text-sm font-semibold text-muted">
+        <p className="m-4 rounded-control bg-surface-2 p-4 text-sm text-muted">
           No certificates yet. They appear here as Praavyo completes the training at each school.
         </p>
       ) : (

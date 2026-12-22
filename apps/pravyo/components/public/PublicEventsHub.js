@@ -10,7 +10,7 @@ import {
   EVENT_STATUS_FILTERS,
   formatEventDate,
   getEventPublicStatus,
-} from "@/lib/eventUiStatus";
+} from "@/lib/events/eventUiStatus";
 import {
   PUBLIC_EXPLORE_ITEMS,
   PublicSidebarGroup,
@@ -58,7 +58,7 @@ function FeaturedEvent({ event }) {
   if (!event) {
     return (
       <section className="card p-4 sm:p-5">
-        <p className="text-2xs font-semibold uppercase text-brand-strong">
+        <p className="text-2xs font-semibold text-brand-strong">
           Events
         </p>
         <h1 className="mt-2 text-2xl font-semibold text-ink">
@@ -94,7 +94,7 @@ function FeaturedEvent({ event }) {
           <p className="hidden sm:block mt-2 max-w-3xl text-sm leading-6 text-muted">
             {getPreview(event.description, 150)}
           </p>
-          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-muted">
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted">
             <span className="inline-flex items-center gap-2">
               <FaCalendarAlt className="text-brand-strong" />
               {formatEventDate(event.date)}
@@ -132,7 +132,7 @@ function LiveEventsStrip({ events = [], onViewAll }) {
             <FaCircle className="text-2xs" />
             Active / live
           </h2>
-          <p className="mt-1 text-xs font-semibold text-muted">
+          <p className="mt-1 text-xs text-muted">
             {events.length} event{events.length === 1 ? "" : "s"} currently active
           </p>
         </div>
@@ -160,7 +160,7 @@ function LiveEventsStrip({ events = [], onViewAll }) {
                 <p className="line-clamp-1 text-sm font-semibold text-ink group-hover:text-danger">
                   {event.title}
                 </p>
-                <p className="mt-1 line-clamp-1 text-xs font-semibold text-muted">
+                <p className="mt-1 line-clamp-1 text-xs text-muted">
                   {event.schoolName || "Praavyo"} - {formatEventDate(event.date)}
                 </p>
               </div>
@@ -202,7 +202,7 @@ function EventRow({ event }) {
         <p className="hidden sm:block mt-1 line-clamp-2 text-sm leading-5 text-muted">
           {getPreview(event.description)}
         </p>
-        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs font-semibold text-muted">
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
           <span className="inline-flex items-center gap-1.5">
             <FaCalendarAlt className="text-brand-strong" />
             {formatEventDate(event.date)}
@@ -335,19 +335,19 @@ export default function PublicEventsHub({ initialData }) {
               <h2 className="text-lg font-semibold text-ink">
                 Public Events
               </h2>
-              <p className="text-xs font-semibold text-muted">
+              <p className="text-xs text-muted">
                 Showing {filteredEvents.length} event{filteredEvents.length === 1 ? "" : "s"}
               </p>
             </div>
             {loading && (
-              <span className="text-xs font-semibold text-muted">
+              <span className="text-xs text-muted">
                 Refreshing...
               </span>
             )}
           </div>
 
           {filteredEvents.length === 0 ? (
-            <div className="card p-6 text-center text-sm font-semibold text-muted">
+            <div className="card p-6 text-center text-sm text-muted">
               No public events match this view yet.
             </div>
           ) : (

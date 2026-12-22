@@ -1,10 +1,10 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@pravyo/auth/rateLimit", () => ({ applyRateLimit: jest.fn(async () => ({ ok: true })) }));
-jest.mock("@/lib/parentAccess", () => ({ requireParentSession: jest.fn(async () => ({ parent: { _id: "p1" } })) }));
-jest.mock("@/lib/noticeTranslation", () => {
-  const actual = jest.requireActual("@/lib/noticeTranslation");
+jest.mock("@/lib/parents/parentAccess", () => ({ requireParentSession: jest.fn(async () => ({ parent: { _id: "p1" } })) }));
+jest.mock("@/lib/notices/noticeTranslation", () => {
+  const actual = jest.requireActual("@/lib/notices/noticeTranslation");
   return {
     ...actual,
     findCachedTranslation: jest.fn(async () => null),
@@ -15,9 +15,9 @@ jest.mock("@/lib/noticeTranslation", () => {
 
 import { getServerSession } from "next-auth";
 import { applyRateLimit } from "@pravyo/auth/rateLimit";
-import { requireParentSession } from "@/lib/parentAccess";
-import { errorResponse } from "@/lib/apiResponse";
-import { findCachedTranslation, requestTranslation, saveTranslation } from "@/lib/noticeTranslation";
+import { requireParentSession } from "@/lib/parents/parentAccess";
+import { errorResponse } from "@/lib/infrastructure/apiResponse";
+import { findCachedTranslation, requestTranslation, saveTranslation } from "@/lib/notices/noticeTranslation";
 import { POST } from "@/app/api/notices/translate/route";
 
 const post = (body) =>

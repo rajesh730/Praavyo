@@ -3,15 +3,15 @@ import {
   errorResponse,
   validationError,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireParentChild } from "@/lib/parentAccess";
+} from "@/lib/infrastructure/apiResponse";
+import { requireParentChild } from "@/lib/parents/parentAccess";
 import {
   putObject,
   kindForMimeType,
   isStorageConfigured,
   MAX_UPLOAD_BYTES,
   StorageNotConfiguredError,
-} from "@/lib/parentUploads";
+} from "@/lib/media/parentUploads";
 
 export const dynamic = "force-dynamic";
 

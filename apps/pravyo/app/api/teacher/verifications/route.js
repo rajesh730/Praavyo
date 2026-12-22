@@ -1,5 +1,5 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse } from "@/lib/infrastructure/apiResponse";
 import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
 import "@/models/Student";

@@ -1,4 +1,4 @@
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/SchoolShowcaseProfile", () => ({ __esModule: true, default: { findOne: jest.fn() } }));
 
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";

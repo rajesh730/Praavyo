@@ -1,5 +1,5 @@
-jest.mock("@/lib/db", () => jest.fn());
-jest.mock("@/lib/rateLimit", () => ({
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
+jest.mock("@/lib/auth/rateLimit", () => ({
   applyRateLimit: jest.fn().mockResolvedValue({ ok: true }),
 }));
 jest.mock("@/models/SchoolWebsiteApiKey", () => ({
@@ -15,7 +15,7 @@ import {
   createWebsiteApiKey,
   hashWebsiteApiKey,
   requireWebsiteApiKey,
-} from "@/lib/websiteApiAuth";
+} from "@/lib/public/websiteApiAuth";
 
 function requestWith(key = "") {
   return new Request("https://pravyo.test/api/v1/website/school", {

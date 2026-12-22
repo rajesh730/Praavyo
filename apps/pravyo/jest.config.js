@@ -4,12 +4,14 @@ const createJestConfig = nextJest({
   dir: "./",
 });
 
+const buildOutput = "<rootDir>/\\.next(?:-isolated)?/";
+
 const customJestConfig = {
   testEnvironment: "node",
   testMatch: ["<rootDir>/tests/**/*.test.js"],
-  testPathIgnorePatterns: ["<rootDir>/.next/", "<rootDir>/node_modules/"],
-  modulePathIgnorePatterns: ["<rootDir>/.next/"],
-  watchPathIgnorePatterns: ["<rootDir>/.next/"],
+  testPathIgnorePatterns: [buildOutput, "<rootDir>/node_modules/"],
+  modulePathIgnorePatterns: [buildOutput],
+  watchPathIgnorePatterns: [buildOutput],
   moduleNameMapper: {
     "^@/(.*)$": "<rootDir>/$1",
   },

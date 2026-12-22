@@ -1,14 +1,14 @@
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
-import { runAfterResponse } from "@/lib/afterResponse";
-import { defineRoute } from "@/lib/routeHandler";
-import { APIError } from "@/lib/apiResponse";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { APIError } from "@/lib/infrastructure/apiResponse";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import MagazineIssue from "@/models/MagazineIssue";
-import { getTeacherMagazineScope } from "@/lib/teacherMagazineDesk";
-import { validateWritingEdit } from "@/lib/freeWritingDesk";
-import { recordLifecycleAudit } from "@/lib/lifecycle";
-import { notifyWritingMilestone } from "@/lib/writingMilestoneNotifications";
+import { getTeacherMagazineScope } from "@/lib/writing/teacherMagazineDesk";
+import { validateWritingEdit } from "@/lib/writing/freeWritingDesk";
+import { recordLifecycleAudit } from "@/lib/shared/lifecycle";
+import { notifyWritingMilestone } from "@/lib/notifications/writingMilestoneNotifications";
 
 /** A class teacher is the first editorial gate for their students' magazine
  * submissions. Issue lifecycle and final inclusion stay with the school. */

@@ -1,12 +1,12 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
 
 import { getServerSession } from "next-auth";
 import {
   canManageEventRecord,
   getSessionSchoolId,
   requireApiSession,
-} from "@/lib/authz";
+} from "@/lib/auth/authz";
 
 describe("shared API authorization", () => {
   beforeEach(() => {

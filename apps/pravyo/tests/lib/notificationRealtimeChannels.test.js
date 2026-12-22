@@ -2,7 +2,7 @@ import {
   canAccessNotificationChannel,
   isNotificationChannel,
   parentNotificationsChannel,
-} from "@/lib/notificationChannels";
+} from "@/lib/notifications/notificationChannels";
 
 const asParent = (id) => ({ user: { id, role: "PARENT" } });
 

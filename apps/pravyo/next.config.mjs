@@ -8,12 +8,14 @@ const deploymentId =
   (process.env.NODE_ENV === 'development' ? `dev-${process.pid}` : undefined);
 
 const nextConfig = {
+  // Verification builds keep their synthetic-data output separate from normal builds.
+  distDir: process.env.PRAVYO_ISOLATED_BUILD === '1' ? '.next-isolated' : '.next',
   // Keep open tabs on the same client/server build. Next.js forces a full
   // navigation when a tab's deployment ID no longer matches the server.
   deploymentId,
 
   // Workspace packages ship untranspiled ESM/JSX.
-  transpilePackages: ['@pravyo/db', '@pravyo/auth', '@pravyo/cas', '@pravyo/core', '@pravyo/ui'],
+  transpilePackages: ['@pravyo/db', '@pravyo/auth', '@pravyo/cas', '@pravyo/core', '@pravyo/platform', '@pravyo/ui'],
   // Enable compression for faster response times
   compress: true,
 

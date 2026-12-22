@@ -1,6 +1,6 @@
-import { jsonBody } from '@pravyo/cas/lib/casRoute';
+import { jsonBody } from '@pravyo/cas/lib/http/casRoute';
 import { internalExamHandler } from '@/lib/exams/internalExamLock';
-import { loadRecords, saveRecords } from '@pravyo/cas/lib/internalExamService';
+import { loadRecords, saveRecords } from '@pravyo/cas/lib/internal-exam/internalExamService';
 
 export const dynamic = 'force-dynamic';
 

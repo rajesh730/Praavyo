@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { BadgeCheck, BriefcaseBusiness, GraduationCap, LockKeyhole } from "lucide-react";
 import Link from "next/link";
-import DashboardLayout from "@/components/DashboardLayout";
+import DashboardLayout from "@/components/layout/DashboardLayout";
 import PageHeader from "@/components/ui/PageHeader";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";

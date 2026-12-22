@@ -30,10 +30,10 @@ function transactionBodies(source) {
 
 test('no CAS transaction runs its database operations concurrently', async () => {
   const dir = new URL('../lib/', import.meta.url);
-  const files = (await readdir(dir)).filter((name) => name.endsWith('.js'));
+  const files = (await readdir(dir, { recursive: true })).filter((name) => name.endsWith('.js'));
   let checked = 0;
   for (const file of files) {
-    const source = await readFile(new URL(file, dir), 'utf8');
+    const source = await readFile(new URL(file.replaceAll('\\', '/'), dir), 'utf8');
     for (const { line, body } of transactionBodies(source)) {
       checked += 1;
       assert.doesNotMatch(body, CONCURRENT, `${file}:${line} runs operations concurrently inside a transaction`);

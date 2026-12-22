@@ -8,7 +8,7 @@ import {
   safeWritingHref,
   writingLineToHtml,
   writingToEditorHtml,
-} from "@/lib/writingMarkup";
+} from "@/lib/writing/writingMarkup";
 
 /**
  * A very small "like Word" editor for students: select words and press Bold,

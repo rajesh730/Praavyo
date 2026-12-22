@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pickProgressRecords } from '../lib/casSheetService.js';
+import { pickProgressRecords } from '../lib/assessment/casSheetService.js';
 
 // Student Progress shows one record per outcome. When an outcome was recorded
 // in more than one exam (or before exams existed), the choice must be the

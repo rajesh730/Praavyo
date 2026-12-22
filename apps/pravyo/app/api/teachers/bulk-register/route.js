@@ -1,17 +1,17 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Teacher from "@/models/Teacher";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
 import bcrypt from "bcryptjs";
-import { getSessionSchoolId, requireInstitutionRegistrationSession } from "@/lib/authz";
-import { generateStrongPassword } from "@/lib/passwordGenerator";
+import { getSessionSchoolId, requireInstitutionRegistrationSession } from "@/lib/auth/authz";
+import { generateStrongPassword } from "@/lib/auth/passwordGenerator";
 import {
   assertEmailAvailable,
   assertUsernameAvailable,
   normalizeTeacherEmail,
   parseOptionalDate,
   resolveTeacherUsername,
-} from "@/lib/teacherAccounts";
+} from "@/lib/teachers/teacherAccounts";
 
 export async function POST(req) {
   try {

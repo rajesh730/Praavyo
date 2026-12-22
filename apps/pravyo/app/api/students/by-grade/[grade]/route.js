@@ -1,8 +1,8 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
-import { successResponse, errorResponse } from "@/lib/apiResponse";
-import { requireApiSession } from "@/lib/authz";
-import { escapeRegex } from "@/lib/pagination";
+import { successResponse, errorResponse } from "@/lib/infrastructure/apiResponse";
+import { requireApiSession } from "@/lib/auth/authz";
+import { escapeRegex } from "@/lib/shared/pagination";
 
 export async function GET(req, { params }) {
   try {

@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect -- these effects synchronize guardian data and the requested add form. */
 
+import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useState } from "react";
 import { Plus as FaPlus, CircleCheck as FaCheckCircle, Ban as FaBan, Eye as FaEye, Copy as FaCopy, Send as FaPaperPlane } from "lucide-react";
 import ParentAccessPanel from "./ParentAccessPanel";
@@ -83,7 +84,7 @@ export default function GuardianManager({
         `/api/school/guardians?studentId=${encodeURIComponent(student.id)}`,
         { cache: "no-store" }
       );
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Could not load guardians");
       setState({ loading: false, error: "", data: json.data });
     } catch (err) {
@@ -184,7 +185,7 @@ export default function GuardianManager({
           the conversion inline rather than making staff retype it. */}
       {registrationParent && guardians.length === 0 ? (
         <section className="rounded-card border border-warning-line bg-warning-soft p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-warning">
+          <p className="text-xs font-semibold text-warning">
             From the student record
           </p>
           <p className="mt-1 text-base font-semibold text-ink">
@@ -272,7 +273,7 @@ export default function GuardianManager({
 
       {pendingInvitations.length > 0 ? (
         <section className="rounded-card border border-warning-line bg-warning-soft p-4">
-          <h3 className="font-semibold uppercase tracking-wide text-warning">
+          <h3 className="font-semibold text-warning">
             Waiting to be accepted
           </h3>
           <ul className="mt-2 space-y-2">
@@ -530,7 +531,7 @@ function InviteForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Could not add guardian");
 
       if (mode === "CODE") {

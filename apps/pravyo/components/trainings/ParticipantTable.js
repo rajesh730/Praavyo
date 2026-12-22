@@ -72,7 +72,7 @@ export default function ParticipantTable({ participants = [], certificates = [],
             </button>
           ))}
           {filtering && (
-            <button type="button" onClick={() => { setQuery(""); setGrade(""); setSection(""); setAttendance("ALL"); }} className="ml-1 inline-flex items-center gap-1 text-xs font-semibold text-muted hover:text-ink">
+            <button type="button" onClick={() => { setQuery(""); setGrade(""); setSection(""); setAttendance("ALL"); }} className="ml-1 inline-flex items-center gap-1 text-xs text-muted hover:text-ink">
               <X aria-hidden /> Clear
             </button>
           )}

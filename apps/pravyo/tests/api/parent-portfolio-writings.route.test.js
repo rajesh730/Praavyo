@@ -1,5 +1,5 @@
-jest.mock("@/lib/db", () => jest.fn());
-jest.mock("@/lib/parentAccess", () => ({ requireParentChild: jest.fn() }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
+jest.mock("@/lib/parents/parentAccess", () => ({ requireParentChild: jest.fn() }));
 jest.mock("@/models/Achievement", () => ({
   __esModule: true,
   default: { find: jest.fn() },
@@ -13,7 +13,7 @@ jest.mock("@/models/User", () => ({
   default: { find: jest.fn() },
 }));
 
-import { requireParentChild } from "@/lib/parentAccess";
+import { requireParentChild } from "@/lib/parents/parentAccess";
 import Achievement from "@/models/Achievement";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import User from "@/models/User";

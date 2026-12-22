@@ -3,7 +3,7 @@
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
-import DashboardLayout from "@/components/DashboardLayout";
+import DashboardLayout from "@/components/layout/DashboardLayout";
 import { GraduationCap as FaGraduationCap } from "lucide-react";
 import StudentHistory from "@/components/student/StudentHistory";
 import MyPortfolio from "@/components/portfolio/MyPortfolio";

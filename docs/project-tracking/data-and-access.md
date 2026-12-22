@@ -1,0 +1,52 @@
+# Data ownership and access contracts
+
+Indexed 2026-12-21 from the current schema tree, authorization helper, selected identity/report schemas, and [system architecture](../architecture/system-architecture.md). This is an impact map, not a complete field dictionary or an access-control audit. Inspect the relevant handler/helper for the exact current policy before changing behavior.
+
+## Actor and tenant model
+
+| Actor | Identity / main surface | Boundary to preserve |
+| --- | --- | --- |
+| Public visitor | No authenticated identity; public routes | Only deliberately published fields and public verification content |
+| `SUPER_ADMIN` | User/session; `/admin/*` | Platform-only endpoints still require a server role gate |
+| `SCHOOL_ADMIN` | School-admin User/session; `/school/*` | The school ID is the school-admin account ID; status and object ownership matter |
+| `TEACHER` | Teacher identity plus memberships/assignments; `/teacher/*` | Membership/selected school and specific assignment/record permissions |
+| `STUDENT` | Student identity/current and historical enrollments; `/student/*` | Own records, enrollment/status rules, and published visibility |
+| `PARENT` | Parent plus `ParentStudentLink`; `/parent/*` | Exact linked child, link status, and granular permissions; changing child context changes scope |
+| `ORGANIZER` | Organiser session/account; `/organizer/*` | Organiser approval/status and ownership of its events, trainings and opportunities; none reaches a school before Super Admin approval (`lib/talent/organizerReviews.js`) |
+
+Do not treat Parent, Teacher, Student, and User as interchangeable rows. Navigation in `apps/pravyo/proxy.js` is separate from server authorization in `apps/pravyo/lib/auth/`, parent helpers, assessment gates, and endpoint-specific policy. Identity creation for institutional students/teachers uses `requireInstitutionRegistrationSession`, which requires an approved/subscribed `SCHOOL_ADMIN` in the inspected helper.
+
+## Record families and owning schema locations
+
+| Feature IDs | Record family | Schema owner / important links | Preserve |
+| --- | --- | --- | --- |
+| F-01/F-02/F-03 | User, SchoolConfig, reset tokens, audit | `packages/db/models/`; app settings helpers and compatibility exports | School identity, approval/status, credential/recovery scope; private settings stay server-side |
+| F-04/F-07/F-08 | Student, academic year, promotion runs, transfers | `packages/db/models/Student.js`, `AcademicYear.js` in that folder; app `PromotionRun.js` and `StudentTransfer.js` | Current `school`/grade fields mirror current enrollment; `enrollments[]` retains history; IEMIS remains distinct from DB join IDs |
+| F-05 | Teacher, TeacherMembership, TeacherTeachingAssignment, TeacherRecordShare | `packages/db/models/` | School-owned membership/assignment versus teacher identity; temporary exam access is a distinct contract |
+| F-06/F-14 | Parent, ParentStudentLink, ParentActivation, guardian invitations | Shared parent schemas; app `GuardianInvitation.js` | Parent/child link is the access relationship; copied IEMIS is not authorization; granular permissions and link lifecycle |
+| F-09/F-10/F-11/F-12 | Event, participation/invitations, rounds/submissions, programs, achievements | `apps/pravyo/models/`; shared `RetiredCertificateCode.js` | Event ownership/scope, participant state/capacity, issued/revoked verification identity |
+| F-13/F-15/F-16 | Notice, NoticeReceipt, translations, UserNotification, PushSubscription, seen state | App notice/receipt/seen schemas; shared notification/push/translation schemas | Audience, durable notification state, per-user/device scope, receipt/seen semantics |
+| F-14 | Conversation, Message | `apps/pravyo/models/` | Participant/school/child context and private message content |
+| F-17/F-18 | MagazineIssue, SchoolMagazineArticle, writing metadata | `apps/pravyo/models/`; feature provenance helpers | Author identity, editorial/publication state, originating school/academic era |
+| F-19/F-20 | PortfolioEntry and people/profile/showcase records | Shared `PortfolioEntry.js`, Student/Teacher; app showcase/gallery schemas | Entry/profile visibility, ownership, issuer verification, and historical provenance |
+| F-22 | SchoolInquiry, SchoolAdmission | `apps/pravyo/models/` | School-scoped intake/admission data and limits |
+| F-23 | Talent items/profiles/requests/opportunities and organiser applications | `packages/db/models/` | Organiser/school/student scope, approval, consent/visibility rules used by the feature |
+| F-24 | Training, TrainingRegistration | `apps/pravyo/models/` | Registrant ownership, management privileges, and lifecycle |
+| F-25/F-27 | CasAssessment, CasStudentRecord, CasExam, themes/subjects/outcomes, CasReport | `packages/db/models/cas/` | Assessment scope/revisions and `CasReport.snapshot`; publish state controls readers |
+| F-26/F-27 | InternalExam, marks/records/scheme/activity sets, InternalExamReport | `packages/db/models/cas/` | Internal-exam rules and frozen `InternalExamReport.snapshot` |
+| F-28 | PlatformActivity, SignInEvent, AuditLog/ActivityLog | Shared tracking/audit schemas; app activity adapter/schema where applicable | Privileged read access, safe event details, and separation of activity versus sign-in queries |
+| F-29 | Feedback, FAQ | `apps/pravyo/models/` | Submission/read/moderation privileges; public content versus private feedback |
+| S-02 | MediaAsset | `apps/pravyo/models/MediaAsset.js` and storage adapters | Visibility, ownership, reference integrity, and explicit cleanup semantics |
+| F-20/S-06 | SchoolWebsiteApiKey | `apps/pravyo/models/SchoolWebsiteApiKey.js` | School-scoped API credentials and public website output contracts |
+
+Filenames shown without a full prefix are relative to the schema folder named in their cell. App models may re-export shared schemas: inspect the implementation before editing; do not create a second schema. The complete current path list is generated in [repository inventory](repository-inventory.md).
+
+## Cross-feature contracts
+
+1. **Student movement:** registration/identity -> enrollment/year -> transfer/promotion -> historical writing/journey/portfolio/report readers. A current-school update must not silently rewrite past ownership.
+2. **Assessment publication:** assignments and marks -> calculation/report -> saved snapshot/publication state -> student/guardian readers and print. A profile/settings edit must not silently regenerate an issued snapshot.
+3. **School communication:** audience/link permissions -> persisted notice/message/notification -> realtime/push/email -> read/seen/work state. Delivery timing and recipient resolution are part of behavior.
+4. **Public projection:** internal record -> explicit visibility/public serializer -> public pages/website API/verification. A model field addition is not permission to expose it.
+5. **Persistence initialization:** app handler -> app DB wrapper -> shared cached connection and app initialization. Model registration side effects used by `.populate()` must survive import changes.
+
+For a data/access change, name the affected contract and IDs in the change brief, exercise allowed and denied cases, identify historical/published readers, and record any required migration separately. Routine verification uses disposable local data. Read [IEMIS](../architecture/iemis-identity.md), [academic years](../product/academic-year-and-portfolio.md), and [parent behavior](../product/parent-app.md) for domain intent; older path examples in those notes may need the current feature/inventory map.

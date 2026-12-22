@@ -1,9 +1,9 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
-import { applyRateLimit } from "@/lib/rateLimit";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
+import { applyRateLimit } from "@/lib/auth/rateLimit";
 import TalentOrganizerApplication from "@pravyo/db/models/TalentOrganizerApplication";
-import { resolveTalentCategories } from "@/lib/talentCatalog";
-import { canonicalDistrict } from "@/lib/nepalLocations";
+import { resolveTalentCategories } from "@/lib/talent/talentCatalog";
+import { canonicalDistrict } from "@/lib/location/nepalLocations";
 
 export const dynamic = "force-dynamic";
 

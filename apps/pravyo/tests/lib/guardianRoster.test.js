@@ -6,7 +6,7 @@ import {
   summariseCoverage,
   COVERAGE_LABELS,
   COVERAGE_STATES,
-} from "@/lib/guardianRoster";
+} from "@/lib/parents/guardianRoster";
 
 /**
  * The roster exists to make one thing visible: students whose parent details

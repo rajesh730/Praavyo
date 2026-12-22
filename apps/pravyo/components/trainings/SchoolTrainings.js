@@ -18,23 +18,24 @@ import {
   X,
 } from "lucide-react";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
-import { formatDate } from "@/lib/nepaliDate";
+import { formatDate } from "@/lib/shared/nepaliDate";
 import DatePickerField from "@pravyo/cas/components/ui/DatePickerField";
 import { isoOfDate } from "@pravyo/cas/components/ui/NepaliCalendar";
-import EmptyState from "@/components/EmptyState";
+import EmptyState from "@/components/shared/EmptyState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import PeoplePicker, { groupByGrade } from "@/components/trainings/PeoplePicker";
 import ParticipantTable from "@/components/trainings/ParticipantTable";
 
 /**
- * Praavyo trainings, school side (Platform Events → Trainings).
+ * Trainings, school side (Platform Events → Trainings).
  *
  *   1 Register   whole grades, or students inside a grade (only the grades the
  *                training is for), or teachers.
- *   2 Attendance after Praavyo trains here: Present/Absent for each person,
- *                then "Send to Praavyo".
- *   3 Certificates Praavyo issues them to everyone marked present.
+ *   2 Attendance after the host (Praavyo or an approved
+ *                organisation) trains here: Present/Absent for each person,
+ *                then "Send".
+ *   3 Certificates the host issues them to everyone marked present.
  */
 async function api(url, options = {}) {
   const res = await fetch(url, {
@@ -89,8 +90,8 @@ export default function SchoolTrainings() {
       <div className="card p-4 sm:p-5">
         <h2 className="text-lg font-semibold text-ink">Trainings</h2>
         <p className="mt-0.5 max-w-2xl text-sm text-muted">
-          Courses Praavyo runs at your school — AI, Canva and more. Register your students or teachers; after Praavyo
-          trains them, mark who was present and send it. Everyone present gets a certificate from Praavyo and your school.
+          Courses run at your school by Praavyo and by organisations Praavyo approved. Choose who joins, mark who was
+          present, and everyone present gets a certificate.
         </p>
       </div>
 
@@ -98,7 +99,7 @@ export default function SchoolTrainings() {
         <div className="card space-y-2 p-4"><div className="skeleton h-4 w-1/3" /><div className="skeleton h-3 w-2/3" /></div>
       ) : trainings.length === 0 ? (
         <div className="card p-4">
-          <EmptyState icon={Presentation} title="No trainings right now" description="When Praavyo announces a training, it appears here for you to register." />
+          <EmptyState icon={Presentation} title="No trainings right now" description="When a training is announced, it appears here for you to register." />
         </div>
       ) : (
         <div className="space-y-3">
@@ -184,6 +185,7 @@ function TrainingCard({ training, calendar, onRegister, onAttendance }) {
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-control bg-brand-soft text-brand-strong"><Icon aria-hidden /></span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
+              <span className="badge badge-neutral">By {training.host.name}</span>
               <span className="badge badge-brand">For {forTeachers ? "teachers" : "students"}</span>
               {training.duration && <span className="badge badge-neutral">{training.duration}</span>}
               {!registration && !training.registrationOpen && <span className="badge badge-warning">Registration closed</span>}
@@ -247,10 +249,10 @@ function TrainingCard({ training, calendar, onRegister, onAttendance }) {
       {status === "REGISTERED" && registration.returnReason && (
         <div className="mt-3 flex gap-2 rounded-card border border-warning-line bg-warning-soft p-3 text-sm">
           <AlertTriangle className="mt-0.5 shrink-0 text-warning" aria-hidden />
-          <span className="text-ink"><span className="font-semibold">Praavyo sent the attendance back:</span> {registration.returnReason}</span>
+          <span className="text-ink"><span className="font-semibold">{training.host.name} sent the attendance back:</span> {registration.returnReason}</span>
         </div>
       )}
-      {status === "SUBMITTED" && <p className="mt-3 text-xs text-muted">Praavyo will issue the certificates to everyone marked present.</p>}
+      {status === "SUBMITTED" && <p className="mt-3 text-xs text-muted">{training.host.name} will issue the certificates to everyone marked present.</p>}
 
       {registration && showCertificates && (
         <div className="mt-3">
@@ -467,7 +469,7 @@ function AttendanceForm({ trainingId, calendar, onClose }) {
     try {
       const marks = Object.fromEntries(people.map((person) => [person.id, absent.has(person.id) ? "ABSENT" : "PRESENT"]));
       await api(`/api/school/trainings/${trainingId}`, { method: "PATCH", body: { marks, trainingDate: trainingDay, submit } });
-      onClose(submit ? "Attendance sent to Praavyo" : "Attendance saved — send it when you are ready");
+      onClose(submit ? `Attendance sent to ${training.host.name}` : "Attendance saved — send it when you are ready");
     } catch (saveError) {
       setError(saveError.message);
       setSaving("");
@@ -482,12 +484,12 @@ function AttendanceForm({ trainingId, calendar, onClose }) {
 
   return (
     <section className="card overflow-hidden">
-      <ScreenHeader eyebrow={readOnly ? "Attendance sent to Praavyo" : "Attendance"} title={training.title} onClose={onClose} />
+      <ScreenHeader eyebrow={readOnly ? `Attendance sent to ${training.host.name}` : "Attendance"} title={training.title} onClose={onClose} />
 
       <div className="space-y-6 p-4 sm:p-5">
         {error && <AlertBanner type="error" title="Not saved" message={error} />}
         {!readOnly && registration.returnReason && (
-          <AlertBanner type="warning" title="Praavyo asked you to check this" message={registration.returnReason} />
+          <AlertBanner type="warning" title={`${training.host.name} asked you to check this`} message={registration.returnReason} />
         )}
 
         {/* 1 — the day */}
@@ -553,7 +555,7 @@ function AttendanceForm({ trainingId, calendar, onClose }) {
                 shownGroups.map((group) => (
                   <div key={group.grade || "_"}>
                     {groups.length > 1 && (
-                      <p className="sticky top-0 z-10 border-b border-line bg-surface-2 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
+                      <p className="sticky top-0 z-10 border-b border-line bg-surface-2 px-3 py-1.5 text-xs font-semibold text-muted">
                         {group.grade} · {group.rows.filter((person) => !absent.has(person.id)).length} of {group.rows.length} present
                       </p>
                     )}
@@ -593,7 +595,7 @@ function AttendanceForm({ trainingId, calendar, onClose }) {
         {/* 3 — send */}
         {!readOnly && (
           <div className="space-y-3">
-            <StepTitle number={3} title="Send it to Praavyo" hint="Praavyo checks it and issues the certificates." />
+            <StepTitle number={3} title={`Send it to ${training.host.name}`} hint="They check it and issue the certificates." />
             <div className="rounded-card border border-line bg-surface-2 p-3 text-sm sm:ml-10">
               <p className="text-ink">
                 <span className="font-semibold text-success">{presentCount} {presentCount === 1 ? noun : `${noun}s`}</span> will get a certificate
@@ -604,7 +606,7 @@ function AttendanceForm({ trainingId, calendar, onClose }) {
           </div>
         )}
         {readOnly && (
-          <AlertBanner type="info" title="Sent to Praavyo" message="It can no longer be changed unless Praavyo sends it back to you." />
+          <AlertBanner type="info" title={`Sent to ${training.host.name}`} message="It can no longer be changed unless they send it back to you." />
         )}
       </div>
 
@@ -614,7 +616,7 @@ function AttendanceForm({ trainingId, calendar, onClose }) {
           <>
             <button type="button" disabled={Boolean(saving)} onClick={() => save(false)} className="btn btn-secondary">{saving === "draft" ? "Saving…" : "Save for later"}</button>
             <button type="button" disabled={Boolean(saving) || !trainingDay || presentCount === 0} onClick={() => setConfirmSend(true)} className="btn btn-primary">
-              <Send aria-hidden /> Send to Praavyo
+              <Send aria-hidden /> Send attendance
             </button>
           </>
         )}
@@ -622,9 +624,9 @@ function AttendanceForm({ trainingId, calendar, onClose }) {
 
       <ConfirmDialog
         open={confirmSend}
-        title="Send the attendance to Praavyo?"
+        title={`Send the attendance to ${training?.host?.name || "the host"}?`}
         message={`${presentCount} present ${presentCount === 1 ? "gets a certificate" : "get certificates"}.${absentPeople.length ? ` Absent: ${absentPeople.map((person) => person.name).join(", ")}.` : " Nobody was absent."} After sending you cannot change it.`}
-        confirmLabel="Send to Praavyo"
+        confirmLabel="Send attendance"
         tone="info"
         busy={saving === "send"}
         onClose={() => setConfirmSend(false)}

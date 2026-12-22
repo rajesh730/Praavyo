@@ -1,8 +1,8 @@
-import connectDB from "@/lib/db";
-import { requireApiSession, getSessionSchoolId } from "@/lib/authz";
-import { successResponse, errorResponse, internalServerError } from "@/lib/apiResponse";
-import { logActivity } from "@/lib/activityLog";
-import { transferStudentOut, undoTransferOut, TransferOutError } from "@/lib/studentTransferOut";
+import connectDB from "@/lib/infrastructure/db";
+import { requireApiSession, getSessionSchoolId } from "@/lib/auth/authz";
+import { successResponse, errorResponse, internalServerError } from "@/lib/infrastructure/apiResponse";
+import { logActivity } from "@/lib/admin/activityLog";
+import { transferStudentOut, undoTransferOut, TransferOutError } from "@/lib/students/studentTransferOut";
 
 export const dynamic = "force-dynamic";
 

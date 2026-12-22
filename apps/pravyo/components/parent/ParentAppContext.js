@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import {
   createContext,
   useCallback,
@@ -9,7 +10,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { createTranslator } from "@/lib/parentI18n";
+import { createTranslator } from "@/lib/parents/parentI18n";
 
 /**
  * The Parent App's single source of client state: who the guardian is, which
@@ -163,7 +164,7 @@ export function ParentAppProvider({ children }) {
         { cache: "no-store" }
       );
       if (!res.ok) return;
-      const json = await res.json();
+      const json = await readJson(res);
       const counts = json?.data?.badges || {};
       setBadges({
         // The notices badge belongs on the Notices entry point, not on Home —

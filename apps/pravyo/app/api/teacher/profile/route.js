@@ -1,8 +1,8 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import Teacher from "@/models/Teacher";
 import User from "@/models/User";
-import { assertEmailAvailable, cleanText, normalizeTeacherEmail } from "@/lib/teacherAccounts";
+import { assertEmailAvailable, cleanText, normalizeTeacherEmail } from "@/lib/teachers/teacherAccounts";
 
 const PHONE_PATTERN = /^\+?[0-9][0-9\s-]{5,19}$/;
 

@@ -1,13 +1,13 @@
 // The two assessment doors: the school's API (/api/cas/...) admits school
 // admins only; the teacher's API (/api/teacher/exams/...) admits teachers only.
 // Both run the same endpoint, so the data is shared but the door is not.
-jest.mock("@pravyo/cas/lib/casAccess", () => {
-  const actual = jest.requireActual("@pravyo/cas/lib/casAccess");
+jest.mock("@pravyo/cas/lib/http/casAccess", () => {
+  const actual = jest.requireActual("@pravyo/cas/lib/http/casAccess");
   return { ...actual, getActor: jest.fn() };
 });
 
-import { getActor } from "@pravyo/cas/lib/casAccess";
-import { handler, teacherHandler } from "@pravyo/cas/lib/casRoute";
+import { getActor } from "@pravyo/cas/lib/http/casAccess";
+import { handler, teacherHandler } from "@pravyo/cas/lib/http/casRoute";
 
 const SCHOOL = { id: "s1", role: "SCHOOL_ADMIN", school: "s1" };
 const TEACHER = { id: "t1", role: "TEACHER", school: "s1" };
@@ -57,7 +57,7 @@ describe("teacher assessment API (teacherHandler)", () => {
   });
 
   it("passes a signed-out visitor's 401 through", async () => {
-    const { HttpError } = jest.requireActual("@pravyo/cas/lib/casAccess");
+    const { HttpError } = jest.requireActual("@pravyo/cas/lib/http/casAccess");
     getActor.mockRejectedValue(new HttpError("Sign in with your Pravyo account", 401));
     const { status } = await call(route, "/api/teacher/exams/cas/exams");
     expect(status).toBe(401);

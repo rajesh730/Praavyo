@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import Feedback from "@/models/Feedback";
-import { publishWorkIndicatorsUpdate } from "@/lib/workIndicatorRealtime";
+import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
 
 export async function PATCH(request, props) {
   try {

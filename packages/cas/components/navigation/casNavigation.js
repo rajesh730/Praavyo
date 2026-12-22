@@ -6,13 +6,14 @@ import { ClipboardCheck as FaClipboardCheck, BookOpen as FaBookOpen, FileText as
  * Everything here is something a school does: set up a curriculum, record an
  * assessment, review progress, and publish final student results. The student
  * roster and school profile stay in Pravyo and are read live from there.
+ * `tab` is the one-word label for the phone tab bar.
  */
 export const CAS_NAV_LINKS = [
   { name: 'Assessment', href: '/school/cas/assessment', icon: FaClipboardCheck, initials: 'CA' },
-  { name: 'Student Progress', href: '/school/cas/student-progress', icon: FaChartLine, initials: 'SP' },
+  { name: 'Student Progress', tab: 'Progress', href: '/school/cas/student-progress', icon: FaChartLine, initials: 'SP' },
   { name: 'Curriculum', href: '/school/cas/curriculum', icon: FaBookOpen, initials: 'CU' },
-  { name: 'Manage Exams', href: '/school/cas/exams', icon: FaCalendarAlt, initials: 'EX' },
-  { name: 'Student Result', href: '/school/cas/student-result', icon: FaFileAlt, initials: 'SR' },
+  { name: 'Manage Exams', tab: 'Exams', href: '/school/cas/exams', icon: FaCalendarAlt, initials: 'EX' },
+  { name: 'Student Result', tab: 'Result', href: '/school/cas/student-result', icon: FaFileAlt, initials: 'SR' },
   { name: 'Published Results', href: '/school/cas/published-results', icon: FaFolderOpen, initials: 'PR' },
 ];
 
@@ -22,15 +23,15 @@ export const CAS_NAV_LINKS = [
  * Shares the CAS shell; CAS and Internal Exam link to each other at the end.
  */
 export const INTERNAL_EXAM_NAV_LINKS = [
-  { name: 'Mark Entry', href: '/school/internal-exam/marks', icon: FaClipboardCheck, initials: 'ME' },
+  { name: 'Mark Entry', tab: 'Marks', href: '/school/internal-exam/marks', icon: FaClipboardCheck, initials: 'ME' },
   // Attendance and extra activities live here, not in CAS: they print on the
   // internal exam's report card only. School admin only (see CasLayout).
-  { name: 'Attendance & Activities', href: '/school/internal-exam/attendance', icon: FaCalendarCheck, initials: 'AA' },
-  { name: 'Manage Exams', href: '/school/internal-exam/exams', icon: FaCalendarAlt, initials: 'EX' },
+  { name: 'Attendance & Activities', tab: 'Attendance', href: '/school/internal-exam/attendance', icon: FaCalendarCheck, initials: 'AA' },
+  { name: 'Manage Exams', tab: 'Exams', href: '/school/internal-exam/exams', icon: FaCalendarAlt, initials: 'EX' },
   { name: 'Results', href: '/school/internal-exam/results', icon: FaFileAlt, initials: 'RS' },
   // Published cards only, like CAS's Published Results.
   { name: 'Published Results', href: '/school/internal-exam/published-results', icon: FaFolderOpen, initials: 'PR' },
-  { name: 'CAS (Grades 1–5)', href: '/school/cas/assessment', icon: FaFolderOpen, initials: 'CA' },
+  { name: 'CAS (Grades 1–5)', tab: 'CAS', href: '/school/cas/assessment', icon: FaFolderOpen, initials: 'CA' },
 ];
 
 export const CAS_TO_INTERNAL_LINK = { name: 'Internal Exam', href: '/school/internal-exam/marks', icon: FaCalendarAlt, initials: 'IE' };
@@ -45,13 +46,13 @@ export const CAS_TO_INTERNAL_LINK = { name: 'Internal Exam', href: '/school/inte
  */
 export const TEACHER_CAS_NAV_LINKS = [
   { name: 'Assessment', href: '/teacher/exams/cas', icon: FaClipboardCheck, initials: 'CA' },
-  { name: 'Student Progress', href: '/teacher/exams/cas/progress', icon: FaChartLine, initials: 'SP' },
+  { name: 'Student Progress', tab: 'Progress', href: '/teacher/exams/cas/progress', icon: FaChartLine, initials: 'SP' },
   { name: 'Internal Exam', href: '/teacher/exams/internal', icon: FaCalendarAlt, initials: 'IE' },
 ];
 
 export const TEACHER_INTERNAL_NAV_LINKS = [
-  { name: 'Mark Entry', href: '/teacher/exams/internal', icon: FaClipboardCheck, initials: 'ME' },
-  { name: 'CAS (Grades 1–5)', href: '/teacher/exams/cas', icon: FaFolderOpen, initials: 'CA' },
+  { name: 'Mark Entry', tab: 'Marks', href: '/teacher/exams/internal', icon: FaClipboardCheck, initials: 'ME' },
+  { name: 'CAS (Grades 1–5)', tab: 'CAS', href: '/teacher/exams/cas', icon: FaFolderOpen, initials: 'CA' },
 ];
 
 /**

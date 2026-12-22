@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, Bell as FaBell, CalendarDays as FaCalendarAlt, School as FaSchool } from "lucide-react";
-import EmptyState from "@/components/EmptyState";
+import EmptyState from "@/components/shared/EmptyState";
 import {
   NotificationNewBadge,
   NotificationTypeBadge,

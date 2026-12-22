@@ -1,7 +1,7 @@
-jest.mock("@/lib/parentAccess", () => ({
+jest.mock("@/lib/parents/parentAccess", () => ({
   requireParentSession: jest.fn(),
 }));
-jest.mock("@/lib/webPush", () => ({
+jest.mock("@/lib/infrastructure/webPush", () => ({
   getWebPushPublicConfig: jest.fn(),
 }));
 jest.mock("@/models/PushSubscription", () => ({
@@ -13,8 +13,8 @@ jest.mock("@/models/PushSubscription", () => ({
   },
 }));
 
-import { requireParentSession } from "@/lib/parentAccess";
-import { getWebPushPublicConfig } from "@/lib/webPush";
+import { requireParentSession } from "@/lib/parents/parentAccess";
+import { getWebPushPublicConfig } from "@/lib/infrastructure/webPush";
 import PushSubscription from "@/models/PushSubscription";
 import {
   GET,

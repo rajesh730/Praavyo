@@ -1,13 +1,15 @@
 "use client";
 
+import PhoneFilters from "@/components/common/PhoneFilters";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Download as FaDownload, Plus as FaPlus, QrCode, Search as FaSearch, Upload as FaUpload, Settings2, X } from "lucide-react";
-import { TableSkeleton } from "@/components/Skeletons";
-import PaginationControls from "@/components/PaginationControls";
-import EmptyState from "@/components/EmptyState";
+import { TableSkeleton } from "@/components/shared/Skeletons";
+import PaginationControls from "@/components/shared/PaginationControls";
+import EmptyState from "@/components/shared/EmptyState";
+import RowToggle from "@/components/shared/RowToggle";
 import AppDate from "@/components/common/AppDate";
 import AlertBanner from "@/components/ui/AlertBanner";
 import TeacherDetailPanel, { describeAssignments } from "@/components/dashboard/TeacherDetailPanel";
@@ -164,7 +166,7 @@ export default function TeacherManager() {
             Register teachers, assign their grades, subjects and class-teacher roles, open exam mark entry, and manage who can sign in.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="page-actions flex flex-wrap items-center gap-2">
           <Link href="/school/dashboard?tab=register-teacher&mode=bulk" className="btn btn-secondary inline-flex items-center justify-center gap-2">
             <FaUpload /> Import
           </Link>
@@ -188,7 +190,7 @@ export default function TeacherManager() {
 
       <div className="card space-y-3 p-3">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap gap-1" role="tablist" aria-label="Teacher status">
+          <div className="grid grid-cols-4 gap-1 sm:flex sm:flex-wrap" role="tablist" aria-label="Teacher status">
             {FILTERS.map((filter) => (
               <button
                 key={filter.id}
@@ -196,7 +198,7 @@ export default function TeacherManager() {
                 role="tab"
                 aria-selected={status === filter.id}
                 onClick={() => setStatus(filter.id)}
-                className={`btn btn-sm ${status === filter.id ? "btn-primary" : "btn-ghost"}`}
+                className={`btn btn-sm max-sm:px-1 ${status === filter.id ? "btn-primary" : "btn-ghost"}`}
               >
                 {filter.label} <span className="ml-1 opacity-75">{filter.count(counts)}</span>
               </button>
@@ -213,7 +215,8 @@ export default function TeacherManager() {
             />
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
+          <PhoneFilters className="col-span-2" active={[grade, responsibility, subject, employment].filter(Boolean).length}>
           <select
             value={grade}
             onChange={(event) => {
@@ -236,7 +239,7 @@ export default function TeacherManager() {
             className="input"
             aria-label="Filter by responsibility"
           >
-            <option value="">All responsibilities</option>
+            <option value="">All roles</option>
             {RESPONSIBILITY_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
           <select
@@ -258,24 +261,25 @@ export default function TeacherManager() {
             className="input"
             aria-label="Filter by employment type"
           >
-            <option value="">All employment types</option>
+            <option value="">All job types</option>
             {EMPLOYMENT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
           <button
             type="button"
             onClick={clearFilters}
             disabled={!filtered}
-            className="btn btn-secondary inline-flex items-center justify-center gap-2"
+            className="btn btn-secondary max-lg:col-span-2 inline-flex items-center justify-center gap-2"
           >
             <X size={14} aria-hidden /> Clear filters
           </button>
+          </PhoneFilters>
         </div>
       </div>
 
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-left text-sm text-ink">
-            <thead className="border-b border-line bg-surface text-2xs uppercase text-muted">
+          <table className="phone-rows is-folding w-full min-w-[860px] text-left text-sm text-ink">
+            <thead className="border-b border-line bg-surface text-xs text-muted">
               <tr>
                 <th className="px-4 py-2.5">Teacher</th>
                 <th className="px-4 py-2.5">Login</th>
@@ -301,7 +305,7 @@ export default function TeacherManager() {
                   const responsibilities = describeAssignments(teacher.status === "LEFT" ? teacher.endedAssignments : teacher.assignments);
                   return (
                     <tr key={teacher._id} className="align-top transition-colors hover:bg-surface">
-                      <td className="px-4 py-3">
+                      <td data-cell="main" className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-strong">
                             {initialsFor(teacher.name)}
@@ -312,8 +316,9 @@ export default function TeacherManager() {
                             {teacher.worksElsewhere && <span className="mt-1 inline-block text-xs text-brand-strong">Also at another school</span>}
                           </span>
                         </div>
+                        <RowToggle label={teacher.name} />
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label="Login" className="px-4 py-3">
                         <div className="font-medium text-ink">{teacher.username || <span className="text-muted">No username</span>}</div>
                         <div className="text-xs text-muted">{teacher.email}</div>
                         {teacher.phone && <div className="text-xs text-muted">{teacher.phone}</div>}
@@ -327,7 +332,7 @@ export default function TeacherManager() {
                           </button>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label="Teaches" className="px-4 py-3">
                         {responsibilities.length === 0 ? (
                           <span className="text-xs text-muted">{teacher.status === "LEFT" ? "—" : "Not assigned yet"}</span>
                         ) : (
@@ -340,13 +345,13 @@ export default function TeacherManager() {
                           </ul>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label="Status" className="px-4 py-3">
                         <span className={`${STATUS_BADGE[teacher.status]} text-xs`}>{STATUS_LABEL[teacher.status]}</span>
                         {teacher.status === "LEFT" && (
                           <div className="mt-1 text-xs text-muted">on <AppDate value={teacher.leftAt} fallback="—" /></div>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td data-cell="actions" className="px-4 py-3 text-right">
                         <button
                           type="button"
                           onClick={() => setSelectedTeacherId(teacher._id)}

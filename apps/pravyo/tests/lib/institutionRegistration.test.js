@@ -1,8 +1,8 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
 
 import { getServerSession } from "next-auth";
-import { requireInstitutionRegistrationSession } from "@/lib/authz";
+import { requireInstitutionRegistrationSession } from "@/lib/auth/authz";
 
 describe("institution-controlled identity registration", () => {
   beforeEach(() => jest.clearAllMocks());

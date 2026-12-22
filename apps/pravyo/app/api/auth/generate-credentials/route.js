@@ -1,6 +1,6 @@
-import { generateStudentCredentials } from "../../../../lib/credentialGenerator.js";
-import { successResponse, errorResponse } from "../../../../lib/apiResponse.js";
-import { requireApiSession } from "@/lib/authz";
+import { generateStudentCredentials } from "../../../../lib/auth/credentialGenerator.js";
+import { successResponse, errorResponse } from "../../../../lib/infrastructure/apiResponse.js";
+import { requireApiSession } from "@/lib/auth/authz";
 
 export async function POST(req) {
   try {

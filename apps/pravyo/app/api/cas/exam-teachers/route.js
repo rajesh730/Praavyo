@@ -1,8 +1,8 @@
-import { handler, jsonBody } from '@pravyo/cas/lib/casRoute';
+import { handler, jsonBody } from '@pravyo/cas/lib/http/casRoute';
 import {
   listExamTeacherAssignments,
   setExamTeacherAssignments,
-} from '@pravyo/cas/lib/casTeacherAssignmentService';
+} from '@pravyo/cas/lib/exams/casTeacherAssignmentService';
 
 export const dynamic = 'force-dynamic';
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   themeResult, subjectResultSheet, finalResult, usesResultSheet, gradeNumber,
-} from '../lib/casResultSheet.js';
+} from '../lib/assessment/casResultSheet.js';
 
 /**
  * Pinned to Pravyo_CAS_Rajesh_Pandey_Grade3_Demo_Result.pdf, the school's

@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 /**
- * The one MongoDB connection, shared by pravyo.com and cas.pravyo.com.
+ * The one cached MongoDB connection, shared by the app and its feature packages.
  *
  * Cached on `globalThis` so a hot reload in development reuses the existing
  * connection instead of opening a new one each time — without this, API route
@@ -19,7 +19,7 @@ if (!cached) {
 
 export default async function connectDB() {
   // Read the URI on CALL, not at module load. ESM hoists imports above
-  // statements, so a script that does `import connectDB` then `dotenv.config()`
+  // statements, so a script that sets its environment after importing this module
   // would otherwise capture an undefined URI before its .env.local was read.
   const uri = process.env.MONGODB_URI;
   if (!uri) {

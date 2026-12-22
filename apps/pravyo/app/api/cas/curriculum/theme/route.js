@@ -1,5 +1,5 @@
-import { handler, jsonBody } from '@pravyo/cas/lib/casRoute';
-import { createTheme, updateTheme, saveThemeBook, deleteTheme } from '@pravyo/cas/lib/casCurriculumService';
+import { handler, jsonBody } from '@pravyo/cas/lib/http/casRoute';
+import { createTheme, updateTheme, saveThemeBook, deleteTheme } from '@pravyo/cas/lib/curriculum/casCurriculumService';
 
 export const dynamic = 'force-dynamic';
 

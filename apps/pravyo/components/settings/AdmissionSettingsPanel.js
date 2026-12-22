@@ -6,7 +6,7 @@ import Link from "next/link";
 import { CalendarDays, CircleCheck, CircleAlert, DoorClosed, DoorOpen, Inbox, Save } from "lucide-react";
 import PublicShareButton from "@/components/public/PublicShareButton";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
-import { formatDate } from "@/lib/nepaliDate";
+import { formatDate } from "@/lib/shared/nepaliDate";
 
 const EMPTY = { isOpen: false, academicYear: "", grades: [], deadline: "", note: "" };
 const NOTE_MAX = 1500;

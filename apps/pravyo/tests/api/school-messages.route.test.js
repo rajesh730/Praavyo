@@ -1,7 +1,7 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
-jest.mock("@/lib/parentMessaging", () => ({
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
+jest.mock("@/lib/messaging/parentMessaging", () => ({
   appendMessage: jest.fn().mockResolvedValue({ _id: "m1" }),
   // Publishes the live "seen" event. Stubbed so the realtime bus is not
   // exercised here — its own behaviour is covered in messagingChannels tests.
@@ -10,7 +10,7 @@ jest.mock("@/lib/parentMessaging", () => ({
     { topic: "LEARNING", emoji: "🎓", defaultLabel: "Learning" },
   ],
 }));
-jest.mock("@/lib/parentNotifications", () => ({
+jest.mock("@/lib/notifications/parentNotifications", () => ({
   createParentNotificationsForTargets: jest.fn().mockResolvedValue({ sent: 1 }),
 }));
 jest.mock("@/models/Conversation", () => ({
@@ -38,8 +38,8 @@ import { getServerSession } from "next-auth";
 import Conversation from "@/models/Conversation";
 import Message from "@/models/Message";
 import User from "@/models/User";
-import { appendMessage, publishThreadRead } from "@/lib/parentMessaging";
-import { createParentNotificationsForTargets } from "@/lib/parentNotifications";
+import { appendMessage, publishThreadRead } from "@/lib/messaging/parentMessaging";
+import { createParentNotificationsForTargets } from "@/lib/notifications/parentNotifications";
 import { GET as INBOX } from "@/app/api/school/messages/route";
 import {
   GET as THREAD,

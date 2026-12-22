@@ -5,9 +5,8 @@ import { useMemo } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import { BookOpen as FaBookOpen, ChevronRight as FaChevronRight, Feather as FaFeatherAlt } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
-import EmptyState from "@/components/EmptyState";
+import EmptyState from "@/components/shared/EmptyState";
 import LoadingState from "@/components/ui/LoadingState";
-import StudentQuickNav from "@/components/student/StudentQuickNav";
 import useStudentReadingSurface from "@/lib/client/useStudentReadingSurface";
 
 export default function StudentMagazineLibrary() {
@@ -46,14 +45,13 @@ export default function StudentMagazineLibrary() {
 
   return (
     <div className="space-y-4 sm:space-y-4">
-      <StudentQuickNav className="sm:hidden" />
       <header className="card p-5 sm:p-6">
         <div className="flex items-start gap-4">
           <span className="surface-brand flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-white">
             <FaBookOpen />
           </span>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-brand-strong">
+            <p className="text-xs font-semibold text-brand-strong">
               Curated by your school
             </p>
             <h1 className="mt-1 font-semibold text-ink">
@@ -82,7 +80,7 @@ export default function StudentMagazineLibrary() {
               </p>
             </div>
             <label className="block sm:w-64">
-              <span className="text-xs font-semibold uppercase text-muted">
+              <span className="text-xs font-semibold text-muted">
                 Publication month
               </span>
               <select
@@ -117,7 +115,7 @@ export default function StudentMagazineLibrary() {
                     {issue.articleCount === 1 ? "writing" : "writings"}
                   </span>
                 </div>
-                <p className="mt-4 text-xs font-semibold uppercase text-brand-strong">
+                <p className="mt-4 text-xs font-semibold text-brand-strong">
                   {issue.monthLabel}
                 </p>
                 <h3 className="mt-1 font-semibold text-ink group-hover:text-brand-strong">

@@ -6,7 +6,7 @@ import PublicShareButton from "@/components/public/PublicShareButton";
 import PublicSiteNav from "@/components/public/PublicSiteNav";
 import PublicTrainingCertificates from "@/components/public/PublicTrainingCertificates";
 import { PublicPageShell } from "@/components/public/PublicLayout";
-import { getPublicTraining } from "@/lib/publicTrainings";
+import { getPublicTraining } from "@/lib/trainings/publicTrainings";
 
 export const revalidate = 60;
 
@@ -36,7 +36,7 @@ function Fact({ icon: Icon, label, children }) {
       <div className="flex items-center gap-3">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-control bg-surface-2 text-brand-strong"><Icon aria-hidden /></span>
         <span className="min-w-0">
-          <span className="block truncate text-2xs font-semibold uppercase tracking-wide text-muted">{label}</span>
+          <span className="block truncate text-2xs font-semibold text-muted">{label}</span>
           <strong className="mt-0.5 block break-words text-sm text-ink">{children}</strong>
         </span>
       </div>
@@ -106,7 +106,7 @@ export default async function PublicTrainingPage({ params }) {
               <span className="badge badge-neutral tabular-nums">{schools.length}</span>
             </div>
             {schools.length === 0 ? (
-              <p className="m-4 rounded-control bg-surface-2 p-4 text-sm font-semibold text-muted">No school has registered yet.</p>
+              <p className="m-4 rounded-control bg-surface-2 p-4 text-sm text-muted">No school has registered yet.</p>
             ) : (
               <ul className="divide-y divide-line">
                 {schools.map((school) => (

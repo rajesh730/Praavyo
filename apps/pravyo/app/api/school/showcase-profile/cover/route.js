@@ -1,10 +1,10 @@
 import mongoose from "mongoose";
 import { revalidatePath } from "next/cache";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import MediaAsset from "@/models/MediaAsset";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
-import { errorResponse, successResponse, validationError } from "@/lib/apiResponse";
+import { errorResponse, successResponse, validationError } from "@/lib/infrastructure/apiResponse";
 
 /**
  * Saves the public profile's cover image the moment it is uploaded, like the

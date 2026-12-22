@@ -1,10 +1,10 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Sprout, ArrowRight } from "lucide-react";
 import { useParentApp, useParentFetch } from "./ParentAppContext";
-import { formatParentDate } from "@/lib/parentFormat";
+import { formatParentDate } from "@/lib/parents/parentFormat";
 import styles from "./ParentDesign.module.css";
 import Glyph from "@/components/ui/Glyph";
 

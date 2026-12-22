@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useState } from "react";
 import { signOut } from "next-auth/react";
 import { detachCurrentParentPushDevice } from "@/lib/client/parentPushSubscription";
@@ -31,7 +32,7 @@ export default function ParentLinkPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code: code.trim() }),
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || t("link.invalid"));
 
       setState({
@@ -130,7 +131,7 @@ export default function ParentLinkPage() {
             await detachCurrentParentPushDevice().catch(() => {});
             await signOut({ callbackUrl: "/login" });
           }}
-          className="mt-4 min-h-[44px] w-full text-sm font-semibold text-muted"
+          className="mt-4 min-h-[44px] w-full text-sm text-muted"
         >
           {t("settings.signOut")}
         </button>

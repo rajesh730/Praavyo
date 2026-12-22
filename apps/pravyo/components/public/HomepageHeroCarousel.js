@@ -93,10 +93,12 @@ export default function HomepageHeroCarousel({ stories = [] }) {
         </div>
 
         <div className="max-w-3xl">
-          <p className="mb-3 inline-flex items-center gap-2 text-xs font-semibold uppercase text-white">
-            <FaBookOpen />
-            {activeSlide.category}
-          </p>
+          {!activeSlide.empty && activeSlide.category && activeSlide.category !== "School Magazine" && (
+            <p className="mb-3 inline-flex items-center gap-2 text-xs font-semibold text-white">
+              <FaBookOpen />
+              {activeSlide.category}
+            </p>
+          )}
           <h1
             className="line-clamp-2 max-w-4xl text-xl font-semibold leading-tight text-white md:text-3xl md:font-semibold"
             title={activeSlide.title}
@@ -137,7 +139,7 @@ export default function HomepageHeroCarousel({ stories = [] }) {
                   shapeClassName="rounded-control"
                 />
                 <span className="min-w-0">
-                  <span className="block truncate text-xs font-semibold text-muted">
+                  <span className="block truncate text-xs text-muted">
                     School Profile
                   </span>
                   <span className="block truncate text-sm font-semibold text-ink">

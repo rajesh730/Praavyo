@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BookOpen, ChevronRight, ClipboardCheck, PenLine, Repeat, School, Users } from 'lucide-react';
+import MyTrainings from '@/components/trainings/MyTrainings';
 import TeacherCertificates from './TeacherCertificates';
 import { gradeSummaries, openMarkEntry } from './shared';
 import { CardHeading, Initials, MetricGrid } from './ui';
@@ -38,7 +39,7 @@ export default function OverviewTab({ workspace }) {
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-brand-line bg-brand-soft text-brand-strong"><School aria-hidden /></span>
           <div className="min-w-0">
             <p className="truncate font-semibold text-ink">{workspace.school.name}</p>
-            <p className="truncate text-sm font-semibold text-muted">
+            <p className="truncate text-sm text-muted">
               {[designation, roleText].filter(Boolean).join(' · ')}
             </p>
           </div>
@@ -47,6 +48,8 @@ export default function OverviewTab({ workspace }) {
           <Link href="/teacher/select-school" className="btn btn-secondary btn-sm inline-flex items-center justify-center gap-1.5"><Repeat aria-hidden size={16} /> Switch school</Link>
         )}
       </section>
+
+      <MyTrainings />
 
       <section className="card overflow-hidden">
         <div className="p-3">
@@ -57,7 +60,7 @@ export default function OverviewTab({ workspace }) {
           />
         </div>
         {openForEntry.length === 0 ? (
-          <p className="mx-3 mb-3 rounded-card border border-dashed border-line-strong p-4 text-sm font-semibold text-muted">
+          <p className="mx-3 mb-3 rounded-card border border-dashed border-line-strong p-4 text-sm text-muted">
             {workspace.examAccess.length
               ? 'Nothing to enter right now. Your exams are published, so their marks are locked.'
               : 'Nothing to enter right now. Exams appear here when your school opens them for you.'}
@@ -71,7 +74,7 @@ export default function OverviewTab({ workspace }) {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-ink">{row.subject} · {row.grade}</span>
-                  <span className="block truncate text-xs font-semibold text-muted">{row.exam}</span>
+                  <span className="block truncate text-xs text-muted">{row.exam}</span>
                 </span>
                 <button type="button" onClick={() => openMarkEntry(router, row)} className="btn btn-primary btn-sm shrink-0">Enter marks</button>
               </li>
@@ -95,7 +98,7 @@ export default function OverviewTab({ workspace }) {
                     <span className="font-semibold text-ink">{entry.grade}</span>
                     {entry.classTeacher && <span className="badge badge-brand text-xs">Class teacher</span>}
                     {entry.subjects.length > 0 && (
-                      <span className="max-w-full truncate text-xs font-semibold text-muted">{entry.subjects.join(', ')}</span>
+                      <span className="max-w-full truncate text-xs text-muted">{entry.subjects.join(', ')}</span>
                     )}
                   </span>
                   <span className="font-semibold tabular-nums text-ink">{entry.students}</span>

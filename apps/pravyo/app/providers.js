@@ -1,7 +1,7 @@
 "use client";
 
 import { SessionProvider, useSession } from "next-auth/react";
-import { NotificationProvider } from "@/components/NotificationSystem";
+import { NotificationProvider } from "@/components/notifications/NotificationSystem";
 import { setRememberedStateOwner } from "@pravyo/ui/rememberedState";
 import { DashboardLinkProvider } from "@/components/dashboard/DashboardLinkProvider";
 

@@ -1,9 +1,9 @@
 import mongoose from "mongoose";
-import { defineRoute } from "@/lib/routeHandler";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import SchoolInquiry from "@/models/SchoolInquiry";
-import { markInquiryNotificationRead } from "@/lib/inquiryNotifications";
-import { serializeInquiry } from "@/lib/schoolInquiries";
-import { errorResponse, successResponse, validationError } from "@/lib/apiResponse";
+import { markInquiryNotificationRead } from "@/lib/notifications/inquiryNotifications";
+import { serializeInquiry } from "@/lib/admissions/schoolInquiries";
+import { errorResponse, successResponse, validationError } from "@/lib/infrastructure/apiResponse";
 
 export const dynamic = "force-dynamic";
 

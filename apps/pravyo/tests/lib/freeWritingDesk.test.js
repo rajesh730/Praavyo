@@ -4,7 +4,7 @@ jest.mock("@/models/Student", () => ({
 }));
 
 import Student from "@/models/Student";
-import { isGradeAllowed, isWritingInGrades, validateWritingEdit } from "@/lib/freeWritingDesk";
+import { isGradeAllowed, isWritingInGrades, validateWritingEdit } from "@/lib/writing/freeWritingDesk";
 
 describe("class teacher grade scope", () => {
   it("accepts the class grade in any spelling", () => {

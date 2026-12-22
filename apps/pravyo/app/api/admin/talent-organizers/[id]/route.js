@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
-import { defineRoute } from "@/lib/routeHandler";
-import { APIError, successResponse } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { APIError, successResponse } from "@/lib/infrastructure/apiResponse";
 import User from "@/models/User";
 import Event from "@/models/Event";
 import EventNotice from "@/models/EventNotice";
@@ -112,7 +112,7 @@ export const DELETE = defineRoute(
       EventNotice.countDocuments({ createdBy: organizerId }),
       EventRound.countDocuments({ createdBy: organizerId }),
       EventSchoolInvitation.countDocuments({ createdBy: organizerId }),
-      Training.countDocuments({ createdBy: organizerId }),
+      Training.countDocuments({ $or: [{ createdBy: organizerId }, { organizer: organizerId }] }),
       TalentDiscoveryRequest.countDocuments({ organizer: organizerId }),
       TalentOpportunity.countDocuments({ organizer: organizerId }),
     ]);

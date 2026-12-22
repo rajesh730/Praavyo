@@ -1,12 +1,12 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { APIError, successResponse } from "@/lib/apiResponse";
-import { getSessionSchoolId } from "@/lib/authz";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { APIError, successResponse } from "@/lib/infrastructure/apiResponse";
+import { getSessionSchoolId } from "@/lib/auth/authz";
 import PerformanceProgram from "@/models/PerformanceProgram";
 import {
   createProgram,
   populateProgram,
   serializeProgram,
-} from "@/lib/performancePrograms";
+} from "@/lib/events/performancePrograms";
 
 /**
  * GET  /api/programs — the school's performance programs.

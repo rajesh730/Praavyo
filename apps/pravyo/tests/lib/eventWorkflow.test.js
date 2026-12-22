@@ -4,7 +4,7 @@ import {
   getEventWorkflowStatus,
   getRegistrationCloseReason,
   getRegistrationLockMessage,
-} from "@/lib/eventWorkflow";
+} from "@pravyo/core/eventWorkflow";
 
 const now = new Date("2027-01-10T12:00:00");
 

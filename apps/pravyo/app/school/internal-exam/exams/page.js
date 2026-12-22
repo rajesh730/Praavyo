@@ -1,4 +1,4 @@
-import InternalExamsPage from '@pravyo/cas/components/InternalExamsPage';
+import InternalExamsPage from '@pravyo/cas/components/internal-exam/InternalExamsPage';
 
 export const dynamic = 'force-dynamic';
 

@@ -1,15 +1,15 @@
-jest.mock("@/lib/authz", () => ({ requireApiSession: jest.fn() }));
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/auth/authz", () => ({ requireApiSession: jest.fn() }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/SchoolMagazineArticle", () => ({ __esModule: true, default: { findOne: jest.fn(), updateOne: jest.fn() } }));
 jest.mock("@/models/MagazineIssue", () => ({ __esModule: true, default: { findOne: jest.fn(), updateOne: jest.fn(), findById: jest.fn() } }));
-jest.mock("@/lib/lifecycle", () => ({ recordLifecycleAudit: jest.fn() }));
-jest.mock("@/lib/freeWritingDesk", () => ({ validateWritingEdit: jest.fn() }));
-jest.mock("@/lib/magazineIssues", () => ({ getCurrentMagazineIssue: jest.fn(), serializeMagazineIssue: jest.fn() }));
+jest.mock("@/lib/shared/lifecycle", () => ({ recordLifecycleAudit: jest.fn() }));
+jest.mock("@/lib/writing/freeWritingDesk", () => ({ validateWritingEdit: jest.fn() }));
+jest.mock("@/lib/writing/magazineIssues", () => ({ getCurrentMagazineIssue: jest.fn(), serializeMagazineIssue: jest.fn() }));
 
-import { requireApiSession } from "@/lib/authz";
+import { requireApiSession } from "@/lib/auth/authz";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import MagazineIssue from "@/models/MagazineIssue";
-import { serializeMagazineIssue } from "@/lib/magazineIssues";
+import { serializeMagazineIssue } from "@/lib/writing/magazineIssues";
 import { PATCH } from "@/app/api/school/magazine/[id]/route";
 
 describe("school final magazine selection", () => {

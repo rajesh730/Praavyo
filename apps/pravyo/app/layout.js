@@ -1,7 +1,7 @@
 import './globals.css';
 import './cas.css';
 import { Providers } from './providers';
-import ServiceWorkerRegistrar from '@/components/ServiceWorkerRegistrar';
+import ServiceWorkerRegistrar from '@/components/pwa/ServiceWorkerRegistrar';
 import { InstallPromptCapture } from '@pravyo/ui/installApp';
 
 const siteUrl =
@@ -98,7 +98,7 @@ export const viewport = {
   // an "app-like" feel and it breaks accessibility for low-vision users; the
   // iOS zoom-on-focus problem is solved properly in globals.css by keeping form
   // controls at >=16px instead.
-  themeColor: "#20352c",
+  themeColor: "#052a5e",
 };
 
 export default function RootLayout({ children }) {

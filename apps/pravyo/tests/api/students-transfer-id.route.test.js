@@ -1,6 +1,6 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/StudentTransfer", () => ({
   __esModule: true,
   default: { findById: jest.fn() },
@@ -25,18 +25,18 @@ jest.mock("@/models/ParentStudentLink", () => ({
   __esModule: true,
   default: { updateMany: jest.fn().mockResolvedValue({}) },
 }));
-jest.mock("@/lib/transferNotifications", () => ({
+jest.mock("@/lib/notifications/transferNotifications", () => ({
   notifyTransferRejected: jest.fn(),
   notifyReleaseApproved: jest.fn(),
   notifyAdmissionApproved: jest.fn(),
 }));
-jest.mock("@/lib/studentIdentity", () => ({
+jest.mock("@/lib/students/studentIdentity", () => ({
   generateUniqueStudentUsername: jest.fn().mockResolvedValue("newuser1"),
 }));
 // Keep the real enrollment helpers (makeEnrollmentEntry / closeCurrentEnrollments)
 // so the actual enrollment mutation runs; only stub the academic-year lookup.
-jest.mock("@/lib/studentEnrollment", () => {
-  const actual = jest.requireActual("@/lib/studentEnrollment");
+jest.mock("@/lib/students/studentEnrollment", () => {
+  const actual = jest.requireActual("@/lib/students/studentEnrollment");
   return {
     ...actual,
     ensureActiveAcademicYear: jest
@@ -65,7 +65,7 @@ import ParentStudentLink from "@/models/ParentStudentLink";
 import {
   notifyReleaseApproved,
   notifyAdmissionApproved,
-} from "@/lib/transferNotifications";
+} from "@/lib/notifications/transferNotifications";
 import { PUT } from "@/app/api/students/transfer/[id]/route";
 
 function putReq(body) {

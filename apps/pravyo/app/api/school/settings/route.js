@@ -1,21 +1,21 @@
 import { revalidatePath } from "next/cache";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import User from "@/models/User";
 import SchoolConfig from "@/models/SchoolConfig";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 import Student from "@/models/Student";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
-import { buildGradeLabels, resolveSchoolGrades } from "@/lib/schoolGrades";
-import { checkSchoolIemis } from "@/lib/iemisRegistry";
-import { recordSettingsAudit } from "@/lib/settingsAudit";
-import { parseGoogleMapEmbed } from "@/lib/googleMapEmbed";
+import { buildGradeLabels, resolveSchoolGrades } from "@/lib/academics/schoolGrades";
+import { checkSchoolIemis } from "@/lib/identity/iemisRegistry";
+import { recordSettingsAudit } from "@/lib/settings/settingsAudit";
+import { parseGoogleMapEmbed } from "@/lib/location/googleMapEmbed";
 import {
   errorResponse,
   successResponse,
   unauthorizedError,
   validationError,
-} from "@/lib/apiResponse";
+} from "@/lib/infrastructure/apiResponse";
 
 function cleanText(value) {
   return String(value ?? "").trim();

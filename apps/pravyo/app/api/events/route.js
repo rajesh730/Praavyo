@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { canManageEventRecord, requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { canManageEventRecord, requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
 import EventNotice from "@/models/EventNotice";
 import ParticipationRequest from "@/models/ParticipationRequest";
@@ -8,33 +8,33 @@ import EventSchoolInvitation from "@/models/EventSchoolInvitation";
 import {
   ensureSchoolInvitationsForPublishedEvents,
   syncEventSchoolInvitations,
-} from "@/lib/eventInvitations";
-import { validateEventDates } from "@/lib/eventDates";
-import { validateEventCapacity } from "@/lib/eventCapacity";
-import { normalizeGradeValue } from "@/lib/schoolGrades";
-import { buildEventPresentationState } from "@/lib/eventPresentation";
-import { buildSchoolParticipationPresentation } from "@/lib/participationPresentation";
+} from "@/lib/events/eventInvitations";
+import { validateEventDates } from "@pravyo/core/eventDates";
+import { validateEventCapacity } from "@/lib/events/eventCapacity";
+import { normalizeGradeValue } from "@/lib/academics/schoolGrades";
+import { buildEventPresentationState } from "@/lib/events/eventPresentation";
+import { buildSchoolParticipationPresentation } from "@/lib/events/participationPresentation";
 import {
   isTeamEventLike,
   resolveParticipationFormat,
-} from "@/lib/eventParticipationFormat";
-// Event-catalog rules live in the domain layer (docs/ARCHITECTURE.md §2).
+} from "@/lib/events/eventParticipationFormat";
+// Event-catalog rules live in the domain layer (docs/architecture/system-architecture.md §2).
 import {
   buildTeamKey,
   describeEventForFamilies,
   groupRequestsByEvent,
   validateTeamRules,
-} from "@/lib/eventCatalog";
-import { publishEventRealtimeUpdate } from "@/lib/eventRealtime";
-import { loadOrganizerBrands, organizerBrandFor } from "@/lib/organizerBranding";
-import { ensureEventNotice } from "@/lib/eventNotices";
-import { ensureActiveAcademicYear } from "@/lib/studentEnrollment";
-import { activeSchoolTeacherIds } from "@/lib/eventManagers";
+} from "@/lib/events/eventCatalog";
+import { publishEventRealtimeUpdate } from "@/lib/events/eventRealtime";
+import { loadOrganizerBrands, organizerBrandFor } from "@/lib/talent/organizerBranding";
+import { ensureEventNotice } from "@/lib/events/eventNotices";
+import { ensureActiveAcademicYear } from "@/lib/students/studentEnrollment";
+import { activeSchoolTeacherIds } from "@/lib/events/eventManagers";
 import { recordActivity, actorFrom } from "@pravyo/db/platformTracking";
 import {
   getRegistrationWorkflowStatus,
   normalizeEventWorkflowStatus,
-} from "@/lib/eventWorkflow";
+} from "@pravyo/core/eventWorkflow";
 
 export const dynamic = "force-dynamic";
 
@@ -265,7 +265,9 @@ export async function POST(req) {
 
 export async function GET(req) {
   try {
-    const { session, error: authError } = await requireApiSession();
+    // Management lists only. Students, guardians and organisations have their
+    // own endpoints, which show just what they may see.
+    const { session, error: authError } = await requireApiSession(["SUPER_ADMIN", "SCHOOL_ADMIN", "TEACHER"]);
     if (authError) return authError;
 
     if (!session) {
@@ -395,6 +397,21 @@ export async function GET(req) {
       invitations.forEach((invitation) => {
         schoolInvitationMap.set(String(invitation.event), invitation);
       });
+    }
+
+    // An organisation's event is only for the schools it was approved for: a
+    // school sees it once invited, its teachers once the school has joined.
+    if (["SCHOOL_ADMIN", "TEACHER"].includes(session.user.role) && events.some((event) => event.ownerType === "ORGANIZER")) {
+      const reached = new Set(
+        (
+          await EventSchoolInvitation.find({
+            school: { $in: schoolIdStrings },
+            event: { $in: events.filter((event) => event.ownerType === "ORGANIZER").map((event) => event._id) },
+            status: session.user.role === "TEACHER" ? "APPROVED" : { $ne: "WITHDRAWN" },
+          }).distinct("event")
+        ).map(String)
+      );
+      events = events.filter((event) => event.ownerType !== "ORGANIZER" || reached.has(String(event._id)));
     }
 
     const eventIds = events.map((event) => event._id);

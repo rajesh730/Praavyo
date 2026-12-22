@@ -13,12 +13,12 @@ import {
   municipalityKey,
   NEPAL_DISTRICTS,
   provinceOfDistrict,
-} from "@/lib/nepalLocations";
+} from "@/lib/location/nepalLocations";
 import {
   cleanAudienceTargeting,
   findAudienceSchoolIds,
   schoolMatchesAudience,
-} from "@/lib/schoolAudience";
+} from "@/lib/schools/schoolAudience";
 
 describe("nepalLocations", () => {
   it("knows all 7 provinces and 77 districts", () => {

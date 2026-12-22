@@ -1,4 +1,4 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import SchoolConfig from "@/models/SchoolConfig";
 import AcademicYear from "@/models/AcademicYear";
@@ -6,16 +6,16 @@ import {
   successResponse,
   errorResponse,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireApiSession, getSessionSchoolId } from "@/lib/authz";
-import { ensureActiveAcademicYear } from "@/lib/studentEnrollment";
+} from "@/lib/infrastructure/apiResponse";
+import { requireApiSession, getSessionSchoolId } from "@/lib/auth/authz";
+import { ensureActiveAcademicYear } from "@/lib/students/studentEnrollment";
 import {
   buildAcademicYear,
   formatAcademicYear,
   getOrderedGrades,
   nextAcademicYear,
   normalizeCalendar,
-} from "@/lib/academicYear";
+} from "@/lib/academics/academicYear";
 
 // Ordered grade list for the school: union of configured grades and the grades
 // students are actually in, so promotion works even if config grades are unset.

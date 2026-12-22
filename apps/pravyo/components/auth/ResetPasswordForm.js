@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AuthShell from "@/components/auth/AuthShell";
@@ -20,7 +21,7 @@ export default function ResetPasswordForm({ token }) {
   useEffect(() => {
     let live = true;
     fetch(`/api/password-reset/confirm?token=${encodeURIComponent(token)}`, { cache: "no-store" })
-      .then((response) => response.json())
+      .then((response) => readJson(response))
       .then((payload) => {
         if (!live) return;
         setState(payload?.data?.valid ? "valid" : "invalid");

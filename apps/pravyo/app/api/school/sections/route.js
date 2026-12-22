@@ -1,12 +1,12 @@
 import mongoose from 'mongoose';
 import { NextResponse } from 'next/server';
-import { defineRoute } from '@/lib/routeHandler';
-import { successResponse, APIError } from '@/lib/apiResponse';
+import { defineRoute } from '@/lib/infrastructure/routeHandler';
+import { successResponse, APIError } from '@/lib/infrastructure/apiResponse';
 import SchoolConfig from '@/models/SchoolConfig';
 import User from '@/models/User';
 import Student from '@/models/Student';
 import CasSubject from '@pravyo/db/models/cas/CasSubject';
-import { getEquivalentGradeValues, resolveSchoolGrades } from '@/lib/schoolGrades';
+import { getEquivalentGradeValues, resolveSchoolGrades } from '@/lib/academics/schoolGrades';
 
 /**
  * Manage Sections — the single source of truth for which sections each grade

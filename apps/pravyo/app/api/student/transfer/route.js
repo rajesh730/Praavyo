@@ -1,7 +1,7 @@
-import connectDB from "@/lib/db";
-import { successResponse, errorResponse, internalServerError } from "@/lib/apiResponse";
-import { requireApiSession } from "@/lib/authz";
-import { getStudentTransferData } from "@/lib/studentTransfers";
+import connectDB from "@/lib/infrastructure/db";
+import { successResponse, errorResponse, internalServerError } from "@/lib/infrastructure/apiResponse";
+import { requireApiSession } from "@/lib/auth/authz";
+import { getStudentTransferData } from "@/lib/students/studentTransfers";
 
 /**
  * Transfers are handled by the student's parent or guardian (parent app →

@@ -1,10 +1,10 @@
 import { ImageResponse } from "next/og";
 import mongoose from "mongoose";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import Achievement from "@/models/Achievement";
-import { getActiveCertificateFilter } from "@/lib/certificates";
+import { getActiveCertificateFilter } from "@/lib/events/certificates";
 import "@/models/User";
 
 // A personalized share card for a verified student portfolio — the image people

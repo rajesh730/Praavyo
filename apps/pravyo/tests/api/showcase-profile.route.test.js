@@ -1,6 +1,6 @@
-jest.mock("@/lib/authz", () => ({ requireApiSession: jest.fn() }));
-jest.mock("@/lib/db", () => jest.fn(() => Promise.resolve()));
-jest.mock("@/lib/certificates", () => ({ getActiveCertificateFilter: jest.fn(() => ({})) }));
+jest.mock("@/lib/auth/authz", () => ({ requireApiSession: jest.fn() }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn(() => Promise.resolve()));
+jest.mock("@/lib/events/certificates", () => ({ getActiveCertificateFilter: jest.fn(() => ({})) }));
 jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }));
 jest.mock("@/models/Event", () => ({ __esModule: true, default: { countDocuments: jest.fn() } }));
 jest.mock("@/models/Achievement", () => ({ __esModule: true, default: { countDocuments: jest.fn() } }));
@@ -10,7 +10,7 @@ jest.mock("@/models/SchoolShowcaseProfile", () => ({
   default: { findOneAndUpdate: jest.fn() },
 }));
 
-import { requireApiSession } from "@/lib/authz";
+import { requireApiSession } from "@/lib/auth/authz";
 import Event from "@/models/Event";
 import Achievement from "@/models/Achievement";
 import ParticipationRequest from "@/models/ParticipationRequest";

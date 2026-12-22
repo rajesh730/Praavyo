@@ -33,7 +33,7 @@ export default function OfflinePage() {
         aria-hidden="true"
         style={{ fontSize: "2.5rem", lineHeight: 1 }}
       >
-        <WifiOff width={40} height={40} strokeWidth={1.75} color="#2b59c3" />
+        <WifiOff width={40} height={40} strokeWidth={1.75} color="#0d4093" />
       </div>
 
       <h1 style={{ fontSize: "1.25rem", fontWeight: 600, margin: 0 }}>
@@ -55,7 +55,7 @@ export default function OfflinePage() {
           marginTop: "0.5rem",
           padding: "0.7rem 1.4rem",
           borderRadius: "999px",
-          background: "#2b59c3",
+          background: "#0d4093",
           color: "#ffffff",
           fontWeight: 600,
           textDecoration: "none",

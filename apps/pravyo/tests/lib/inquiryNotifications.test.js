@@ -1,15 +1,15 @@
-jest.mock("@pravyo/core/webPush", () => ({ sendAccountPush: jest.fn() }));
-jest.mock("@/lib/realtimeBus", () => ({ publishRealtimeEvent: jest.fn() }));
+jest.mock("@pravyo/platform/webPush", () => ({ sendAccountPush: jest.fn() }));
+jest.mock("@/lib/infrastructure/realtimeBus", () => ({ publishRealtimeEvent: jest.fn() }));
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 
 import { getServerSession } from "next-auth";
-import { sendAccountPush } from "@pravyo/core/webPush";
-import { publishRealtimeEvent } from "@/lib/realtimeBus";
+import { sendAccountPush } from "@pravyo/platform/webPush";
+import { publishRealtimeEvent } from "@/lib/infrastructure/realtimeBus";
 import UserNotification from "@/models/UserNotification";
 import SchoolInquiry from "@/models/SchoolInquiry";
-import { markInquiryNotificationRead, notifySchoolInquiry } from "@/lib/inquiryNotifications";
+import { markInquiryNotificationRead, notifySchoolInquiry } from "@/lib/notifications/inquiryNotifications";
 import { GET } from "@/app/api/school/inquiries/latest/route";
 import { PATCH } from "@/app/api/school/inquiries/[id]/route";
 

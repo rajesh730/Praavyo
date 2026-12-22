@@ -2,13 +2,14 @@
   "name": "@pravyo/auth",
   "version": "1.0.0",
   "private": true,
-  "description": "NextAuth configuration and authorization helpers. One credential store for pravyo.com and cas.pravyo.com.",
+  "description": "NextAuth configuration and shared authorization helpers for the single Praavyo application.",
   "exports": {
     ".": "./authOptions.js",
     "./*": "./*.js"
   },
   "dependencies": {
     "@pravyo/db": "*",
+    "@pravyo/platform": "*",
     "bcryptjs": "^3.0.3",
     "next-auth": "^4.24.13"
   }

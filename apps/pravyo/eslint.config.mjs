@@ -4,7 +4,7 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 /**
  * Architecture enforcement.
  *
- * The layering in `docs/ARCHITECTURE.md` is only real if something checks it.
+ * The layering in `docs/architecture/system-architecture.md` is only real if something checks it.
  * These rules make the dependency rule mechanical instead of aspirational.
  *
  * Deliberately staged as "warn", not "error": the existing deviations are
@@ -17,9 +17,14 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    ".next-isolated/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
+    ".tools/**",
+    ".jetro/**",
+    ".agents/**",
+    ".cursor/**",
   ]),
 
   // --- Dependency rule: arrows point down --------------------------------
@@ -36,7 +41,7 @@ const eslintConfig = defineConfig([
             {
               group: ["@/app/*", "../app/*", "**/app/api/*"],
               message:
-                "Dependency rule violation: lib/ and models/ are below app/ and must not import from it. Move the shared value into lib/ and have the route import it (see docs/ARCHITECTURE.md §2).",
+                "Dependency rule violation: lib/ and models/ are below app/ and must not import from it. Move the shared value into lib/ and have the route import it (see docs/architecture/system-architecture.md §2).",
             },
           ],
         },
@@ -56,7 +61,7 @@ const eslintConfig = defineConfig([
         {
           patterns: [
             {
-              group: ["@/models/*", "@/lib/db", "@/lib/emailService", "@/lib/authOptions"],
+              group: ["@/models/*", "@/lib/infrastructure/db", "@/lib/infrastructure/emailService", "@/lib/auth/authOptions"],
               message:
                 "lib/client/** is browser code and must not import server modules (models, db, mail, auth config). Fetch through an API route instead.",
             },
@@ -85,20 +90,20 @@ const eslintConfig = defineConfig([
               name: "next-auth",
               importNames: ["getServerSession"],
               message:
-                "Use requireApiSession() from @/lib/authz instead of calling getServerSession directly, so 401 vs 403 is decided in one place (ARCHITECTURE.md §3).",
+                "Use requireApiSession() from @/lib/auth/authz instead of calling getServerSession directly, so 401 vs 403 is decided in one place (ARCHITECTURE.md §3).",
             },
             {
               name: "next-auth/next",
               importNames: ["getServerSession"],
               message:
-                "Use requireApiSession() from @/lib/authz instead of calling getServerSession directly (ARCHITECTURE.md §3).",
+                "Use requireApiSession() from @/lib/auth/authz instead of calling getServerSession directly (ARCHITECTURE.md §3).",
             },
           ],
           patterns: [
             {
-              group: ["@/lib/authOptions"],
+              group: ["@/lib/auth/authOptions"],
               message:
-                "Routes should not read the NextAuth config directly — go through requireApiSession() from @/lib/authz. Only the NextAuth handler itself imports authOptions.",
+                "Routes should not read the NextAuth config directly — go through requireApiSession() from @/lib/auth/authz. Only the NextAuth handler itself imports authOptions.",
             },
           ],
         },

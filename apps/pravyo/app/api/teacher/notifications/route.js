@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { defineRoute } from "@/lib/routeHandler";
-import { getTeacherNotificationPayload } from "@/lib/teacherNotifications";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { getTeacherNotificationPayload } from "@/lib/notifications/teacherNotifications";
 
 export const dynamic = "force-dynamic";
 

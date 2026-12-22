@@ -256,7 +256,7 @@ export default function NotificationBell({
             <div className="max-h-[min(70vh,460px)] overflow-y-auto">
               {groups.map((group) => (
                 <div key={group.key}>
-                  <p className="sticky top-0 z-10 bg-surface px-4 pb-1 pt-3 text-2xs font-semibold uppercase tracking-wide text-subtle">
+                  <p className="sticky top-0 z-10 bg-surface px-4 pb-1 pt-3 text-2xs font-semibold text-subtle">
                     {group.label}
                   </p>
                   <ul className="divide-line">

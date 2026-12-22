@@ -1,16 +1,16 @@
 import { NextResponse } from 'next/server';
-import connectDB from '@/lib/db';
+import connectDB from '@/lib/infrastructure/db';
 import Student from '@/models/Student';
 import SchoolConfig from '@/models/SchoolConfig';
 import User from '@/models/User';
 import bcrypt from 'bcryptjs';
-import { DEFAULT_STUDENT_PASSWORD } from '@/lib/passwordGenerator';
-import { generateUniqueStudentUsername } from '@/lib/studentIdentity';
-import { normalizeGradeValue } from '@/lib/schoolGrades';
-import { getSessionSchoolId, requireApiSession } from '@/lib/authz';
-import { syncGuardianFromStudentRecord } from '@/lib/guardianLinking';
-import { resolveStudentSection } from '@/lib/gradeSections';
-import { checkStudentIemis } from '@/lib/iemisRegistry';
+import { DEFAULT_STUDENT_PASSWORD } from '@/lib/auth/passwordGenerator';
+import { generateUniqueStudentUsername } from '@/lib/students/studentIdentity';
+import { normalizeGradeValue } from '@/lib/academics/schoolGrades';
+import { getSessionSchoolId, requireApiSession } from '@/lib/auth/authz';
+import { syncGuardianFromStudentRecord } from '@/lib/parents/guardianLinking';
+import { resolveStudentSection } from '@/lib/academics/gradeSections';
+import { checkStudentIemis } from '@/lib/identity/iemisRegistry';
 import { syncStudentIemisOnLinks } from '@pravyo/db/iemis';
 import { OFF_ROSTER_STATUSES, SCHOOL_READ_ONLY_STATUSES } from '@pravyo/db/studentStatus';
 

@@ -1,17 +1,17 @@
-import dbConnect from "@/lib/db";
+import dbConnect from "@/lib/infrastructure/db";
 import {
   successResponse,
   errorResponse,
   internalServerError,
   notFoundError,
   validationError,
-} from "@/lib/apiResponse";
+} from "@/lib/infrastructure/apiResponse";
 import Notice from "@/models/Notice";
-import { requireApiSession } from "@/lib/authz";
-import { publishNoticeRealtimeEvent } from "@/lib/noticeRealtime";
+import { requireApiSession } from "@/lib/auth/authz";
+import { publishNoticeRealtimeEvent } from "@/lib/notifications/noticeRealtime";
 import { publishNoticeToParents } from "@/lib/notifications/service";
-import { pushNoticePublished } from "@/lib/devicePush";
-import { resolveTargetStudents } from "@/lib/noticeTargets";
+import { pushNoticePublished } from "@/lib/notifications/devicePush";
+import { resolveTargetStudents } from "@/lib/notices/noticeTargets";
 
 function canManageNotice(session, notice) {
   if (!session?.user?.id || !notice) return false;

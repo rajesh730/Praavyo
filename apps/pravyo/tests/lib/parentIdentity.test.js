@@ -8,7 +8,7 @@ import {
   isParentIdClash,
   PARENT_ID_ALPHABET,
   PARENT_ID_PREFIX,
-} from "@/lib/parentIdentity";
+} from "@/lib/parents/parentIdentity";
 
 /**
  * §2 and §53. The Parent ID is printed on paper, read aloud, and typed by

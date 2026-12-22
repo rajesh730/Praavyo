@@ -1,17 +1,17 @@
 import { NextResponse } from "next/server";
-import { runAfterResponse } from "@/lib/afterResponse";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
-import { recordLifecycleAudit } from "@/lib/lifecycle";
-import { validateWritingEdit } from "@/lib/freeWritingDesk";
-import { notifySchoolWallShown } from "@/lib/schoolWallNotifications";
-import { notifyWritingMilestone } from "@/lib/writingMilestoneNotifications";
+import { recordLifecycleAudit } from "@/lib/shared/lifecycle";
+import { validateWritingEdit } from "@/lib/writing/freeWritingDesk";
+import { notifySchoolWallShown } from "@/lib/notifications/schoolWallNotifications";
+import { notifyWritingMilestone } from "@/lib/notifications/writingMilestoneNotifications";
 import MagazineIssue from "@/models/MagazineIssue";
 import {
   getCurrentMagazineIssue,
   serializeMagazineIssue,
-} from "@/lib/magazineIssues";
+} from "@/lib/writing/magazineIssues";
 
 function isFreshForMagazine(article) {
   const sourceDate = new Date(

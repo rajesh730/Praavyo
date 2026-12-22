@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import MagazineIssue from "@/models/MagazineIssue";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
-import { serializeMagazineIssue } from "@/lib/magazineIssues";
-import { serializeAuthoredEra } from "@/lib/writingProvenance";
+import { serializeMagazineIssue } from "@/lib/writing/magazineIssues";
+import { serializeAuthoredEra } from "@/lib/writing/writingProvenance";
 import "@/models/Student";
 
 function serializeArticle(article) {

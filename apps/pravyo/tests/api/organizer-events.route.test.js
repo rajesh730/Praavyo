@@ -1,7 +1,7 @@
-jest.mock("@/lib/authz", () => ({
+jest.mock("@/lib/auth/authz", () => ({
   requireApiSession: jest.fn(),
 }));
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/Event", () => ({
   __esModule: true,
   default: { create: jest.fn(), find: jest.fn() },
@@ -14,19 +14,24 @@ jest.mock("@/models/User", () => ({
   __esModule: true,
   default: { countDocuments: jest.fn() },
 }));
-jest.mock("@/lib/afterResponse", () => ({ runAfterResponse: jest.fn() }));
-jest.mock("@pravyo/core/webPush", () => ({ sendAccountPush: jest.fn() }));
-jest.mock("@/lib/eventRealtime", () => ({ publishEventRealtimeUpdate: jest.fn() }));
-jest.mock("@/lib/eventInvitations", () => {
-  const actual = jest.requireActual("@/lib/eventInvitations");
+jest.mock("@/lib/infrastructure/afterResponse", () => ({ runAfterResponse: jest.fn() }));
+jest.mock("@pravyo/platform/webPush", () => ({ sendAccountPush: jest.fn() }));
+jest.mock("@/lib/events/eventRealtime", () => ({ publishEventRealtimeUpdate: jest.fn() }));
+jest.mock("@/lib/events/eventInvitations", () => {
+  const actual = jest.requireActual("@/lib/events/eventInvitations");
   return { ...actual, syncEventSchoolInvitations: jest.fn() };
 });
+jest.mock("@/lib/talent/organizerReviews", () => ({
+  assertActiveOrganizer: jest.fn(),
+  announceSubmission: jest.fn(),
+}));
 
-import { requireApiSession } from "@/lib/authz";
+import { requireApiSession } from "@/lib/auth/authz";
 import Event from "@/models/Event";
 import User from "@/models/User";
 import { POST } from "@/app/api/organizer/events/route";
-import { eventTargetsSchool } from "@/lib/eventInvitations";
+import { announceSubmission } from "@/lib/talent/organizerReviews";
+import { eventTargetsSchool, syncEventSchoolInvitations } from "@/lib/events/eventInvitations";
 
 const FUTURE_DATE = "2027-03-20";
 
@@ -69,7 +74,7 @@ describe("organizer event submission", () => {
     Event.create.mockImplementation(async (payload) => createdEvent(payload));
   });
 
-  it("publishes a nationwide singing competition", async () => {
+  it("sends a nationwide singing competition to Praavyo, telling no school yet", async () => {
     const response = await POST(
       request({
         title: "Nepal Music Academy Singing Competition",
@@ -87,11 +92,13 @@ describe("organizer event submission", () => {
     expect(Event.create).toHaveBeenCalledWith(expect.objectContaining({
       ownerType: "ORGANIZER",
       eventOwnershipType: "ORGANIZER_EVENT",
-      status: "APPROVED",
+      status: "PENDING",
       visibility: "INVITED",
       eventType: "COMPETITION",
       targeting: expect.objectContaining({ reachType: "NATIONWIDE" }),
     }));
+    expect(announceSubmission).toHaveBeenCalledWith(expect.objectContaining({ kind: "EVENT" }));
+    expect(syncEventSchoolInvitations).not.toHaveBeenCalled();
   });
 
   it("submits an AI and programming team opportunity for one district", async () => {

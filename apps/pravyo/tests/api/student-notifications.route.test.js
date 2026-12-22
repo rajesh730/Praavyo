@@ -2,19 +2,19 @@ jest.mock("next-auth", () => ({
   getServerSession: jest.fn(),
 }));
 
-jest.mock("@/lib/authOptions", () => ({
+jest.mock("@/lib/auth/authOptions", () => ({
   authOptions: {},
 }));
 
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 
-jest.mock("@/lib/studentNotifications", () => ({
+jest.mock("@/lib/notifications/studentNotifications", () => ({
   getStudentNotificationPayload: jest.fn(),
 }));
 
 import { getServerSession } from "next-auth";
-import connectDB from "@/lib/db";
-import { getStudentNotificationPayload } from "@/lib/studentNotifications";
+import connectDB from "@/lib/infrastructure/db";
+import { getStudentNotificationPayload } from "@/lib/notifications/studentNotifications";
 import { GET } from "@/app/api/student/notifications/route";
 
 describe("GET /api/student/notifications", () => {
@@ -31,7 +31,7 @@ describe("GET /api/student/notifications", () => {
 
     expect(response.status).toBe(401);
     // Unauthenticated requests return the standard apiResponse envelope from
-    // requireApiSession(), not a bare { message } — see docs/ARCHITECTURE.md §3.
+    // requireApiSession(), not a bare { message } — see docs/architecture/system-architecture.md §3.
     await expect(response.json()).resolves.toMatchObject({
       success: false,
       code: "UNAUTHORIZED",

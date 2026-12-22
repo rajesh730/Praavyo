@@ -1,13 +1,13 @@
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import StudentTalentProfile from "@pravyo/db/models/StudentTalentProfile";
 import Student from "@/models/Student";
 import "@/models/User";
-import { isTalentProfileDiscoverable, talentLabels, talentCategory } from "@/lib/talentDiscovery";
-import { resolveTalentItem } from "@/lib/talentCatalog";
-import { canonicalDistrict, canonicalProvince, provinceOfDistrict } from "@/lib/nepalLocations";
-import { findAudienceSchoolIds } from "@/lib/schoolAudience";
-import { normalizeGradeValue } from "@/lib/schoolGrades";
+import { isTalentProfileDiscoverable, talentLabels, talentCategory } from "@/lib/talent/talentDiscovery";
+import { resolveTalentItem } from "@/lib/talent/talentCatalog";
+import { canonicalDistrict, canonicalProvince, provinceOfDistrict } from "@/lib/location/nepalLocations";
+import { findAudienceSchoolIds } from "@/lib/schools/schoolAudience";
+import { normalizeGradeValue } from "@/lib/academics/schoolGrades";
 
 export const dynamic = "force-dynamic";
 

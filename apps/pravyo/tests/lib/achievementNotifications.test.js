@@ -5,13 +5,13 @@ jest.mock("@/models/UserNotification", () => ({
     insertMany: jest.fn().mockResolvedValue([]),
   },
 }));
-jest.mock("@/lib/parentNotifications", () => ({
+jest.mock("@/lib/notifications/parentNotifications", () => ({
   notifyGuardians: jest.fn().mockResolvedValue({ sent: 1 }),
 }));
 
 import UserNotification from "@/models/UserNotification";
-import { notifyGuardians } from "@/lib/parentNotifications";
-import { syncAchievementNotifications } from "@/lib/achievementNotifications";
+import { notifyGuardians } from "@/lib/notifications/parentNotifications";
+import { syncAchievementNotifications } from "@/lib/notifications/achievementNotifications";
 
 beforeEach(() => jest.clearAllMocks());
 

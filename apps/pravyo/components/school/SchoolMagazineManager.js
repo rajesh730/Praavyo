@@ -8,15 +8,15 @@ import { ArrowLeft as FaArrowLeft, BookOpen as FaBookOpen, CalendarDays as FaCal
 import SchoolMagazineReviewManager from "@/components/school/SchoolMagazineReviewManager";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
-import WritingContent from "@/components/WritingContent";
+import WritingContent from "@/components/writing/WritingContent";
 import {
   WritingCover,
   WritingGallery,
   WritingTags,
-} from "@/components/WritingMedia";
+} from "@/components/writing/WritingMedia";
 import AppDate from "@/components/common/AppDate";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
-import { getWritingCategoryLabel } from "@/lib/writingCategories";
+import { getWritingCategoryLabel } from "@pravyo/core/writingCategories";
 import PublishingTable, { PlacementSwitch } from "@/components/school/PublishingTable";
 import WritingEditForm from "@/components/school/WritingEditForm";
 
@@ -751,12 +751,12 @@ It is removed from the magazine, the school wall, the global wall and the studen
                 <h3 className="mt-3 font-semibold text-ink">
                   {readingArticle.title}
                 </h3>
-                <p className="mt-2 text-sm font-semibold text-muted">
+                <p className="mt-2 text-sm text-muted">
                   {readingArticle.authorStudent?.name || "Student"} -{" "}
                   {readingArticle.authorStudent?.grade || "Grade"} - Roll{" "}
                   {readingArticle.authorStudent?.rollNumber || "-"}
                 </p>
-                <div className="mt-2 flex flex-wrap items-center gap-3 text-2xs font-semibold text-muted">
+                <div className="mt-2 flex flex-wrap items-center gap-3 text-2xs text-muted">
                   <span className="inline-flex items-center gap-1.5">
                     <FaCalendarAlt />
                     Posted <AppDate value={readingArticle.submittedAt || readingArticle.updatedAt} />
@@ -817,7 +817,7 @@ It is removed from the magazine, the school wall, the global wall and the studen
               title={readingArticle.title}
               className="mt-5"
             />
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs font-semibold text-muted">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
               <span>{wordCount(readingArticle.content)} words</span>
               <StatusPill article={readingArticle} />
             </div>
@@ -1001,7 +1001,7 @@ function PublishingPanel({
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
                   <button type="button" onClick={onCloseIssueWorkspace}
-                    className="inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-ink">
+                    className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
                     <FaArrowLeft aria-hidden /> Magazines
                   </button>
                   <span aria-hidden className="text-line-strong">/</span>
@@ -1065,7 +1065,7 @@ function PublishingPanel({
             <section className="card p-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                  <p className="text-2xs font-semibold uppercase tracking-wide text-brand-strong">
+                  <p className="text-2xs font-semibold text-brand-strong">
                     Created Magazines
                   </p>
                   <h3 className="mt-2 font-semibold text-ink">
@@ -1084,7 +1084,7 @@ function PublishingPanel({
                   {allMagazineIssues.length > 0 && (
                     <>
                       <label className="block min-w-0 sm:w-40">
-                        <span className="text-2xs font-semibold uppercase text-muted">Academic year</span>
+                        <span className="text-2xs font-semibold text-muted">Academic year</span>
                         <select value={issueYear} onChange={(event) => { setIssueYear(event.target.value); onSelectIssueMonth(""); }}
                           className="input mt-2 w-full">
                           <option value="">All years</option>
@@ -1092,7 +1092,7 @@ function PublishingPanel({
                         </select>
                       </label>
                       <label className="block min-w-0 sm:w-44">
-                        <span className="text-2xs font-semibold uppercase text-muted">Month</span>
+                        <span className="text-2xs font-semibold text-muted">Month</span>
                         <select value={activeMonth} onChange={(event) => onSelectIssueMonth(event.target.value)}
                           className="input mt-2 w-full">
                           <option value="">All months</option>
@@ -1129,11 +1129,11 @@ function PublishingPanel({
               </div>
 
               {allMagazineIssues.length === 0 ? (
-                <p className="mt-4 rounded-control border border-line bg-surface px-4 py-3 text-sm font-semibold text-muted">
+                <p className="mt-4 rounded-control border border-line bg-surface px-4 py-3 text-sm text-muted">
                   No magazines yet. Create the first magazine to begin.
                 </p>
               ) : visibleMagazineIssues.length === 0 ? (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-surface px-4 py-3 text-sm font-semibold text-muted">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-surface px-4 py-3 text-sm text-muted">
                   No magazines match these filters.
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setIssueYear(""); onSelectIssueMonth(""); }}>
                     Clear filters
@@ -1158,7 +1158,7 @@ function PublishingPanel({
           <section className="card p-4">
             <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
               <div>
-                <p className="text-2xs font-semibold uppercase tracking-wide text-brand-strong">
+                <p className="text-2xs font-semibold text-brand-strong">
                   {panelConfig.eyebrow}
                 </p>
                 <h2 className="mt-2 flex items-center gap-2 font-semibold text-ink">
@@ -1173,7 +1173,7 @@ function PublishingPanel({
                 <div className="text-2xl font-semibold text-ink">
                   {activeCount}
                 </div>
-                <div className="mt-1 text-2xs font-semibold uppercase text-brand-strong">
+                <div className="mt-1 text-2xs font-semibold text-brand-strong">
                   {panelConfig.currentLabel}
                 </div>
               </div>
@@ -1187,7 +1187,7 @@ function PublishingPanel({
                 Inside {selectedIssue?.title || "Magazine"} ({selectedMagazineArticles.length})
               </h3>
               {selectedMagazineArticles.length === 0 ? (
-                <p className="rounded-control border border-line bg-surface px-4 py-3 text-sm font-semibold text-muted">
+                <p className="rounded-control border border-line bg-surface px-4 py-3 text-sm text-muted">
                   No writing is in this magazine yet. Switch a piece below to “Added” to put it in.
                 </p>
               ) : (
@@ -1214,7 +1214,7 @@ function PublishingPanel({
               {mode === "magazine" ? "Sent to this magazine" : "Available School Wall Writing"} ({availableMagazineArticles.length})
             </h3>
             {availableMagazineArticles.length === 0 ? (
-              <p className="rounded-control border border-line bg-surface px-4 py-3 text-sm font-semibold text-muted">
+              <p className="rounded-control border border-line bg-surface px-4 py-3 text-sm text-muted">
                 {mode === "magazine" && !selectedIssue
                   ? "Create or open a magazine to add writing."
                   : mode === "magazine"
@@ -1330,7 +1330,7 @@ function IssueTable({ issues, selectedId, busy, onOpen, onPublish, onUnpublish, 
   return (
     <div className="mt-4 overflow-hidden rounded-card border border-line">
       <table className="hidden w-full text-left text-sm md:table">
-        <thead className="border-b border-line bg-surface-2 text-xs font-semibold uppercase tracking-wide text-muted">
+        <thead className="border-b border-line bg-surface-2 text-xs font-semibold text-muted">
           <tr>
             <th scope="col" className="px-4 py-3">Magazine</th>
             <th scope="col" className="px-4 py-3">Date</th>

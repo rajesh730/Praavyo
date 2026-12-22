@@ -1,9 +1,9 @@
 import Link from "next/link";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Achievement from "@/models/Achievement";
-import { getActiveCertificateFilter } from "@/lib/certificates";
-import { formatPlacementLabel } from "@/lib/results";
-import { findRetiredCertificateCode } from "@/lib/certificateRevocation";
+import { getActiveCertificateFilter } from "@/lib/events/certificates";
+import { formatPlacementLabel } from "@/lib/events/results";
+import { findRetiredCertificateCode } from "@/lib/events/certificateRevocation";
 import PublicSiteNav from "@/components/public/PublicSiteNav";
 import AppDate from "@/components/common/AppDate";
 import { ArrowRight as FaArrowRight, CircleCheck as FaCheckCircle, Shield as FaShieldAlt, CircleX as FaTimesCircle } from "lucide-react";
@@ -11,6 +11,7 @@ import "@/models/Event";
 import "@/models/Student";
 import "@/models/PerformanceProgram";
 import "@/models/Training";
+import { ORGANIZER_FIELDS, trainingHost } from "@/lib/trainings/trainingHost";
 
 export const dynamic = "force-dynamic";
 
@@ -37,10 +38,10 @@ async function verifyCode(rawCode) {
     .populate("school", "schoolName")
     .populate("event", "title date resultsPublished")
     .populate("program", "title certificatesPublishedAt")
-    .populate("training", "title")
+    .populate({ path: "training", select: "title ownerType organizer", populate: { path: "organizer", select: ORGANIZER_FIELDS } })
     .lean();
 
-  // A training certificate exists only once Praavyo completed the school's
+  // A training certificate exists only once its host completed the school's
   // training, so its being active is enough.
   const published = achievement?.training
     ? true
@@ -78,7 +79,7 @@ async function verifyCode(rawCode) {
     certificate: {
       recipient,
       placement: achievement.training
-        ? `Training participant${String(achievement.recipientType).toUpperCase() === "TEACHER" ? " · Teacher" : ""}`
+        ? `${trainingHost(achievement.training)} · Training participant${String(achievement.recipientType).toUpperCase() === "TEACHER" ? " · Teacher" : ""}`
         : achievement.program
           ? `Performer · ${achievement.performanceTitle || "Performance"}`
           : formatPlacementLabel(achievement.placement),
@@ -94,7 +95,7 @@ async function verifyCode(rawCode) {
 function Field({ label, value }) {
   return (
     <div className="card p-3">
-      <p className="text-2xs font-semibold uppercase tracking-wide text-muted">
+      <p className="text-2xs font-semibold text-muted">
         {label}
       </p>
       <p className="mt-1 text-sm font-semibold text-ink">{value || "—"}</p>
@@ -138,7 +139,7 @@ export default async function VerifyCertificatePage({ searchParams }) {
             defaultValue={code}
             placeholder="Enter certificate code"
             autoComplete="off"
-            className="input flex-1 uppercase tracking-wide"
+            className="input flex-1"
           />
           <button
             type="submit"

@@ -1,0 +1,37 @@
+# Verification and coverage ledger
+
+Updated 2026-12-21 during `T-002`. This records actual evidence and where to find checks. Test files being present does not mean they ran, and an aggregate pass does not establish every user journey. Use [project status](project-status.md) and [feature map](feature-map.md) to select the affected area.
+
+## Evidence register
+
+| Evidence ID | Scope / source | Recorded result | Limits |
+| --- | --- | --- | --- |
+| E-ARCH-20261221 | Prior [architecture review](../operations/architecture-review-2026-12-21.md), its then-current working tree | Recorded: structure/curriculum/lint pass; 18 tooling, 130 CAS, 1,193 app tests; isolated build pass | Historical record, not rerun by T-002; no broad authenticated browser/live-service verification; hosted matrix not evidenced |
+| E-T001-DOCS | [T-001](audit-log.md#t-001---project-tracking-folder---2026-12-21) | Structure/link and content/scope review passed | Documentation-only task; no new feature acceptance claims |
+| E-T002-TOOLS | `npm run test:tooling`, 2026-12-21, T-002 working tree | 22 passed, zero failed/skipped; four inventory tests cover exclusions, dynamic/route-group links, read-only drift detection, stable refresh, source preservation, and redirected-output refusal | Tooling only; no application/CAS suites rerun; local log `.artifacts/project-tracking/T-002/tooling-tests.log` |
+| E-T002-LINT | `npm exec --no -- eslint scripts/maintenance/project-inventory.mjs scripts/tests/project-inventory.test.cjs` | Passed on 2026-12-21 | Focused tooling lint, not unchanged application code |
+| E-T002-INDEX | Refresh, read-only freshness, structure/links, current-pointer/ID review, task scope | Passed: 1,405 maintained paths; seven workspaces/1,259 source files/1,737 document links; 35 feature/shared and 11 integration IDs match their registers | Structural/record coverage, not functional completeness. First link check exposed unencoded route-group parentheses; generator encoding and regression case were corrected before the pass. Logs/review under `.artifacts/project-tracking/T-002/` |
+| E-HOSTED-CI | Hosted CI for a named candidate/runtime | Unverified in this register | Workflow definition alone is not a hosted result |
+| E-BROWSER | Current role/journey/mobile/print evidence | Unverified across the whole project | Supplied screenshots are references; task-specific captures must name revision/environment |
+| E-LIVE | Live hosting, service health, backups/restore, operating costs | Unverified | Requires appropriate service evidence; [gaps register](risks-and-backlog.md) |
+
+## Check selection
+
+| Changed subject | Required relevant checks / evidence |
+| --- | --- |
+| Tracking/current documentation | `npm run check:structure`, `npm run check:tracking`, content review; refresh inventory if file paths changed |
+| Inventory implementation / root verification command | Tooling tests and focused tooling lint, refresh/check behavior, structure and exact task-diff review |
+| App helper/API | Matching tests under `apps/pravyo/tests/lib/` or `tests/api/`; relevant lint and authorization/refusal cases |
+| CAS/internal exams | Focused domain/integration tests in `packages/cas/tests/`; run affected database suites with disposable MongoDB and record skips |
+| Shared schema/auth/core/server service | Direct tests plus representative affected consumers, school/child/assignment denial cases, history/snapshot checks as applicable |
+| Imports, app rendering, exports/layouts | Relevant tests/lint plus `npm run build:isolated` |
+| Visual behavior | Current browser evidence for affected roles/states/viewports, including shared consumers and print where relevant; [screenshot record](screenshot.md) |
+| Release candidate | Root `npm run check`, isolated build, candidate-specific hosted/browser/service/recovery evidence in [go-live](go-live-checklist.md) |
+
+Run commands at the root. `npm run check` includes structure, inventory freshness, curriculum consistency, lint, and all test groups. It does not perform deployment or routine database maintenance. See [commands](../setup/commands.md) for integration/build prerequisites; never substitute a school database for missing local MongoDB.
+
+## Coverage navigation and invalidation
+
+The [feature map](feature-map.md) names useful existing test entry points; the generated [inventory](repository-inventory.md) lists all test/support files and load scripts. No numeric line/branch coverage or verified completeness score was produced here. Load tests need a deliberately selected target and load; they are not automatically run as project indexing.
+
+At handoff, add the task ID, revision/worktree scope, affected feature/shared/integration IDs, command/scenario, result, date, environment, artifact location, skips/warnings, and limitations. If a later change affects a tested contract, mark the affected claim as needing recheck; preserve the old evidence as history. Do not reset unrelated feature evidence merely because a different area changed.

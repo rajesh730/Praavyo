@@ -1,14 +1,14 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/Event", () => ({
   __esModule: true,
   default: { findById: jest.fn(), findByIdAndDelete: jest.fn() },
 }));
-jest.mock("@/lib/eventInvitations", () => ({
+jest.mock("@/lib/events/eventInvitations", () => ({
   syncEventSchoolInvitations: jest.fn(),
 }));
-jest.mock("@/lib/eventRealtime", () => ({
+jest.mock("@/lib/events/eventRealtime", () => ({
   publishEventRealtimeUpdate: jest.fn(),
 }));
 

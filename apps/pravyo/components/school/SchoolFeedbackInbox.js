@@ -204,7 +204,7 @@ export default function SchoolFeedbackInbox() {
       ) : (
         <div className="overflow-hidden rounded-card border border-line bg-surface">
           <table className="hidden w-full text-left text-sm md:table">
-            <thead className="border-b border-line bg-surface-2 text-xs font-semibold uppercase tracking-wide text-muted">
+            <thead className="border-b border-line bg-surface-2 text-xs font-semibold text-muted">
               <tr>
                 <th scope="col" className="px-4 py-3">From</th>
                 <th scope="col" className="px-4 py-3">Feedback</th>

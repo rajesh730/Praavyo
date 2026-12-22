@@ -1,16 +1,16 @@
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import SchoolConfig from "@/models/SchoolConfig";
 import User from "@/models/User";
 import Student from "@/models/Student";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
-import { gradesFromRecords } from "@/lib/schoolGradeConfig";
-import { resolveSchoolGrades } from "@/lib/schoolGrades";
+import { gradesFromRecords } from "@/lib/academics/schoolGradeConfig";
+import { resolveSchoolGrades } from "@/lib/academics/schoolGrades";
 import {
   successResponse,
   errorResponse,
   unauthorizedError,
-} from "@/lib/apiResponse";
+} from "@/lib/infrastructure/apiResponse";
 
 export async function GET(req) {
   try {

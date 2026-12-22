@@ -1,11 +1,11 @@
 import mongoose from "mongoose";
-import { defineRoute } from "@/lib/routeHandler";
-import { APIError, successResponse } from "@/lib/apiResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { APIError, successResponse } from "@/lib/infrastructure/apiResponse";
 import TalentItem from "@pravyo/db/models/TalentItem";
 import StudentTalentProfile from "@pravyo/db/models/StudentTalentProfile";
 import TalentOpportunity from "@pravyo/db/models/TalentOpportunity";
 import "@/models/User";
-import { talentCategory } from "@/lib/talentDiscovery";
+import { talentCategory } from "@/lib/talent/talentDiscovery";
 
 export const dynamic = "force-dynamic";
 

@@ -1,5 +1,5 @@
-import { handler, jsonBody, HttpError } from '@pravyo/cas/lib/casRoute';
-import { loadStudentRecord, saveStudentRecord } from '@pravyo/cas/lib/casStudentRecordService';
+import { handler, jsonBody, HttpError } from '@pravyo/cas/lib/http/casRoute';
+import { loadStudentRecord, saveStudentRecord } from '@pravyo/cas/lib/assessment/casStudentRecordService';
 
 export const dynamic = 'force-dynamic';
 

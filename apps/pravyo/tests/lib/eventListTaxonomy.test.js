@@ -5,7 +5,7 @@ import {
   isTerminalEvent,
   matchesEventFacets,
   matchesEventListFilter,
-} from "@/lib/eventListTaxonomy";
+} from "@/lib/events/eventListTaxonomy";
 
 describe("shared event list taxonomy", () => {
   it("uses mutually exclusive registration, live, completed, and archived buckets", () => {

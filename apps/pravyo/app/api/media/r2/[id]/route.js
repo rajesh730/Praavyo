@@ -1,13 +1,13 @@
 import mongoose from "mongoose";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
-import { getR2Object, isMissingR2ObjectError } from "@/lib/r2Storage";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
+import { getR2Object, isMissingR2ObjectError } from "@/lib/media/r2Storage";
 import MediaAsset from "@/models/MediaAsset";
 import ParentStudentLink from "@/models/ParentStudentLink";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import Student from "@/models/Student";
 import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
-import { buildStudentLookupForSession } from "@/lib/studentIdentity";
+import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
 
 async function canReadPrivate(session, asset) {
   if (!session?.user) return false;

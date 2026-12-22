@@ -58,7 +58,7 @@ export default function ModernReport({ report, lang = 'en' }) {
       <header className="grid grid-cols-[3.5rem_minmax(0,1fr)_3.5rem] items-center gap-4">
         {logoUrl ? (
           // A plain <img>, so the downloaded PDF can draw it too.
-          // eslint-disable-next-line @next/next/no-img-element
+          // Printed reports use plain images for predictable PDF capture.
           <img src={logoUrl} alt={`${s.school?.name || 'School'} logo`} className="h-14 w-14 object-contain" />
         ) : (
           <div className="grid h-14 w-14 place-items-center rounded-full border-2 border-[#111] text-lg font-bold">
@@ -71,7 +71,7 @@ export default function ModernReport({ report, lang = 'en' }) {
         {/* Optional, set in Settings. Without it the space stays empty so the
             school name remains centred. */}
         {reportImageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
+          // Printed reports use plain images for predictable PDF capture.
           <img src={reportImageUrl} alt="" className="h-14 w-14 object-contain" />
         ) : <span aria-hidden="true" />}
       </header>

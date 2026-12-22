@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Image as FaImage } from "lucide-react";
-import { normalizeImageUrl } from "@/lib/imageUrls";
+import { normalizeImageUrl } from "@/lib/shared/imageUrls";
 import ImageUploadField from "@/components/media/ImageUploadField";
 
 /**

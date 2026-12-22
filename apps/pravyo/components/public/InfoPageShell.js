@@ -30,7 +30,7 @@ export default function InfoPageShell({
       <PublicSiteNav active={active} />
       <div className="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6">
         <header>
-          <p className="text-2xs font-semibold uppercase tracking-wide text-brand-strong">
+          <p className="text-2xs font-semibold text-brand-strong">
             {eyebrow}
           </p>
           <h1 className="mt-2 text-3xl font-semibold leading-tight md:text-3xl">
@@ -48,7 +48,7 @@ export default function InfoPageShell({
 
         {children}
 
-        <footer className="flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-5 text-xs font-semibold text-muted">
+        <footer className="flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-5 text-xs text-muted">
           <Link href="/privacy" className="hover:text-brand-strong">
             Privacy Policy
           </Link>

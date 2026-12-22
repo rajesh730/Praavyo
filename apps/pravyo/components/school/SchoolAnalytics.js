@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/refs -- refs are intentionally passed to Panel for deep-link scrolling. */
 
+import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import { useSearchParams } from "next/navigation";
@@ -9,7 +10,7 @@ import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import AppDate from "@/components/common/AppDate";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
-import { academicYearInCalendar } from "@/lib/nepaliDate";
+import { academicYearInCalendar } from "@/lib/shared/nepaliDate";
 
 const JOIN_TYPE = {
   ADMISSION: { label: "Admitted", classes: "bg-success-soft text-success" },
@@ -36,7 +37,7 @@ function CountCard({ icon: Icon, value, label, note, tone = "blue" }) {
         <strong className="text-2xl font-semibold text-ink">{value}</strong>
       </div>
       <p className="mt-4 text-sm font-semibold text-ink">{label}</p>
-      {note && <p className="mt-1 text-xs font-semibold text-muted">{note}</p>}
+      {note && <p className="mt-1 text-xs text-muted">{note}</p>}
     </div>
   );
 }
@@ -64,7 +65,7 @@ function PersonRow({ name, grade, year, chip }) {
     <div className="card flex items-center justify-between gap-3 px-4 py-3">
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold text-ink">{name}</p>
-        <p className="truncate text-xs font-semibold text-muted">
+        <p className="truncate text-xs text-muted">
           {gradeLabel(grade) || "Grade —"}
           {year ? ` · ${year}` : ""}
         </p>
@@ -79,13 +80,13 @@ function TransferRow({ row, direction }) {
     <div className="card flex items-center justify-between gap-3 px-4 py-3">
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold text-ink">{row.studentName}</p>
-        <p className="truncate text-xs font-semibold text-muted">
+        <p className="truncate text-xs text-muted">
           {direction === "in" ? "From " : "To "}
           {row.counterpartSchool}
           {row.grade ? ` · ${gradeLabel(row.grade)}` : ""}
         </p>
       </div>
-      <span className="shrink-0 text-xs font-semibold text-muted">
+      <span className="shrink-0 text-xs text-muted">
         <AppDate value={row.date} />
       </span>
     </div>
@@ -94,7 +95,7 @@ function TransferRow({ row, direction }) {
 
 function EmptyLine({ text }) {
   return (
-    <p className="rounded-card border border-dashed border-line bg-surface px-4 py-5 text-center text-sm font-semibold text-muted">
+    <p className="rounded-card border border-dashed border-line bg-surface px-4 py-5 text-center text-sm text-muted">
       {text}
     </p>
   );
@@ -150,7 +151,7 @@ export default function SchoolAnalytics() {
       const res = await fetch(`/api/school/analytics${query}`, {
         cache: "no-store",
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Failed to load analytics");
       setData(json.data);
       setYearStart(json.data?.selectedYearStart ?? null);
@@ -218,12 +219,12 @@ export default function SchoolAnalytics() {
           <h2 className="font-semibold text-ink">
             Academic Year Analysis
           </h2>
-          <p className="mt-1 text-sm font-semibold text-muted">
+          <p className="mt-1 text-sm text-muted">
             Who came, who left, transfers, and events for {selectedYearLabel}.
           </p>
         </div>
         <label className="flex items-center gap-2">
-          <span className="text-xs font-semibold uppercase text-muted">Session</span>
+          <span className="text-xs font-semibold text-muted">Session</span>
           <select
             value={yearStart ?? ""}
             onChange={(e) => {
@@ -390,12 +391,12 @@ export default function SchoolAnalytics() {
                       <p className="truncate text-sm font-semibold text-ink">
                         {e.title}
                       </p>
-                      <p className="truncate text-xs font-semibold text-muted">
+                      <p className="truncate text-xs text-muted">
                         {String(e.status || "").replaceAll("_", " ")}
                         {e.resultsPublished ? " · Results published" : ""}
                       </p>
                     </div>
-                    <span className="shrink-0 text-xs font-semibold text-muted">
+                    <span className="shrink-0 text-xs text-muted">
                       <AppDate value={e.date} />
                     </span>
                   </div>
@@ -420,11 +421,11 @@ export default function SchoolAnalytics() {
                       <p className="truncate text-sm font-semibold text-ink">
                         {e.title}
                       </p>
-                      <p className="truncate text-xs font-semibold text-muted">
+                      <p className="truncate text-xs text-muted">
                         {String(e.scope || "").replaceAll("_", " ")} event
                       </p>
                     </div>
-                    <span className="shrink-0 text-xs font-semibold text-muted">
+                    <span className="shrink-0 text-xs text-muted">
                       <AppDate value={e.date} />
                     </span>
                   </div>

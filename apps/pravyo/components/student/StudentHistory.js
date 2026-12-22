@@ -1,13 +1,14 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useEffect, useMemo, useState } from "react";
 import { BadgeCheck as FaCertificate, ArrowLeftRight as FaExchangeAlt, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, School as FaSchool, Trophy as FaTrophy } from "lucide-react";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
-import EmptyState from "@/components/EmptyState";
+import EmptyState from "@/components/shared/EmptyState";
 import CalendarToggle from "@/components/common/CalendarToggle";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
-import { formatMonthYear } from "@/lib/nepaliDate";
+import { formatMonthYear } from "@/lib/shared/nepaliDate";
 
 const ENROLLMENT_STATUS = {
   CURRENT: { label: "Current", classes: "bg-success-soft text-success" },
@@ -48,7 +49,7 @@ export default function StudentHistory() {
       try {
         setLoading(true);
         const res = await fetch("/api/student/history", { cache: "no-store" });
-        const json = await res.json();
+        const json = await readJson(res);
         if (!res.ok) throw new Error(json.message || "Failed to load history");
         if (active) setData(json.data);
       } catch (err) {
@@ -93,8 +94,7 @@ export default function StudentHistory() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="font-semibold text-ink">My Journey</h1>
+      <div className="flex items-center justify-end gap-3">
         <CalendarToggle />
       </div>
 

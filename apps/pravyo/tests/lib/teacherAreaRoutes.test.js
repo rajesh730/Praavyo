@@ -1,4 +1,4 @@
-import { teacherRedirectForSchoolPath } from "@/lib/teacherAreaRoutes";
+import { teacherRedirectForSchoolPath } from "@/lib/navigation/teacherAreaRoutes";
 
 // The /school area is the school admin's. A teacher who lands on a /school
 // address goes to their own area instead, except for the shared pages.

@@ -4,7 +4,7 @@ import {
   normalizeLocale,
   SUPPORTED_LOCALES,
   DEFAULT_LOCALE,
-} from "@/lib/parentI18n";
+} from "@/lib/parents/parentI18n";
 
 /**
  * §23 — the UI must be localisation-ready and must never hard-code text.

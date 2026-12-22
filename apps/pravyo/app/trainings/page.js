@@ -3,7 +3,7 @@ import { BadgeCheck, ChevronRight, GraduationCap, Presentation, School } from "l
 import PublicExplorePanel from "@/components/public/PublicExplorePanel";
 import PublicSiteNav from "@/components/public/PublicSiteNav";
 import { PublicPageShell } from "@/components/public/PublicLayout";
-import { getPublicTrainings } from "@/lib/publicTrainings";
+import { getPublicTrainings } from "@/lib/trainings/publicTrainings";
 
 export const revalidate = 60;
 
@@ -31,7 +31,7 @@ export default async function PublicTrainingsPage() {
           </div>
 
           {trainings.length === 0 ? (
-            <div className="card p-6 text-center text-sm font-semibold text-muted">No trainings yet.</div>
+            <div className="card p-6 text-center text-sm text-muted">No trainings yet.</div>
           ) : (
             <ul className="space-y-3">
               {trainings.map((training) => {

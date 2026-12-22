@@ -1,11 +1,11 @@
 import mongoose from "mongoose";
 import { notFound } from "next/navigation";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 import PublicSiteNav from "@/components/public/PublicSiteNav";
 import PublicWritingReader from "@/components/public/PublicWritingReader";
-import { stripWritingMarkup } from "@/components/WritingContent";
+import { stripWritingMarkup } from "@/components/writing/WritingContent";
 import "@/models/Student";
 import "@/models/User";
 

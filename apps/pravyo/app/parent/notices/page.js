@@ -8,7 +8,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import ParentEmptyState from "@/components/parent/ParentEmptyState";
 import DateTile from "@/components/common/DateTile";
-import { formatParentDate } from "@/lib/parentFormat";
+import { formatParentDate } from "@/lib/parents/parentFormat";
 import Glyph from "@/components/ui/Glyph";
 
 /**
@@ -114,7 +114,7 @@ function NoticeSection({ title, emoji, notices, calendar, t, simpleMode, action 
 
   return (
     <section>
-      <h2 className="mb-2 flex items-center gap-2 font-semibold uppercase tracking-wide text-muted">
+      <h2 className="mb-2 flex items-center gap-2 font-semibold text-muted">
         <Glyph emoji={emoji} />
         {title}
         <span className="badge badge-neutral text-xs">

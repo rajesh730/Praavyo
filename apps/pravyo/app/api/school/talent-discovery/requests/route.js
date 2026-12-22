@@ -1,10 +1,10 @@
 import mongoose from "mongoose";
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
-import { runAfterResponse } from "@/lib/afterResponse";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
 import TalentDiscoveryRequest from "@pravyo/db/models/TalentDiscoveryRequest";
 import "@/models/Student";
-import { notifyTalentOrganizerOfSchoolDecision, notifyTalentStudentOfRequest } from "@/lib/talentDiscoveryNotifications";
+import { notifyTalentOrganizerOfSchoolDecision, notifyTalentStudentOfRequest } from "@/lib/notifications/talentDiscoveryNotifications";
 
 export const dynamic = "force-dynamic";
 

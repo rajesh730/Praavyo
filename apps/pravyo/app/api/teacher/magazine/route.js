@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { defineRoute } from "@/lib/routeHandler";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import MagazineIssue from "@/models/MagazineIssue";
-import { serializeMagazineIssue } from "@/lib/magazineIssues";
-import { getTeacherMagazineScope } from "@/lib/teacherMagazineDesk";
+import { serializeMagazineIssue } from "@/lib/writing/magazineIssues";
+import { getTeacherMagazineScope } from "@/lib/writing/teacherMagazineDesk";
 
 /**
  * Magazine submissions by the teacher's class grades, for the magazines still

@@ -1,13 +1,13 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
-import { ArrowRight, CalendarDays, ClipboardList, MessageCircle, Trophy, BookOpen } from "lucide-react";
+import { ArrowRight, CalendarDays, ClipboardList, MessageCircle, Presentation, Sprout, Trophy, BookOpen, UserRound } from "lucide-react";
 import { useParentApp, useParentResource } from "@/components/parent/ParentAppContext";
 import StatusCard from "@/components/parent/StatusCard";
 import ParentEmptyState from "@/components/parent/ParentEmptyState";
 import ChildAvatar from "@/components/parent/ChildAvatar";
 import JourneyPreview from "@/components/parent/JourneyPreview";
-import { formatParentDate } from "@/lib/parentFormat";
+import { formatParentDate } from "@/lib/parents/parentFormat";
 import styles from "@/components/parent/ParentDesign.module.css";
 
 export default function ParentHomePage() {
@@ -35,9 +35,9 @@ export default function ParentHomePage() {
     </section>
     <nav className={styles.quickLinks} aria-label={t("home.quickLinks")}>
       {[
-        ["/parent/notices", ClipboardList, "notices.title"],
+        ["/parent/child", UserRound, "nav.child"],
+        ["/parent/journey", Sprout, "nav.journey"],
         ["/parent/events", CalendarDays, "nav.events"],
-        ["/parent/messages", MessageCircle, "nav.messages"],
       ].map(([href, Icon, label]) => <Link href={href} key={href} className={styles.quickLink}><Icon aria-hidden="true" /><span>{t(label)}</span></Link>)}
     </nav>
     <section aria-labelledby="parent-updates">
@@ -45,9 +45,26 @@ export default function ParentHomePage() {
       {cards.length === 0 ? <ParentEmptyState emoji="✓" title={t("home.allCaughtUp")} message={t("home.caughtUpHelp")} /> :
         <div className={styles.cards}>{cards.map((card) => <HomeCard key={card.id} card={card} t={t} calendar={preferences.calendarPreference} />)}</div>}
     </section>
-    <Link href="/parent/learning/cas" className={styles.journeyLink}>Student Result / विद्यार्थी नतिजा</Link>
+    <ChildTrainings t={t} calendar={preferences.calendarPreference} />
+    <Link href="/parent/learning/cas" className={styles.journeyLink}><span>{t("nav.learning")}</span><ArrowRight size={18} aria-hidden="true" /></Link>
     <JourneyPreview childName={child.name} />
   </div>;
+}
+
+/** Trainings the school registered this child for; nothing until there is one. */
+function ChildTrainings({ t, calendar }) {
+  const { data } = useParentResource("/api/parent/trainings");
+  const trainings = data?.trainings || [];
+  if (!trainings.length) return null;
+  return <section aria-labelledby="child-trainings">
+    <div className={styles.sectionHeading}><h2 id="child-trainings">{t("trainings.title")}</h2></div>
+    <div className={styles.cards}>{trainings.map((training) => <StatusCard key={training.id}
+      status={training.stage === "CERTIFIED" ? "COMPLETE" : "INFO"} icon={Presentation}
+      eyebrow={t(`trainings.stage.${training.stage}`)} title={training.title}
+      body={[t("trainings.by", { host: training.host }), training.duration].filter(Boolean).join(" · ")}
+      meta={training.trainingDate ? formatParentDate(training.trainingDate, { calendar, relative: false }) : ""}
+      href={training.certificateUrl || undefined} cta={training.certificateUrl ? t("trainings.seeCertificate") : null} />)}</div>
+  </section>;
 }
 
 function HomeCard({ card, t, calendar }) {

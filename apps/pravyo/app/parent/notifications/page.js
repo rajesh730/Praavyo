@@ -6,8 +6,8 @@ import { useParentApp } from "@/components/parent/ParentAppContext";
 import { useParentNotifications } from "@/components/parent/ParentNotificationContext";
 import ParentEmptyState from "@/components/parent/ParentEmptyState";
 import TranslatableNotice from "@/components/notices/TranslatableNotice";
-import { notificationStatus } from "@/lib/parentStatus";
-import { formatRelativeShort } from "@/lib/parentFormat";
+import { notificationStatus } from "@/lib/parents/parentStatus";
+import { formatRelativeShort } from "@/lib/parents/parentFormat";
 
 /** Combined inbox; every row names its child and school before it deep-links. */
 export default function ParentNotificationsPage() {
@@ -129,7 +129,7 @@ export default function ParentNotificationsPage() {
 
                   <span className="min-w-0 flex-1">
                     {notification.child ? (
-                      <span className="block text-2xs font-semibold uppercase tracking-wide text-muted">
+                      <span className="block text-2xs font-semibold text-muted">
                         {notification.child.name}
                         {notification.school ? ` • ${notification.school.name}` : ""}
                       </span>

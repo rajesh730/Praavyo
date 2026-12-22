@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import connectDB from "@/lib/db";
-import { applyRateLimit } from "@/lib/rateLimit";
+import connectDB from "@/lib/infrastructure/db";
+import { applyRateLimit } from "@/lib/auth/rateLimit";
 import User from "@/models/User";
 import SchoolConfig from "@/models/SchoolConfig";
-import { buildGradeLabels, normalizeSchoolLevelConfig } from "@/lib/schoolGrades";
-import { sendSchoolRegistrationReceivedEmail } from "@/lib/emailService";
-import { checkSchoolIemis } from "@/lib/iemisRegistry";
+import { buildGradeLabels, normalizeSchoolLevelConfig } from "@/lib/academics/schoolGrades";
+import { sendSchoolRegistrationReceivedEmail } from "@/lib/infrastructure/emailService";
+import { checkSchoolIemis } from "@/lib/identity/iemisRegistry";
 import { recordActivity } from "@pravyo/db/platformTracking";
 
 function getCurrentNepaliYearApprox() {

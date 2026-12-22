@@ -1,9 +1,10 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useState } from "react";
 import { Copy as FiCopy, Download, Globe, Key as FiKey, Plus as FiPlus, Trash2 as FiTrash2 } from "lucide-react";
-import { GENERAL_INQUIRY_FIELDS, HONEYPOT_FIELD, admissionFields } from "@/lib/inquiryForms";
-import { KEY_PLACEHOLDER, WEBSITE_API_ENDPOINTS, websiteApiGuide } from "@/lib/websiteApiGuide";
+import { GENERAL_INQUIRY_FIELDS, HONEYPOT_FIELD, admissionFields } from "@/lib/admissions/inquiryForms";
+import { KEY_PLACEHOLDER, WEBSITE_API_ENDPOINTS, websiteApiGuide } from "@/lib/public/websiteApiGuide";
 
 // Step by step, what the school does to connect its own website.
 const CONNECT_STEPS = [
@@ -65,7 +66,7 @@ export default function WebsiteApiKeysPanel() {
       const response = await fetch("/api/school/settings/api-keys", {
         cache: "no-store",
       });
-      const json = await response.json();
+      const json = await readJson(response);
       if (!response.ok) throw new Error(json.message || "Could not load API keys");
       setKeys(json.data || []);
     } catch (error) {
@@ -97,7 +98,7 @@ export default function WebsiteApiKeysPanel() {
 );
 
 if (!response.ok) throw new Error(\`Praavyo API: \${response.status}\`);
-const { data } = await response.json();
+const { data } = await readJson(response);
 console.log(data.items);`;
   const inquiryExample = `// On your website's server, when the contact or admission form is sent:
 await fetch(\`\${process.env.PRAAVYO_API_URL}/inquiries\`, {
@@ -136,7 +137,7 @@ await fetch(\`\${process.env.PRAAVYO_API_URL}/inquiries\`, {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name }),
       });
-      const json = await response.json();
+      const json = await readJson(response);
       if (!response.ok) throw new Error(json.message || "Could not create API key");
       setNewKey(json.data.apiKey);
       setMessage("API key created. Copy it now; Praavyo will not show it again.");
@@ -158,7 +159,7 @@ await fetch(\`\${process.env.PRAAVYO_API_URL}/inquiries\`, {
       const response = await fetch(`/api/school/settings/api-keys/${id}`, {
         method: "DELETE",
       });
-      const json = await response.json();
+      const json = await readJson(response);
       if (!response.ok) throw new Error(json.message || "Could not revoke API key");
       await load();
       setMessage("API key revoked.");

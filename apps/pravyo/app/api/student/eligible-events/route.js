@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
 import Student from "@/models/Student";
 import ParticipationRequest from "@/models/ParticipationRequest";
-import { buildEventPresentationState } from "@/lib/eventPresentation";
-import { isTeamEventLike } from "@/lib/eventParticipationFormat";
-import { getEquivalentGradeValues } from "@/lib/schoolGrades";
+import { buildEventPresentationState } from "@/lib/events/eventPresentation";
+import { isTeamEventLike } from "@/lib/events/eventParticipationFormat";
+import { getEquivalentGradeValues } from "@/lib/academics/schoolGrades";
 
 /**
  * GET /api/student/eligible-events

@@ -1,6 +1,6 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/Student", () => ({ __esModule: true, default: { find: jest.fn(), countDocuments: jest.fn() } }));
 jest.mock("@/models/AcademicYear", () => ({
   __esModule: true,
@@ -24,7 +24,7 @@ import PromotionRun from "@/models/PromotionRun";
 import CasExam from "@pravyo/db/models/cas/CasExam";
 import CasAssessment from "@pravyo/db/models/cas/CasAssessment";
 import InternalExam from "@pravyo/db/models/cas/InternalExam";
-import { stateFingerprint, studentState, undoBlocker } from "@/lib/promotionUndo";
+import { stateFingerprint, studentState, undoBlocker } from "@/lib/academics/promotionUndo";
 import { GET, POST } from "@/app/api/school/academic-year/undo-promotion/route";
 
 /**

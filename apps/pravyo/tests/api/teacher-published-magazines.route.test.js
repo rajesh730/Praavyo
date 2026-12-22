@@ -1,14 +1,14 @@
-jest.mock("@/lib/routeHandler", () => ({ defineRoute: (_options, handler) => handler }));
+jest.mock("@/lib/infrastructure/routeHandler", () => ({ defineRoute: (_options, handler) => handler }));
 jest.mock("@/models/MagazineIssue", () => ({ __esModule: true, default: { find: jest.fn() } }));
 jest.mock("@/models/SchoolMagazineArticle", () => ({ __esModule: true, default: { find: jest.fn() } }));
-jest.mock("@/lib/magazineIssues", () => ({
+jest.mock("@/lib/writing/magazineIssues", () => ({
   serializeMagazineIssue: jest.fn((issue) => ({ id: String(issue._id), title: issue.title })),
 }));
-jest.mock("@/lib/teacherMagazineDesk", () => ({ getTeacherMagazineSchool: jest.fn() }));
+jest.mock("@/lib/writing/teacherMagazineDesk", () => ({ getTeacherMagazineSchool: jest.fn() }));
 
 import MagazineIssue from "@/models/MagazineIssue";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
-import { getTeacherMagazineSchool } from "@/lib/teacherMagazineDesk";
+import { getTeacherMagazineSchool } from "@/lib/writing/teacherMagazineDesk";
 import { GET } from "@/app/api/teacher/published-magazines/route";
 
 describe("teacher published magazine library", () => {

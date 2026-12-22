@@ -1,27 +1,27 @@
 import { NextResponse } from "next/server";
-import { runAfterResponse } from "@/lib/afterResponse";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
 import mongoose from "mongoose";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import MagazineIssue from "@/models/MagazineIssue";
-import { publishWorkIndicatorsUpdate } from "@/lib/workIndicatorRealtime";
-import { notifySchoolMagazineSubmitted } from "@/lib/magazineNotifications";
-import { normalizeSubmissionSource, normalizeWritingCategory } from "@/lib/writingCategories";
-import { findOpenMagazineIssue } from "@/lib/magazineIssues";
-import { requireApiSession } from "@/lib/authz";
-import { buildStudentLookupForSession } from "@/lib/studentIdentity";
+import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
+import { notifySchoolMagazineSubmitted } from "@/lib/notifications/magazineNotifications";
+import { normalizeSubmissionSource, normalizeWritingCategory } from "@pravyo/core/writingCategories";
+import { findOpenMagazineIssue } from "@/lib/writing/magazineIssues";
+import { requireApiSession } from "@/lib/auth/authz";
+import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
 import {
   WAITING_FOR_SCHOOL,
   applyTransferredOutAction,
   resetReviewStateIfFullyWithdrawn,
-} from "@/lib/studentWritings";
+} from "@/lib/writing/studentWritings";
 import {
   cleanupRemovedWritingMedia,
   resolveWritingCover,
   resolveWritingImages,
-} from "@/lib/writingMedia";
-import { normalizeWritingTags } from "@/lib/writingTags";
+} from "@/lib/writing/writingMedia";
+import { normalizeWritingTags } from "@/lib/writing/writingTags";
 
 export async function PATCH(request, props) {
   try {

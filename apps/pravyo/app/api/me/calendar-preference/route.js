@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import User from "@/models/User";
 import Student from "@/models/Student";
-import { normalizeCalendar } from "@/lib/nepaliDate";
+import { normalizeCalendar } from "@/lib/shared/nepaliDate";
 
 // Update the signed-in user's preferred display calendar (AD or BS). Students
 // live in the Student collection; admins in the User collection.

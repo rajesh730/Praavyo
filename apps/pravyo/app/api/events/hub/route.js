@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import dbConnect from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import dbConnect from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
 import EventSchoolInvitation from "@/models/EventSchoolInvitation";
 import Student from "@/models/Student";
 import User from "@/models/User";
 import ParticipationRequest from "@/models/ParticipationRequest";
-import { buildStudentLookupForSession } from "@/lib/studentIdentity";
+import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
 
 /**
  * GET /api/events/hub

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CircleCheck, Mail, MessageSquareText, Phone, Send, User } from "lucide-react";
-import { INQUIRY_LIMITS } from "@/lib/schoolInquiryLimits";
+import { INQUIRY_LIMITS } from "@/lib/admissions/schoolInquiryLimits";
 
 const EMPTY = { name: "", email: "", phone: "", subject: "", message: "", website: "" };
 

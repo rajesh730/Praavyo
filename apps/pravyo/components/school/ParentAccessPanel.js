@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useState } from "react";
 import { IdCard as FaIdCard, RotateCw as FaRedo, Ban as FaBan, LockOpen as FaUnlock } from "lucide-react";
 import ParentCardDialog from "./ParentCardDialog";
@@ -44,7 +45,7 @@ export default function ParentAccessPanel({
         `/api/school/guardians/access?linkId=${encodeURIComponent(linkId)}`,
         { cache: "no-store" }
       );
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Could not load access");
       setState({ loading: false, data: json.data, error: "" });
     } catch (err) {
@@ -83,7 +84,7 @@ export default function ParentAccessPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ linkId, purpose }),
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Could not create access");
 
       setCard(json.data);
@@ -102,7 +103,7 @@ export default function ParentAccessPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ linkId, action, ...extra }),
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.message || "Could not update access");
       await load();
       onChanged?.();
@@ -132,7 +133,7 @@ export default function ParentAccessPanel({
   return (
     <section className="card p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+        <span className="text-xs font-semibold text-muted">
           Parent Access
         </span>
         <span

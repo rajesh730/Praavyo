@@ -12,7 +12,7 @@ import {
   toNepaliDigits,
   bsMonthLayout,
   academicYearInCalendar,
-} from "@/lib/nepaliDate";
+} from "@/lib/shared/nepaliDate";
 
 describe("academicYearInCalendar", () => {
   it("shows the viewer's calendar whatever the year was saved in", () => {

@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/authz";
-import connectDB from "@/lib/db";
+import { requireApiSession } from "@/lib/auth/authz";
+import connectDB from "@/lib/infrastructure/db";
 import UserSurfaceSeenState from "@/models/UserSurfaceSeenState";
-import { publishWorkIndicatorsUpdate } from "@/lib/workIndicatorRealtime";
-import { invalidateWorkIndicatorsCache } from "@/lib/workIndicators";
+import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
+import { invalidateWorkIndicatorsCache } from "@/lib/notifications/workIndicators";
 
 const ALLOWED_SURFACES = new Set([
   "school.platformEvents",

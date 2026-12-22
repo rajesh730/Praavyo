@@ -1,11 +1,11 @@
 import bcrypt from "bcryptjs";
-import { defineRoute } from "@/lib/routeHandler";
-import { successResponse, APIError } from "@/lib/apiResponse";
-import { requireInstitutionRegistrationSession } from "@/lib/authz";
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
+import { requireInstitutionRegistrationSession } from "@/lib/auth/authz";
 import Teacher from "@/models/Teacher";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
 import { ensureTeacherIndexes } from "@pravyo/db/teacherMemberships";
-import { generateStrongPassword } from "@/lib/passwordGenerator";
+import { generateStrongPassword } from "@/lib/auth/passwordGenerator";
 import {
   EMPLOYMENT_TYPES,
   assertEmailAvailable,
@@ -14,7 +14,7 @@ import {
   normalizeTeacherEmail,
   parseOptionalDate,
   resolveTeacherUsername,
-} from "@/lib/teacherAccounts";
+} from "@/lib/teachers/teacherAccounts";
 
 function membershipFields(body) {
   const employmentType = String(body.employmentType || "FULL_TIME").toUpperCase();

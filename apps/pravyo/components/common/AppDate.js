@@ -6,7 +6,7 @@ import {
   formatDateTime,
   formatMonthYear,
   normalizeCalendar,
-} from "@/lib/nepaliDate";
+} from "@/lib/shared/nepaliDate";
 
 // Renders a date in the viewer's preferred calendar (AD or BS). Safe to use
 // inside server components as a client island — it reads the session client-side

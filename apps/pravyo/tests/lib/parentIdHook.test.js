@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import Parent from "@/models/Parent";
-import { ensureParentId } from "@/lib/parentIdentity";
+import { ensureParentId } from "@/lib/parents/parentIdentity";
 
 /**
  * The Parent ID pre-save hook.
@@ -84,7 +84,7 @@ describe("the hook is actually registered on the Parent schema", () => {
     // The exact regression that produced a blank column: a dynamic import
     // inside the hook that never resolved in the server bundle.
     const source = require("fs").readFileSync(
-      require("path").join(process.cwd(), "models", "Parent.js"),
+      require.resolve("@pravyo/db/models/Parent"),
       "utf8"
     );
 

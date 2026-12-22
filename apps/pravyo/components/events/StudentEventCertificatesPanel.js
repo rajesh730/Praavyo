@@ -4,9 +4,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { BadgeCheck as FaCertificate, Download as FaDownload, ExternalLink as FaExternalLinkAlt } from "lucide-react";
-import { formatPlacement as formatLabel } from "@/lib/displayFormat";
+import { formatPlacement as formatLabel } from "@/lib/shared/displayFormat";
 import AppDate from "@/components/common/AppDate";
-import PdfDownloadLink from "@pravyo/cas/components/PdfDownloadLink";
+import PdfDownloadLink from "@pravyo/cas/components/report/PdfDownloadLink";
 
 export default function StudentEventCertificatesPanel({ eventId }) {
   const [certificates, setCertificates] = useState([]);
@@ -40,7 +40,7 @@ export default function StudentEventCertificatesPanel({ eventId }) {
 
   if (loading) {
     return (
-      <div className="card mt-4 p-4 text-sm font-semibold text-muted">
+      <div className="card mt-4 p-4 text-sm text-muted">
         Loading your result and certificate...
       </div>
     );
@@ -62,7 +62,7 @@ export default function StudentEventCertificatesPanel({ eventId }) {
       </h5>
 
       {certificates.length === 0 ? (
-        <p className="mt-2 text-sm font-semibold text-muted">
+        <p className="mt-2 text-sm text-muted">
           {resultState || "No certificate is assigned to your account yet."}
         </p>
       ) : (
@@ -85,7 +85,7 @@ export default function StudentEventCertificatesPanel({ eventId }) {
               <h6 className="mt-3 text-sm font-semibold text-ink">
                 {certificate.certificateRecipientName || "Student Certificate"}
               </h6>
-              <p className="mt-1 text-xs font-semibold text-muted">
+              <p className="mt-1 text-xs text-muted">
                 {certificate.teamName ? (
                   <>
                     {certificate.teamName} -{" "}

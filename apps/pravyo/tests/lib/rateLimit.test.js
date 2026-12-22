@@ -1,4 +1,4 @@
-import { applyRateLimit, checkRateLimit, recordRateLimitHit } from "@/lib/rateLimit";
+import { applyRateLimit, checkRateLimit, recordRateLimitHit } from "@/lib/auth/rateLimit";
 
 // No Upstash env in the test runner → exercises the in-memory rolling window.
 describe("applyRateLimit (in-memory fallback)", () => {

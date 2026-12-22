@@ -2,7 +2,7 @@
 
 import { Calendar as FaRegCalendarAlt, Check } from "lucide-react";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
-import { formatDate, formatWeekday } from "@/lib/nepaliDate";
+import { formatDate, formatWeekday } from "@/lib/shared/nepaliDate";
 
 const OPTIONS = [
   { value: "BS", label: "नेपाली", detail: "बिक्रम संवत् (बि.सं.)", short: "बि.सं." },
@@ -68,7 +68,7 @@ export default function CalendarToggle({ withLabel = true, className = "", varia
   return (
     <div className={`inline-flex items-center gap-2 ${className}`}>
       {withLabel && (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
+        <span className="inline-flex items-center gap-1.5 text-xs text-muted">
           <FaRegCalendarAlt className="text-brand-strong" />
           Dates
         </span>

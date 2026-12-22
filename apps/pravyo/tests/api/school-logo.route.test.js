@@ -1,7 +1,7 @@
 jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }));
-jest.mock("@/lib/authz", () => ({ requireApiSession: jest.fn() }));
-jest.mock("@/lib/db", () => jest.fn(() => Promise.resolve()));
-jest.mock("@/lib/mediaCleanup", () => ({ deleteMediaAssets: jest.fn() }));
+jest.mock("@/lib/auth/authz", () => ({ requireApiSession: jest.fn() }));
+jest.mock("@/lib/infrastructure/db", () => jest.fn(() => Promise.resolve()));
+jest.mock("@/lib/media/mediaCleanup", () => ({ deleteMediaAssets: jest.fn() }));
 jest.mock("@/models/MediaAsset", () => ({
   __esModule: true,
   default: { exists: jest.fn() },
@@ -11,8 +11,8 @@ jest.mock("@/models/SchoolShowcaseProfile", () => ({
   default: { findOne: jest.fn(), findOneAndUpdate: jest.fn() },
 }));
 
-import { requireApiSession } from "@/lib/authz";
-import { deleteMediaAssets } from "@/lib/mediaCleanup";
+import { requireApiSession } from "@/lib/auth/authz";
+import { deleteMediaAssets } from "@/lib/media/mediaCleanup";
 import MediaAsset from "@/models/MediaAsset";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 import { PATCH } from "@/app/api/school/showcase-profile/logo/route";

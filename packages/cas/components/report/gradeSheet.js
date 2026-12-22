@@ -46,7 +46,7 @@ export function SheetTop({ school, examTitle, student, sheetLabel = 'GRADE - SHE
       <header className="cas-avoid-break flex items-center gap-4">
         {school.logoUrl ? (
           // A plain <img>, so the downloaded PDF can draw it too.
-          // eslint-disable-next-line @next/next/no-img-element
+          // Printed reports use plain images for predictable PDF capture.
           <span className="block h-16 w-16 shrink-0 overflow-hidden text-[0px]"><img src={school.logoUrl} alt={`${school.name} logo`} className="h-full w-full object-contain" /></span>
         ) : (
           <div className="grid h-16 w-16 shrink-0 place-items-center rounded-full text-2xl font-bold text-white" style={{ background: INK }}>
@@ -59,7 +59,7 @@ export function SheetTop({ school, examTitle, student, sheetLabel = 'GRADE - SHE
         </div>
         {/* Optional, set in Settings (e.g. the national flag); a spacer keeps the name centred. */}
         {school.reportImageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
+          // Printed reports use plain images for predictable PDF capture.
           <span className="block h-16 w-16 shrink-0 overflow-hidden text-[0px]"><img src={school.reportImageUrl} alt="" className="h-full w-full object-contain" /></span>
         ) : <span className="w-16 shrink-0" aria-hidden="true" />}
       </header>

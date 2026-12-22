@@ -1,11 +1,11 @@
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import SchoolConfig from "@/models/SchoolConfig";
 import User from "@/models/User";
-import { requireApiSession } from "@/lib/authz";
-import { GRADE_CATALOG, isPrimaryLevel, normalizeGradeValue, sortGrades } from "@/lib/schoolGrades";
-import { countStudentsByGrade, gradesFromRecords } from "@/lib/schoolGradeConfig";
+import { requireApiSession } from "@/lib/auth/authz";
+import { GRADE_CATALOG, isPrimaryLevel, normalizeGradeValue, sortGrades } from "@/lib/academics/schoolGrades";
+import { countStudentsByGrade, gradesFromRecords } from "@/lib/academics/schoolGradeConfig";
 
 /**
  * The school's grades — the list every grade dropdown in the school, teacher

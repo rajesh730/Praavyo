@@ -1,5 +1,5 @@
-import { handler, HttpError } from '@pravyo/cas/lib/casRoute';
-import { loadPublishedSections } from '@pravyo/cas/lib/casReportService';
+import { handler, HttpError } from '@pravyo/cas/lib/http/casRoute';
+import { loadPublishedSections } from '@pravyo/cas/lib/report/casReportService';
 
 export const dynamic = 'force-dynamic';
 

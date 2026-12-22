@@ -1,4 +1,4 @@
-jest.mock("@/lib/db", () => jest.fn());
+jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/Notice", () => ({ __esModule: true, default: {} }));
 jest.mock("@/models/NoticeReceipt", () => ({ __esModule: true, default: {} }));
 jest.mock("@/models/Achievement", () => ({ __esModule: true, default: {} }));
@@ -13,7 +13,7 @@ import {
   isEventLive,
   HOME_PRIORITY,
   HOME_CATEGORY_CAPS,
-} from "@/lib/parentHome";
+} from "@/lib/parents/parentHome";
 
 /**
  * §30's ordering rule is the part of Home most likely to be broken by a later

@@ -1,4 +1,4 @@
-import connectDB from "@/lib/db";
+import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import StudentTransfer from "@/models/StudentTransfer";
 import Event from "@/models/Event";
@@ -9,10 +9,10 @@ import {
   successResponse,
   errorResponse,
   internalServerError,
-} from "@/lib/apiResponse";
-import { requireApiSession, getSessionSchoolId } from "@/lib/authz";
-import { ensureActiveAcademicYear } from "@/lib/studentEnrollment";
-import { normalizeCalendar } from "@/lib/academicYear";
+} from "@/lib/infrastructure/apiResponse";
+import { requireApiSession, getSessionSchoolId } from "@/lib/auth/authz";
+import { ensureActiveAcademicYear } from "@/lib/students/studentEnrollment";
+import { normalizeCalendar } from "@/lib/academics/academicYear";
 import { academicYearDisplayLabel } from "@pravyo/core/nepaliDate";
 
 // Resolve the [start, end) date window a school session covers, so date-based
