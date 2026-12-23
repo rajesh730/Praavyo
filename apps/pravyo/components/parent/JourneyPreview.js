@@ -30,7 +30,7 @@ export default function JourneyPreview({ childName }) {
   if (result?.childId !== selectedChildId || !result?.entries.length) return null;
   return <section className={styles.journey}>
     <div className={styles.journeyHeading}><Sprout aria-hidden="true" /><div>
-      <h2>{t("home.journeyTitle", { name: childName })}</h2><p>{t("home.journeyHelp")}</p>
+      <h2>{t("home.journeyTitle", { name: childName })}</h2>
     </div></div>
     <ol className={styles.timeline}>{result.entries.map((entry) => <li key={entry.id}>
       <span className={styles.timelineIcon} aria-hidden="true"><Glyph emoji={entry.emoji} /></span>

@@ -2,7 +2,6 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth/authOptions";
 import DashboardLayout from "@/components/layout/DashboardLayout";
-import WallMagazineTabs from "@/components/student/WallMagazineTabs";
 import SchoolWallFeed from "@/components/student/SchoolWallFeed";
 
 export const metadata = {
@@ -24,7 +23,6 @@ export default async function StudentSchoolWallPage() {
   return (
     <DashboardLayout>
       <div className="max-w-7xl mx-auto">
-        <WallMagazineTabs active="/student/school-wall" />
         <SchoolWallFeed />
       </div>
     </DashboardLayout>

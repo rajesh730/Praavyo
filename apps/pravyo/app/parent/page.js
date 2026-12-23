@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, CalendarDays, ClipboardList, MessageCircle, Presentation, Sprout, Trophy, BookOpen, UserRound } from "lucide-react";
+import { ArrowRight, CalendarDays, ClipboardList, GraduationCap, MessageCircle, Presentation, Trophy, BookOpen } from "lucide-react";
 import { useParentApp, useParentResource } from "@/components/parent/ParentAppContext";
 import StatusCard from "@/components/parent/StatusCard";
 import ParentEmptyState from "@/components/parent/ParentEmptyState";
 import ChildAvatar from "@/components/parent/ChildAvatar";
 import JourneyPreview from "@/components/parent/JourneyPreview";
+import { academicYearDisplayLabel } from "@pravyo/core/nepaliDate";
 import { formatParentDate } from "@/lib/parents/parentFormat";
 import styles from "@/components/parent/ParentDesign.module.css";
 
@@ -20,9 +21,9 @@ export default function ParentHomePage() {
   if (error || !data) return <ParentEmptyState emoji="!" tone="neutral" title={t("common.somethingWrong")}
     action={<button type="button" onClick={reload} className={styles.action}>{t("common.retry")}</button>} />;
 
-  const { child, cards } = data;
+  const { child, cards, latestResult } = data;
   return <div className={styles.home}>
-    <div className={styles.intro}><h1>{t("home.overview")}</h1><p>{t("home.overviewHelp")}</p></div>
+    <div className={styles.intro}><h1>{t("home.overview")}</h1></div>
     <section className={styles.identity} aria-label={t("nav.child")}>
       <ChildAvatar name={child.name} photoUrl={child.photoUrl} size={56} />
       <div className={styles.identityCopy}>
@@ -33,22 +34,26 @@ export default function ParentHomePage() {
       </div>
       <Link href="/parent/child" className={styles.identityArrow} aria-label={t("home.viewChild")}><ArrowRight size={20} aria-hidden="true" /></Link>
     </section>
-    <nav className={styles.quickLinks} aria-label={t("home.quickLinks")}>
-      {[
-        ["/parent/child", UserRound, "nav.child"],
-        ["/parent/journey", Sprout, "nav.journey"],
-        ["/parent/events", CalendarDays, "nav.events"],
-      ].map(([href, Icon, label]) => <Link href={href} key={href} className={styles.quickLink}><Icon aria-hidden="true" /><span>{t(label)}</span></Link>)}
-    </nav>
+    {latestResult && <LatestResult result={latestResult} t={t} calendar={preferences.calendarPreference} />}
     <section aria-labelledby="parent-updates">
       <div className={styles.sectionHeading}><h2 id="parent-updates">{t("home.latestUpdates")}</h2></div>
       {cards.length === 0 ? <ParentEmptyState emoji="✓" title={t("home.allCaughtUp")} message={t("home.caughtUpHelp")} /> :
         <div className={styles.cards}>{cards.map((card) => <HomeCard key={card.id} card={card} t={t} calendar={preferences.calendarPreference} />)}</div>}
     </section>
     <ChildTrainings t={t} calendar={preferences.calendarPreference} />
-    <Link href="/parent/learning/cas" className={styles.journeyLink}><span>{t("nav.learning")}</span><ArrowRight size={18} aria-hidden="true" /></Link>
     <JourneyPreview childName={child.name} />
   </div>;
+}
+
+/** The newest report card the school published for this child. */
+export function LatestResult({ result, t, calendar }) {
+  const year = result.year ? academicYearDisplayLabel(result.year, { calendar }) : "";
+  return <StatusCard status="COMPLETE" icon={GraduationCap} eyebrow={t("home.newestResult")}
+    title={result.examTitle || [result.grade, year].filter(Boolean).join(" · ") || t("nav.learning")}
+    body={result.examTitle ? [result.grade, year].filter(Boolean).join(" · ") : ""}
+    meta={[result.achievement != null && t("home.resultScore", { percent: result.achievement }),
+      result.publishedAt && formatParentDate(result.publishedAt, { calendar, relative: false })].filter(Boolean).join(" · ")}
+    href={`/parent/learning/cas/${result.id}`} cta={t("home.openResult")} />;
 }
 
 /** Trainings the school registered this child for; nothing until there is one. */

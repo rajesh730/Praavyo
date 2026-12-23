@@ -23,7 +23,6 @@ export default function ExamsTab({ workspace }) {
       icon: ClipboardCheck,
       title: 'CAS',
       grades: 'Grades 1–5',
-      text: 'Continuous assessment by theme and learning outcome for the subjects your school opened to you.',
       status: openCas
         ? `${openCas} subject${openCas === 1 ? '' : 's'} open for marks`
         : 'Nothing waiting for marks',
@@ -34,7 +33,6 @@ export default function ExamsTab({ workspace }) {
       icon: FileSpreadsheet,
       title: 'Internal Exam',
       grades: 'Grades 1–10',
-      text: "Marks for the school's own question papers, for the subjects you teach (as set on your school's Teachers page).",
       status: openInternal
         ? `${openInternal} subject${openInternal === 1 ? '' : 's'} open for marks`
         : 'Nothing waiting for marks',
@@ -44,7 +42,7 @@ export default function ExamsTab({ workspace }) {
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      {options.map(({ href, icon: Icon, title, grades, text, status, waiting }) => (
+      {options.map(({ href, icon: Icon, title, grades, status, waiting }) => (
         <Link key={href} href={href} className="card group flex gap-3 p-4 transition hover:border-brand sm:gap-4 sm:p-5">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-brand-soft text-brand sm:h-12 sm:w-12">
             <Icon aria-hidden />
@@ -54,7 +52,6 @@ export default function ExamsTab({ workspace }) {
               <span className="text-lg font-semibold text-ink group-hover:text-brand">{title}</span>
               <span className="badge badge-neutral text-xs">{grades}</span>
             </span>
-            <span className="mt-1 block text-sm text-muted">{text}</span>
             {status && (
               <span className={`badge mt-3 text-xs ${waiting ? 'badge-brand' : 'badge-neutral'}`}>{status}</span>
             )}

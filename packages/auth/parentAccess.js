@@ -298,7 +298,7 @@ export async function requireParentChild(studentId, permission = null) {
 // Phrased for a parent, not an engineer — these surface directly in the app.
 const PERMISSION_DENIED_MESSAGES = {
   canViewPortfolio:
-    "The school has not given you access to this child's portfolio.",
+    "The school has not given you access to this child's results and progress.",
   canReceiveNotices: "The school has not set you up to receive notices.",
   canRegisterEvents:
     "Only a guardian approved by the school can register this child for events.",

@@ -24,15 +24,6 @@ function isDateToday(value) {
   );
 }
 
-export function formatShortDate(value) {
-  if (!value) return "No date set";
-  return new Date(value).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
 export function formatEventDate(value, fallback = "Date to be announced") {
   if (!value) return fallback;
   const date = new Date(value);

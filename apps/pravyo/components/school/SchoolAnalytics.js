@@ -5,7 +5,7 @@ import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import { useSearchParams } from "next/navigation";
-import { ArrowDown as FaArrowDown, ArrowUp as FaArrowUp, CalendarDays as FaCalendarAlt, ArrowLeftRight as FaExchangeAlt, GraduationCap as FaGraduationCap, LogIn as FaSignInAlt, LogOut as FaSignOutAlt, GraduationCap as FaUserGraduate } from "lucide-react";
+import { ArrowDown as FaArrowDown, ArrowUp as FaArrowUp, CalendarDays as FaCalendarAlt, GraduationCap as FaGraduationCap, LogIn as FaSignInAlt, LogOut as FaSignOutAlt, GraduationCap as FaUserGraduate } from "lucide-react";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import AppDate from "@/components/common/AppDate";
@@ -43,7 +43,7 @@ function CountCard({ icon: Icon, value, label, note, tone = "blue" }) {
 }
 
 // Each list scrolls inside its own box, so a school with hundreds of
-// admissions or events does not make the whole Overview page endless.
+// admissions or events does not make the page endless.
 const LIST_BOX = "max-h-[26rem] space-y-2 overflow-y-auto overscroll-contain pr-1";
 
 // Grades are stored as "Grade 5" now and as "5" in older rows.
@@ -60,35 +60,17 @@ function Chip({ label, classes }) {
   );
 }
 
-function PersonRow({ name, grade, year, chip }) {
+function PersonRow({ name, grade, chip, transfer, direction }) {
   return (
     <div className="card flex items-center justify-between gap-3 px-4 py-3">
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold text-ink">{name}</p>
         <p className="truncate text-xs text-muted">
-          {gradeLabel(grade) || "Grade —"}
-          {year ? ` · ${year}` : ""}
+          {[gradeLabel(grade), transfer && `${direction === "in" ? "from" : "to"} ${transfer.counterpartSchool}`].filter(Boolean).join(" · ")}
+          {transfer && <> · <AppDate value={transfer.date} /></>}
         </p>
       </div>
       {chip && <Chip label={chip.label} classes={chip.classes} />}
-    </div>
-  );
-}
-
-function TransferRow({ row, direction }) {
-  return (
-    <div className="card flex items-center justify-between gap-3 px-4 py-3">
-      <div className="min-w-0">
-        <p className="truncate text-sm font-semibold text-ink">{row.studentName}</p>
-        <p className="truncate text-xs text-muted">
-          {direction === "in" ? "From " : "To "}
-          {row.counterpartSchool}
-          {row.grade ? ` · ${gradeLabel(row.grade)}` : ""}
-        </p>
-      </div>
-      <span className="shrink-0 text-xs text-muted">
-        <AppDate value={row.date} />
-      </span>
     </div>
   );
 }
@@ -119,6 +101,22 @@ function Panel({ id, title, icon: Icon, children, sectionRef }) {
   );
 }
 
+/** Everyone who came or left, each once, with the other school if they moved. */
+export function movements(people = [], transfers = [], type) {
+  const byStudent = new Map(transfers.map((row) => [row.studentId, row]));
+  const listed = new Set(people.map((person) => person.studentId));
+  return [
+    ...people.map((person) => ({ ...person, transfer: byStudent.get(person.studentId) })),
+    ...transfers.filter((row) => !listed.has(row.studentId))
+      .map((row) => ({ studentId: row.id, name: row.studentName, grade: row.grade, type, transfer: row })),
+  ];
+}
+
+const countOf = (rows, type) => rows.filter((row) => row.type === type).length;
+/** "3 admitted · 1 transferred in", leaving out the zeros. */
+const note = (...parts) => parts.filter(([count]) => count > 0).map(([count, words]) => `${count} ${words}`).join(" · ");
+const plain = (value) => { const text = String(value || "").replaceAll("_", " ").toLowerCase(); return text.charAt(0).toUpperCase() + text.slice(1); };
+
 export default function SchoolAnalytics() {
   const searchParams = useSearchParams();
   const sectionParam = searchParams.get("section");
@@ -136,7 +134,6 @@ export default function SchoolAnalytics() {
 
   const sectionRefs = {
     students: useRef(null),
-    transfers: useRef(null),
     events: useRef(null),
   };
 
@@ -169,7 +166,7 @@ export default function SchoolAnalytics() {
   // Deep-link: when arriving with ?section=transfers etc., scroll there.
   useEffect(() => {
     if (!sectionParam || loading) return;
-    const target = sectionRefs[sectionParam]?.current;
+    const target = sectionRefs[sectionParam === "transfers" ? "students" : sectionParam]?.current;
     if (target) {
       target.scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -179,14 +176,14 @@ export default function SchoolAnalytics() {
   if (loading && !data) {
     return (
       <LoadingState
-        title="Loading analytics"
+        title="Loading the report"
         message="Gathering students in/out, transfers, and events."
       />
     );
   }
 
   if (error) {
-    return <AlertBanner type="error" title="Analytics unavailable" message={error} />;
+    return <AlertBanner type="error" title="Report unavailable" message={error} />;
   }
 
   if (!data || (data.years || []).length === 0) {
@@ -199,27 +196,18 @@ export default function SchoolAnalytics() {
     );
   }
 
-  const summary = data.summary || {};
-  const joined = data.joined || [];
-  const left = data.left || [];
-  const incoming = data.transfers?.incoming || [];
-  const outgoing = data.transfers?.outgoing || [];
+  const joined = movements(data.joined, data.transfers?.incoming, "TRANSFER_IN");
+  const left = movements(data.left, data.transfers?.outgoing, "TRANSFERRED");
   const organized = data.events?.organized || [];
   const participated = data.events?.participated || [];
 
-  const cameTotal = joined.length;
-  const leftTotal = left.length;
   const selectedYearLabel = yearText(data.selectedYearStart, data.selectedYearLabel);
 
   return (
     <div className="space-y-4">
       {/* Header + year selector */}
       <div className="card flex flex-wrap items-center justify-between gap-3 p-3">
-        <div>
-          <h2 className="font-semibold text-ink">
-            Academic Year Analysis
-          </h2>
-        </div>
+        <h1 className="font-semibold text-ink">Year report</h1>
         <label className="flex items-center gap-2">
           <span className="text-xs font-semibold text-muted">Session</span>
           <select
@@ -242,33 +230,26 @@ export default function SchoolAnalytics() {
       </div>
 
       {/* Headline cards */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <CountCard
           icon={FaArrowDown}
-          value={cameTotal}
-          label="Students Came"
-          note={`${summary.admitted || 0} admitted · ${summary.transferredIn || 0} transferred in`}
+          value={joined.length}
+          label="Students came"
+          note={note([countOf(joined, "ADMISSION"), "admitted"], [countOf(joined, "TRANSFER_IN"), "transferred in"])}
           tone="emerald"
         />
         <CountCard
           icon={FaArrowUp}
-          value={leftTotal}
-          label="Students Left"
-          note={`${summary.transferredOut || 0} transferred out · ${summary.graduated || 0} graduated`}
+          value={left.length}
+          label="Students left"
+          note={note([countOf(left, "TRANSFERRED"), "transferred out"], [countOf(left, "GRADUATED"), "graduated"])}
           tone="rose"
-        />
-        <CountCard
-          icon={FaExchangeAlt}
-          value={incoming.length + outgoing.length}
-          label="Transfers"
-          note={`${incoming.length} in · ${outgoing.length} out`}
-          tone="purple"
         />
         <CountCard
           icon={FaCalendarAlt}
           value={organized.length + participated.length}
           label="Events"
-          note={`${organized.length} organized · ${participated.length} joined`}
+          note={note([organized.length, "organised"], [participated.length, "joined"])}
           tone="blue"
         />
       </div>
@@ -276,7 +257,7 @@ export default function SchoolAnalytics() {
       {/* Students In / Out */}
       <Panel
         id="students"
-        title="Students In / Out"
+        title="Students in and out"
         icon={FaUserGraduate}
         sectionRef={sectionRefs.students}
       >
@@ -294,7 +275,8 @@ export default function SchoolAnalytics() {
                     key={`${s.studentId}-in`}
                     name={s.name}
                     grade={s.grade}
-                    year={yearText(s.academicYearStart, s.academicYear)}
+                    transfer={s.transfer}
+                    direction="in"
                     chip={JOIN_TYPE[s.type]}
                   />
                 ))
@@ -314,48 +296,10 @@ export default function SchoolAnalytics() {
                     key={`${s.studentId}-out`}
                     name={s.name}
                     grade={s.grade}
-                    year={yearText(s.academicYearStart, s.academicYear)}
+                    transfer={s.transfer}
+                    direction="out"
                     chip={LEAVE_TYPE[s.type]}
                   />
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      </Panel>
-
-      {/* Transfer history */}
-      <Panel
-        id="transfers"
-        title="Student Transfer History"
-        icon={FaExchangeAlt}
-        sectionRef={sectionRefs.transfers}
-      >
-        <div className="grid gap-5 lg:grid-cols-2">
-          <div>
-            <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-brand-strong">
-              <FaSignInAlt /> Incoming ({incoming.length})
-            </p>
-            <div className={LIST_BOX}>
-              {incoming.length === 0 ? (
-                <EmptyLine text="No incoming transfers this session." />
-              ) : (
-                incoming.map((row) => (
-                  <TransferRow key={row.id} row={row} direction="in" />
-                ))
-              )}
-            </div>
-          </div>
-          <div>
-            <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-brand-strong">
-              <FaSignOutAlt /> Outgoing ({outgoing.length})
-            </p>
-            <div className={LIST_BOX}>
-              {outgoing.length === 0 ? (
-                <EmptyLine text="No outgoing transfers this session." />
-              ) : (
-                outgoing.map((row) => (
-                  <TransferRow key={row.id} row={row} direction="out" />
                 ))
               )}
             </div>
@@ -366,14 +310,14 @@ export default function SchoolAnalytics() {
       {/* Event history */}
       <Panel
         id="events"
-        title="Event History"
+        title="Events"
         icon={FaCalendarAlt}
         sectionRef={sectionRefs.events}
       >
         <div className="grid gap-5 lg:grid-cols-2">
           <div>
             <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-brand-strong">
-              <FaGraduationCap /> Organized ({organized.length})
+              <FaGraduationCap /> Organised ({organized.length})
             </p>
             <div className={LIST_BOX}>
               {organized.length === 0 ? (
@@ -389,7 +333,7 @@ export default function SchoolAnalytics() {
                         {e.title}
                       </p>
                       <p className="truncate text-xs text-muted">
-                        {String(e.status || "").replaceAll("_", " ")}
+                        {plain(e.status)}
                         {e.resultsPublished ? " · Results published" : ""}
                       </p>
                     </div>
@@ -419,7 +363,7 @@ export default function SchoolAnalytics() {
                         {e.title}
                       </p>
                       <p className="truncate text-xs text-muted">
-                        {String(e.scope || "").replaceAll("_", " ")} event
+                        {e.scope === "PLATFORM" ? "Praavyo event" : "School event"}
                       </p>
                     </div>
                     <span className="shrink-0 text-xs text-muted">

@@ -214,7 +214,7 @@ export default function AssessmentPage() {
               </Field>
               <Field label={t('Exam', 'Exam')}>
                 <Select value={selectedExam?.id || ''} disabled={!exams.length} onChange={(event) => { setExamId(event.target.value); setTheme(''); setStudent(''); }}>
-                  {!exams.length && <option value="">{isTeacher ? t('No open exam', 'खुला परीक्षा छैन') : 'Create exam in Curriculum'}</option>}
+                  {!exams.length && <option value="">{!grade ? t('Choose a grade first', 'पहिले कक्षा छान्नुहोस्') : isTeacher ? t('No open exam', 'खुला परीक्षा छैन') : 'Create exam in Curriculum'}</option>}
                   {exams.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </Select>
               </Field>

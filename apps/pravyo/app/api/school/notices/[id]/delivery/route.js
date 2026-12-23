@@ -15,6 +15,7 @@ import {
   resolveNoticeRecipients,
   describeReachability,
 } from "@/lib/notifications/service";
+import { classGradesOf, isInClass, mayReachStudent } from "@/lib/teachers/classParents";
 import { normalizeNoticePriority } from "@/lib/notifications/NotificationChannel";
 
 export const dynamic = "force-dynamic";
@@ -67,14 +68,17 @@ export async function GET(request, { params }) {
 
     const { notice } = authorised;
 
-    const [recipients, receipts] = await Promise.all([
+    const [everyone, receipts, classGrades] = await Promise.all([
       resolveNoticeRecipients(notice),
       NoticeReceipt.find({ notice: notice._id })
         .select(
           "parent student openedAt acknowledgedAt consentDecision deliveries"
         )
         .lean(),
+      classGradesOf(session, getSessionSchoolId(session)),
     ]);
+    // Names and phone numbers: a teacher sees only their own class.
+    const recipients = everyone.filter(({ student }) => isInClass(classGrades, student.grade));
 
     const receiptByKey = new Map(
       receipts.map((r) => [`${r.parent}:${r.student}`, r])
@@ -216,6 +220,9 @@ export async function PATCH(request, { params }) {
 
     if (!body.parentId || !body.studentId) {
       return validationError("parentId and studentId are required");
+    }
+    if (!await mayReachStudent(session, getSessionSchoolId(session), body.studentId)) {
+      return errorResponse(404, "Student not found", "NOT_FOUND");
     }
 
     const filter = {

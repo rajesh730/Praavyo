@@ -6,13 +6,14 @@ import Teacher from "@/models/Teacher";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
 import { teacherIdsAtSchool } from "@pravyo/db/teacherMemberships";
 import Event from "@/models/Event";
+import { joinedEventIds } from "@/lib/events/eventInvitations";
 import ActivityLog from "@/models/ActivityLog";
 import { successResponse, errorResponse } from "@/lib/infrastructure/apiResponse";
 
 /**
  * GET /api/school/dashboard/stats
- * Get dashboard statistics for school admin
- * Returns: students, teachers, and event data
+ * School Home: active students by grade and the next events. The student list
+ * and History read the rest.
  */
 export async function GET(req) {
   try {
@@ -31,6 +32,9 @@ export async function GET(req) {
     // Aggregation pipelines skip Mongoose's schema casting, so the session's
     // string id must be converted to an ObjectId for $match to hit documents.
     const schoolObjectId = new mongoose.Types.ObjectId(String(schoolId));
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const [joined, teacherIds] = await Promise.all([joinedEventIds(schoolId), teacherIdsAtSchool(schoolId)]);
 
     // Fetch all data in parallel; totals are derived from the breakdowns
     // below instead of separate count queries.
@@ -43,6 +47,7 @@ export async function GET(req) {
       recentStudents,
       recentTeachers,
       recentEvents,
+      upcomingEvents,
     ] = await Promise.all([
       Student.aggregate([
         {
@@ -63,6 +68,7 @@ export async function GET(req) {
           $match: {
             school: schoolObjectId,
             isDeleted: { $ne: true },
+            status: "ACTIVE",
           },
         },
         {
@@ -114,7 +120,7 @@ export async function GET(req) {
         .sort({ createdAt: -1 })
         .limit(8)
         .lean(),
-      Teacher.find({ _id: { $in: await teacherIdsAtSchool(schoolId) } })
+      Teacher.find({ _id: { $in: teacherIds } })
         .select("name subject status createdAt")
         .sort({ createdAt: -1 })
         .limit(8)
@@ -126,6 +132,15 @@ export async function GET(req) {
         .select("title lifecycleStatus date createdAt")
         .sort({ createdAt: -1 })
         .limit(8)
+        .lean(),
+      Event.find({
+        $or: [{ school: schoolId }, { ownerId: schoolId }, { _id: { $in: joined } }],
+        lifecycleStatus: "ACTIVE",
+        date: { $gte: today },
+      })
+        .select("title date eventScope")
+        .sort({ date: 1 })
+        .limit(3)
         .lean(),
     ]);
 
@@ -203,6 +218,12 @@ export async function GET(req) {
       events: {
         total: events,
         byLifecycle: eventLifecycleBreakdown,
+        upcoming: upcomingEvents.map((event) => ({
+          id: String(event._id),
+          title: event.title || "Event",
+          date: event.date,
+          scope: event.eventScope || "SCHOOL",
+        })),
       },
       recentActivity,
     });

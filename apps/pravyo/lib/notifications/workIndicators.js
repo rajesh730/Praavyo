@@ -10,6 +10,7 @@ import MagazineIssue from "@/models/MagazineIssue";
 import UserSurfaceSeenState from "@/models/UserSurfaceSeenState";
 import Feedback from "@/models/Feedback";
 import SchoolInquiry from "@/models/SchoolInquiry";
+import Conversation from "@/models/Conversation";
 import { getSchoolNotificationPayload } from "@/lib/notifications/schoolNotifications";
 import { getStudentNotificationPayload } from "@/lib/notifications/studentNotifications";
 import { getEventWorkflowStatus } from "@pravyo/core/eventWorkflow";
@@ -156,6 +157,7 @@ async function getSchoolAdminIndicators(session) {
     newEventRegistrations,
     newEventResults,
     newInquiries,
+    unansweredMessages,
     waitingPhotos,
   ] = await Promise.all([
     SchoolMagazineArticle.countDocuments({
@@ -217,6 +219,12 @@ async function getSchoolAdminIndicators(session) {
       awardedAt: { $gt: resultsSeenAt },
     }),
     SchoolInquiry.countDocuments({ school: { $in: schoolIds }, status: "NEW" }),
+    // The same rule as the inbox's "waiting for a reply".
+    Conversation.countDocuments({
+      school: { $in: schoolIds },
+      isDeleted: { $ne: true },
+      participants: { $elemMatch: { participantType: "STAFF", unreadCount: { $gt: 0 } } },
+    }),
     // Must stay the last count: the seen-state writes are spread after it.
     Student.countDocuments(waitingPhotosQuery(session)),
     ...seenBaselineInserts,
@@ -247,6 +255,7 @@ async function getSchoolAdminIndicators(session) {
     tone: "new",
     label: `${newInquiries} new inquir${newInquiries === 1 ? "y" : "ies"} from your public page`,
   });
+  addIndicator(indicators, "school.parentMessages", unansweredMessages);
   addIndicator(indicators, "school.studentPhotos", waitingPhotos);
   addIndicator(indicators, "school.studentTransfers", pendingTransfers, {
     label: `${pendingTransfers} student transfer${

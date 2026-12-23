@@ -51,8 +51,8 @@ describe("school inbox channel", () => {
     expect(canAccessChannel(channel, asSchoolAdmin(SCHOOL_A))).toBe(true);
   });
 
-  it("lets a teacher at that school hear it", () => {
-    expect(canAccessChannel(channel, asTeacher(SCHOOL_A))).toBe(true);
+  it("BLOCKS teachers: it carries every class, not only theirs", () => {
+    expect(canAccessChannel(channel, asTeacher(SCHOOL_A))).toBe(false);
   });
 
   it("BLOCKS another school's admin", () => {

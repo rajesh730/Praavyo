@@ -14,7 +14,8 @@ function parts(ms) {
 
 /**
  * "4d 6h 12m to go" until a program starts; "Today" on the day itself
- * (once the start time has passed); "Finished" after that day.
+ * (once the start time has passed); nothing after that day, because the
+ * program's own status says it is over.
  * Ticks every 30 seconds.
  */
 export default function ProgramCountdown({ date, className = "" }) {
@@ -41,8 +42,7 @@ export default function ProgramCountdown({ date, className = "" }) {
     label = "Today";
     tone = "badge-success";
   } else {
-    label = "Finished";
-    tone = "badge-neutral";
+    return null;
   }
 
   return (

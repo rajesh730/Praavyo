@@ -11,6 +11,7 @@ import {
   internalServerError,
 } from "@/lib/infrastructure/apiResponse";
 import { requireApiSession, getSessionSchoolId, sameId } from "@/lib/auth/authz";
+import { mayReachStudent } from "@/lib/teachers/classParents";
 import { appendMessage, publishThreadRead } from "@/lib/messaging/parentMessaging";
 import { createParentNotificationsForTargets } from "@/lib/notifications/parentNotifications";
 
@@ -45,6 +46,11 @@ async function authoriseConversation(session, id) {
     session.user.role !== "SUPER_ADMIN" &&
     !sameId(schoolId, conversation.school)
   ) {
+    return { error: errorResponse(404, "Conversation not found", "NOT_FOUND") };
+  }
+
+  // Same answer as a missing thread, so a teacher cannot probe other classes.
+  if (!await mayReachStudent(session, schoolId, conversation.student)) {
     return { error: errorResponse(404, "Conversation not found", "NOT_FOUND") };
   }
 

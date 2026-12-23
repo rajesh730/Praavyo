@@ -15,6 +15,7 @@ const WAITING = {
     ["admin.spotlight", ["spotlight request", "spotlight requests"], "/admin/dashboard?tab=spotlight", School],
   ],
   SCHOOL_ADMIN: [
+    ["school.parentMessages", ["parent message to answer", "parent messages to answer"], "/school/messages", MessageSquareText],
     ["school.studentTransfers", ["student transfer to decide", "student transfers to decide"], "/school/dashboard?tab=student-transfers", ArrowLeftRight],
     ["school.studentPhotos", ["student photo to approve", "student photos to approve"], "/school/student-photos", Camera],
     ["school.inquiries", ["new inquiry", "new inquiries"], "/school/dashboard?tab=inquiries", Inbox],

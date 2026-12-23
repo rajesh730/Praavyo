@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Copy, ExternalLink, Globe2, LockKeyhole } from "lucide-react";
+import { Copy, Globe2, LockKeyhole } from "lucide-react";
 import Input from "@/components/ui/Input";
 import PrivacySwitch from "@/components/ui/PrivacySwitch";
 import { showMessage } from "@pravyo/ui/dialogs";
@@ -97,15 +97,10 @@ export default function TeacherPublicProfileCard({ teacher, onSaved }) {
           <button type="submit" disabled={busy} className="btn btn-primary btn-sm">
             {busy ? "Saving..." : "Save profile"}
           </button>
-          {form.visibility === "PUBLIC" && path && (
-            <>
+          {profile.visibility === "PUBLIC" && path && (
               <button type="button" onClick={copyLink} disabled={busy} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5">
                 <Copy aria-hidden size={15} /> Copy public link
               </button>
-              <a href={path} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm inline-flex items-center gap-1.5">
-                <ExternalLink aria-hidden size={15} /> Open profile
-              </a>
-            </>
           )}
         </div>
       </form>

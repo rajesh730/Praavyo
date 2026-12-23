@@ -2,128 +2,87 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { BookOpen, ChevronRight, ClipboardCheck, PenLine, Repeat, School, Users } from 'lucide-react';
+import { ChevronRight, ClipboardCheck, FileSpreadsheet, Repeat } from 'lucide-react';
 import MyTrainings from '@/components/trainings/MyTrainings';
-import TeacherCertificates from './TeacherCertificates';
 import { gradeSummaries, openMarkEntry } from './shared';
-import { CardHeading, Initials, MetricGrid } from './ui';
 
-/** The landing tab: where I work and what is waiting for marks. */
-export default function OverviewTab({ workspace }) {
+/** What the teacher must do first: the marks still to enter, or nothing. */
+export function MarksToEnter({ workspace }) {
   const router = useRouter();
-  const grades = gradeSummaries(workspace);
-  const classGrades = grades.filter((entry) => entry.classTeacher).map((entry) => entry.grade);
-  const subjectCount = new Set(workspace.assignments.filter((row) => row.subject).map((row) => `${row.grade}|${row.subject.code}`)).size;
   // A fully published exam is locked, so it is not waiting for marks.
-  const openForEntry = workspace.examAccess.filter((row) => row.publishStatus !== 'PUBLISHED');
-  const totalStudents = workspace.students.length;
-  const roleText = classGrades.length ? `Class teacher · ${classGrades.join(', ')}` : 'Subject teacher';
-  // A designation of "Class teacher" would otherwise print twice.
-  const designation = workspace.teacher.designation
-    && !roleText.toLowerCase().startsWith(workspace.teacher.designation.trim().toLowerCase())
-    ? workspace.teacher.designation
-    : '';
+  const open = workspace.examAccess.filter((row) => row.publishStatus !== 'PUBLISHED');
+  const internal = workspace.internalOpen || 0;
+  if (!open.length && !internal) return null;
 
   return (
-    <div className="space-y-4">
-      <MetricGrid
-        cards={[
-          { label: 'My Students', value: totalStudents, note: `In ${grades.length} grade${grades.length === 1 ? '' : 's'}`, icon: Users, tone: 'brand' },
-          { label: 'Subjects I Teach', value: subjectCount, note: classGrades.length ? `Class teacher · ${classGrades.join(', ')}` : 'Subject teacher', icon: BookOpen, tone: 'success' },
-          { label: 'Open for Marks', value: openForEntry.length, note: openForEntry.length ? 'Waiting for your entry' : 'Nothing waiting', icon: PenLine, tone: 'warning' },
-        ]}
-      />
-
-      <section className="flex flex-col gap-3 rounded-card border border-line-strong bg-surface p-3 shadow-card sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-brand-line bg-brand-soft text-brand-strong"><School aria-hidden /></span>
-          <div className="min-w-0">
-            <p className="truncate font-semibold text-ink">{workspace.school.name}</p>
-            <p className="truncate text-sm text-muted">
-              {[designation, roleText].filter(Boolean).join(' · ')}
-            </p>
-          </div>
-        </div>
-        {workspace.canSwitchSchool && (
-          <Link href="/teacher/select-school" className="btn btn-secondary btn-sm inline-flex items-center justify-center gap-1.5"><Repeat aria-hidden size={16} /> Switch school</Link>
+    <section aria-labelledby="marks-to-enter" className="mb-5">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 id="marks-to-enter">Marks to enter</h2>
+        {open.length > 5 && (
+          <Link href="/teacher/exams/cas" className="inline-flex shrink-0 items-center gap-0.5 text-sm font-semibold text-brand">
+            See all {open.length} <ChevronRight aria-hidden size={16} />
+          </Link>
         )}
-      </section>
-
-      <MyTrainings />
-
-      <section className="card overflow-hidden">
-        <div className="p-3">
-          <CardHeading
-            title="Open for mark entry"
-            description="CAS exams your school opened for you."
-            action={<SeeAll href="/teacher/dashboard?tab=exams" />}
-          />
-        </div>
-        {openForEntry.length === 0 ? (
-          <p className="mx-3 mb-3 rounded-card border border-dashed border-line-strong p-4 text-sm text-muted">
-            {workspace.examAccess.length
-              ? 'Nothing to enter right now. Your exams are published, so their marks are locked.'
-              : 'Nothing to enter right now. Exams appear here when your school opens them for you.'}
-          </p>
-        ) : (
-          <ul className="divide-y divide-line border-t border-line">
-            {openForEntry.slice(0, 5).map((row) => (
-              <li key={`${row.examId}-${row.grade}-${row.subjectId}`} className="flex items-center gap-3 px-3 py-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-brand-soft text-brand-strong">
-                  <ClipboardCheck aria-hidden size={16} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-ink">{row.subject} · {row.grade}</span>
-                  <span className="block truncate text-xs text-muted">{row.exam}</span>
-                </span>
-                <button type="button" onClick={() => openMarkEntry(router, row)} className="btn btn-primary btn-sm shrink-0">Enter marks</button>
-              </li>
-            ))}
-          </ul>
+      </div>
+      <ul className="list">
+        {internal > 0 && (
+          <li className="list-row">
+            <FileSpreadsheet aria-hidden />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">Internal Exam</span>
+              <span className="block truncate text-xs text-muted">{internal} subject{internal === 1 ? '' : 's'} open</span>
+            </span>
+            <Link href="/teacher/exams/internal" className="btn btn-primary btn-sm shrink-0">Enter marks</Link>
+          </li>
         )}
-      </section>
-
-      {grades.length > 0 && (
-        <section className="card p-3">
-          <CardHeading
-            icon={Users}
-            title="Students by Grade"
-            description="The grades you teach and your role in each."
-          />
-          <div className="mt-5 space-y-4">
-            {grades.map((entry) => (
-              <div key={entry.grade}>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <span className="flex min-w-0 flex-wrap items-center gap-2">
-                    <span className="font-semibold text-ink">{entry.grade}</span>
-                    {entry.classTeacher && <span className="badge badge-brand text-xs">Class teacher</span>}
-                    {entry.subjects.length > 0 && (
-                      <span className="max-w-full truncate text-xs text-muted">{entry.subjects.join(', ')}</span>
-                    )}
-                  </span>
-                  <span className="font-semibold tabular-nums text-ink">{entry.students}</span>
-                </div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-2">
-                  <div
-                    className="h-full rounded-full bg-brand"
-                    style={{ width: `${totalStudents ? Math.round((entry.students / totalStudents) * 100) : 0}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <TeacherCertificates />
-    </div>
+        {open.slice(0, 5).map((row) => (
+          <li key={`${row.examId}-${row.grade}-${row.subjectId}`} className="list-row">
+            <ClipboardCheck aria-hidden />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">{row.subject} · {row.grade}</span>
+              <span className="block truncate text-xs text-muted">CAS · {row.exam}</span>
+            </span>
+            <button type="button" onClick={() => openMarkEntry(router, row)} className="btn btn-primary btn-sm shrink-0">Enter marks</button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
-function SeeAll({ href }) {
+/** Below the day's work: trainings, then the grades this teacher has. */
+export default function OverviewTab({ workspace }) {
+  const grades = gradeSummaries(workspace);
+
   return (
-    <Link href={href} className="inline-flex shrink-0 items-center gap-0.5 text-sm font-semibold text-brand">
-      See all <ChevronRight aria-hidden size={16} />
-    </Link>
+    <div className="space-y-5">
+      <MyTrainings />
+
+      {grades.length === 0 ? (
+        <p className="card p-4 text-sm text-muted">Your school has not assigned you any grades or subjects yet.</p>
+      ) : (
+        <section aria-labelledby="my-grades">
+          <h2 id="my-grades" className="mb-2">My grades</h2>
+          <ul className="list">
+            {grades.map((entry) => (
+              <li key={entry.grade} className="list-row">
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold">{entry.grade}</span>
+                    {entry.classTeacher && <span className="badge badge-brand text-xs">Class teacher</span>}
+                  </span>
+                  {entry.subjects.length > 0 && <span className="block truncate text-xs text-muted">{entry.subjects.join(', ')}</span>}
+                </span>
+                {entry.students > 0 && <span className="shrink-0 text-sm text-muted">{entry.students} student{entry.students === 1 ? '' : 's'}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {workspace.canSwitchSchool && (
+        <Link href="/teacher/select-school" className="btn btn-secondary inline-flex items-center gap-1.5"><Repeat aria-hidden size={16} /> Switch school</Link>
+      )}
+    </div>
   );
 }

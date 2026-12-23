@@ -38,9 +38,11 @@ function isLifelongStudentPath(pathname) {
     return LIFELONG_STUDENT_AREAS.some((area) => inArea(pathname, area));
 }
 
-// A teacher who left every school (lifelong mode) keeps only My Journey: the
-// schools they taught at, their certificates and their profile.
+// A teacher who left every school (lifelong mode) keeps their own
+// record (schools, certificates, portfolio) and their account settings.
 const TEACHER_JOURNEY_PATH = '/teacher/journey';
+const TEACHER_OWN_AREAS = [TEACHER_JOURNEY_PATH, '/teacher/settings'];
+const inTeacherOwnArea = (pathname) => TEACHER_OWN_AREAS.some((area) => inArea(pathname, area));
 
 // Where "home" is for a token: lifelong accounts land on their journey.
 function dashboardForToken(token) {
@@ -105,20 +107,20 @@ export default withAuth(
             token?.role === 'TEACHER' &&
             token?.lifelong &&
             (inArea(pathname, '/teacher') || inArea(pathname, '/school')) &&
-            !inArea(pathname, TEACHER_JOURNEY_PATH)
+            !inTeacherOwnArea(pathname)
         ) {
             return NextResponse.redirect(new URL(TEACHER_JOURNEY_PATH, req.url));
         }
 
         // A teacher at several schools signs in without a school and must pick
-        // one before any school-scoped page loads. My Journey is their own
+        // one before any school-scoped page loads. My Profile is their own
         // record, not a school's, so it opens without a school.
         if (
             token?.role === 'TEACHER' &&
             !token?.schoolId &&
             (inArea(pathname, '/teacher') || inArea(pathname, '/school')) &&
             pathname !== '/teacher/select-school' &&
-            !inArea(pathname, TEACHER_JOURNEY_PATH)
+            !inTeacherOwnArea(pathname)
         ) {
             return NextResponse.redirect(new URL('/teacher/select-school', req.url));
         }

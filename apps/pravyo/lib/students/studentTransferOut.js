@@ -84,7 +84,7 @@ export async function transferStudentOut({ studentId, schoolId, actorId, input }
   }
   const open = await StudentTransfer.exists({ student: student._id, status: { $in: OPEN_TRANSFER_STATUSES } });
   if (open) {
-    throw new TransferOutError(409, "This student has a transfer request in progress. Finish or cancel it in Student Transfer first.");
+    throw new TransferOutError(409, "This student has a transfer request in progress. Finish or cancel it in Transfers first.");
   }
 
   const [school, year] = await Promise.all([

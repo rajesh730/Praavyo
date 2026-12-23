@@ -54,7 +54,7 @@ export const POST = defineRoute({ roles: ["SCHOOL_ADMIN"], errorMessage: "Failed
     category: "ACHIEVEMENT",
     title: verified ? "Teacher portfolio entry verified" : "Teacher portfolio entry declined",
     message: verified ? `${byName} verified "${entry.title}".` : `${byName} did not verify "${entry.title}".`,
-    href: "/teacher/journey",
+    href: "/teacher/journey/portfolio",
   });
   return successResponse(200, verified ? "Entry verified" : "Entry declined", { id: String(entry._id) });
 });

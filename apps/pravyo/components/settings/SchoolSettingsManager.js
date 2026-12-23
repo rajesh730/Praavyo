@@ -40,7 +40,7 @@ const defaultConfig = {
 };
 
 const SETTINGS_TABS = [
-  { id: "profile", label: "School Profile" },
+  { id: "profile", label: "School details" },
   { id: "academic", label: "Academic Setup" },
   // Opens/closes the admission season (public profile + connected website).
   { id: "admission", label: "Admission" },
@@ -376,7 +376,7 @@ export default function SchoolSettingsManager() {
           iemisNumber: sanitizedConfig.iemisNumber,
         })
       ) {
-        changedSections.push("School Profile");
+        changedSections.push("School details");
       }
       if (
         JSON.stringify({
@@ -602,7 +602,7 @@ export default function SchoolSettingsManager() {
           <div className="rounded-card border border-line-strong bg-surface p-4 sm:p-5">
             <h2 className="mb-5 flex items-center gap-2 font-semibold text-ink">
               <FiBookOpen className="text-brand" />
-              School Profile
+              School details
             </h2>
             <div className="grid gap-4 md:grid-cols-2">
               <div>
@@ -868,7 +868,7 @@ export default function SchoolSettingsManager() {
         </section>
       </div>
 
-      {/* Only the School Profile form uses this button; every other tab
+      {/* Only the School details form uses this button; every other tab
           (Academic Setup with Grades, Admission, Website, Security,
           Permissions) saves its own changes, so one screen never shows two
           save buttons. */}

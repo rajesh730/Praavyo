@@ -7,17 +7,16 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import TeacherEventOperations from "@/components/teacher/TeacherEventOperations";
 import ProgramManager from "@/components/programs/ProgramManager";
 import UpcomingPrograms from "@/components/programs/UpcomingPrograms";
-import OverviewTab from "@/components/teacher/workspace/OverviewTab";
+import OverviewTab, { MarksToEnter } from "@/components/teacher/workspace/OverviewTab";
 import ExamsTab from "@/components/teacher/workspace/ExamsTab";
 import StudentsTab from "@/components/teacher/workspace/StudentsTab";
-import ProfileTab from "@/components/teacher/workspace/ProfileTab";
 import PublishingTab from "@/components/teacher/workspace/PublishingTab";
 import { useTeacherWorkspace } from "@/components/teacher/workspace/shared";
 import TodayPanel from "@/components/dashboard/TodayPanel";
 import PageHeader from "@/components/ui/PageHeader";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
-import { BookOpen, CalendarDays, ClipboardCheck, Presentation, UserRound, Users } from "lucide-react";
+import { BookOpen, CalendarDays, ClipboardCheck, Presentation, Users } from "lucide-react";
 
 /**
  * The teacher workspace, one tab per job. The tabs are the sidebar and phone
@@ -49,11 +48,6 @@ const TABS = {
     title: () => "Publishing Desk",
     Component: PublishingTab,
   },
-  profile: {
-    icon: UserRound,
-    title: () => "My profile",
-    Component: ProfileTab,
-  },
 };
 
 export default function TeacherDashboard() {
@@ -77,6 +71,11 @@ function TeacherWorkspace() {
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/login");
   }, [status, router]);
+
+  // My Profile moved to its own pages; saved links keep working.
+  useEffect(() => {
+    if (requestedTab === "profile") router.replace("/teacher/journey");
+  }, [requestedTab, router]);
 
   const firstName = String(session?.user?.name || "Teacher").split(" ")[0];
   const { Component } = tab;
@@ -108,6 +107,7 @@ function TeacherWorkspace() {
       <>
         {tabKey === "overview" && (
           <>
+            <MarksToEnter workspace={workspace} />
             <TodayPanel role="TEACHER" className="mb-5" />
             <UpcomingPrograms className="mb-4" manageHref="/teacher/dashboard?tab=events" />
           </>

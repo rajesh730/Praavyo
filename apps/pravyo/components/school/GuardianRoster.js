@@ -99,8 +99,9 @@ export default function GuardianRoster() {
     };
   }, []);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  // `quiet`: after a change inside an open row, so the row stays open.
+  const load = useCallback(async ({ quiet = false } = {}) => {
+    if (!quiet) setLoading(true);
     setError("");
     try {
       const url = new URL("/api/school/guardians/roster", window.location.origin);
@@ -450,7 +451,7 @@ export default function GuardianRoster() {
                     }}
                     openAddForm={addGuardianFor === row.studentId}
                     onAddFormOpened={() => setAddGuardianFor(null)}
-                    onChanged={load}
+                    onChanged={() => load({ quiet: true })}
                   />
                 ))
               )}

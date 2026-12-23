@@ -8,6 +8,7 @@ import { requireApiSession, getSessionSchoolId } from "@/lib/auth/authz";
 import { escapeRegex } from "@/lib/shared/pagination";
 import { getEquivalentGradeValues } from "@/lib/academics/schoolGrades";
 import { TOPIC_CATALOGUE } from "@/lib/messaging/parentMessaging";
+import { classGradesOf, classStudentIds } from "@/lib/teachers/classParents";
 import { mergeDuplicateConversations } from "@/lib/messaging/mergeConversations";
 
 export const dynamic = "force-dynamic";
@@ -59,7 +60,11 @@ export async function GET(request) {
     await mergeDuplicateConversations(schoolId);
 
     const linkQuery = { school: schoolId, status: "ACTIVE" };
-    let scopedStudentIds = null;
+    // A teacher's list never leaves their own class; null = the whole school.
+    const classGrades = await classGradesOf(session, schoolId);
+    const allowed = await classStudentIds(classGrades, schoolId);
+    let scopedStudentIds = allowed;
+    if (allowed) linkQuery.student = { $in: allowed };
 
     // --- A whole class -------------------------------------------------------
     if (scope === "GRADE") {
@@ -77,13 +82,14 @@ export async function GET(request) {
         isDeleted: { $ne: true },
         status: { $ne: "INACTIVE" },
         grade: { $in: getEquivalentGradeValues(grade) },
+        ...(allowed ? { _id: { $in: allowed } } : {}),
       })
         .select("_id")
         .lean();
 
       scopedStudentIds = students.map((student) => student._id);
       if (scopedStudentIds.length === 0) {
-        return successResponse(200, "Directory loaded", { rows: [] });
+        return successResponse(200, "Directory loaded", { rows: [], classGrades });
       }
       linkQuery.student = { $in: scopedStudentIds };
     }
@@ -268,6 +274,8 @@ export async function GET(request) {
     return successResponse(200, "Directory loaded", {
       rows,
       scope,
+      // The class teacher's grades, so the screen offers only those.
+      classGrades,
       unread: rows.filter((row) => row.unreadCount > 0).length,
       // Everyone reachable in this scope — what a "message the whole class"
       // send would actually cost.

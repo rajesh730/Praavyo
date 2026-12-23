@@ -1,5 +1,6 @@
 "use client";
 
+import { gradeRangeText } from "@/lib/academics/gradeRange";
 import { getEventStage } from "@/lib/events/eventUiStatus";
 import { getEventNextActionLabel } from "@pravyo/core/eventWorkflow";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
@@ -29,7 +30,7 @@ export default function EventInfoHeader({ event, capacityInfo, showNextStep = tr
       `${capacityInfo.filled || 0}${capacityInfo.total ? ` of ${capacityInfo.total}` : ""} ${isTeam ? "teams" : "students"}`,
       capacityInfo.pending > 0 ? `${capacityInfo.pending} waiting` : "",
     ],
-    ["Grades", event.eligibleGrades?.length ? event.eligibleGrades.join(", ") : "Every grade", isTeam ? "In teams" : "One by one"],
+    ["Grades", gradeRangeText(event.eligibleGrades) || "Every grade", isTeam ? "In teams" : "One by one"],
   ];
 
   return (

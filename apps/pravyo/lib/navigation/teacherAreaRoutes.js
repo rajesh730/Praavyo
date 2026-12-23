@@ -9,7 +9,7 @@
  *
  * Two /school pages are shared with teachers on purpose:
  *   - /school/events/<id>/manage  an event the school assigned them to run
- *   - /school/messages            parent messages routed to them
+ *   - /school/messages            parent messages of their own class
  * Each re-checks the teacher's access in its own API.
  */
 export const TEACHER_SHARED_SCHOOL_PAGES = ['/school/events', '/school/messages'];

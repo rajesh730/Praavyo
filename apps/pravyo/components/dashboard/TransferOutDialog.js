@@ -53,7 +53,7 @@ export default function TransferOutDialog({ student, onClose, onDone }) {
           as history, and their guardians can still view them.
         </p>
         <p className="rounded-control bg-surface-2 px-3 py-2 text-xs text-muted">
-          Moving to a school on Praavyo? Use Student Transfer instead, so the new school admits them with their
+          Moving to a school on Praavyo? Use Transfers instead, so the new school admits them with their
           history.
         </p>
 

@@ -12,6 +12,7 @@ import {
 } from "@/lib/infrastructure/apiResponse";
 import { requireApiSession, getSessionSchoolId } from "@/lib/auth/authz";
 import { getEquivalentGradeValues } from "@/lib/academics/schoolGrades";
+import { classGradesOf, classStudentIds } from "@/lib/teachers/classParents";
 import { appendMessage } from "@/lib/messaging/parentMessaging";
 import { createParentNotificationsForTargets } from "@/lib/notifications/parentNotifications";
 
@@ -48,8 +49,10 @@ export async function GET(request) {
     await connectDB();
 
     const { searchParams } = new URL(request.url);
+    const schoolId = getSessionSchoolId(session);
     const recipients = await collectRecipients({
-      schoolId: getSessionSchoolId(session),
+      schoolId,
+      allowed: await classStudentIds(await classGradesOf(session, schoolId), schoolId),
       grade: searchParams.get("grade") || "",
     });
 
@@ -116,6 +119,7 @@ export async function POST(request) {
 
     const recipients = await collectRecipients({
       schoolId,
+      allowed: await classStudentIds(await classGradesOf(session, schoolId), schoolId),
       grade,
       studentIds,
       linkId,
@@ -168,7 +172,7 @@ export async function POST(request) {
               {
                 participantType: "STAFF",
                 staff: session.user.id,
-                staffModel: "User",
+                staffModel: session.user.role === "TEACHER" ? "Teacher" : "User",
                 displayName: schoolName,
                 lastReadAt: new Date(),
                 unreadCount: 0,
@@ -185,7 +189,7 @@ export async function POST(request) {
           conversation,
           senderType: "STAFF",
           senderStaff: session.user.id,
-          senderStaffModel: "User",
+          senderStaffModel: session.user.role === "TEACHER" ? "Teacher" : "User",
           senderName: schoolName,
           subject,
           body: message,
@@ -254,16 +258,22 @@ export async function POST(request) {
  */
 async function collectRecipients({
   schoolId,
+  // Students a class teacher may reach; null = no limit (the school itself).
+  allowed = null,
   grade,
   studentIds = null,
   linkId = "",
   linkIds = null,
 }) {
+  if (allowed && allowed.length === 0) return [];
+  const onlyAllowed = allowed ? { student: { $in: allowed } } : {};
+
   // Named guardians. Resolved from the links themselves so the school and the
   // child both come from the authorised records rather than the request.
   if (linkIds?.length) {
     const links = await ParentStudentLink.find({
       _id: { $in: linkIds },
+      ...onlyAllowed,
       school: schoolId,
       status: "ACTIVE",
     })
@@ -307,6 +317,7 @@ async function collectRecipients({
   if (linkId) {
     const link = await ParentStudentLink.findOne({
       _id: linkId,
+      ...onlyAllowed,
       school: schoolId,
       status: "ACTIVE",
     })
@@ -339,6 +350,7 @@ async function collectRecipients({
     school: schoolId,
     isDeleted: { $ne: true },
     status: { $ne: "INACTIVE" },
+    ...(allowed ? { $and: [{ _id: { $in: allowed } }] } : {}),
   };
 
   if (Array.isArray(studentIds) && studentIds.length > 0) {

@@ -200,7 +200,7 @@ Advert at the end               Small "Verified by Praavyo" line
 
 One step at a time. After each step I stop, you check it, and then I start the next.
 
-**Progress:** steps 1 and 2 are built and waiting for your check. Steps 3 to 9 have not started.
+**Progress:** steps 1 and 2 are built. On 23 December 2026 the Teacher Home, My Profile, Settings and menu, the School Home and menu, and the result on Parent Home were built too. The rest of the parent, school, organiser and Super Admin steps has not started.
 
 | Step | What is built |
 |---|---|

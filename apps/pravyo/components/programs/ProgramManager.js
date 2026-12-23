@@ -23,6 +23,8 @@ import {
 import AppDate from "@/components/common/AppDate";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
+import useCalendarPreference from "@/lib/client/useCalendarPreference";
+import { academicYearInCalendar } from "@/lib/shared/nepaliDate";
 import ProgramCountdown from "./ProgramCountdown";
 
 /**
@@ -36,6 +38,20 @@ const STAGE = {
   LOCKED: { label: "List locked", tone: "badge-warning" },
   PUBLISHED: { label: "Certificates published", tone: "badge-success" },
 };
+
+/** A session's year in the viewer's calendar: "2026-27" is "२०८३" in BS. */
+const yearText = (year, calendar) => academicYearInCalendar(year, calendar) || year;
+
+/**
+ * One status per program. "Taking names" stops once the day is over, and the
+ * countdown disappears then, so a program never says two things at once.
+ */
+export function ProgramStatus({ program, className = "" }) {
+  const [now] = useState(() => Date.now());
+  const over = program.stage === "OPEN" && new Date(program.date).setHours(23, 59, 59, 999) < now;
+  const { label, tone } = over ? { label: "Finished", tone: "badge-neutral" } : STAGE[program.stage];
+  return <span className={`badge ${tone} text-xs ${className}`}>{label}</span>;
+}
 
 function toLocalInput(value) {
   if (!value) return "";
@@ -58,6 +74,7 @@ async function api(url, options = {}) {
 
 export default function ProgramManager({ mode = "school", teachers = [] }) {
   const isSchool = mode === "school";
+  const { calendar } = useCalendarPreference();
   const [programs, setPrograms] = useState([]);
   const [years, setYears] = useState([]);
   const [year, setYear] = useState("");
@@ -147,7 +164,7 @@ All its certificates are deleted. Students and parents will no longer see them. 
               <select className="input py-1.5" value={year} onChange={(e) => setYear(e.target.value)}>
                 <option value="">All years</option>
                 {years.map((y) => (
-                  <option key={y} value={y}>{y}</option>
+                  <option key={y} value={y}>{yearText(y, calendar)}</option>
                 ))}
               </select>
             </label>
@@ -249,6 +266,7 @@ function CertificatesDialog({ program, onClose }) {
 }
 
 function ProgramTable({ programs, isSchool, busyId, onPublish, onView, onOpen }) {
+  const { calendar } = useCalendarPreference();
   return (
     <div className="card overflow-hidden">
       {/* Wide screens: a real table. */}
@@ -289,8 +307,8 @@ function ProgramTable({ programs, isSchool, busyId, onPublish, onView, onOpen })
               </td>
               <td className="px-4 py-3 text-muted">{inCharge(program) || "—"}</td>
               <td className="px-4 py-3">
-                <span className={`badge ${STAGE[program.stage].tone} whitespace-nowrap text-xs`}>{STAGE[program.stage].label}</span>
-                {program.academicYear && <span className="mt-1 block text-xs text-muted">AY {program.academicYear}</span>}
+                <ProgramStatus program={program} className="whitespace-nowrap" />
+                {program.academicYear && <span className="mt-1 block text-xs text-muted">AY {yearText(program.academicYear, calendar)}</span>}
               </td>
               <td className="px-4 py-3">
                 <ResultAction program={program} isSchool={isSchool} busy={busyId === program._id} onPublish={onPublish} onView={onView} />
@@ -307,7 +325,7 @@ function ProgramTable({ programs, isSchool, busyId, onPublish, onView, onOpen })
             <button type="button" onClick={() => onOpen(program._id)} className="block w-full px-4 py-3 text-left hover:bg-surface-2">
               <span className="flex items-start justify-between gap-2">
                 <span className="min-w-0 text-base font-bold text-ink">{program.title}</span>
-                <span className={`badge ${STAGE[program.stage].tone} shrink-0 text-xs`}>{STAGE[program.stage].label}</span>
+                <ProgramStatus program={program} className="shrink-0" />
               </span>
               <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                 <span className="inline-flex items-center gap-1"><CalendarDays aria-hidden size={12} /><AppDate value={program.date} mode="dateTime" /></span>

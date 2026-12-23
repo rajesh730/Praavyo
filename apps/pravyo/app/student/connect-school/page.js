@@ -6,7 +6,7 @@ import { authOptions } from "@/lib/auth/authOptions";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import PageHeader from "@/components/ui/PageHeader";
 import { settingsTab } from "@/lib/students/studentScreens";
-import { STUDENT_NAV_LINKS } from "@/components/navigation/appNavigation";
+import { STUDENT_NAV_LINKS, linkHrefs } from "@/components/navigation/appNavigation";
 
 export const metadata = { title: "Connect my school" };
 
@@ -18,7 +18,7 @@ export default async function ConnectSchoolPage({ searchParams }) {
 
   // Only a screen from the student's own menu, never an address from the URL.
   const asked = String((await searchParams)?.for || "");
-  const screen = STUDENT_NAV_LINKS.find((link) => link.href === asked || link.also === asked);
+  const screen = STUDENT_NAV_LINKS.find((link) => linkHrefs(link).includes(asked));
   if (!session.user.independent) redirect(screen?.href || "/student/dashboard");
   // The code itself has one place: Settings → My school.
   if (!screen) redirect(settingsTab("school"));

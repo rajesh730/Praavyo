@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { Award, ChevronRight, Feather, Globe2, LockKeyhole, Pencil, School, Share2, Sparkles, Target, Trophy } from "lucide-react";
+import { Award, Feather, Globe2, LockKeyhole, Pencil, School, Share2, Sparkles, Target, Trophy } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
+import ProfileBoxes from "@/components/profile/ProfileBoxes";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import { readJson } from "@/lib/client/readJson";
 import { formatPlacement } from "@/lib/shared/displayFormat";
@@ -89,33 +90,11 @@ export default function StudentProfileOverview() {
         )}
       />
 
-      {!data && !error && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3" role="status" aria-label="Loading">
-          {boxes.map(([id]) => <div key={id} className="skeleton h-36 rounded-card" />)}
-        </div>
-      )}
-      {data && (
-        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-          {boxes.map(([id, Icon, count, latest, empty]) => {
-            return (
-              <li key={id}>
-                <Link
-                  href={`${PROFILE_PATH}/${id}`}
-                  className="card flex h-full min-h-36 flex-col p-4 transition-colors hover:border-brand-line hover:bg-surface-2"
-                >
-                  <span className="flex items-center justify-between">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-control bg-brand-soft text-brand-strong"><Icon aria-hidden size={20} /></span>
-                    {count > 0
-                      ? <span className="text-2xl font-semibold tabular-nums text-ink">{count}</span>
-                      : <ChevronRight aria-hidden size={18} className="text-subtle" />}
-                  </span>
-                  <span className="mt-3 block font-semibold text-ink">{PROFILE_SECTIONS[id]}</span>
-                  <span className="mt-0.5 line-clamp-2 text-sm text-muted">{latest || empty}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+      {!error && (
+        <ProfileBoxes
+          loading={!data}
+          boxes={boxes.map(([id, icon, count, latest, empty]) => ({ href: `${PROFILE_PATH}/${id}`, icon, title: PROFILE_SECTIONS[id], count, text: latest || empty }))}
+        />
       )}
     </div>
   );

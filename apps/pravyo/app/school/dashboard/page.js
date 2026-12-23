@@ -45,6 +45,7 @@ const DashboardOverview = dynamic(
     ),
   }
 );
+const SchoolAnalytics = dynamic(() => import("@/components/school/SchoolAnalytics"));
 // Feedback the school receives from its students and parents. (Its own
 // feedback to Praavyo is sent from the menu under the school's name.)
 const SchoolFeedbackInbox = dynamic(
@@ -182,7 +183,12 @@ function SchoolDashboardContent() {
   useEffect(() => {
     const audience = { "student-notices": "students", "teacher-notices": "teachers" }[tabParam];
     if (audience) router.replace(`/school/dashboard?tab=notices&section=school&audience=${audience}`);
-  }, [tabParam, router]);
+    // The year report moved from Home to its own screen.
+    const section = searchParams.get("section");
+    if ((!tabParam || tabParam === "overview") && ["students", "transfers", "events"].includes(section)) {
+      router.replace(`/school/dashboard?tab=report&section=${section}`);
+    }
+  }, [tabParam, searchParams, router]);
 
   const [schoolGrades, setSchoolGrades] = useState([]);
 
@@ -267,6 +273,7 @@ function SchoolDashboardContent() {
               </>
             )}
 
+            {activeTab === "report" && <SchoolAnalytics />}
             {activeTab === "students" && <StudentManager />}
             {activeTab === "sections" && <SectionManager />}
             {activeTab === "subjects" && <SubjectManager />}
@@ -275,8 +282,7 @@ function SchoolDashboardContent() {
               <>
                 <PageHeader
                   icon={FaSchool}
-                  eyebrow="Student movement"
-                  title="Student Transfer"
+                  title="Transfers"
                   description="Approve children leaving and admit children joining."
                 />
                 <div className="mt-5">

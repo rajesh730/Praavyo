@@ -3,6 +3,7 @@
 import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from "react";
 import { Clock as FiClock } from "lucide-react";
+import RecentActivity from "@/components/school/RecentActivity";
 import SettingsAuditPanel from "@/components/settings/SettingsAuditPanel";
 
 export default function SchoolSettingsHistory() {
@@ -57,6 +58,7 @@ export default function SchoolSettingsHistory() {
           loading={loading}
         />
       )}
+      <RecentActivity />
     </div>
   );
 }

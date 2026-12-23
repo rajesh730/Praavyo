@@ -39,6 +39,12 @@ const SCOPES = [
   { id: "CHOOSE", label: "Choose parents" },
 ];
 
+// A class teacher reaches only their own class, so there is no "whole school".
+const TEACHER_SCOPES = [
+  { id: "ALL", label: "My class" },
+  { id: "CHOOSE", label: "Choose parents" },
+];
+
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function initials(name) {
@@ -52,14 +58,16 @@ export default function SchoolMessagesPage() {
   const requestedConversationId = searchParams.get("conversation");
 
   const [rows, setRows] = useState([]);
-  const [meta, setMeta] = useState({ messageable: 0, truncated: false });
+  const [meta, setMeta] = useState({ messageable: 0, truncated: false, classGrades: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   // Filters are remembered until the page is refreshed.
-  const [scope, setScope] = useRememberedState("messages:scope", "ALL");
+  const isTeacher = session?.user?.role === "TEACHER";
+  const [savedScope, setScope] = useRememberedState("messages:scope", "ALL");
+  const scope = isTeacher && savedScope === "GRADE" ? "ALL" : savedScope;
   const [grade, setGrade] = useRememberedState("messages:grade", "");
-  const [grades, setGrades] = useState([]);
+  const [allGrades, setGrades] = useState([]);
   const [search, setSearch] = useRememberedState("messages:search", "");
   const [show, setShow] = useRememberedState("messages:show", "ALL");
 
@@ -88,6 +96,7 @@ export default function SchoolMessagesPage() {
       setMeta({
         messageable: json.data.messageable || 0,
         truncated: Boolean(json.data.truncated),
+        classGrades: json.data.classGrades || null,
       });
     } catch (err) {
       setError(err.message);
@@ -134,12 +143,20 @@ export default function SchoolMessagesPage() {
     };
   }, [scope, grade, picked.size, status, error]);
 
-  const schoolId =
-    session?.user?.role === "SCHOOL_ADMIN" ? session.user.id : session?.user?.schoolId;
+  // Live updates are for the school only: the channel carries every class.
+  const schoolId = session?.user?.role === "SCHOOL_ADMIN" ? session.user.id : "";
   const channel = schoolId ? schoolMessagesChannel(schoolId) : "";
+  const classGrades = isTeacher ? meta.classGrades || [] : null;
+  const grades = isTeacher ? classGrades.map((name) => ({ _id: name, name })) : allGrades;
 
   // A parent's message lands here on its own.
   useRealtimeChannel(channel, load, { enabled: Boolean(schoolId) });
+  // A teacher's list checks again every 30 seconds instead.
+  useEffect(() => {
+    if (!isTeacher) return undefined;
+    const timer = window.setInterval(load, 30000);
+    return () => window.clearInterval(timer);
+  }, [isTeacher, load]);
 
   const counts = useMemo(() => ({
     ALL: rows.length,
@@ -204,6 +221,14 @@ export default function SchoolMessagesPage() {
     );
   }
 
+  if (isTeacher && !loading && !error && classGrades.length === 0) {
+    return (
+      <DashboardLayout>
+        <AlertBanner type="info" title="You are not a class teacher" message="Class teachers see the parents of their own class here." />
+      </DashboardLayout>
+    );
+  }
+
   const gradeName = grades.find((g) => (g.originalValue || g._id) === grade)?.name || grade;
   const choosing = scope === "CHOOSE";
   const pickable = choosing ? visible.filter((row) => row.linkId) : [];
@@ -222,9 +247,9 @@ export default function SchoolMessagesPage() {
     scope === "ALL"
       ? {
           disabled: reach === 0,
-          note: reach ? `Goes to all ${plural(reach, "parent")} of the school` : "No parents to message yet",
+          note: reach ? `Goes to all ${plural(reach, "parent")} of ${isTeacher ? "your class" : "the school"}` : "No parents to message yet",
           warn: false,
-          open: () => openGroup({ scope: "ALL" }, "Message to the whole school"),
+          open: () => openGroup({ scope: "ALL" }, isTeacher ? "Message to my class" : "Message to the whole school"),
         }
       : scope === "GRADE"
         ? {
@@ -264,15 +289,15 @@ export default function SchoolMessagesPage() {
           {/* Row 1 — who, and the send button for exactly that audience */}
           <div className="flex flex-col gap-3 p-3 lg:flex-row lg:items-center">
             <span className="text-xs font-semibold text-muted lg:w-24">Message to</span>
-            <div role="group" aria-label="Message to" className="grid grid-cols-3 rounded-control border border-line bg-surface-2 p-0.5 sm:inline-grid sm:w-auto">
-              {SCOPES.map((option) => (
+            <div role="group" aria-label="Message to" className={`grid ${isTeacher ? "grid-cols-2" : "grid-cols-3"} rounded-control border border-line bg-surface-2 p-0.5 sm:inline-grid sm:w-auto`}>
+              {(isTeacher ? TEACHER_SCOPES : SCOPES).map((option) => (
                 <button key={option.id} type="button" aria-pressed={scope === option.id} onClick={() => chooseScope(option.id)}
                   className={`min-h-10 rounded-control px-2 py-1.5 text-xs font-semibold leading-tight transition-colors sm:px-3 sm:text-sm ${scope === option.id ? "bg-brand text-white shadow-card" : "text-muted hover:text-ink"}`}>
                   {option.label}
                 </button>
               ))}
             </div>
-            {scope !== "ALL" && (
+            {scope !== "ALL" && (!isTeacher || grades.length > 1) && (
               <select value={grade} onChange={(e) => changeGrade(e.target.value)} className="input lg:w-48" aria-label={scope === "GRADE" ? "Grade" : "Filter by grade"}>
                 <option value="">{scope === "GRADE" ? "Choose a grade…" : "All grades"}</option>
                 {grades.map((g) => (
@@ -326,7 +351,7 @@ export default function SchoolMessagesPage() {
             ) : (
               <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
                 <span className="text-xs font-semibold text-muted">
-                  {scope === "ALL" ? "Whole school" : grade ? gradeName : scope === "GRADE" ? "No grade chosen" : "All grades"} · {plural(visible.length, "parent")}
+                  {scope === "ALL" ? (isTeacher ? classGrades.join(", ") : "Whole school") : grade ? gradeName : scope === "GRADE" ? "No grade chosen" : "All grades"} · {plural(visible.length, "parent")}
                 </span>
                 {choosing && pickable.length > 1 && (
                   <button type="button" onClick={() => setPicked(new Set(pickable.map((row) => row.linkId)))}
@@ -402,6 +427,7 @@ export default function SchoolMessagesPage() {
                 key={activeRow.conversationId}
                 conversationId={activeRow.conversationId}
                 channel={channel}
+                version={activeRow.lastMessageAt}
                 onReplied={load}
                 onClose={() => setActiveKey(null)}
               />
@@ -420,7 +446,7 @@ export default function SchoolMessagesPage() {
                 <span className="grid h-14 w-14 place-items-center rounded-full bg-brand-soft text-brand"><Inbox aria-hidden size={26} /></span>
                 <p className="mt-4 font-semibold text-ink">Choose a parent to read and reply</p>
                 <p className="mt-1 max-w-xs text-sm text-muted">
-                  To send one message to many, pick Whole school, Whole grade or Choose parents above, then Write message.
+                  {isTeacher ? "To send one message to many, pick My class or Choose parents above, then Write message." : "To send one message to many, pick Whole school, Whole grade or Choose parents above, then Write message."}
                 </p>
               </div>
             )}

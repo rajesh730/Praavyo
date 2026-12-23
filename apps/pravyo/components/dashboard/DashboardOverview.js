@@ -1,261 +1,123 @@
 "use client";
-/* eslint-disable react-hooks/set-state-in-effect -- this effect starts async dashboard data loading. */
 
-import { readJson } from "@/lib/client/readJson";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { BarChart3, CalendarDays, ChevronRight } from "lucide-react";
 import TodayPanel from "@/components/dashboard/TodayPanel";
 import EmptyState from "@/components/shared/EmptyState";
-import LoadingState from "@/components/ui/LoadingState";
-import SchoolAnalytics from "@/components/school/SchoolAnalytics";
 import AppDate from "@/components/common/AppDate";
-import UpcomingPrograms from "@/components/programs/UpcomingPrograms";
+import { readJson } from "@/lib/client/readJson";
 import { gradeRank } from "@pravyo/core/gradeLevels";
 
-function getCount(map = {}, key) {
-  return Number(map?.[key] || 0);
+const EVENTS_PATH = "/school/dashboard?tab=school-events";
+
+/** The next three events and programs together, nearest first. */
+export function comingUp(events = [], programs = []) {
+  return [
+    ...events.map((event) => ({
+      id: event.id,
+      title: event.title,
+      date: event.date,
+      href: event.scope === "PLATFORM" ? "/school/dashboard?tab=platform-events" : EVENTS_PATH,
+    })),
+    ...programs.map((program) => ({ id: program._id, title: program.title, date: program.date, href: EVENTS_PATH })),
+  ]
+    .sort((a, b) => new Date(a.date) - new Date(b.date))
+    .slice(0, 3);
 }
 
-/** One number about the school; tapping it opens the matching screen. */
-function MetricCard({ value, label, note, href }) {
-  return (
-    <Link href={href} className="card block min-w-0 px-4 py-3 text-ink hover:bg-surface-2">
-      <strong className="block text-2xl font-bold tabular-nums">{value}</strong>
-      <span className="block text-sm font-semibold">{label}</span>
-      <span className="mt-0.5 block text-xs text-muted">{note}</span>
-    </Link>
-  );
+/** Every grade once, in school order. Older records say "5" for "Grade 5". */
+export function gradeRows(byGrade = []) {
+  const rows = new Map();
+  byGrade.filter((row) => row.gradeName).forEach((row) => {
+    const rank = gradeRank(row.gradeName);
+    const key = rank ?? row.gradeName;
+    const known = rows.get(key);
+    const name = String(row.gradeName);
+    rows.set(key, {
+      rank: rank ?? Infinity,
+      name: known && known.name.length > name.length ? known.name : name,
+      count: (known?.count || 0) + row.count,
+    });
+  });
+  return [...rows.values()].sort((a, b) => (a.rank === b.rank ? a.name.localeCompare(b.name) : a.rank - b.rank));
 }
 
-function StatusBar({ label, value, total, tone = "blue" }) {
-  const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
-  const colors = {
-    blue: "bg-brand",
-    emerald: "bg-success",
-    amber: "bg-warning",
-    rose: "bg-danger",
-    slate: "bg-subtle",
+async function fetchNumbers() {
+  const [stats, programs] = await Promise.all([
+    fetch("/api/school/dashboard/stats", { cache: "no-store" }).then((response) => (response.ok ? readJson(response) : Promise.reject(new Error("unavailable")))),
+    // Programs are extra: Home still opens without them.
+    fetch("/api/programs?upcoming=1", { cache: "no-store" }).then((response) => (response.ok ? readJson(response) : null)).catch(() => null),
+  ]);
+  return {
+    events: comingUp(stats.data?.events?.upcoming, programs?.data?.programs),
+    grades: gradeRows(stats.data?.students?.byGrade),
   };
+}
 
+/** School Home: what to do, what is waiting, what is next, then the grades. */
+export default function DashboardOverview() {
   return (
-    <div>
-      <div className="flex items-center justify-between gap-3 text-sm">
-        <span className="font-semibold text-ink">{label}</span>
-        <span className="font-semibold text-ink">{value}</span>
-      </div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-2">
-        <div
-          className={`h-full rounded-full ${colors[tone]}`}
-          style={{ width: `${percentage}%` }}
-        />
-      </div>
+    <div className="space-y-5">
+      <TodayPanel role="SCHOOL_ADMIN" />
+      <SchoolAtAGlance />
+      <Link href="/school/dashboard?tab=report" className="card flex items-center gap-3 p-4 font-semibold text-ink hover:bg-surface-2">
+        <BarChart3 aria-hidden size={20} className="text-brand" />
+        <span className="flex-1">See this year&apos;s report</span>
+        <ChevronRight aria-hidden size={18} className="text-subtle" />
+      </Link>
     </div>
   );
 }
 
-/** School home: what to do and what is waiting first, the numbers below. */
-export default function DashboardOverview() {
+export function SchoolAtAGlance() {
+  const [data, setData] = useState(null);
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(() => {
+    fetchNumbers().then((next) => { setData(next); setFailed(false); }).catch(() => setFailed(true));
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  if (failed) return <EmptyState title="Could not load your school" description="Check your connection and try again." actionLabel="Try again" onAction={load} />;
+  if (!data) return <div className="skeleton h-40 rounded-card" role="status" aria-label="Loading" />;
+
+  const total = data.grades.reduce((sum, grade) => sum + grade.count, 0);
+  const largest = Math.max(1, ...data.grades.map((grade) => grade.count));
+
   return (
     <>
-      <TodayPanel role="SCHOOL_ADMIN" className="mb-5" />
-      <SchoolNumbers />
+      {data.events.length > 0 && (
+        <section aria-labelledby="coming-up">
+          <h2 id="coming-up" className="mb-2">Coming up</h2>
+          <div className="list">
+            {data.events.map((event) => (
+              <Link key={event.id} href={event.href} className="list-row">
+                <CalendarDays aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate font-semibold">{event.title}</span>
+                <span className="shrink-0 text-sm text-muted"><AppDate value={event.date} /></span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+      {total > 0 && (
+        <section aria-labelledby="by-grade" className="card p-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="by-grade">Students by grade</h2>
+            <Link href="/school/dashboard?tab=students" className="text-sm font-semibold text-brand hover:underline">{total} in all</Link>
+          </div>
+          <ul className="mt-3 space-y-2">
+            {data.grades.map((grade) => (
+              <li key={grade.name} className="grid grid-cols-[5.5rem_minmax(0,1fr)_2.5rem] items-center gap-3 text-sm">
+                <span className="truncate font-medium text-ink">{grade.name}</span>
+                <span className="h-2 overflow-hidden rounded-full bg-surface-2"><span className="block h-full rounded-full bg-brand" style={{ width: `${Math.round((grade.count / largest) * 100)}%` }} /></span>
+                <span className="text-right font-semibold tabular-nums text-ink">{grade.count}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
-  );
-}
-
-function SchoolNumbers() {
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  const fetchStats = async () => {
-    try {
-      setLoading(true);
-      const res = await fetch("/api/school/dashboard/stats", {
-        cache: "no-store",
-      });
-
-      if (!res.ok) {
-        setError("Dashboard numbers could not load.");
-        return;
-      }
-
-      const data = await readJson(res);
-      setStats(data.data);
-      setError(null);
-    } catch {
-      setError("Dashboard numbers could not load.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void fetchStats();
-  }, []);
-
-  const summary = useMemo(() => {
-    const studentStatus = stats?.students?.byStatus || {};
-    const teacherStatus = stats?.teachers?.byStatus || {};
-    const eventLifecycle = stats?.events?.byLifecycle || {};
-    const totalStudents = stats?.students?.total || 0;
-    const totalTeachers = stats?.teachers?.total || 0;
-    const totalEvents = stats?.events?.total || 0;
-    const activeStudents = getCount(studentStatus, "ACTIVE");
-    const activeTeachers = getCount(teacherStatus, "ACTIVE");
-    const activeEvents = getCount(eventLifecycle, "ACTIVE");
-    const gradeCount = stats?.students?.byGrade?.filter((grade) => grade.gradeName).length || 0;
-
-    return {
-      totalStudents,
-      totalTeachers,
-      totalEvents,
-      activeStudents,
-      inactiveStudents:
-        getCount(studentStatus, "INACTIVE") +
-        getCount(studentStatus, "SUSPENDED") +
-        getCount(studentStatus, "ALUMNI"),
-      activeTeachers,
-      inactiveTeachers: getCount(teacherStatus, "INACTIVE"),
-      activeEvents,
-      completedEvents: getCount(eventLifecycle, "COMPLETED"),
-      archivedEvents: getCount(eventLifecycle, "ARCHIVED"),
-      gradeCount,
-    };
-  }, [stats]);
-
-  if (loading) {
-    return (
-      <LoadingState
-        title="Preparing overview"
-        message="Loading school, student, teacher, and event status."
-      />
-    );
-  }
-
-  if (error) {
-    return (
-      <EmptyState
-        title="Overview unavailable"
-        description={error}
-        actionLabel="Try again"
-        onAction={fetchStats}
-      />
-    );
-  }
-
-  if (!stats) {
-    return (
-      <EmptyState
-        title="No overview yet"
-        description="Your school status will appear after students, teachers, or events are added."
-      />
-    );
-  }
-
-  // Every grade, in school order: Nursery, LKG, UKG, Grade 1, 2, … 10.
-  const rankOf = (grade) => gradeRank(grade.gradeName) ?? Infinity;
-  const gradeRows = (stats.students?.byGrade || [])
-    .filter((grade) => grade.gradeName)
-    .sort((a, b) => (rankOf(a) === rankOf(b) ? String(a.gradeName).localeCompare(String(b.gradeName)) : rankOf(a) - rankOf(b)));
-  const recentActivity = stats.recentActivity || [];
-
-  return (
-    <section className="space-y-4">
-      <UpcomingPrograms manageHref="/school/dashboard?tab=school-events" />
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <MetricCard
-          value={summary.totalStudents}
-          label="Students"
-          note={`${summary.activeStudents} active, ${summary.inactiveStudents} inactive or alumni`}
-          href="/school/dashboard?tab=students"
-        />
-        <MetricCard
-          value={summary.totalTeachers}
-          label="Teachers"
-          note={`${summary.activeTeachers} active mentors`}
-          href="/school/dashboard?tab=teachers"
-        />
-        <MetricCard
-          value={summary.totalEvents}
-          label="Events"
-          note={`${summary.activeEvents} active, ${summary.completedEvents} completed`}
-          href="/school/dashboard?tab=school-events"
-        />
-        <MetricCard
-          value={summary.gradeCount}
-          label="Grades"
-          note="Grades with active records"
-          href="/school/dashboard?tab=sections"
-        />
-      </div>
-
-      <SchoolAnalytics />
-
-      <div className="card p-3">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h2 className="font-semibold text-ink">
-              Student Distribution
-            </h2>
-          </div>
-        </div>
-
-        <div className="mt-5 space-y-3">
-          {gradeRows.length === 0 ? (
-            <div className="card border-dashed p-4 text-sm text-muted">
-              No grade distribution available yet.
-            </div>
-          ) : (
-            gradeRows.map((grade) => (
-              <StatusBar
-                key={grade.gradeName}
-                label={grade.gradeName}
-                value={grade.count}
-                total={summary.totalStudents}
-                tone="blue"
-              />
-            ))
-          )}
-        </div>
-      </div>
-
-      <div className="card p-3">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h2 className="font-semibold text-ink">
-              Recent School Activity
-            </h2>
-          </div>
-        </div>
-
-        <div className="mt-5 divide-line">
-          {recentActivity.length === 0 ? (
-            <div className="card border-dashed p-4 text-sm text-muted">
-              No recent activity yet.
-            </div>
-          ) : (
-            recentActivity.slice(0, 8).map((item) => (
-              <div key={`${item.type}-${item.id}`} className="grid gap-2 py-3 sm:grid-cols-[160px_minmax(0,1fr)_120px] sm:items-center">
-                <span className="text-xs font-semibold text-muted">
-                  {item.type}
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-ink">
-                    {item.title}
-                  </p>
-                  <p className="truncate text-xs text-muted">
-                    {item.description}
-                  </p>
-                </div>
-                <span className="text-xs text-muted sm:text-right">
-                  <AppDate value={item.createdAt} />
-                </span>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-    </section>
   );
 }

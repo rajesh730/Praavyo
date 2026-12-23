@@ -47,7 +47,6 @@ export const GET = defineRoute({ roles: ['TEACHER'] }, async ({ session }) => {
   const openInternalExams = year && taughtSubjects.length
     ? await InternalExam.find({ school, academicYear: year._id, grade: { $in: [...new Set(taughtSubjects.map((row) => row.grade))] }, publishedAt: null }).select('grade').lean()
     : [];
-  const internalOpen = taughtSubjects.reduce((sum, row) => sum + openInternalExams.filter((exam) => exam.grade === row.grade).length, 0);
   const subjectIds = [...new Set([
     ...assignments.filter((row) => row.subject).map((row) => String(row.subject)),
     ...grants.map((row) => String(row.subject)),
@@ -61,6 +60,10 @@ export const GET = defineRoute({ roles: ['TEACHER'] }, async ({ session }) => {
     }).select('name grade section rollNumber').sort({ grade: 1, rollNumber: 1, name: 1 }).lean() : [],
     grants.length ? CasExam.find({ _id: { $in: [...new Set(grants.map((row) => String(row.exam)))] }, school }).select('name isCurrent status').lean() : [],
   ]);
+  // A grade with no students has no marks waiting.
+  const hasStudents = (grade) => students.some((student) => getEquivalentGradeValues(grade).includes(student.grade));
+  const internalOpen = taughtSubjects.filter((row) => hasStudents(row.grade))
+    .reduce((sum, row) => sum + openInternalExams.filter((exam) => exam.grade === row.grade).length, 0);
   const subjectById = new Map(subjects.map((subject) => [String(subject._id), subject]));
   const examById = new Map(exams.map((exam) => [String(exam._id), exam.name]));
   // The exam the school marked as current (live or upcoming) in Manage Exams.

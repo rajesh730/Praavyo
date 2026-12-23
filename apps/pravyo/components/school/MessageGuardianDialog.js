@@ -84,7 +84,7 @@ export default function MessageGuardianDialog({
                   href="/school/messages"
                   className="font-semibold text-brand-strong underline"
                 >
-                  Parent Messages
+                  Inbox
                 </Link>
                 .
               </p>
@@ -109,7 +109,7 @@ export default function MessageGuardianDialog({
                   <span>
                     Messaging is switched off for this guardian, so they will
                     receive this but <strong>cannot reply</strong>. Turn on
-                    &quot;Message the school&quot; in their permissions if you
+                    &quot;Message the school&quot; under Change access if you
                     want an answer.
                   </span>
                 </p>

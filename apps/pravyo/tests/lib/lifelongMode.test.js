@@ -53,12 +53,12 @@ describe("lifelong student navigation", () => {
 });
 
 describe("lifelong teacher navigation", () => {
-  it("keeps only My Journey for a teacher who left every school", async () => {
+  it("keeps only their profile and settings for a teacher who left every school", async () => {
     const { LIFELONG_TEACHER_NAV_LINKS, TEACHER_NAV_LINKS } = await import("@/components/navigation/appNavigation");
-    expect(LIFELONG_TEACHER_NAV_LINKS.map((link) => link.href)).toEqual(["/teacher/journey"]);
+    expect(LIFELONG_TEACHER_NAV_LINKS.map((link) => link.href)).toEqual(["/teacher/journey", "/teacher/settings"]);
     expect(getRoleNavigationLinks("TEACHER", { lifelong: true })).toBe(LIFELONG_TEACHER_NAV_LINKS);
     expect(getRoleNavigationLinks("TEACHER")).toBe(TEACHER_NAV_LINKS);
-    // Working teachers see My Journey too, beside their workspace.
+    // Working teachers see their profile too, beside their workspace.
     expect(TEACHER_NAV_LINKS.some((link) => link.href === "/teacher/journey")).toBe(true);
   });
 });

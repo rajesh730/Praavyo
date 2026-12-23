@@ -47,8 +47,8 @@ function rememberTurnedOff(role, off) {
  * 2026-11-22: every notice must ring the device and stay in its tray).
  *
  * - Permission already granted: silently (re)binds this device on every load.
- * - Not asked yet: a banner with "Turn on" (the browser only shows its prompt
- *   after a tap) and "Not now" (hidden until the browser is reopened).
+ * - Not asked yet: one small line with "Turn on" (the browser only shows its
+ *   prompt after a tap) and a close button (hidden until the browser reopens).
  * - Blocked: how to allow it again in the browser's site settings.
  * - iPhone Safari: Add to Home Screen first, the only way iOS allows it.
  *
@@ -144,7 +144,6 @@ export default function DevicePushBanner({ role, variant = "banner" }) {
   };
 
   const { phase, message, busy, reason } = state;
-  const needsPersistentAlerts = ["PARENT", "TEACHER", "SCHOOL_ADMIN", "ORGANIZER"].includes(role);
   // The banner stays silent when push is unavailable; settings explain why.
   if (phase === "loading" || (phase === "unconfigured" && variant === "banner")) return null;
 
@@ -152,7 +151,27 @@ export default function DevicePushBanner({ role, variant = "banner" }) {
     // The banner only asks; once on (or unsupported) it gets out of the way,
     // apart from the confirmation right after turning it on.
     const asking = phase === "ask" || phase === "blocked" || phase === "ios";
-    if (!(asking && (needsPersistentAlerts || !dismissed)) && !(phase === "on" && message)) return null;
+    if (!(asking && !dismissed) && !(phase === "on" && message)) return null;
+    const line = {
+      ask: "Get alerts on this device",
+      blocked: "Alerts are blocked. Allow notifications in your browser.",
+      ios: "For alerts, tap Share, then Add to Home Screen.",
+      on: message,
+    }[phase];
+    return (
+      <div className="mb-4 flex min-h-10 items-center gap-2 rounded-control border border-line bg-surface px-3 py-1 text-sm">
+        {phase === "blocked" ? <BellOff size={16} aria-hidden className="shrink-0 text-muted" /> : <BellRing size={16} aria-hidden className="shrink-0 text-brand" />}
+        <p className="min-w-0 flex-1 text-ink">{phase === "ask" && message ? message : line}</p>
+        {phase === "ask" && (
+          <button type="button" onClick={turnOn} disabled={busy} className="btn btn-ghost btn-sm shrink-0 text-brand">
+            {busy ? "Turning on…" : "Turn on"}
+          </button>
+        )}
+        <button type="button" onClick={phase === "on" ? () => set({ message: "" }) : dismiss} className="btn-icon btn-ghost btn-sm shrink-0" aria-label="Close">
+          <X size={16} aria-hidden />
+        </button>
+      </div>
+    );
   }
 
   const isParent = role === "PARENT";
@@ -227,7 +246,7 @@ export default function DevicePushBanner({ role, variant = "banner" }) {
   const Icon = copy.icon;
 
   return (
-    <div className={variant === "banner" ? "mb-4" : ""}>
+    <div>
       <div className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-strong">
           <Icon size={18} aria-hidden />
@@ -248,14 +267,9 @@ export default function DevicePushBanner({ role, variant = "banner" }) {
               {busy ? "Please wait…" : "Send a test"}
             </button>
           )}
-          {phase === "on" && variant === "card" && (
+          {phase === "on" && (
             <button type="button" onClick={turnOff} disabled={busy} className="btn btn-ghost btn-sm">
               Turn off
-            </button>
-          )}
-          {variant === "banner" && (phase === "on" || !needsPersistentAlerts) && (
-            <button type="button" onClick={phase === "on" ? () => set({ message: "" }) : dismiss} className="btn btn-ghost btn-sm" aria-label="Close">
-              {phase === "on" ? <X size={16} aria-hidden /> : "Not now"}
             </button>
           )}
         </div>

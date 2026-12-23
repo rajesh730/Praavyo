@@ -256,7 +256,7 @@ export default function ShowcaseProfileManager() {
               <div>
                 <div>
                   <h1 className="font-semibold text-ink">
-                    Public School Showcase
+                    Public page
                   </h1>
                 </div>
               </div>

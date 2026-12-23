@@ -208,7 +208,7 @@ it("asks only what each kind of portfolio entry needs, and never hides what is f
 });
 
 it("keeps School Wall and Magazine under one menu item", () => {
-  const item = STUDENT_NAV_LINKS.find((link) => link.also === "/student/magazine");
+  const item = STUDENT_NAV_LINKS.find((link) => link.name === "Wall & Magazine");
   expect(isNavLinkActive(item, "/student/magazine/issues/1", "")).toBe(true);
   expect(isNavLinkActive(item, "/student/events", "")).toBe(false);
   expect(STUDENT_NAV_LINKS).toHaveLength(9);

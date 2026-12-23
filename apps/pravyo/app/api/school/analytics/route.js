@@ -179,6 +179,7 @@ export async function GET(req) {
       .filter((t) => inWindow(t.decidedAt || t.updatedAt, window))
       .map((t) => ({
         id: String(t._id),
+        studentId: String(t.student || ""),
         studentName: t.studentNameSnapshot || "Student",
         grade: t.toGrade || "",
         counterpartSchool: otherSchoolName(t.fromSchool, t.fromSchoolNameSnapshot),
@@ -189,6 +190,7 @@ export async function GET(req) {
       .filter((t) => inWindow(t.decidedAt || t.updatedAt, window))
       .map((t) => ({
         id: String(t._id),
+        studentId: String(t.student || ""),
         studentName: t.studentNameSnapshot || "Student",
         grade: t.toGrade || "",
         counterpartSchool: otherSchoolName(t.toSchool, ""),

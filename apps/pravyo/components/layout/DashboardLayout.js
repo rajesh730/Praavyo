@@ -10,6 +10,7 @@ import { ArrowLeft } from 'lucide-react';
 import PravyoLogo from '@/components/brand/PravyoLogo';
 import IemisReminder from '@/components/school/IemisReminder';
 import AppTabBar from '@/components/navigation/AppTabBar';
+import ScreenTabs from '@/components/navigation/ScreenTabs';
 import InstallAppButton from '@pravyo/ui/installApp';
 import SchoolNotificationCenter from '@/components/school/SchoolNotificationCenter';
 import StudentNotificationCenter from '@/components/student/StudentNotificationCenter';
@@ -123,7 +124,8 @@ export default function DashboardLayout({ children, isPending = false }) {
             {/* Not on the pages that show the full notifications card. */}
             {DEVICE_PUSH_ROLES.has(role) && hasAlerts &&
               pathname !== '/student/account' && currentTab !== 'settings' &&
-              !(pathname === '/teacher/dashboard' && currentTab === 'profile') && <DevicePushBanner role={role} />}
+              pathname !== '/teacher/settings' && <DevicePushBanner role={role} />}
+            <ScreenTabs links={navLinks} pathname={pathname} currentTab={currentTab} indicatorsEnabled={hasAlerts} />
             {children}
           </div>
         </main>

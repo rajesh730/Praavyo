@@ -62,7 +62,7 @@ export function SharePortfolio({ sharing, isTeacher = false }) {
     return (
       <p className="text-sm text-muted">
         Your profile is private, so nobody can see this yet. Make it public to get your link.
-        {!isTeacher && <> <Link href="/student/journey/manage" className="font-semibold text-brand-strong">Manage profile</Link></>}
+        {" "}<Link href={isTeacher ? "/teacher/journey/manage" : "/student/journey/manage"} className="font-semibold text-brand-strong">Manage profile</Link>
       </p>
     );
   }

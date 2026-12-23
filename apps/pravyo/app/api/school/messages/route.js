@@ -9,6 +9,7 @@ import {
 import { requireApiSession, getSessionSchoolId } from "@/lib/auth/authz";
 import { parsePagination, buildPagination, escapeRegex } from "@/lib/shared/pagination";
 import { TOPIC_CATALOGUE } from "@/lib/messaging/parentMessaging";
+import { classGradesOf, classStudentIds } from "@/lib/teachers/classParents";
 import { mergeDuplicateConversations } from "@/lib/messaging/mergeConversations";
 
 export const dynamic = "force-dynamic";
@@ -21,11 +22,8 @@ export const dynamic = "force-dynamic";
  * at all, because a parent who sends a question and gets silence stops trusting
  * the channel.
  *
- * Scoped to the caller's school. Teachers see the same inbox as admins for now
- * — the routing config decides who a topic is addressed to, but a small school
- * office is usually one or two people sharing the work, and hiding a parent's
- * message from the person at the desk helps nobody. When schools ask for
- * per-teacher inboxes, filter on `participants.staff` here.
+ * Scoped to the caller's school. A teacher sees only the parents of the class
+ * they are class teacher of (lib/teachers/classParents.js).
  */
 export async function GET(request) {
   try {
@@ -58,6 +56,8 @@ export async function GET(request) {
       school: schoolId,
       isDeleted: { $ne: true },
     };
+    const allowed = await classStudentIds(await classGradesOf(session, schoolId), schoolId);
+    if (allowed) query.student = { $in: allowed };
 
     if (TOPIC_CATALOGUE.some((entry) => entry.topic === topic)) {
       query.topic = topic;

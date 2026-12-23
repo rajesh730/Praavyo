@@ -11,7 +11,9 @@ import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import EventFilterBar from "@/components/events/EventFilterBar";
 import EventListCard from "@/components/events/EventListCard";
-import { formatShortDate, getEventPublicStatus, getEventStage, getStageClasses } from "@/lib/events/eventUiStatus";
+import AppDate from "@/components/common/AppDate";
+import { gradeRangeText } from "@/lib/academics/gradeRange";
+import { getEventPublicStatus, getEventStage, getStageClasses } from "@/lib/events/eventUiStatus";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 
 function label(value) {
@@ -219,7 +221,7 @@ export default function TeacherEventOperations() {
                 const stage = getEventStage(event);
                 const rounds = roundsByEvent[event._id] || [];
                 const activeRound = getActiveRound(rounds);
-                const gradeSummary = event.eligibleGrades?.length ? event.eligibleGrades.join(", ") : "All grades";
+                const gradeSummary = gradeRangeText(event.eligibleGrades) || "All grades";
                 return (
                   <EventListCard key={event._id}>
                     <div className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-6">
@@ -229,7 +231,7 @@ export default function TeacherEventOperations() {
                           <span className={`badge shrink-0 ${getStageClasses(stage.tone)}`}>{stage.label}</span>
                         </div>
                         <p className="mt-1 text-sm text-muted">
-                          {formatShortDate(event.date)}, {gradeSummary}
+                          <AppDate value={event.date} fallback="No date set" />, {gradeSummary}
                           {event.eventScope === "PLATFORM" && ", with other schools"}
                         </p>
                         {event.description && (

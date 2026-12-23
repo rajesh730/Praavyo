@@ -51,10 +51,9 @@ export function canAccessChannel(channel, session) {
   if (name.startsWith(MESSAGE_CHANNEL_PREFIXES.SCHOOL)) {
     const schoolId = name.slice(MESSAGE_CHANNEL_PREFIXES.SCHOOL.length);
     if (!schoolId) return false;
-    if (!["SCHOOL_ADMIN", "TEACHER"].includes(user.role)) return false;
-    // SCHOOL_ADMIN's own id IS the school; a teacher carries schoolId.
-    const own = user.role === "SCHOOL_ADMIN" ? user.id : user.schoolId;
-    return String(own) === schoolId;
+    // Not teachers: this channel carries the text of every family's messages,
+    // and a teacher may read only their own class. Their page asks the API.
+    return user.role === "SCHOOL_ADMIN" && String(user.id) === schoolId;
   }
 
   if (name.startsWith(MESSAGE_CHANNEL_PREFIXES.PARENT)) {

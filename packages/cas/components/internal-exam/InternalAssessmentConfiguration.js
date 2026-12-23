@@ -166,7 +166,7 @@ export default function InternalAssessmentConfiguration() {
   return (
     <Card
       title={t('Assessment structure', 'मूल्याङ्कन संरचना')}
-      description={t('Used by every subject without its own full marks in Manage Subjects.', 'विषय व्यवस्थापनमा आफ्नै पूर्णाङ्क नभएका सबै विषयमा लागू हुन्छ।')}
+      description={t('Used by every subject without its own full marks in Settings, Subjects.', 'सेटिङको विषयमा आफ्नै पूर्णाङ्क नभएका सबै विषयमा लागू हुन्छ।')}
       actions={(
         <div className={`${dirty ? 'action-bar' : 'flex'} flex-wrap items-center gap-2`}>
           {dirty && <span className="badge badge-warning max-sm:hidden">{t('Unsaved changes', 'सुरक्षित नभएका परिवर्तन')}</span>}

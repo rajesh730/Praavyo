@@ -1,4 +1,4 @@
-import { Bell as FaBell, BookOpen as FaBookOpen, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, MessageSquareText as FaCommentDots, Feather as FaFeatherAlt, ArrowLeftRight as FaExchangeAlt, Globe as FaGlobe, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, House as FaHome, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, LayoutGrid as FaThLarge, Inbox as FaInbox, Images, UserRound, Search as FaSearch } from "lucide-react";
+import { Bell as FaBell, BookOpen as FaBookOpen, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, MessageSquareText as FaCommentDots, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, House as FaHome, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, Inbox as FaInbox, UserRound, Search as FaSearch } from "lucide-react";
 import { isOpenWithoutSchool } from "../../lib/navigation/studentAreas.js";
 
 export const PUBLIC_NAV_LINKS = [
@@ -24,40 +24,52 @@ export const ADMIN_NAV_LINKS = [
   { name: "Settings", href: "/admin/settings", icon: FaCog },
 ];
 
+/**
+ * `tabs`: the screens one menu item stands for, as [label, href]. The item
+ * opens the first; ScreenTabs draws the row above each of them, and the badge
+ * adds them up. `also`: screens opened from an item that have no tab.
+ */
 export const SCHOOL_NAV_LINKS = [
-  { name: "Home", href: "/school/dashboard", icon: FaHome },
-  { name: "Students", href: "/school/dashboard?tab=students", icon: FaUsers },
-  { name: "Manage Sections", href: "/school/dashboard?tab=sections", icon: FaThLarge },
-  { name: "Manage Subjects", href: "/school/dashboard?tab=subjects", icon: FaBookOpen },
-  { name: "Student Transfer", href: "/school/dashboard?tab=student-transfers", icon: FaExchangeAlt },
+  { name: "Home", href: "/school/dashboard", also: ["/school/dashboard?tab=report"], icon: FaHome },
+  {
+    name: "Students", href: "/school/dashboard?tab=students", icon: FaUsers,
+    tabs: [["List", "/school/dashboard?tab=students"], ["Transfers", "/school/dashboard?tab=student-transfers"]],
+    also: ["/school/dashboard?tab=register-student", "/school/register-student", "/school/student-photos"],
+  },
   // Exams: a chooser between CAS (Grades 1–5, theme assessment) and the
   // Internal Exam (Grades 1–10, marks). Each opens a full-screen workspace
   // that REPLACES the Pravyo chrome, with a "Back to Pravyo" link to return.
   { name: "Exams", href: "/school/exams", icon: FaClipboardCheck },
+  // Every notice in one place: to students, teachers and/or parents (grades
+  // or chosen families), event notices, and notices received from Praavyo.
+  { name: "Notices", href: "/school/dashboard?tab=notices", icon: FaBell },
+  // What people write to the school: parents, visitors on its public page
+  // (not signed in), and feedback from students, parents and teachers.
+  {
+    name: "Inbox", href: "/school/messages", icon: FaInbox,
+    tabs: [["Parent messages", "/school/messages"], ["Inquiries", "/school/dashboard?tab=inquiries"], ["Feedback", "/school/dashboard?tab=feedback"]],
+  },
+  { name: "Teachers", href: "/school/dashboard?tab=teachers", also: ["/school/dashboard?tab=register-teacher"], icon: FaChalkboardTeacher },
   // Guardian access to the Parent App is authorised here — see §19/§27 in
   // docs/PARENT_APP.md. Its own page rather than a dashboard tab, because
   // safeguarding decisions deserve a stable URL an admin can be sent to.
   { name: "Parents & Guardians", href: "/school/guardians", icon: FaUserShield },
-  // The staff side of parent messaging. Without it parents can write and
-  // nobody reads, which is worse than having no messaging at all.
-  { name: "Parent Messages", href: "/school/messages", icon: FaCommentDots },
-  // Questions from visitors on the school's public page (not signed in).
-  { name: "Inquiries", href: "/school/dashboard?tab=inquiries", icon: FaInbox },
-  { name: "Teachers", href: "/school/dashboard?tab=teachers", icon: FaChalkboardTeacher },
-  { name: "Talent Discovery", href: "/school/dashboard?tab=talent-discovery", icon: FaSearch },
-  { name: "School Events", href: "/school/dashboard?tab=school-events", icon: FaCalendarAlt },
-  { name: "Platform Events", href: "/school/dashboard?tab=platform-events", icon: FaGlobe },
-  // Every notice in one place: to students, teachers and/or parents (grades
-  // or chosen families), event notices, and notices received from Praavyo.
-  { name: "Notices", href: "/school/dashboard?tab=notices", icon: FaBell },
-  { name: "Publishing Desk", href: "/school/dashboard?tab=magazine", icon: FaBookOpen },
-  // Photo albums; public ones appear in the school website's Gallery.
-  { name: "Gallery", href: "/school/dashboard?tab=gallery", icon: Images },
+  { name: "Talent", href: "/school/dashboard?tab=talent-discovery", icon: FaSearch },
+  {
+    name: "Events", href: "/school/dashboard?tab=school-events", icon: FaCalendarAlt,
+    tabs: [["School", "/school/dashboard?tab=school-events"], ["Praavyo", "/school/dashboard?tab=platform-events"]],
+  },
   { name: "Certificates", href: "/school/certificates", icon: FaCertificate },
-  { name: "Public Profile", href: "/school/dashboard?tab=showcase", icon: FaSchool },
-  { name: "Feedback", href: "/school/dashboard?tab=feedback", icon: FaCommentDots },
-  { name: "Settings", href: "/school/dashboard?tab=settings", icon: FaCog },
-  { name: "History", href: "/school/dashboard?tab=history", icon: FaHistory },
+  { name: "Publishing Desk", href: "/school/dashboard?tab=magazine", icon: FaBookOpen },
+  // What visitors see: the public page, and the photo albums on it.
+  {
+    name: "School Profile", href: "/school/dashboard?tab=showcase", icon: FaSchool,
+    tabs: [["Public page", "/school/dashboard?tab=showcase"], ["Gallery", "/school/dashboard?tab=gallery"]],
+  },
+  {
+    name: "Settings", href: "/school/dashboard?tab=settings", icon: FaCog,
+    tabs: [["General", "/school/dashboard?tab=settings"], ["Sections", "/school/dashboard?tab=sections"], ["Subjects", "/school/dashboard?tab=subjects"], ["History", "/school/dashboard?tab=history"]],
+  },
 ];
 
 // One workspace, split into tabs. NAV_LAYOUT below picks the phone tabs.
@@ -66,28 +78,34 @@ export const TEACHER_NAV_LINKS = [
   // Exams: a chooser between CAS and the Internal Exam, as on the school
   // dashboard. Each opens the teacher's exam workspace (/teacher/exams/...).
   { name: "Exams", href: "/teacher/dashboard?tab=exams", icon: FaClipboardCheck },
-  { name: "Students", href: "/teacher/dashboard?tab=students", icon: FaUsers },
+  {
+    name: "Students", href: "/teacher/dashboard?tab=students", icon: FaUsers,
+    // Verifications: portfolio entries waiting for this teacher to confirm.
+    tabs: [["My students", "/teacher/dashboard?tab=students"], ["Verifications", "/teacher/verifications"]],
+  },
   { name: "Events", href: "/teacher/dashboard?tab=events", icon: FaCalendarAlt },
   // School notices for teachers, events of their grades, class alerts.
   { name: "Notices", href: "/teacher/notices", icon: FaBell },
   // Class teachers manage their grade's Free Writing (others see why not).
   { name: "Publishing Desk", href: "/teacher/dashboard?tab=publishing", icon: FaBookOpen },
-  // The current school's School Wall, the same posts its students read.
-  { name: "School Wall", href: "/teacher/school-wall", icon: FaSchool },
-  // The final school magazine, readable by every active teacher.
-  { name: "School Magazine", href: "/teacher/magazine", icon: FaBookOpen },
+  // The current school's writing, the same its students read.
+  {
+    name: "Wall & Magazine", href: "/teacher/school-wall", icon: FaSchool,
+    tabs: [["School Wall", "/teacher/school-wall"], ["Magazine", "/teacher/magazine"]],
+  },
   // Feedback to the current school; it lands in the school's Feedback inbox.
   { name: "Feedback", href: "/teacher/feedback", icon: FaCommentDots },
-  // Students' portfolio entries waiting for this teacher to confirm.
-  { name: "Verifications", href: "/teacher/verifications", icon: FaCertificate },
-  // The teacher's own record across every school: schools, certificates.
-  { name: "My Journey", href: "/teacher/journey", icon: FaGraduationCap },
-  { name: "My Profile", href: "/teacher/dashboard?tab=profile", icon: UserRound },
+  // The teacher's own record across every school, and how others see it.
+  { name: "My Profile", href: "/teacher/journey", icon: UserRound },
+  // Personal info, Security, Notifications.
+  { name: "Settings", href: "/teacher/settings", icon: FaCog },
 ];
 
-// Lifelong mode: a teacher who left every school keeps only My Journey
-// (TEACHER_JOURNEY_PATH in proxy.js), which also holds their profile.
-export const LIFELONG_TEACHER_NAV_LINKS = TEACHER_NAV_LINKS.filter((link) => link.href === "/teacher/journey");
+// Lifelong mode: a teacher who left every school keeps their own
+// record and account (TEACHER_OWN_AREAS in proxy.js).
+export const LIFELONG_TEACHER_NAV_LINKS = TEACHER_NAV_LINKS.filter((link) =>
+  ["/teacher/journey", "/teacher/settings"].includes(link.href)
+);
 
 export const STUDENT_NAV_LINKS = [
   { name: "My Result", href: "/student/learning/cas", icon: FaClipboardCheck },
@@ -96,8 +114,10 @@ export const STUDENT_NAV_LINKS = [
   { name: "Notices", href: "/student/notices", icon: FaBell },
   { name: "My Writing", href: "/student/writing", icon: FaFeatherAlt },
   { name: "My Profile", href: "/student/journey", icon: UserRound },
-  // One item, two tabs. `also`: the second screen this item stands for.
-  { name: "Wall & Magazine", href: "/student/school-wall", also: "/student/magazine", icon: FaSchool },
+  {
+    name: "Wall & Magazine", href: "/student/school-wall", icon: FaSchool,
+    tabs: [["School Wall", "/student/school-wall"], ["Magazine", "/student/magazine"]],
+  },
   { name: "Feedback", href: "/student/feedback", icon: FaCommentDots },
   // Personal info, My school, Security, Notifications.
   { name: "Settings", href: "/student/account", icon: FaCog },
@@ -141,18 +161,18 @@ const NAV_LAYOUT = {
   SCHOOL_ADMIN: {
     tabs: [["Home"], ["Students"], ["Exams"], ["Notices"]],
     groups: [
-      ["Every day", ["Home", "Students", "Exams", "Notices", "Parent Messages", "Inquiries"]],
-      ["People", ["Teachers", "Parents & Guardians", "Student Transfer", "Talent Discovery"]],
-      ["Activities", ["School Events", "Platform Events", "Certificates", "Publishing Desk", "Gallery"]],
-      ["School", ["Manage Sections", "Manage Subjects", "Public Profile", "Feedback", "Settings", "History"]],
+      ["Every day", ["Home", "Students", "Exams", "Notices", "Inbox"]],
+      ["People", ["Teachers", "Parents & Guardians", "Talent"]],
+      ["Activities", ["Events", "Certificates", "Publishing Desk"]],
+      ["School", ["School Profile", "Settings"]],
     ],
   },
   TEACHER: {
     tabs: [["Home"], ["Exams"], ["Students"], ["Notices"]],
     groups: [
       ["Teaching", ["Home", "Exams", "Students", "Notices", "Events", "Publishing Desk"]],
-      ["School", ["School Wall", "School Magazine", "Feedback"]],
-      ["Me", ["Verifications", "My Journey", "My Profile"]],
+      ["School", ["Wall & Magazine", "Feedback"]],
+      ["Me", ["My Profile", "Settings"]],
     ],
   },
   STUDENT: {
@@ -206,6 +226,7 @@ export const HREF_INDICATOR_KEYS = {
   "/school/dashboard?tab=notices": "school.receivedNotices",
   "/school/dashboard?tab=magazine": "school.magazine",
   "/school/dashboard?tab=inquiries": "school.inquiries",
+  "/school/messages": "school.parentMessages",
   "/student/events": "student.events",
   "/student/notices": "student.notices",
   "/student/school-wall": "student.schoolWall",
@@ -224,16 +245,38 @@ export function getRoleNavigationLinks(role, { lifelong = false, independent = f
   return [];
 }
 
-/**
- * Whether a navigation link is the current page. Exact match on path plus
- * `?tab=`, or any nested route under a plain (tab-less) link.
- */
-export function isNavLinkActive(link, pathname, currentTab) {
+/** The address a tab or menu item is compared with: path plus `?tab=`. */
+export function currentScreen(pathname, currentTab) {
   // The admin dashboard opens on Approvals when the address names no tab.
   const tab = currentTab || (pathname === "/admin/dashboard" ? "approvals" : "");
-  const currentHref = (pathname || "") + (tab ? `?tab=${tab}` : "");
-  const isNestedActive = !link.href.includes("?") && Boolean(pathname?.startsWith(`${link.href}/`));
-  // The second screen of a two-tab item.
-  const isAlsoActive = Boolean(link.also) && (pathname === link.also || Boolean(pathname?.startsWith(`${link.also}/`)));
-  return link.href === currentHref || isNestedActive || isAlsoActive;
+  return (pathname || "") + (tab ? `?tab=${tab}` : "");
+}
+
+/** Every screen a menu item stands for. */
+export function linkHrefs(link) {
+  return [...(link.tabs ? link.tabs.map(([, href]) => href) : [link.href]), ...(link.also || [])];
+}
+
+/** The badge of a menu item: what is waiting on all its screens together. */
+export function linkIndicator(link, getIndicator) {
+  const waiting = linkHrefs(link)
+    .map((href) => HREF_INDICATOR_KEYS[href])
+    .filter(Boolean)
+    .map((key) => getIndicator(key))
+    .filter((indicator) => indicator?.count > 0);
+  if (waiting.length < 2) return waiting[0];
+  const count = waiting.reduce((sum, indicator) => sum + indicator.count, 0);
+  return { count, tone: waiting.some((indicator) => indicator.tone === "action") ? "action" : "new", label: `${count} waiting` };
+}
+
+/**
+ * Whether a navigation link is the current page. Exact match on path plus
+ * `?tab=`, or any nested route under a plain (tab-less) address.
+ */
+export function isNavLinkActive(link, pathname, currentTab) {
+  const current = currentScreen(pathname, currentTab);
+  return linkHrefs(link).some((href) => href === current
+    // Outside the dashboards `?tab=` is only a part of the same screen.
+    || (!href.endsWith("/dashboard") && pathname === href)
+    || (!href.includes("?") && Boolean(pathname?.startsWith(`${href}/`))));
 }

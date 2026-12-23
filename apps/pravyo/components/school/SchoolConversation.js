@@ -29,6 +29,8 @@ function initials(name) {
 export default function SchoolConversation({
   conversationId,
   channel,
+  // Time of the newest message in the list; a new one reloads the thread.
+  version,
   onReplied,
   onClose,
 }) {
@@ -55,7 +57,7 @@ export default function SchoolConversation({
 
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, version]);
 
   useEffect(() => {
     const el = scrollerRef.current;

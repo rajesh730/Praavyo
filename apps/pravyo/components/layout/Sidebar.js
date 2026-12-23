@@ -6,31 +6,12 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { signOutAndForgetDevice } from "@pravyo/ui/signOutDevice";
 import { useEffect, useRef, useState } from "react";
-import { LogOut as FaSignOutAlt, School as FaSchool, X as FaTimes, ArrowLeftRight as FaExchangeAlt, CalendarDays as FaCalendarAlt, GraduationCap as FaUserGraduate, MessageSquareText as FaCommentDots } from "lucide-react";
+import { LogOut as FaSignOutAlt, School as FaSchool, X as FaTimes, MessageSquareText as FaCommentDots } from "lucide-react";
 import PravyoLogo from "@/components/brand/PravyoLogo";
 import NavItemLink from "@/components/navigation/NavItemLink";
-import { HREF_INDICATOR_KEYS, getRoleNavigationLinks, groupNavLinks, isNavLinkActive } from "@/components/navigation/appNavigation";
+import { getRoleNavigationLinks, groupNavLinks, isNavLinkActive, linkIndicator } from "@/components/navigation/appNavigation";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 import InstallAppButton from "@pravyo/ui/installApp";
-
-// Quick links to the school home's analytics sections, in the account menu.
-const SCHOOL_ANALYTICS_LINKS = [
-  {
-    name: "Students In / Out",
-    href: "/school/dashboard?tab=overview&section=students",
-    icon: FaUserGraduate,
-  },
-  {
-    name: "Transfer History",
-    href: "/school/dashboard?tab=overview&section=transfers",
-    icon: FaExchangeAlt,
-  },
-  {
-    name: "Event History",
-    href: "/school/dashboard?tab=overview&section=events",
-    icon: FaCalendarAlt,
-  },
-];
 
 function getInitials(name = "") {
   return (
@@ -160,9 +141,7 @@ export default function Sidebar({
               {group.links.map((link) => {
                 const Icon = link.icon;
                 const isActive = isNavLinkActive(link, pathname, currentTab);
-                const own = getIndicator(HREF_INDICATOR_KEYS[link.href]);
-                // An item with two screens also shows what is new on the second.
-                const indicator = link.also && !own?.count ? getIndicator(HREF_INDICATOR_KEYS[link.also]) : own;
+                const indicator = linkIndicator(link, getIndicator);
 
                 return (
                   <NavItemLink
@@ -222,26 +201,6 @@ export default function Sidebar({
                   <FaCommentDots />
                   <span>Send feedback to Praavyo</span>
                 </Link>
-                <div className="my-1 border-t border-line" />
-                <p className="px-2.5 pb-1 pt-1.5 text-xs text-muted">Analytics</p>
-                {SCHOOL_ANALYTICS_LINKS.map((link) => {
-                  const Icon = link.icon;
-                  return (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      role="menuitem"
-                      onClick={() => {
-                        setAccountMenuOpen(false);
-                        onNavigate?.();
-                      }}
-                      className="nav-item"
-                    >
-                      <Icon />
-                      <span>{link.name}</span>
-                    </Link>
-                  );
-                })}
               </div>
             )}
           </div>

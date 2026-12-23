@@ -4,6 +4,7 @@
 import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useState } from "react";
 import { Plus as FaPlus, CircleCheck as FaCheckCircle, Ban as FaBan, Eye as FaEye, Copy as FaCopy, Send as FaPaperPlane } from "lucide-react";
+import GuardianAccess from "./GuardianAccess";
 import ParentAccessPanel from "./ParentAccessPanel";
 import AssistedAccessDialog from "./AssistedAccessDialog";
 import MessageGuardianDialog from "./MessageGuardianDialog";
@@ -50,14 +51,6 @@ const RELATIONSHIPS = [
   "SIBLING",
   "OTHER",
 ];
-
-const PERMISSION_LABELS = {
-  canViewPortfolio: "View portfolio",
-  canReceiveNotices: "Receive notices",
-  canRegisterEvents: "Register for events",
-  canGiveConsent: "Give permission",
-  canMessageSchool: "Message the school",
-};
 
 export default function GuardianManager({
   student,
@@ -352,32 +345,13 @@ export default function GuardianManager({
                 </span>
               </div>
 
-              {/* Per-guardian permissions, always visible (§20). */}
-              <div className="mt-3 flex flex-wrap gap-2">
-                {Object.entries(PERMISSION_LABELS).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    disabled={guardian.status !== "ACTIVE"}
-                    onClick={() =>
-                      updateGuardian({
-                        linkId: guardian.id,
-                        [key]: !guardian.permissions[key],
-                      })
-                    }
-                    aria-pressed={guardian.permissions[key]}
-                    className={[
-                      "btn btn-secondary btn-sm font-semibold transition-colors",
-                      guardian.permissions[key]
-                        ? "border-success-line bg-success-soft text-success"
-                        : "border-line bg-surface text-muted",
-                    ].join(" ")}
-                  >
-                    {guardian.permissions[key] ? "✓ " : "○ "}
-                    {label}
-                  </button>
-                ))}
-              </div>
+              {/* Per-guardian permissions (§20), closed until needed. */}
+              {guardian.status === "ACTIVE" ? (
+                <GuardianAccess
+                  permissions={guardian.permissions}
+                  onChange={(change) => updateGuardian({ linkId: guardian.id, ...change })}
+                />
+              ) : null}
 
               {/* Parent Access: card, PIN, reachability (§4, §58). */}
               {guardian.status === "ACTIVE" ? (

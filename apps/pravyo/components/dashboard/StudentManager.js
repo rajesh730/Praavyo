@@ -538,7 +538,7 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
               href="/school/dashboard?tab=sections"
               className="btn btn-secondary inline-flex items-center justify-center gap-2 transition-colors"
             >
-              Manage Sections
+              Sections
             </Link>
             <Link
               href="/school/dashboard?tab=register-student"

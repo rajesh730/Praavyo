@@ -30,17 +30,27 @@ export async function publishedCas(request) {
     student = row._id;
   } else return Response.json({ error: 'Student or parent access required' }, { status: 403 });
   await connectDB();
+  const reportId = query.get('report');
+  if (reportId && !mongoose.isValidObjectId(reportId)) return Response.json({ error: 'Invalid report' }, { status: 400 });
+  const rows = await findPublishedReports(student, { reportId });
+  if (reportId && !rows.length) return Response.json({ error: 'Report unavailable' }, { status: 404 });
+  // The school that published the card supplies its header images.
+  const data = reportId ? (await withBranding(rows[0].school, rows))[0] : rows;
+  return Response.json({ data }, { headers: { 'Cache-Control': 'private, no-store' } });
+}
+
+/**
+ * A student's published report cards, newest first; `reportId` for one in
+ * full. The caller has already checked who may see this student's results.
+ */
+export async function findPublishedReports(student, { reportId = null, limit = 100 } = {}) {
   const now = new Date();
   const filter = {
     student: new mongoose.Types.ObjectId(student),
     status: 'PUBLISHED',
     $or: [{ publishedAt: { $lte: now } }, { publishedAt: null }, { publishedAt: { $exists: false } }],
   };
-  const reportId = query.get('report');
-  if (reportId) {
-    if (!mongoose.isValidObjectId(reportId)) return Response.json({ error: 'Invalid report' }, { status: 400 });
-    filter._id = new mongoose.Types.ObjectId(reportId);
-  }
+  if (reportId) filter._id = new mongoose.Types.ObjectId(reportId);
   // Two kinds of card: CAS (casreports, Grades 1–5) and the school's internal
   // exams (internalexamreports, Grades 1–10). `kind` tells the reader which
   // layout draws it.
@@ -56,15 +66,11 @@ export async function publishedCas(request) {
         'snapshot.student.grade': 1, 'snapshot.total.achievement': 1, examTerm: 1, format: 1, publishedAt: 1 };
   const found = await Promise.all(sources.map(async ({ kind, collection }) => {
     const list = await mongoose.connection.db.collection(collection).find(filter, { projection })
-      .sort({ publishedAt: -1 }).limit(100).toArray();
+      .sort({ publishedAt: -1 }).limit(limit).toArray();
     return list.map((row) => ({ ...row, kind }));
   }));
-  const rows = found.flat()
+  return found.flat()
     .sort((a, b) => new Date(b.publishedAt || 0) - new Date(a.publishedAt || 0))
-    .slice(0, 100);
-  if (reportId && !rows.length) return Response.json({ error: 'Report unavailable' }, { status: 404 });
-  // The school that published the card supplies its header images.
-  const data = reportId ? (await withBranding(rows[0].school, rows))[0] : rows;
-  return Response.json({ data }, { headers: { 'Cache-Control': 'private, no-store' } });
+    .slice(0, limit);
 }
 

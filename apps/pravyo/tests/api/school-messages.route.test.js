@@ -1,6 +1,12 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
 jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
 jest.mock("@/lib/infrastructure/db", () => jest.fn());
+// Class limits have their own test (teacher-class-parents); here the teacher is in class.
+jest.mock("@/lib/teachers/classParents", () => ({
+  classGradesOf: jest.fn().mockResolvedValue(null),
+  classStudentIds: jest.fn().mockResolvedValue(null),
+  mayReachStudent: jest.fn().mockResolvedValue(true),
+}));
 jest.mock("@/lib/messaging/parentMessaging", () => ({
   appendMessage: jest.fn().mockResolvedValue({ _id: "m1" }),
   // Publishes the live "seen" event. Stubbed so the realtime bus is not

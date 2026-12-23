@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { LayoutGrid } from "lucide-react";
-import { HREF_INDICATOR_KEYS } from "@/components/navigation/appNavigation";
+import { HREF_INDICATOR_KEYS, linkHrefs } from "@/components/navigation/appNavigation";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 
 /**
@@ -16,7 +16,7 @@ import useWorkIndicators from "@/lib/client/useWorkIndicators";
 export default function AppTabBar({ links = [], allLinks = links, isActive, onOpenMenu, menuOpen = false, indicatorsEnabled = true }) {
   const { getCount } = useWorkIndicators({ enabled: indicatorsEnabled });
   const countFor = (link) =>
-    [link.href, link.also].reduce((total, href) => total + (HREF_INDICATOR_KEYS[href] ? getCount(HREF_INDICATOR_KEYS[href]) : 0), 0);
+    linkHrefs(link).reduce((total, href) => total + (HREF_INDICATOR_KEYS[href] ? getCount(HREF_INDICATOR_KEYS[href]) : 0), 0);
   const tabHrefs = new Set(links.map((link) => link.href));
   const others = allLinks.filter((link) => !tabHrefs.has(link.href));
   const waitingInMore = others.some((link) => countFor(link) > 0);

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Copy, Link2, ShieldCheck, X } from "lucide-react";
+import { showMessage } from "@pravyo/ui/dialogs";
 import { CardHeading } from "./ui";
 
 export default function TeacherRecordShareCard({ schools = [] }) {
@@ -66,7 +67,7 @@ export default function TeacherRecordShareCard({ schools = [] }) {
 
   const copy = async () => {
     if (!newLink) return;
-    try { await navigator.clipboard.writeText(newLink); setMessage("Private school share link copied."); } catch { window.prompt("Copy this private school share link", newLink); }
+    try { await navigator.clipboard.writeText(newLink); setMessage("Private school share link copied."); } catch { await showMessage({ title: "Copy this private school share link", value: newLink }); }
   };
 
   return (
