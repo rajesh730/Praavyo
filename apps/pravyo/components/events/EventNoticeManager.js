@@ -218,11 +218,7 @@ export default function EventNoticeManager({ eventId, eventTitle = "Event", read
             </span>
             <div>
               <h2 className="font-semibold text-ink">Event Notices</h2>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">
-                {readOnly
-                  ? "Notices and updates posted by the organizer for this event."
-                  : "Create and manage notices for this event. Notices are shown on the public event page and the matching school dashboard card."}
-              </p>
+              {!readOnly && <p className="mt-1 text-sm text-muted">Shown on the public event page and to its schools.</p>}
             </div>
           </div>
           {!readOnly && (

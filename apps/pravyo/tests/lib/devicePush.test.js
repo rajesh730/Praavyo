@@ -46,6 +46,19 @@ it("rings every school for a published platform notice", async () => {
   );
 });
 
+it("rings only the students without a school when that is the choice", async () => {
+  Student.find.mockReturnValue(distinct(["s1"]));
+  await pushNoticePublished({
+    _id: "x", status: "PUBLISHED", scope: "PLATFORM", title: "Quiz", content: "Join", targetAudience: { schools: false, students: true },
+  });
+  expect(Student.find.mock.calls[0][0].status).toBe("INDEPENDENT");
+  expect(sendAccountPush).toHaveBeenCalledTimes(1);
+  expect(sendAccountPush).toHaveBeenCalledWith(
+    expect.objectContaining({ role: "STUDENT", accountIds: ["s1"] }),
+    expect.objectContaining({ href: "/student/notices" })
+  );
+});
+
 it("rings only the chosen families' students for a chosen-families notice", async () => {
   Student.find.mockReturnValue(distinct(["s7"]));
   await pushNoticePublished({

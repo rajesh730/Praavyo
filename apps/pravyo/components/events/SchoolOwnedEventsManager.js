@@ -462,10 +462,6 @@ export default function SchoolOwnedEventsManager({
                   <p className="text-sm font-semibold text-ink">
                     Cancelled events
                   </p>
-                  <p className="mt-0.5 text-xs text-muted">
-                    Restore an event to bring it back, or permanently delete the
-                    records you no longer need.
-                  </p>
                 </div>
               </div>
               <button

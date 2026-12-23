@@ -24,7 +24,6 @@ export default async function AdminActivityPage({ searchParams }) {
         icon={FaHistory}
         eyebrow="Admin"
         title="Activity & Sign-ins"
-        description="Who did what, at which school, and exactly when (Nepal time). Every sign-in, successful or failed, for every account type."
       />
       <PlatformTrackingPanel initialTab={params.tab === "sign-ins" ? "sign-ins" : "activity"} />
     </DashboardLayout>

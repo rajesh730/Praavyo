@@ -5,7 +5,7 @@ import { bucketForVisibility, isR2Configured, putR2Object } from "@/lib/media/r2
 import MediaAsset from "@/models/MediaAsset";
 import Student from "@/models/Student";
 import Teacher from "@/models/Teacher";
-import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { buildEventStudentLookupForSession, buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity";
 import { errorResponse, successResponse, validationError } from "@/lib/infrastructure/apiResponse";
 
 const PURPOSES = {
@@ -15,6 +15,8 @@ const PURPOSES = {
   REPORT_CARD_IMAGE: { role: "SCHOOL_ADMIN", visibility: "PUBLIC", maxBytes: 800_000 },
   WRITING_IMAGE: { role: "STUDENT", visibility: "PRIVATE", maxBytes: 1_200_000 },
   PORTFOLIO_IMAGE: { role: "STUDENT_OR_TEACHER", visibility: "PRIVATE", maxBytes: 1_500_000 },
+  // Seen by others only after approval (lib/students/studentPhotos.js).
+  PROFILE_PHOTO: { role: "STUDENT", visibility: "PRIVATE", maxBytes: 400_000 },
   // School Gallery photos, served to the school's own website.
   GALLERY_IMAGE: { role: "SCHOOL_ADMIN", visibility: "PUBLIC", maxBytes: 1_200_000 },
   // A talent organiser's logo, on its events and certificates. The asset's
@@ -122,11 +124,14 @@ export async function POST(request) {
     let ownerStudent = null;
     let ownerTeacher = null;
     if (session.user.role === "STUDENT") {
-      const student = await Student.findOne(buildStudentLookupForSession(session))
+      // Writing: students at a school or with none yet. The portfolio and
+      // the profile photo are the student's own, also after leaving school.
+      const lookup = portfolioUpload || purpose === "PROFILE_PHOTO" ? buildOwnRecordsLookupForSession : buildEventStudentLookupForSession;
+      const student = await Student.findOne(lookup(session))
         .select("_id school")
         .lean();
       if (!student) return errorResponse(404, "Student profile not found.");
-      school = student.school;
+      school = student.school || null;
       ownerStudent = student._id;
     } else if (portfolioUpload && session.user.role === "TEACHER") {
       const teacher = await Teacher.findOne({ _id: session.user.id, isDeleted: { $ne: true } })
@@ -140,7 +145,9 @@ export async function POST(request) {
     const extension = "webp";
     const key = purpose === "ORGANIZER_LOGO"
       ? `organizers/${school}/${purpose.toLowerCase()}/${randomUUID()}.${extension}`
-      : `schools/${school}/${purpose.toLowerCase()}/${randomUUID()}.${extension}`;
+      : school
+        ? `schools/${school}/${purpose.toLowerCase()}/${randomUUID()}.${extension}`
+        : `people/${ownerStudent || ownerTeacher}/${purpose.toLowerCase()}/${randomUUID()}.${extension}`;
     await putR2Object({
       key,
       body: buffer,

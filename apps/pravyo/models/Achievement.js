@@ -28,10 +28,14 @@ const scorecardEntrySchema = new mongoose.Schema(
 
 const AchievementSchema = new mongoose.Schema(
   {
+    // Only an event certificate can have no school: an independent student's.
     school: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true,
+      default: null,
+      required: function () {
+        return !this.event;
+      },
     },
     student: {
       type: mongoose.Schema.Types.ObjectId,

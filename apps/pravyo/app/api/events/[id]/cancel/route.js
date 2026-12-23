@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { requireApiSession } from "@/lib/auth/authz";
 import connectDB from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
+import UserNotification from "@pravyo/db/models/UserNotification";
+import { publishRealtimeEvent } from "@/lib/infrastructure/realtimeBus";
+import { sendAccountPush } from "@pravyo/platform/webPush";
 import EventSchoolInvitation from "@/models/EventSchoolInvitation";
 import ParticipationRequest from "@/models/ParticipationRequest";
 import { canManageEventRecord } from "@/lib/auth/authz";
@@ -63,11 +66,12 @@ export async function POST(req, props) {
       event: eventId,
       status: { $in: ACTIVE_STATUSES },
     })
-      .select("school")
+      .select("school student")
       .lean();
+    const independentIds = activeRequests.filter((request) => !request.school).map((request) => String(request.student));
 
     const affectedSchoolIds = new Set(
-      activeRequests.map((request) => String(request.school)).filter(Boolean)
+      activeRequests.filter((request) => request.school).map((request) => String(request.school))
     );
 
     if (event.eventScope === "PLATFORM") {
@@ -153,6 +157,31 @@ export async function POST(req, props) {
           return null;
         })
       )
+    );
+
+    // Students without a school have no school to tell them: it stays in
+    // their Notices, and their device rings.
+    if (independentIds.length) {
+      await UserNotification.insertMany(
+        independentIds.map((student) => ({
+          targetRole: "STUDENT",
+          recipientStudent: student,
+          school: null,
+          category: "EVENT",
+          type: "EVENT",
+          priority: "URGENT",
+          title: noticeTitle.slice(0, 180),
+          message: noticeContent.slice(0, 1000),
+          href: "/student/events",
+          entityId: String(eventId),
+          metadata: { eventId: String(eventId), action: "EVENT_CANCELLED" },
+        }))
+      ).catch((noticeError) => console.error("Cancel Student Notice Error:", noticeError));
+      publishRealtimeEvent("student-notifications", { kind: "event-cancelled", eventId: String(eventId) });
+    }
+    await sendAccountPush(
+      { role: "STUDENT", accountIds: independentIds },
+      { notificationId: `event-cancelled-${eventId}`, title: noticeTitle, body: noticeContent, href: "/student/events" }
     );
 
     await recordLifecycleAudit({

@@ -7,6 +7,7 @@ import User from "@/models/User";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
 import "@/models/MediaAsset";
 import { serializePortfolioEntry } from "@/lib/portfolio/portfolio";
+import { attachCertificates } from "@/lib/portfolio/portfolioCertificates";
 import { notifyTeachers } from "@/lib/notifications/teacherNotifications";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ export const GET = defineRoute({ roles: ["SCHOOL_ADMIN"], errorMessage: "Failed 
     .lean();
   return successResponse(200, "Teacher portfolio loaded", {
     teacher: { id: String(teacher._id), name: teacher.name || "Teacher" },
-    entries: rows.map(serializePortfolioEntry),
+    entries: (await attachCertificates(rows)).map(serializePortfolioEntry),
   });
 });
 
@@ -41,6 +42,7 @@ export const POST = defineRoute({ roles: ["SCHOOL_ADMIN"], errorMessage: "Failed
   if (!["VERIFY", "DECLINE"].includes(decision)) throw new APIError("Choose verify or decline", 400, "VALIDATION_ERROR");
   const entry = await PortfolioEntry.findOne({ _id: body.entryId, teacher: teacher._id, ownerType: "TEACHER", isDeleted: { $ne: true } });
   if (!entry) throw new APIError("Portfolio entry not found", 404, "NOT_FOUND");
+  if (entry.certificate) throw new APIError("This entry is already verified by its certificate", 400, "ALREADY_VERIFIED");
   const school = await User.findById(session.user.id).select("schoolName name").lean();
   const byName = school?.schoolName || school?.name || "School administrator";
   const verified = decision === "VERIFY";

@@ -30,7 +30,6 @@ function article(overrides = {}) {
     status: "SUBMITTED",
     title: "My poem",
     content: "Words",
-    category: "POEM",
     isMagazinePublished: false,
     classTeacherSelectedAt: null,
     ...overrides,

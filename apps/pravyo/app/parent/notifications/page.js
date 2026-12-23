@@ -65,9 +65,6 @@ export default function ParentNotificationsPage() {
           <h1 className="font-semibold text-ink">
             {t("settings.notifications")}
           </h1>
-          <p className="mt-1 text-sm text-muted">
-            Messages and notices across your children&apos;s schools
-          </p>
         </div>
         {hasNotRead ? (
           <button

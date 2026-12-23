@@ -1,44 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen as FaBookOpen, CalendarDays as FaCalendarAlt, Clock as FaClock, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, Layers as FaLayerGroup, PenTool as FaPenNib, Star as FaStar, User as FaUser } from "lucide-react";
+import { BookOpen as FaBookOpen, CalendarDays as FaCalendarAlt, Clock as FaClock, GraduationCap as FaGraduationCap, User as FaUser } from "lucide-react";
 import { WritingPreview } from "@/components/writing/WritingContent";
 import { WritingCover, WritingTags } from "@/components/writing/WritingMedia";
 import AppDate from "@/components/common/AppDate";
-import { normalizeWritingCategory } from "@pravyo/core/writingCategories";
 import { formatAuthoredEra } from "@/lib/writing/writingProvenance";
-
-const CATEGORY_META = {
-  BLOG_ARTICLE: {
-    label: "Blog Article",
-    chip: "border-brand-line bg-brand-soft text-brand-strong",
-    icon: FaBookOpen,
-  },
-  POEM: {
-    label: "Poem",
-    chip: "border-brand-line bg-brand-soft text-brand-strong",
-    icon: FaFeatherAlt,
-  },
-  RESEARCH: {
-    label: "Research",
-    chip: "border-success-line bg-success-soft text-success",
-    icon: FaLayerGroup,
-  },
-  OPINION: {
-    label: "Opinion",
-    chip: "border-warning-line bg-warning-soft text-warning",
-    icon: FaStar,
-  },
-  CREATIVE_WRITING: {
-    label: "Creative Writing",
-    chip: "border-brand-line bg-brand-soft text-brand-strong",
-    icon: FaPenNib,
-  },
-};
-
-export function getCategoryMeta(value) {
-  return CATEGORY_META[normalizeWritingCategory(value)] || CATEGORY_META.BLOG_ARTICLE;
-}
 
 export function formatMagazineDate(value) {
   if (!value) return "";
@@ -97,8 +64,6 @@ export default function MagazineArticleCard({
   href,
   compact = false,
 }) {
-  const meta = getCategoryMeta(article.category);
-
   return (
     <Link
       href={href}
@@ -108,14 +73,10 @@ export default function MagazineArticleCard({
     >
       <WritingCover
         coverImage={article.coverImage}
-        images={article.images}
         title={article.title}
         className="mb-4 aspect-[16/9]"
       />
-      <div className="flex items-start justify-between gap-3">
-        <span className={`badge badge-neutral inline-flex ${meta.chip}`}>
-          {meta.label}
-        </span>
+      <div className="flex justify-end">
         {Number.isInteger(index) && (
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-strong">
             {index + 1}

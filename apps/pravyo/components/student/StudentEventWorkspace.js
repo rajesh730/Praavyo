@@ -7,9 +7,11 @@ import PageHeader from "@/components/ui/PageHeader";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 
-export default function StudentEventWorkspace() {
-  const { loadIndicators } = useWorkIndicators();
+export default function StudentEventWorkspace({ independent = false }) {
+  const { loadIndicators } = useWorkIndicators({ enabled: !independent });
   const markEventNotificationsRead = useCallback(async () => {
+    // School notices: a student without a school has none.
+    if (independent) return;
     try {
       const res = await fetch("/api/student/notifications?limit=100", {
         cache: "no-store",
@@ -43,7 +45,7 @@ export default function StudentEventWorkspace() {
     } catch (_error) {
       await loadIndicators({ silent: true });
     }
-  }, [loadIndicators]);
+  }, [independent, loadIndicators]);
 
   useEffect(() => {
     void markEventNotificationsRead();
@@ -58,11 +60,11 @@ export default function StudentEventWorkspace() {
 
   return (
     <div className="space-y-4 text-ink">
-        <PageHeader title="Events" description="What you have joined, what is coming, and your results." />
+        <PageHeader title="Events" />
 
-        <StudentPrograms />
+        {!independent && <StudentPrograms />}
 
-        <StudentEventsManager />
+        <StudentEventsManager independent={independent} />
     </div>
   );
 }

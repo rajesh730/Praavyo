@@ -9,7 +9,8 @@ import EventSchoolInvitation from "@/models/EventSchoolInvitation";
 import { buildEventPresentationState } from "@/lib/events/eventPresentation";
 import { isTeamEventLike } from "@/lib/events/eventParticipationFormat";
 import { getEquivalentGradeValues } from "@/lib/academics/schoolGrades";
-import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { entryRequirement, isOpenToIndependents } from "@/lib/events/independentEntry";
 import { getRegistrationCloseReason } from "@pravyo/core/eventWorkflow";
 
 /**
@@ -30,7 +31,7 @@ export async function GET(req) {
 
     // Get student info
     const student = await Student.findOne({
-      ...buildStudentLookupForSession(session),
+      ...buildEventStudentLookupForSession(session),
     });
 
     if (!student) {
@@ -39,6 +40,9 @@ export async function GET(req) {
         { status: 404 }
       );
     }
+
+    // Joined Praavyo alone: events opened to them take the place of a school's.
+    const independent = student.status === "INDEPENDENT";
 
     const { searchParams } = new URL(req.url);
     const search = searchParams.get("search") || "";
@@ -61,12 +65,14 @@ export async function GET(req) {
 
     // Platform events reach students only after their school approves the
     // invitation. School-owned events of the student's school are always visible.
-    const approvedPlatformInvites = await EventSchoolInvitation.find({
-      school: student.school,
-      status: "APPROVED",
-    })
-      .select("event studentSelfRegistration")
-      .lean();
+    const approvedPlatformInvites = independent
+      ? []
+      : await EventSchoolInvitation.find({
+          school: student.school,
+          status: "APPROVED",
+        })
+          .select("event studentSelfRegistration")
+          .lean();
     const approvedPlatformEventIds = approvedPlatformInvites.map(
       (invitation) => invitation.event
     );
@@ -85,15 +91,30 @@ export async function GET(req) {
     }).distinct("event");
 
     const ACTIVE_LIFECYCLE = { $nin: ["ARCHIVED", "CANCELLED"] };
-    const scopeConditions = [
-      { eventScope: "SCHOOL", school: student.school, lifecycleStatus: ACTIVE_LIFECYCLE },
-    ];
+    const scopeConditions = independent
+      ? [
+          {
+            eventScope: "PLATFORM",
+            openToIndependents: true,
+            participationFormat: { $ne: "TEAM" },
+            lifecycleStatus: "ACTIVE",
+            resultsPublished: { $ne: true },
+          },
+          // Joined events stay, also after results or if the option is closed.
+          { _id: { $in: participatedEventIds }, lifecycleStatus: ACTIVE_LIFECYCLE },
+        ]
+      : [{ eventScope: "SCHOOL", school: student.school, lifecycleStatus: ACTIVE_LIFECYCLE }];
     if (approvedPlatformEventIds.length > 0) {
       scopeConditions.push({
         eventScope: "PLATFORM",
         _id: { $in: approvedPlatformEventIds },
         lifecycleStatus: ACTIVE_LIFECYCLE,
       });
+    }
+    if (!independent) {
+      // Joined alone before the school connected them: still theirs to open.
+      const joinedAlone = await ParticipationRequest.find({ student: student._id, school: null }).distinct("event");
+      if (joinedAlone.length) scopeConditions.push({ _id: { $in: joinedAlone }, lifecycleStatus: ACTIVE_LIFECYCLE });
     }
     if (participatedEventIds.length > 0) {
       scopeConditions.push({
@@ -107,12 +128,16 @@ export async function GET(req) {
       $and: [{ $or: scopeConditions }, ...(search ? [searchQuery] : [])],
     };
 
-    const events = await Event.find(baseQuery)
+    const eventQuery = Event.find(baseQuery)
       .sort({ [sort]: sort === "date" ? 1 : -1 })
       .skip(skip)
-      .limit(limit)
-      .populate("createdBy", "name email")
-      .lean();
+      .limit(limit);
+    // Anyone can open an independent account: no staff emails, school contacts
+    // or lists of other students.
+    const events = await (independent
+      ? eventQuery.select("-participants -targeting -assignedMentors -createdBy -ownerId")
+      : eventQuery.populate("createdBy", "name email")
+    ).lean();
 
     const total = await Event.countDocuments(baseQuery);
 
@@ -141,8 +166,11 @@ export async function GET(req) {
     ]);
 
     const requestMap = new Map();
+    // An entry that counts wins over one the student left.
     requests.forEach((req) => {
-      requestMap.set(req.event.toString(), req);
+      const key = req.event.toString();
+      const counts = ["PENDING", "APPROVED", "ENROLLED"].includes(req.status);
+      if (counts || !requestMap.has(key)) requestMap.set(key, req);
     });
     const requestsByEvent = groupRequestsByEvent(allEventRequests);
     const latestNoticeByEvent = new Map();
@@ -203,8 +231,9 @@ export async function GET(req) {
       // A student may self-register when the event allows it for their school:
       // school events use registrationMode; platform events use the per-school
       // invitation opt-in. Team events stay school-managed.
-      const selfRegistrationAllowed =
-        !isTeamEventLike(event) &&
+      const selfRegistrationAllowed = independent
+        ? isOpenToIndependents(event)
+        : !isTeamEventLike(event) &&
         (event.eventScope === "SCHOOL"
           ? event.registrationMode === "DIRECT"
           : selfRegPlatformEventIds.has(String(event._id)));
@@ -213,7 +242,7 @@ export async function GET(req) {
         ...presentedEvent,
         canRequest: selfRegistrationAllowed && gradeEligible,
         canWithdraw:
-          selfRegistrationAllowed &&
+          (selfRegistrationAllowed || independent) &&
           Boolean(activeRequest) &&
           String(activeRequest.status || "").toUpperCase() !== "WITHDRAWN",
         isGradeEligible: gradeEligible,
@@ -254,6 +283,7 @@ export async function GET(req) {
     return NextResponse.json(
       {
         events: enrichedEvents,
+        requirement: independent ? entryRequirement(student) : null,
         pagination: {
           current: page,
           total: Math.ceil(total / limit),

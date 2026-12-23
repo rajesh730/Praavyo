@@ -133,11 +133,7 @@ export default function BulkCardsDialog({
         </header>
 
         <div className="px-5 py-5">
-          <p className="text-sm leading-relaxed text-muted">
-            Each card carries a QR code and a Parent ID. Print them, cut them
-            up, and hand one to each guardian. They scan it to sign in — no
-            email address, phone number or password needed.
-          </p>
+          <p className="text-sm leading-relaxed text-muted">Print one card for each guardian. They scan it to sign in.</p>
 
           {usingSelection ? (
             <p className="mt-4 rounded-card bg-brand-soft px-4 py-3 text-sm font-semibold text-brand-strong">

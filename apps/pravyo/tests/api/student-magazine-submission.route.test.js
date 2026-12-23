@@ -4,13 +4,12 @@ jest.mock("@/models/Student", () => ({ __esModule: true, default: { findOne: jes
 jest.mock("@/models/SchoolMagazineArticle", () => ({ __esModule: true, default: { findOne: jest.fn(), create: jest.fn() } }));
 jest.mock("@/lib/notifications/workIndicatorRealtime", () => ({ publishWorkIndicatorsUpdate: jest.fn() }));
 jest.mock("@/lib/notifications/magazineNotifications", () => ({ notifySchoolMagazineSubmitted: jest.fn() }));
-jest.mock("@pravyo/core/writingCategories", () => ({
-  normalizeSubmissionSource: jest.fn(() => "MAGAZINE"),
-  normalizeWritingCategory: jest.fn(() => "POEM"),
-}));
 jest.mock("@/lib/writing/magazineIssues", () => ({ findOpenMagazineIssue: jest.fn() }));
 jest.mock("@/lib/students/studentEnrollment", () => ({ buildAuthoredEraSnapshot: jest.fn(() => ({})) }));
-jest.mock("@/lib/students/studentIdentity", () => ({ buildStudentLookupForSession: jest.fn(() => ({ _id: "student-3" })) }));
+jest.mock("@/lib/students/studentIdentity", () => ({
+  buildStudentLookupForSession: jest.fn(() => ({ _id: "student-3" })),
+  buildEventStudentLookupForSession: jest.fn(() => ({ _id: "student-3" })),
+}));
 jest.mock("@/lib/writing/writingMedia", () => ({
   cleanupRemovedWritingMedia: jest.fn(),
   resolveWritingCover: jest.fn(async () => null),

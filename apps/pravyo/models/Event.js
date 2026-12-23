@@ -146,6 +146,12 @@ const EventSchema = new mongoose.Schema(
       enum: ["DIRECT", "THROUGH_SCHOOL"],
       default: "THROUGH_SCHOOL",
     },
+    // Students without a school may join by themselves. Individual platform and
+    // organiser events only; see lib/events/independentEntry.js.
+    openToIndependents: {
+      type: Boolean,
+      default: false,
+    },
     participationFormat: {
       type: String,
       enum: ["INDIVIDUAL", "TEAM"],

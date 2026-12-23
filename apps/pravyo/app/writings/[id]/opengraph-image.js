@@ -12,10 +12,6 @@ export const alt = "Student writing on Praavyo";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-function categoryLabel(value) {
-  return String(value || "Writing").replaceAll("_", " ").toUpperCase();
-}
-
 function clamp(text, max) {
   const value = String(text || "").trim();
   return value.length > max ? `${value.slice(0, max - 3).trim()}...` : value;
@@ -31,7 +27,7 @@ async function getCardData(id) {
     isPublished: true,
     isDeleted: { $ne: true },
   })
-    .select("title content category authorStudent school")
+    .select("title content authorStudent school")
     .populate("authorStudent", "name")
     .populate("school", "schoolName")
     .lean();
@@ -39,7 +35,6 @@ async function getCardData(id) {
 
   return {
     title: article.title || "Student Writing",
-    category: article.category,
     author: article.authorStudent?.name || "A student",
     school: article.school?.schoolName || "Praavyo",
     excerpt: stripWritingMarkup(article.content || "").replace(/\s+/g, " ").trim(),
@@ -93,7 +88,7 @@ export default async function Image({ params }) {
               letterSpacing: 1,
             }}
           >
-            {categoryLabel(data?.category)}
+            STUDENT WRITING
           </div>
         </div>
 

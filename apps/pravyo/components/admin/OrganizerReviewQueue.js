@@ -30,6 +30,7 @@ function facts(offer) {
     introduction
       ? ["School", offer.schoolNames[0] || "Left school"]
       : ["Schools", offer.targeting?.reachType === "SELECTED_SCHOOLS" ? offer.schoolNames.join(", ") : describeAudience(offer.targeting || {})],
+    offer.openToIndependents && ["Also open to", "Students without a school, from anywhere"],
     offer.talent && ["Talent", offer.talent],
     offer.date && ["Date", <AppDate key="date" value={offer.date} />],
     offer.duration && ["Length", offer.duration],

@@ -6,9 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft as FaArrowLeft } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
-import MagazineArticleCard, {
-  getCategoryMeta,
-} from "@/components/student/MagazineArticleCard";
+import MagazineArticleCard from "@/components/student/MagazineArticleCard";
 import MagazineArticleDetail from "@/components/student/MagazineArticleDetail";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 
@@ -85,7 +83,6 @@ export default function StudentMagazineArticleReader({
     );
   }
 
-  const meta = getCategoryMeta(article.category);
   const issueBackHref = article.magazineIssue?.id
     ? `${issueHrefPrefix}${article.magazineIssue.id}`
     : backHref;
@@ -105,7 +102,7 @@ export default function StudentMagazineArticleReader({
       {relatedArticles.length > 0 && (
         <section className="card p-4">
           <h2 className="font-semibold text-ink">
-            {relatedTitle || `More ${meta.label} Articles`}
+            {relatedTitle || "More writing"}
           </h2>
           <div className="mt-4 grid gap-4 md:grid-cols-3">
             {relatedArticles.map((related) => (

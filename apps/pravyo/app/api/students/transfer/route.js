@@ -10,7 +10,7 @@ import {
 import { requireApiSession, getSessionSchoolId } from "@/lib/auth/authz";
 import { normalizeGradeValue } from "@/lib/academics/schoolGrades";
 import { ensureActiveAcademicYear } from "@/lib/students/studentEnrollment";
-import { OFF_ROSTER_STATUSES } from "@pravyo/db/studentStatus";
+import { NO_SCHOOL_STATUSES, OFF_ROSTER_STATUSES } from "@pravyo/db/studentStatus";
 
 function sameDay(a, b) {
   if (!a || !b) return false;
@@ -126,10 +126,12 @@ export async function POST(req) {
       platformStudentId,
       isDeleted: { $ne: true },
     })
-      .select("name grade school dateOfBirth")
+      .select("name grade school dateOfBirth status")
       .populate("school", "schoolName name");
 
-    if (!student || !sameDay(student.dateOfBirth, dateOfBirth)) {
+    // An independent student joins a school only with the code they hand over,
+    // so a transfer answers as if they were not found.
+    if (!student || NO_SCHOOL_STATUSES.includes(student.status) || !sameDay(student.dateOfBirth, dateOfBirth)) {
       return errorResponse(
         404,
         "No student matches that platform ID and date of birth."

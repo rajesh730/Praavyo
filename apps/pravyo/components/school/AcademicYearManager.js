@@ -256,9 +256,6 @@ export default function AcademicYearManager() {
               <option value="AD">AD (e.g. 2025)</option>
               <option value="BS">BS (e.g. 2082)</option>
             </select>
-            <p className="mt-2 text-xs text-muted">
-              Controls how academic years are displayed for your school.
-            </p>
           </div>
 
           <button
@@ -324,10 +321,6 @@ export default function AcademicYearManager() {
           <FiClock className="text-warning" />
           Academic Year History
         </h2>
-        <p className="mb-5 text-sm text-muted">
-          What happened each academic year — admissions, promotions, retentions,
-          graduations, and transfers.
-        </p>
 
         {(data?.history || []).length === 0 ? (
           <p className="text-sm text-muted">No academic years recorded yet.</p>

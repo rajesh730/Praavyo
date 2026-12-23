@@ -220,7 +220,6 @@ export default function ManageExamsPage() {
     <>
       <PageHeader
         title={t('Manage Exams', 'परीक्षा व्यवस्थापन')}
-        description={t('Create an exam once a year. Then choose its themes and teachers for each grade.', 'हरेक शैक्षिक वर्षमा परीक्षा एकपटक सिर्जना गर्नुहोस्। यो सबै कक्षामा उपलब्ध हुन्छ; थिमको तोकाइ कक्षाअनुसार रहन्छ।')}
         actions={<Link href="/school/cas/curriculum" className="btn btn-secondary max-sm:hidden"><FaArrowLeft aria-hidden />{t('Curriculum', 'पाठ्यक्रम')}</Link>}
       />
 
@@ -270,7 +269,6 @@ export default function ManageExamsPage() {
 
       <Card
         title={t('Exams', 'परीक्षाहरू')}
-        description={t('Exams are shared across all grades in this academic year.', 'यस शैक्षिक वर्षका परीक्षा सबै कक्षामा साझा हुन्छन्।')}
         actions={canEdit && <Button onClick={() => { setShowCreate((value) => !value); setEditing(null); }}><FaPlus aria-hidden />{showCreate ? t('Cancel', 'रद्द गर्नुहोस्') : t('Create exam', 'परीक्षा सिर्जना गर्नुहोस्')}</Button>}
       >
         {showCreate && (

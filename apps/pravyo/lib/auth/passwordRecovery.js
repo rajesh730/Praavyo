@@ -4,7 +4,8 @@ import Student from "@/models/Student";
 import Teacher from "@/models/Teacher";
 import User from "@/models/User";
 import PasswordResetToken from "@pravyo/db/models/PasswordResetToken";
-import { findSignInStudentsByIemis } from "@pravyo/db/iemis";
+import { findSignInStudentsByIemis, findStudentByMergedPraavyoId } from "@pravyo/db/iemis";
+import { STUDENT_SIGN_IN_STATUSES } from "@pravyo/db/studentStatus";
 import { DEFAULT_STUDENT_PASSWORD } from "@/lib/auth/passwordGenerator";
 
 /**
@@ -48,7 +49,8 @@ export function maskEmail(email) {
 
 /**
  * The account a reset request is aimed at, with the email to send to, or null.
- * `scope` is "student" (IEMIS number) or "teacher" (email or username).
+ * `scope` is "student" (IEMIS number, Praavyo ID or email) or "teacher" (email
+ * or username).
  * Students without a CONFIRMED recovery email get nothing: an unconfirmed
  * address could be anyone's.
  */
@@ -57,7 +59,20 @@ export async function findRecoveryAccount(scope, identifier) {
   if (!value) return null;
 
   if (scope === "student") {
-    const matches = await findSignInStudentsByIemis(value, { limit: 5 });
+    let matches = await findSignInStudentsByIemis(value, { limit: 5 });
+    if (!matches.length) {
+      // Both are unique across Praavyo, so this is one student or none.
+      matches = await Student.find({
+        $or: [{ platformStudentId: value.toUpperCase() }, { email: value.toLowerCase() }],
+        isDeleted: { $ne: true },
+        status: { $in: STUDENT_SIGN_IN_STATUSES },
+      })
+        .select("name status recoveryEmail recoveryEmailVerifiedAt")
+        .limit(2)
+        .lean();
+      if (matches.length > 1) return null;
+      if (!matches.length) matches = [await findStudentByMergedPraavyoId(value)].filter(Boolean);
+    }
     const active = matches.filter((row) => row.status === "ACTIVE");
     // Two ACTIVE records on one IEMIS number is a data problem for the school
     // to fix; never guess which one to reset.

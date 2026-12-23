@@ -3,7 +3,7 @@ import Student from "@/models/Student";
 import Teacher from "@/models/Teacher";
 import MediaAsset from "@/models/MediaAsset";
 import mongoose from "mongoose";
-import { PORTFOLIO_KINDS } from "@pravyo/db/models/PortfolioEntry";
+import PortfolioEntry, { PORTFOLIO_KINDS } from "@pravyo/db/models/PortfolioEntry";
 import { buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity";
 
 /**
@@ -14,22 +14,8 @@ import { buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity"
 
 export const MAX_PORTFOLIO_ENTRIES = 200;
 
-export const PORTFOLIO_KIND_LABELS = {
-  COURSE: "Course",
-  AWARD: "Award",
-  COMPETITION: "Competition",
-  PROJECT: "Project",
-  SKILL: "Skill",
-  VOLUNTEERING: "Volunteering",
-  LEADERSHIP: "Leadership",
-  INTERNSHIP: "Internship",
-  JOB: "Job",
-  EXPERIENCE: "Work experience",
-  OTHER: "Other",
-};
-
 // Fields whose change voids a verification: the verifier vouched for them.
-export const PORTFOLIO_CONTENT_FIELDS = ["kind", "title", "organisation", "description", "skills", "startDate", "endDate", "link", "videoUrl", "media"];
+export const PORTFOLIO_CONTENT_FIELDS = ["kind", "customKind", "title", "organisation", "description", "skills", "startDate", "endDate", "link", "videoUrl", "media"];
 
 const clean = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
@@ -94,15 +80,10 @@ export function cleanPortfolioInput(body) {
     ? [...new Set(body.mediaIds.map((id) => String(id || "").trim()).filter(Boolean))].slice(0, 6)
     : [];
 
-  const hasVisibility = Object.prototype.hasOwnProperty.call(body, "visibility");
-  const visibility = String(body.visibility || "PRIVATE").toUpperCase();
-  if (hasVisibility && !["PRIVATE", "PUBLIC"].includes(visibility)) {
-    return { error: "Choose whether this entry is private or public" };
-  }
-
   return {
     value: {
       kind,
+      customKind: kind === "OTHER" ? clean(body.customKind, 40) : "",
       title,
       organisation: clean(body.organisation, 120),
       // Keep the owner's line breaks in the description.
@@ -113,7 +94,6 @@ export function cleanPortfolioInput(body) {
       link,
       videoUrl,
       mediaIds,
-      ...(hasVisibility ? { visibility } : {}),
     },
   };
 }
@@ -144,6 +124,9 @@ export function serializePortfolioEntry(entry) {
   return {
     id: String(entry._id),
     kind: entry.kind || "OTHER",
+    customKind: entry.customKind || "",
+    // Set by attachCertificates for an entry made from a certificate.
+    certificate: entry.certificateInfo ? { id: entry.certificateInfo.id, url: entry.certificateInfo.url } : null,
     title: entry.title,
     organisation: entry.organisation || "",
     description: entry.description || "",
@@ -203,15 +186,26 @@ export async function resolvePortfolioOwner(session) {
   const role = session?.user?.role;
   if (role === "STUDENT") {
     const student = await Student.findOne(buildOwnRecordsLookupForSession(session))
-      .select("_id name school enrollments")
+      .select("_id name school enrollments publicProfile.visibility")
       .lean();
     if (!student) throw new APIError("Student profile not found", 404, "NOT_FOUND");
     return { ownerType: "STUDENT", filter: { student: student._id }, name: student.name, student };
   }
   if (role === "TEACHER") {
-    const teacher = await Teacher.findById(session.user.id).select("_id name").lean();
+    const teacher = await Teacher.findById(session.user.id).select("_id name publicProfile.visibility").lean();
     if (!teacher) throw new APIError("Teacher account not found", 404, "NOT_FOUND");
     return { ownerType: "TEACHER", filter: { teacher: teacher._id }, name: teacher.name, teacher };
   }
   throw new APIError("Forbidden", 403, "FORBIDDEN");
 }
+
+/**
+ * A portfolio is private or public as a whole (owner, 2026-12-23): every entry
+ * carries the same visibility, and a new one takes that of the others.
+ */
+export async function portfolioVisibility(owner) {
+  return (await PortfolioEntry.exists({ ...owner.filter, visibility: "PUBLIC", isDeleted: { $ne: true } })) ? "PUBLIC" : "PRIVATE";
+}
+
+/** Is the profile page the portfolio appears on open to others? */
+export const isProfilePublic = (owner) => (owner.student || owner.teacher)?.publicProfile?.visibility === "PUBLIC";

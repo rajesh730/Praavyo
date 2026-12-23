@@ -94,7 +94,8 @@ async function studentIdsAtSchool(schoolId, grades = [], onlyStudents = []) {
 }
 
 /**
- * A Notice that has just become PUBLISHED. Platform notices ring every school;
+ * A Notice that has just become PUBLISHED. Platform notices ring every school
+ * and/or the students who have no school, as chosen;
  * school notices for students ring that school's students in the chosen
  * grades (an event notice: its eligible grades, everyone when none); school
  * notices for teachers ring the active teachers of those grades (every
@@ -111,10 +112,25 @@ export async function pushNoticePublished(notice, { excludeIds = [] } = {}) {
     };
 
     if (notice.scope === "PLATFORM") {
-      return sendAccountPush(
-        { role: "SCHOOL_ADMIN", excludeIds },
-        { ...delivery, href: "/school/dashboard?tab=notices&section=received" }
-      );
+      const [schools, students] = await Promise.all([
+        notice.targetAudience?.schools === false
+          ? { sent: 0 }
+          : sendAccountPush(
+              { role: "SCHOOL_ADMIN", excludeIds },
+              { ...delivery, href: "/school/dashboard?tab=notices&section=received" }
+            ),
+        notice.targetAudience?.students
+          ? Student.find({ status: "INDEPENDENT", isDeleted: { $ne: true } })
+              .distinct("_id")
+              .then((ids) =>
+                sendAccountPush(
+                  { role: "STUDENT", accountIds: ids.map(String), excludeIds },
+                  { ...delivery, schoolId: null, href: "/student/notices" }
+                )
+              )
+          : { sent: 0 },
+      ]);
+      return { sent: (schools.sent || 0) + (students.sent || 0) };
     }
 
     if (!notice.school) return { sent: 0 };
@@ -174,15 +190,25 @@ export async function pushEventNoticePublished(notice, event, { excludeIds = [] 
       return { sent: students.sent + school.sent };
     }
 
-    const [invitations, requests] = await Promise.all([
+    const active = { event: eventId, status: { $in: ["PENDING", "APPROVED", "ENROLLED"] } };
+    const [invitations, requests, independents] = await Promise.all([
       EventSchoolInvitation.find({ event: eventId, status: { $ne: "WITHDRAWN" } }).distinct("school"),
-      ParticipationRequest.find({ event: eventId, status: { $in: ["PENDING", "APPROVED", "ENROLLED"] } }).distinct("school"),
+      ParticipationRequest.find(active).distinct("school"),
+      // Entered without a school, so nobody else passes the notice on.
+      ParticipationRequest.find({ ...active, school: null }).distinct("student"),
     ]);
-    const schoolIds = [...new Set([...invitations, ...requests].map(String))];
-    return sendAccountPush(
-      { role: "SCHOOL_ADMIN", accountIds: schoolIds, excludeIds },
-      { ...delivery, href: "/school/dashboard?tab=platform-events" }
-    );
+    const schoolIds = [...new Set([...invitations, ...requests].filter(Boolean).map(String))];
+    const [schools, students] = await Promise.all([
+      sendAccountPush(
+        { role: "SCHOOL_ADMIN", accountIds: schoolIds, excludeIds },
+        { ...delivery, href: "/school/dashboard?tab=platform-events" }
+      ),
+      sendAccountPush(
+        { role: "STUDENT", accountIds: independents.map(String), excludeIds },
+        { ...delivery, href: `/student/events/${eventId}?tab=notices` }
+      ),
+    ]);
+    return { sent: schools.sent + students.sent };
   });
 }
 

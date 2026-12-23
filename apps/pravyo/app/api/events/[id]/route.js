@@ -2,8 +2,12 @@ import { APIError } from "@/lib/infrastructure/apiResponse";
 import { assertSelectedSchoolsActive, cleanAudienceTargeting } from "@/lib/schools/schoolAudience";
 import { announceSubmission, assertActiveOrganizer } from "@/lib/talent/organizerReviews";
 import { NextResponse } from "next/server";
+import { notifyIndependentsOfOpenEvent } from "@/lib/notifications/openEventNotifications";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
 import connectDB from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
+import ParticipationRequest from "@/models/ParticipationRequest";
+import { resolveOpenToIndependents } from "@/lib/events/independentEntry";
 import { syncEventSchoolInvitations } from "@/lib/events/eventInvitations";
 import { getEventDeletionPolicy } from "@/lib/events/eventDeletion";
 import { validateEventDates } from "@pravyo/core/eventDates";
@@ -88,6 +92,7 @@ export async function PUT(req, props) {
       eventWorkflowStatus,
       assignedMentors,
       targeting,
+      openToIndependents,
     } = await req.json();
 
     await connectDB();
@@ -112,10 +117,11 @@ export async function PUT(req, props) {
         !sameText(title, event.title) ||
         !sameText(description, event.description) ||
         (eventType && eventType !== event.eventType) ||
-        (eligibleGrades !== undefined && grades(eligibleGrades) !== grades(event.eligibleGrades))
+        (eligibleGrades !== undefined && grades(eligibleGrades) !== grades(event.eligibleGrades)) ||
+        (openToIndependents !== undefined && Boolean(openToIndependents) !== Boolean(event.openToIndependents))
       ) {
         return NextResponse.json(
-          { message: "The name, description, type and grades were approved by Praavyo and can no longer change. Ask Praavyo to correct them for you." },
+          { message: "The name, description, type, grades and who can join were approved by Praavyo and can no longer change. Ask Praavyo to correct them for you." },
           { status: 409 }
         );
       }
@@ -210,6 +216,22 @@ export async function PUT(req, props) {
       );
     }
 
+    // Independent students enter one by one; they have no school to form a team.
+    if (
+      event.openToIndependents &&
+      (resolvedParticipationFormat === "TEAM" || requestedScope === "SCHOOL") &&
+      (await ParticipationRequest.exists({
+        event: event._id,
+        school: null,
+        status: { $in: ["PENDING", "APPROVED", "ENROLLED"] },
+      }))
+    ) {
+      return NextResponse.json(
+        { message: "Students without a school have joined this event, so it cannot become a team or school event." },
+        { status: 409 }
+      );
+    }
+
     event.title = title ?? event.title;
     event.description = description ?? event.description;
     event.date = date ?? event.date;
@@ -230,6 +252,12 @@ export async function PUT(req, props) {
       : eventType || event.eventType;
     event.visibility = resolvedVisibility;
     event.participationFormat = resolvedParticipationFormat;
+    event.openToIndependents = resolveOpenToIndependents({
+      requested: openToIndependents,
+      current: event.openToIndependents,
+      eventScope: requestedScope,
+      participationFormat: resolvedParticipationFormat,
+    });
     event.registrationMode =
       resolvedParticipationFormat === "TEAM"
         ? "THROUGH_SCHOOL"
@@ -339,7 +367,10 @@ export async function PUT(req, props) {
       event.submittedAt = new Date();
     }
 
+    // Opened to students without a school just now, or to more grades.
+    const openedWider = event.isModified("openToIndependents") || event.isModified("eligibleGrades");
     await event.save();
+    if (openedWider) runAfterResponse(() => notifyIndependentsOfOpenEvent(event));
     if (resubmitted) {
       await announceSubmission({ kind: "EVENT", id: event._id, title: event.title, session, request: req });
     }

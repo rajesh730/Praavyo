@@ -86,9 +86,6 @@ export default function PublicEventNoticeList({
     <section className="card p-3">
       <div className="mb-5">
         <h2 className="font-semibold text-ink">Event Notices</h2>
-        <p className="mt-2 text-sm text-muted">
-          Public updates tied directly to this event.
-        </p>
       </div>
 
       {loading && notices.length === 0 ? (

@@ -176,10 +176,6 @@ export default function AssessmentPage() {
     <>
       <PageHeader
         title={t('Assessment', 'Assessment')}
-        description={t(
-          'Record each student’s learning outcomes, theme by theme, for the CAS report card.',
-          'CAS नतिजा पत्रका लागि प्रत्येक विद्यार्थीको सिकाइ उपलब्धि, विषयवस्तु अनुसार राख्नुहोस्।',
-        )}
       />
 
           {grade && !examQuery.loading && exams.length === 0 && (

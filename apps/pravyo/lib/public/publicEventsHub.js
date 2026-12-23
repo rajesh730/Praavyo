@@ -1,3 +1,4 @@
+import { publicResultIdentity } from "@pravyo/core/independentStudents";
 import connectDB from "@/lib/infrastructure/db";
 import { getActiveCertificateFilter } from "@/lib/events/certificates";
 import Event from "@/models/Event";
@@ -152,10 +153,11 @@ export async function getPublicEventsHubData() {
     topSchools,
     publicResults: publicResults.slice(0, 6).map((result) => ({
       id: String(result._id),
-      title: result.title,
+      // The stored title ends with the student's name.
+      title: result.school ? result.title : publicResultIdentity(result).name,
       placement: result.placement,
-      schoolName: result.school?.schoolName || "School",
-      recipientName: result.certificateRecipientName || "Winner",
+      schoolName: publicResultIdentity(result).schoolName,
+      recipientName: publicResultIdentity(result, "Winner").name,
     })),
     stats: {
       events: serializedEvents.length,

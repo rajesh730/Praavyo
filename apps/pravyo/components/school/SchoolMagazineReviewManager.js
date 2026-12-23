@@ -11,21 +11,11 @@ import PaginationControls from "@/components/shared/PaginationControls";
 import WritingContent from "@/components/writing/WritingContent";
 import {
   WritingCover,
-  WritingGallery,
   WritingTags,
 } from "@/components/writing/WritingMedia";
-import { getWritingCategoryLabel } from "@pravyo/core/writingCategories";
 import PublishingTable, { PlacementSwitch } from "@/components/school/PublishingTable";
 import WritingEditForm from "@/components/school/WritingEditForm";
 
-
-function categoryTone(category = "") {
-  const normalized = category.toLowerCase();
-  if (normalized.includes("speech")) return "bg-success-soft text-success";
-  if (normalized.includes("poetry")) return "bg-warning-soft text-warning";
-  if (normalized.includes("debate")) return "bg-brand-soft text-brand-strong";
-  return "bg-brand-soft text-brand-strong";
-}
 
 // The school uses the defaults. A class teacher's Publishing Desk passes the
 // /api/teacher/publishing endpoints, their class grades and trackUnread=false
@@ -319,12 +309,7 @@ export default function SchoolMagazineReviewManager({
           <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-control bg-surface p-4 sm:p-5 shadow-pop">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <div className="flex flex-wrap gap-2">
-                  <span className={`badge badge-neutral inline-flex uppercase ${categoryTone(selectedSubmission.category)}`}>
-                    {getWritingCategoryLabel(selectedSubmission.category)}
-                  </span>
-                </div>
-                <h3 className="mt-3 font-semibold text-ink">
+                <h3 className="font-semibold text-ink">
                   {selectedSubmission.title}
                 </h3>
                 <p className="mt-2 text-sm text-muted">
@@ -367,7 +352,6 @@ export default function SchoolMagazineReviewManager({
 
             <WritingCover
               coverImage={selectedSubmission.coverImage}
-              images={selectedSubmission.images}
               title={selectedSubmission.title}
               className="mt-5 border border-line"
               imageClassName="h-auto max-h-[26rem] w-full object-contain"
@@ -377,12 +361,6 @@ export default function SchoolMagazineReviewManager({
             <WritingContent
               content={selectedSubmission.content}
               className="mt-5 rounded-control border border-line bg-surface p-4 text-sm font-semibold leading-7 text-ink"
-            />
-            <WritingGallery
-              images={selectedSubmission.images}
-              coverImage={selectedSubmission.coverImage}
-              title={selectedSubmission.title}
-              className="mt-5"
             />
             </>
             )}

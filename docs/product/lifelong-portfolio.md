@@ -8,6 +8,11 @@ keeps growing after they leave a school.
 
 ### Registration authority
 
+**Changing:** the owner approved independent student accounts (up to Grade 10)
+on 2026-12-22. Sign-up is built but switched off,
+so the rules below still describe what people can do today. See
+[independent student accounts](independent-student-accounts.md).
+
 Praavyo keeps identity registration institution-controlled:
 
 - Only an approved or subscribed school/institution may create a Student or

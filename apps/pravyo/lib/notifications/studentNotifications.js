@@ -2,15 +2,18 @@ import Student from "@/models/Student";
 import Notice from "@/models/Notice";
 import Event from "@/models/Event";
 import EventNotice from "@/models/EventNotice";
+import ParticipationRequest from "@/models/ParticipationRequest";
 import UserNotification from "@/models/UserNotification";
 import UserSurfaceSeenState from "@/models/UserSurfaceSeenState";
 import { getEquivalentGradeValues } from "@/lib/academics/schoolGrades";
-import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
 import { excludedByChosenFamilies } from "@/lib/notices/noticeTargets";
+import { ACTIVE_PARTICIPATION_REQUEST_STATUSES } from "@/lib/events/participationPresentation";
+import { loadOrganizerBrands, organizerBrandFor } from "@/lib/talent/organizerBranding";
 
 export function buildStudentLookup(session) {
   return {
-    ...buildStudentLookupForSession(session),
+    ...buildEventStudentLookupForSession(session),
   };
 }
 
@@ -64,9 +67,25 @@ function isReadForUser(item, session, userType, unreadAfter) {
   return Number.isFinite(publishedAt) && publishedAt <= baselineAt;
 }
 
+/**
+ * Events the student entered without a school, so nobody passes the
+ * organiser's notices on. The entry stays theirs after a school connects.
+ */
+async function eventsEnteredAlone(studentId) {
+  const ids = await ParticipationRequest.find({
+    student: studentId,
+    school: null,
+    status: { $in: ACTIVE_PARTICIPATION_REQUEST_STATUSES },
+  }).distinct("event");
+  if (!ids.length) return [];
+  return Event.find({ _id: { $in: ids } })
+    .select("_id title ownerType eventOwnershipType ownerId createdBy")
+    .lean();
+}
+
 export async function getStudentNotificationPayload(session, limit = 20) {
   const student = await Student.findOne(buildStudentLookup(session))
-    .select("grade school")
+    .select("grade school status")
     .lean();
 
   if (!student) {
@@ -75,9 +94,11 @@ export async function getStudentNotificationPayload(session, limit = 20) {
 
   const eligibleGradeValues = getEquivalentGradeValues(student.grade);
 
-  const [unreadAfter, schoolNotices, schoolEvents, userNotifications] = await Promise.all([
+  const [unreadAfter, schoolNotices, schoolEvents, userNotifications, platformNotices, ownEvents] = await Promise.all([
     getNotificationUnreadBaseline(session),
-    Notice.find({
+    // No school means no school notices: an empty school must never reach the
+    // query, where it would match every school.
+    !student.school ? [] : Notice.find({
       scope: "SCHOOL",
       school: student.school,
       status: "PUBLISHED",
@@ -90,7 +111,7 @@ export async function getStudentNotificationPayload(session, limit = 20) {
       .sort({ publishedAt: -1, createdAt: -1 })
       .limit(Math.max(limit, 50))
       .lean(),
-    Event.find({
+    !student.school ? [] : Event.find({
       eventScope: "SCHOOL",
       school: student.school,
     })
@@ -99,18 +120,36 @@ export async function getStudentNotificationPayload(session, limit = 20) {
     UserNotification.find({
       targetRole: "STUDENT",
       recipientStudent: student._id,
-      school: student.school,
+      // null: from before a school connected their account.
+      school: { $in: [student.school || null, null] },
       isDeleted: { $ne: true },
     })
       .select("title message href category publishedAt createdAt readBy metadata")
       .sort({ publishedAt: -1, createdAt: -1 })
       .limit(Math.max(limit, 50))
       .lean(),
+    // Praavyo writes directly to students who have no school to pass it on.
+    student.status !== "INDEPENDENT" ? [] : Notice.find({
+      scope: "PLATFORM",
+      status: "PUBLISHED",
+      isActive: true,
+      isDeleted: { $ne: true },
+      "targetAudience.students": true,
+      $or: [{ expiryDate: null }, { expiryDate: { $gte: new Date() } }],
+    })
+      .select("title content publishedAt createdAt readBy")
+      .sort({ publishedAt: -1, createdAt: -1 })
+      .limit(Math.max(limit, 50))
+      .lean(),
+    eventsEnteredAlone(student._id),
   ]);
 
   const schoolEventIds = schoolEvents.map((event) => event._id);
+  const noticeEvents = [...schoolEvents, ...ownEvents];
+  const ownEventMap = new Map(ownEvents.map((event) => [String(event._id), event]));
+  const brands = await loadOrganizerBrands(ownEvents);
   const eventTitleMap = new Map(
-    schoolEvents.map((event) => [String(event._id), event.title || "Event"])
+    noticeEvents.map((event) => [String(event._id), event.title || "Event"])
   );
 
   const schoolNotifications = schoolNotices
@@ -140,6 +179,19 @@ export async function getStudentNotificationPayload(session, limit = 20) {
       };
     });
 
+  const praavyoNotifications = platformNotices.map((notice) => ({
+    id: String(notice._id),
+    noticeType: "GENERAL",
+    storageType: "NOTICE",
+    title: notice.title,
+    message: notice.content || "",
+    publishedAt: notice.publishedAt || notice.createdAt,
+    event: null,
+    from: "Praavyo",
+    href: "/student/notices",
+    isRead: isReadForUser(notice, session, "STUDENT", unreadAfter),
+  }));
+
   const personalNotifications = userNotifications.map((notification) => ({
     id: String(notification._id),
     noticeType: notification.category || "MAGAZINE",
@@ -153,9 +205,9 @@ export async function getStudentNotificationPayload(session, limit = 20) {
   }));
 
   let eventNotifications = [];
-  if (schoolEventIds.length > 0) {
+  if (noticeEvents.length > 0) {
     const eventNotices = await EventNotice.find({
-      event: { $in: schoolEventIds },
+      event: { $in: noticeEvents.map((event) => event._id) },
       round: null,
       status: "PUBLISHED",
       visibility: "PUBLIC",
@@ -177,6 +229,9 @@ export async function getStudentNotificationPayload(session, limit = 20) {
         id: String(notice.event),
         title: eventTitleMap.get(String(notice.event)) || "Event",
       },
+      ...(ownEventMap.has(String(notice.event))
+        ? { from: organizerBrandFor(ownEventMap.get(String(notice.event)), brands)?.name || "Praavyo" }
+        : {}),
       href: `/student/events/${String(notice.event)}?tab=notices`,
       isRead: isReadForUser(notice, session, "STUDENT", unreadAfter),
     }));
@@ -185,6 +240,7 @@ export async function getStudentNotificationPayload(session, limit = 20) {
   const notifications = [
     ...personalNotifications,
     ...schoolNotifications,
+    ...praavyoNotifications,
     ...eventNotifications,
   ]
     .sort(

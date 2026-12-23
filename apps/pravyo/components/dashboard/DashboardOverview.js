@@ -10,6 +10,7 @@ import LoadingState from "@/components/ui/LoadingState";
 import SchoolAnalytics from "@/components/school/SchoolAnalytics";
 import AppDate from "@/components/common/AppDate";
 import UpcomingPrograms from "@/components/programs/UpcomingPrograms";
+import { gradeRank } from "@pravyo/core/gradeLevels";
 
 function getCount(map = {}, key) {
   return Number(map?.[key] || 0);
@@ -152,10 +153,11 @@ function SchoolNumbers() {
     );
   }
 
-  const gradeRows = [...(stats.students?.byGrade || [])]
+  // Every grade, in school order: Nursery, LKG, UKG, Grade 1, 2, … 10.
+  const rankOf = (grade) => gradeRank(grade.gradeName) ?? Infinity;
+  const gradeRows = (stats.students?.byGrade || [])
     .filter((grade) => grade.gradeName)
-    .sort((a, b) => String(a.gradeName).localeCompare(String(b.gradeName)))
-    .slice(0, 8);
+    .sort((a, b) => (rankOf(a) === rankOf(b) ? String(a.gradeName).localeCompare(String(b.gradeName)) : rankOf(a) - rankOf(b)));
   const recentActivity = stats.recentActivity || [];
 
   return (
@@ -196,9 +198,6 @@ function SchoolNumbers() {
             <h2 className="font-semibold text-ink">
               Student Distribution
             </h2>
-            <p className="mt-1 text-sm text-muted">
-              Grade-level record coverage.
-            </p>
           </div>
         </div>
 
@@ -227,9 +226,6 @@ function SchoolNumbers() {
             <h2 className="font-semibold text-ink">
               Recent School Activity
             </h2>
-            <p className="mt-1 text-sm text-muted">
-              Latest student, teacher, event, and system updates.
-            </p>
           </div>
         </div>
 

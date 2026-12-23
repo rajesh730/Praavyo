@@ -306,7 +306,7 @@ describe("no duplicate entries (§35)", () => {
 });
 
 describe("filters", () => {
-  it("separates RESEARCH from general writing", async () => {
+  it("counts every writing as writing", async () => {
     Student.findOne.mockReturnValue(selectLean(transferredStudent()));
     mockSchools();
     SchoolMagazineArticle.find.mockReturnValue(
@@ -314,7 +314,6 @@ describe("filters", () => {
         {
           _id: "w1",
           title: "The Future of AI",
-          category: "BLOG_ARTICLE",
           school: GREEN_VILLAGE,
           publishedAt: new Date("2026-08-03"),
           status: "APPROVED",
@@ -322,7 +321,7 @@ describe("filters", () => {
         {
           _id: "w2",
           title: "Water Quality Study",
-          category: "RESEARCH",
+          category: "RESEARCH", // an old record from before categories were removed
           school: GREEN_VILLAGE,
           publishedAt: new Date("2026-05-21"),
           status: "APPROVED",
@@ -332,8 +331,8 @@ describe("filters", () => {
 
     const journey = await buildStudentJourney(AAYUSH);
 
-    expect(journey.counts.WRITING).toBe(1);
-    expect(journey.counts.RESEARCH).toBe(1);
+    expect(journey.counts.WRITING).toBe(2);
+    expect(journey.counts.RESEARCH).toBeUndefined();
   });
 
   it("ALL matches everything", () => {

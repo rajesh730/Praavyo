@@ -20,12 +20,14 @@ export default function MyTrainings() {
   const [trainings, setTrainings] = useState([]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/me/trainings", { signal: controller.signal, cache: "no-store" })
+    // Ignore a late reply instead of aborting: an abort here surfaced as a
+    // runtime error on the student home page.
+    let live = true;
+    fetch("/api/me/trainings", { cache: "no-store" })
       .then((res) => (res.ok ? readJson(res) : null))
-      .then((json) => setTrainings(json?.data?.trainings || []))
+      .then((json) => { if (live) setTrainings(json?.data?.trainings || []); })
       .catch(() => {});
-    return () => controller.abort();
+    return () => { live = false; };
   }, []);
 
   if (!trainings.length) return null;

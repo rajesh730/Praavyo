@@ -11,12 +11,10 @@ import LoadingState from "@/components/ui/LoadingState";
 import WritingContent from "@/components/writing/WritingContent";
 import {
   WritingCover,
-  WritingGallery,
   WritingTags,
 } from "@/components/writing/WritingMedia";
 import AppDate from "@/components/common/AppDate";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
-import { getWritingCategoryLabel } from "@pravyo/core/writingCategories";
 import PublishingTable, { PlacementSwitch } from "@/components/school/PublishingTable";
 import WritingEditForm from "@/components/school/WritingEditForm";
 
@@ -745,10 +743,7 @@ It is removed from the magazine, the school wall, the global wall and the studen
           <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-control bg-surface p-4 sm:p-5 shadow-pop">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <span className="badge badge-brand uppercase">
-                  {getWritingCategoryLabel(readingArticle.category)}
-                </span>
-                <h3 className="mt-3 font-semibold text-ink">
+                <h3 className="font-semibold text-ink">
                   {readingArticle.title}
                 </h3>
                 <p className="mt-2 text-sm text-muted">
@@ -800,7 +795,6 @@ It is removed from the magazine, the school wall, the global wall and the studen
             <>
             <WritingCover
               coverImage={readingArticle.coverImage}
-              images={readingArticle.images}
               title={readingArticle.title}
               className="mt-5 border border-line"
               imageClassName="h-auto max-h-[26rem] w-full object-contain"
@@ -810,12 +804,6 @@ It is removed from the magazine, the school wall, the global wall and the studen
             <WritingContent
               content={readingArticle.content}
               className="mt-5 rounded-control border border-line bg-surface p-4 text-sm font-semibold leading-7 text-ink"
-            />
-            <WritingGallery
-              images={readingArticle.images}
-              coverImage={readingArticle.coverImage}
-              title={readingArticle.title}
-              className="mt-5"
             />
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
               <span>{wordCount(readingArticle.content)} words</span>

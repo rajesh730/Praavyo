@@ -192,7 +192,8 @@
   /* Surfaces */
   .card { border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card); }
   .surface-brand { background: var(--color-brand); color: #fff; }
-  .surface-brand :where(h1, h2, h3, h4, p, span, strong, small, a) { color: inherit; }
+  /* Buttons with their own light background keep their dark text. */
+  .surface-brand :where(h1, h2, h3, h4, p, span, strong, small, a:not(.btn-secondary, .btn-soft)) { color: inherit; }
   .on-brand, .on-brand :where(h1, h2, h3, h4, p, span, strong, a) { color: #fff; }
   .empty-state { border: 1px dashed var(--color-line-strong); border-radius: var(--radius-card); background: var(--color-surface); }
 

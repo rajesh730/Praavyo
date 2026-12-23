@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { X as FaTimes } from "lucide-react";
 import { useParentApp, useParentFetch } from "./ParentAppContext";
 import { formatParentDate } from "@/lib/parents/parentFormat";
-import { WritingCover, WritingGallery, WritingTags } from "@/components/writing/WritingMedia";
+import { WritingCover, WritingTags } from "@/components/writing/WritingMedia";
 import WritingContent from "@/components/writing/WritingContent";
 
 /**
@@ -121,37 +121,10 @@ export default function WritingReader({ writingId, onClose }) {
               </div>
             ) : null}
 
-            <WritingCover coverImage={writing.coverImage} images={writing.images} title={writing.title} className="mt-5 aspect-[16/9] max-h-[32rem]" />
+            <WritingCover coverImage={writing.coverImage} title={writing.title} className="mt-5 aspect-[16/9] max-h-[32rem]" />
             <WritingTags tags={writing.tags} className="mt-4" />
             {/* Bold, italic and links as the child wrote them; rendered as React, never as HTML. */}
             <WritingContent content={stripHtml(writing.content)} className="mt-5 break-words leading-[1.75] text-ink" />
-
-            {false && writing.images?.length ? (
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                {writing.images.map((image, index) => (
-                  <figure key={image.asset || image.url || index}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={image.url}
-                      alt={image.altText || `Writing photo ${index + 1}`}
-                      className="w-full rounded-card object-cover"
-                      loading="lazy"
-                    />
-                    {image.caption ? (
-                      <figcaption className="mt-1 text-sm text-muted">
-                        {image.caption}
-                      </figcaption>
-                    ) : null}
-                  </figure>
-                ))}
-              </div>
-            ) : null}
-            <WritingGallery
-              images={writing.images}
-              coverImage={writing.coverImage}
-              title={writing.title}
-              className="mt-4"
-            />
           </article>
         )}
       </div>

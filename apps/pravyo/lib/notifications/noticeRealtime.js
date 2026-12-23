@@ -11,6 +11,11 @@ export function publishNoticeRealtimeEvent({
     publishRealtimeEvent("school-notifications", {
       kind: isDeleted ? "platform-notice-removed" : "platform-notice-updated",
     });
+    if (targetAudience?.students) {
+      publishRealtimeEvent("student-notifications", {
+        kind: isDeleted ? "platform-notice-removed" : "platform-notice-updated",
+      });
+    }
     return;
   }
 

@@ -60,10 +60,13 @@ const UserNotificationSchema = new mongoose.Schema(
       default: null,
       index: true,
     },
+    // Only a student's alert can have no school: they joined Praavyo alone.
     school: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true,
+      required: function () {
+        return this.targetRole !== "STUDENT";
+      },
       index: true,
     },
     category: {

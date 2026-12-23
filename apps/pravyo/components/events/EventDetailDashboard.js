@@ -201,7 +201,7 @@ function EventDetail() {
           </Link>
         </div>
       {/* Header */}
-      <EventInfoHeader event={event} capacityInfo={capacityInfo} />
+      <EventInfoHeader event={event} capacityInfo={capacityInfo} showNextStep={session?.user?.role !== "STUDENT"} />
 
       {/* Main Content */}
       <div className="mt-4">
@@ -223,6 +223,7 @@ function EventDetail() {
           certificatesIssued={certificatesIssued}
           event={event}
           currentUserRole={session?.user?.role}
+          independentViewer={Boolean(session?.user?.independent)}
           // The manage API only serves an organiser their own events, so an
           // organiser here runs it like the super admin runs a platform event.
           canManagePlatformOperations={["SUPER_ADMIN", "ORGANIZER"].includes(session?.user?.role)}

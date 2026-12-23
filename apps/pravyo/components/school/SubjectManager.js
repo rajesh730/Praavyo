@@ -181,10 +181,6 @@ export default function SubjectManager() {
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1>Subjects</h1>
-          <p className="mt-1 text-sm text-muted">
-            One subject list for daily teaching and exams. Switch on <strong>Internal exam</strong> for subjects in the school&apos;s written exam
-            {current?.cas ? <> and <strong>CAS exam</strong> for subjects assessed in CAS</> : null}. Each exam shows only its own subjects.
-          </p>
         </div>
         {current && (
           <label className="flex items-center gap-2 text-sm text-muted">

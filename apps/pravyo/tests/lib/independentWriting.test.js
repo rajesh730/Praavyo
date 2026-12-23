@@ -1,0 +1,90 @@
+jest.mock("@/models/SchoolMagazineArticle", () => ({ __esModule: true, default: { findOneAndUpdate: jest.fn(), countDocuments: jest.fn(), findOne: jest.fn() } }));
+jest.mock("@/models/Student", () => ({ __esModule: true, default: { exists: jest.fn() } }));
+jest.mock("@/models/UserNotification", () => ({ __esModule: true, default: { create: jest.fn(async () => [{}]) } }));
+jest.mock("@pravyo/db/platformTracking", () => ({ recordActivity: jest.fn(), actorFrom: jest.fn(() => ({})) }));
+jest.mock("@/lib/infrastructure/realtimeBus", () => ({ publishRealtimeEvent: jest.fn() }));
+jest.mock("@/lib/notifications/devicePush", () => ({ pushUserNotifications: jest.fn() }));
+jest.mock("@/lib/writing/writingMedia", () => ({
+  cleanupRemovedWritingMedia: jest.fn(),
+  resolveWritingCover: jest.fn(async ({ coverImage }) => coverImage),
+}));
+
+import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
+import Student from "@/models/Student";
+import UserNotification from "@/models/UserNotification";
+import { changeOwnWriting, deleteIndependentWriting, isOnPublicProfile } from "@/lib/writing/independentWriting";
+import { isOpenWithoutSchool } from "@/lib/navigation/studentAreas";
+
+const ID = "64b000000000000000000001";
+const session = { user: { id: "admin-1", role: "SUPER_ADMIN" } };
+const found = (row) => SchoolMagazineArticle.findOneAndUpdate.mockReturnValue({ lean: async () => row });
+
+function writing(fields = {}) {
+  return {
+    _id: ID, title: "Old", content: "Old text", coverImage: { url: "/a.png" },
+    status: "APPROVED", isPublished: false, school: null,
+    set(values) { Object.assign(this, values); },
+    save: jest.fn(),
+    ...fields,
+  };
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  SchoolMagazineArticle.countDocuments.mockResolvedValue(0);
+});
+
+describe("the student's own changes", () => {
+  const change = (article, body, visibility = "PUBLIC") => changeOwnWriting({ article, student: { _id: "s1", publicProfile: { visibility } }, body });
+
+  it("posts straight away, and never to the home page or school wall", async () => {
+    const article = writing({ status: "DRAFT" });
+    const { message } = await change(article, { title: "New", content: "New text", status: "SUBMITTED", isPublished: true });
+    expect(article).toMatchObject({ title: "New", status: "APPROVED", isPublished: false, showOnSchoolWall: false });
+    expect(article.publishedAt).toBeInstanceOf(Date);
+    expect(article.coverImage).toEqual({ url: "/a.png" });
+    expect(message).toContain("Everyone can read it");
+    expect((await change(article, { action: "RELEASE_SCHOOL_WALL" }, "PRIVATE")).message).toContain("once your profile is public");
+  });
+
+  it("makes it private again", async () => {
+    const article = writing();
+    await change(article, { action: "MAKE_PRIVATE" });
+    expect(article).toMatchObject({ status: "DRAFT", publishedAt: null });
+  });
+
+  it("refuses school actions", async () => {
+    const article = writing();
+    await expect(change(article, { action: "PUBLISH" })).rejects.toMatchObject({ status: 400 });
+    expect(article.save).not.toHaveBeenCalled();
+  });
+});
+
+describe("Praavyo deletes public writing", () => {
+  it("only public writing without a school, and tells the student why", async () => {
+    found({ _id: ID, title: "T", authorStudent: "s1" });
+    await deleteIndependentWriting({ id: ID, reason: "Copied", session });
+    const [filter, update] = SchoolMagazineArticle.findOneAndUpdate.mock.calls[0];
+    expect(filter).toMatchObject({ school: null, status: "APPROVED" });
+    expect(update.$set).toMatchObject({ isDeleted: true, deletedByRole: "SUPER_ADMIN" });
+    expect(UserNotification.create.mock.calls[0][0][0]).toMatchObject({ recipientStudent: "s1", message: "“T”: Copied" });
+  });
+
+  it("stops when it is already gone or private", async () => {
+    found(null);
+    await expect(deleteIndependentWriting({ id: ID, session })).rejects.toMatchObject({ status: 404 });
+    expect(UserNotification.create).not.toHaveBeenCalled();
+  });
+});
+
+it("shows pictures in public only while the student's profile is public", async () => {
+  SchoolMagazineArticle.findOne.mockReturnValue({ select: () => ({ lean: async () => ({ authorStudent: "s1" }) }) });
+  Student.exists.mockResolvedValue(null);
+  expect(await isOnPublicProfile(ID)).toBe(false);
+  expect(Student.exists.mock.calls[0][0]["publicProfile.visibility"]).toBe("PUBLIC");
+});
+
+it("opens writing without a school, but no school screen", () => {
+  expect(isOpenWithoutSchool("/student/writing")).toBe(true);
+  for (const path of ["/student/school-wall", "/student/learning/cas", "/student/writing-other"]) expect(isOpenWithoutSchool(path)).toBe(false);
+});

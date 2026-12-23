@@ -1,5 +1,11 @@
 import mongoose from "mongoose";
-import { STUDENT_STATUSES } from "../studentStatus.js";
+import { NO_SCHOOL_STATUSES, STUDENT_STATUSES } from "../studentStatus.js";
+
+// A school and a roll number are required for every student a school has. Only
+// a student no school is connected to (NO_SCHOOL_STATUSES) may have neither.
+function belongsToSchool() {
+  return !NO_SCHOOL_STATUSES.includes(this?.status);
+}
 
 /**
  * Student Schema
@@ -16,6 +22,9 @@ import { STUDENT_STATUSES } from "../studentStatus.js";
  * - SUSPENDED: Temporarily inactive (disciplinary action)
  * - INACTIVE: No longer enrolled (transferred out, dropped out)
  * - ALUMNI / GRADUATED: passed out of the school's highest grade
+ * - INDEPENDENT: joined Praavyo alone; no school connected yet
+ * - MERGED: joined into the record the student's school already had
+ * - BLOCKED: an independent student Super Admin has blocked
  *
  * Soft Delete: Uses status instead of hard delete to preserve data
  */
@@ -193,7 +202,7 @@ const StudentSchema = new mongoose.Schema(
     },
     rollNumber: {
       type: String,
-      required: [true, "Please provide a roll number"],
+      required: [belongsToSchool, "Please provide a roll number"],
       trim: true,
     },
     // The school's own registration number for the student, printed on report
@@ -241,6 +250,20 @@ const StudentSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    // A new photo waiting for approval, or returned with a reason. Not set
+    // when there is none (lib/students/studentPhotos.js).
+    photoRequest: {
+      type: new mongoose.Schema(
+        {
+          asset: { type: mongoose.Schema.Types.ObjectId, ref: "MediaAsset", required: true },
+          status: { type: String, enum: ["PENDING", "RETURNED"], default: "PENDING" },
+          reason: { type: String, trim: true, maxlength: 300, default: "" },
+          requestedAt: { type: Date, default: Date.now },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
     // Explicit profile-level visibility. Existing and new students are private
     // until the owner opts in; public records alone must not create a profile.
     publicProfile: {
@@ -284,8 +307,20 @@ const StudentSchema = new mongoose.Schema(
     school: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true,
+      required: [belongsToSchool, "Please provide a school"],
     },
+    // INDEPENDENT students only: the school they SAY they attend. Never proof
+    // of enrollment, so never use it to give a school access.
+    claimedSchool: {
+      name: { type: String, trim: true, maxlength: 160, default: "" },
+      school: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    },
+    // INDEPENDENT students only: the academic year (AD start) their grade was
+    // last confirmed for. No school promotes them, so they confirm it yearly.
+    gradeYearStart: { type: Number, default: null },
+    // MERGED records only: the school's record this one was joined into.
+    mergedInto: { type: mongoose.Schema.Types.ObjectId, ref: "Student", default: null },
+    mergedAt: { type: Date, default: null },
     
     // Student status management. Meanings and the shared "off the roster"
     // list live in packages/db/studentStatus.js.
@@ -389,8 +424,8 @@ StudentSchema.index(
 StudentSchema.index({ "enrollments.school": 1, "enrollments.academicYearStart": -1 });
 
 // A dev server keeps models across hot reloads; drop one built from an older
-// schema (before TRANSFERRED_OUT) so the current definition is registered.
-if (mongoose.models.Student && !mongoose.models.Student.schema.path("transferOut.toSchoolName")) {
+// schema (before INDEPENDENT) so the current definition is registered.
+if (mongoose.models.Student && !mongoose.models.Student.schema.path("claimedSchool.name")) {
   delete mongoose.models.Student;
 }
 

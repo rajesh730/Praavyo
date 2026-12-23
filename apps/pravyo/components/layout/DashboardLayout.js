@@ -70,11 +70,14 @@ export default function DashboardLayout({ children, isPending = false }) {
   const role = session?.user?.role || 'SCHOOL_ADMIN';
   // Lifelong accounts (left the school) have no school notices to ring.
   const isLifelong = Boolean(session?.user?.lifelong);
-  const navLinks = isPending ? [] : getRoleNavigationLinks(role, { lifelong: isLifelong });
+  // Independent students have no school work, but they do get event alerts.
+  const isIndependent = Boolean(session?.user?.independent);
+  const navLinks = isPending ? [] : getRoleNavigationLinks(role, { lifelong: isLifelong, independent: isIndependent });
   const tabLinks = getTabLinks(role, navLinks);
   const isActive = (link) => isNavLinkActive(link, pathname, currentTab);
-  const hasSchoolWork = !isPending && !isLifelong && !session?.error;
-  const NotificationCenter = hasSchoolWork ? NOTIFICATION_CENTERS[role] : null;
+  const hasSchoolWork = !isPending && !isLifelong && !isIndependent && !session?.error;
+  const hasAlerts = hasSchoolWork || (!isPending && isIndependent && !session?.error);
+  const NotificationCenter = hasAlerts ? NOTIFICATION_CENTERS[role] : null;
 
   const userName = session?.user?.name || session?.user?.email || 'Praavyo';
   const roleName = { SUPER_ADMIN: 'Praavyo admin', SCHOOL_ADMIN: 'School office', TEACHER: 'Teacher', STUDENT: 'Student', ORGANIZER: 'Organiser' }[role] || '';
@@ -118,7 +121,7 @@ export default function DashboardLayout({ children, isPending = false }) {
           <div className="app-frame">
             {/* Roles whose alerts ring the device (lib/devicePush.js). */}
             {/* Not on the pages that show the full notifications card. */}
-            {DEVICE_PUSH_ROLES.has(role) && hasSchoolWork &&
+            {DEVICE_PUSH_ROLES.has(role) && hasAlerts &&
               pathname !== '/student/account' && currentTab !== 'settings' &&
               !(pathname === '/teacher/dashboard' && currentTab === 'profile') && <DevicePushBanner role={role} />}
             {children}
@@ -132,7 +135,7 @@ export default function DashboardLayout({ children, isPending = false }) {
         isActive={isActive}
         onOpenMenu={() => setIsNavOpen((prev) => !prev)}
         menuOpen={isNavOpen}
-        indicatorsEnabled={hasSchoolWork}
+        indicatorsEnabled={hasAlerts}
       />
     </div>
   );

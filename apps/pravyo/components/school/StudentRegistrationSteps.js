@@ -18,6 +18,7 @@ const labelOf = (list, value) => list.find(([key]) => key === value)?.[1] || "";
  */
 export default function StudentRegistrationSteps({
   form, onChange, grades, sections, calendar, saving, step, onStep, onSubmit, registered, onAddAnother, listHref,
+  submitLabel = "Register student", savingLabel = "Registering…",
 }) {
   const [problems, setProblems] = useState({});
   const topRef = useRef(null);
@@ -66,10 +67,14 @@ export default function StudentRegistrationSteps({
     return (
       <div className="py-4 text-center" role="status">
         <CircleCheck size={48} className="mx-auto text-success" aria-hidden />
-        <h2 className="mt-3">{registered.name} is registered</h2>
-        <p className="mt-1 text-sm text-muted">Give the student these details to sign in. They change the password themselves.</p>
+        <h2 className="mt-3">{registered.name} is {registered.connected ? "connected" : "registered"}</h2>
+        <p className="mt-1 text-sm text-muted">
+          {registered.connected
+            ? "They sign in with their own email and password. The IEMIS number works too."
+            : "Give the student these details to sign in. They change the password themselves."}
+        </p>
         <dl className="mx-auto mt-4 max-w-sm divide-y divide-line rounded-card border border-line text-left">
-          {[["IEMIS number", registered.iemis], ["Password", registered.password]].map(([name, value]) => (
+          {[["IEMIS number", registered.iemis || "Not added"], ["Password", registered.connected ? "The student's own" : registered.password]].map(([name, value]) => (
             <div key={name} className="flex items-center justify-between gap-3 px-4 py-3">
               <dt className="text-sm text-muted">{name}</dt>
               <dd className="m-0 break-all text-base font-semibold text-ink">{value}</dd>
@@ -221,7 +226,7 @@ export default function StudentRegistrationSteps({
           </button>
         )}
         <button type="submit" className="btn btn-primary flex-1 lg:ml-auto lg:flex-none" disabled={saving}>
-          {step === 3 ? (saving ? "Registering…" : "Register student") : <>Next <ArrowRight aria-hidden /></>}
+          {step === 3 ? (saving ? savingLabel : submitLabel) : <>Next <ArrowRight aria-hidden /></>}
         </button>
       </div>
     </form>

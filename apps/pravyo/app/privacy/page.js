@@ -15,7 +15,7 @@ export default function PrivacyPolicyPage() {
       eyebrow="Legal"
       title="Privacy Policy"
       intro="Praavyo helps schools showcase student talent, events, and verified achievements. Because we work with schools and students, we take privacy seriously. This page explains, in plain language, what information we store and how it is used."
-      updated="July 13, 2026"
+      updated="December 23, 2026"
     >
       <InfoSection title="What information we collect">
         <p>
@@ -28,6 +28,17 @@ export default function PrivacyPolicyPage() {
           student name, grade, roll number, and optionally a parent or guardian
           contact email. Students may also create writings and earn
           achievements and certificates through school and platform events.
+        </p>
+        <p>
+          <strong>Students who join without a school:</strong> name, grade,
+          email, password and a parent&apos;s phone number, and, only if they
+          choose, their own phone number and their school&apos;s name.
+        </p>
+        <p>
+          <strong>Student photos:</strong> only if the student adds one. The
+          school, or Praavyo for students without a school, approves it before
+          linked guardians see it. It is public only while the
+          student&apos;s own profile is public.
         </p>
         <p>
           <strong>Teacher information:</strong> registered by the school —
@@ -48,8 +59,9 @@ export default function PrivacyPolicyPage() {
         <ul>
           <li>Schools choose what appears on their public profile.</li>
           <li>
-            Student writings appear publicly only after the school publishes
-            them (for example in a school magazine or wall).
+            A school decides which of its students&apos; writings appear publicly.
+            A student without a school decides this for their own writing,
+            and Praavyo can delete it.
           </li>
           <li>
             Achievements and certificates appear publicly only when results are
@@ -70,6 +82,16 @@ export default function PrivacyPolicyPage() {
           registering students or publishing student work. Parents or guardians
           can contact their school, or us directly, to review or remove a
           student&apos;s information.
+        </p>
+        <p>
+          A student up to Grade 10 may also join without a school, for
+          learning. Their details are used only for learning, events,
+          certificates and their portfolio. Their profile starts private, and
+          the student decides if it is public. We ask for a parent&apos;s phone
+          number. Organisers of an event the student joins, and approved
+          organisers who open a public profile, can see that number so they
+          can contact the parent. They do not see the student&apos;s own phone
+          or email.
         </p>
       </InfoSection>
 

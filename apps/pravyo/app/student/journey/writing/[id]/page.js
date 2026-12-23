@@ -27,8 +27,8 @@ export default async function StudentJourneyWritingPage({ params }) {
         <StudentMagazineArticleReader
           articleId={id}
           apiBasePath="/api/student/journey/writing"
-          backHref="/student/journey"
-          backLabel="Back to My Journey"
+          backHref="/student/journey/writing"
+          backLabel="Back to my writing"
           relatedHrefPrefix="/student/journey/writing/"
         />
       </div>

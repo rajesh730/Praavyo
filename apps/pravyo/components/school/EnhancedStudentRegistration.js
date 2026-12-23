@@ -5,6 +5,8 @@ import Modal from "../shared/Modal";
 import CSVUploader from "../shared/CSVUploader";
 import { STUDENT_DRAFT_PREFIX } from "@pravyo/ui/signOutDevice";
 import StudentRegistrationSteps from "@/components/school/StudentRegistrationSteps";
+import ConnectStudentPanel from "@/components/school/ConnectStudentPanel";
+import { formatConnectCode, normalizeConnectCode } from "@pravyo/core/independentStudents";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
 import { DEFAULT_STUDENT_PASSWORD } from "@/lib/auth/passwordGenerator";
 import {
@@ -59,7 +61,7 @@ const EnhancedStudentRegistration = ({ schoolId, onSuccess }) => {
   };
 
   const { calendar } = useCalendarPreference();
-  const [activeTab, setActiveTab] = useState("single"); // 'single' or 'bulk'
+  const [activeTab, setActiveTab] = useState("single"); // 'single', 'code' or 'bulk'
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -72,12 +74,23 @@ const EnhancedStudentRegistration = ({ schoolId, onSuccess }) => {
 
   // Form State
   const draftKey = `${STUDENT_DRAFT_PREFIX}${schoolId || ""}`;
-  const [formData, setFormData] = useState(() => readDraft(draftKey).form);
-  const [step, setStep] = useState(() => readDraft(draftKey).step);
+  const [draftForm, setFormData] = useState(() => readDraft(draftKey).form);
+  const [draftStep, setStep] = useState(() => readDraft(draftKey).step);
+  // Set while a student's own account is being connected: { code, student,
+  // form, step }. Kept apart from the draft, which would survive a refresh
+  // without the code and then create a second account.
+  const [connecting, setConnecting] = useState(null);
+  const [mergeMatch, setMergeMatch] = useState(null);
+  const formData = connecting ? connecting.form : draftForm;
+  const step = connecting ? connecting.step : draftStep;
   const [registered, setRegistered] = useState(null);
 
   // Typed details survive a refresh in this tab, until saved or signed out.
   const saveDraft = (form, nextStep) => {
+    if (connecting) {
+      setConnecting({ ...connecting, form, step: nextStep });
+      return;
+    }
     setFormData(form);
     setStep(nextStep);
     try { sessionStorage.setItem(draftKey, JSON.stringify({ form, step: nextStep })); } catch { /* storage blocked: the form still works */ }
@@ -165,10 +178,15 @@ const EnhancedStudentRegistration = ({ schoolId, onSuccess }) => {
         school: schoolId,
       };
 
-      const response = await fetch("/api/students/register", {
+      if (connecting) {
+        // What the school left empty stays as the student gave it.
+        if (!formData.dateOfBirth) delete payload.dateOfBirth;
+        if (!formData.gender) delete payload.gender;
+      }
+      const response = await fetch(connecting ? "/api/school/student-connect" : "/api/students/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(connecting ? { ...payload, action: "add", code: connecting.code } : payload),
       });
 
       const data = await readJson(response);
@@ -184,6 +202,10 @@ const EnhancedStudentRegistration = ({ schoolId, onSuccess }) => {
         throw new Error(data.message || "Registration failed");
       }
 
+      if (connecting) {
+        finishConnecting({ name: formData.fullName.trim(), iemisNumber: data.data?.iemisNumber });
+        return;
+      }
       setRegistered({
         name: formData.fullName.trim(),
         iemis: formData.iemisNumber.trim().toUpperCase(),
@@ -199,6 +221,35 @@ const EnhancedStudentRegistration = ({ schoolId, onSuccess }) => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const startConnecting = ({ code, student }) => {
+    setError("");
+    setRegistered(null);
+    setConnecting({
+      code,
+      student,
+      step: 0,
+      form: { ...EMPTY_FORM, fullName: student.name, grade: grades.includes(student.grade) ? student.grade : "" },
+    });
+    setActiveTab("single");
+    scrollToTop();
+  };
+
+  const finishConnecting = ({ name, iemisNumber }) => {
+    setRegistered({ name, iemis: iemisNumber, connected: true });
+    setConnecting(null);
+    setMergeMatch(null);
+    setActiveTab("single");
+    scrollToTop();
+    if (onSuccess) onSuccess();
+  };
+
+  const chooseTab = (tab) => {
+    setConnecting(null);
+    setMergeMatch(null);
+    setError("");
+    setActiveTab(tab);
   };
 
   const handleBulkUpload = async (parsedData) => {
@@ -442,7 +493,15 @@ const EnhancedStudentRegistration = ({ schoolId, onSuccess }) => {
               className="btn btn-secondary"
               disabled={loading}
               onClick={() => {
+                const match = duplicateWarning?.details?.matches?.[0];
                 setDuplicateWarning(null);
+                if (connecting && match) {
+                  // Their record is already here: join the two instead.
+                  setMergeMatch({ code: connecting.code, student: connecting.student, match });
+                  setConnecting(null);
+                  setActiveTab("code");
+                  return;
+                }
                 setError("Registration cancelled. Use the existing student record if this is the same student.");
               }}
             >
@@ -466,19 +525,27 @@ const EnhancedStudentRegistration = ({ schoolId, onSuccess }) => {
       </Modal>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <h1>Add student</h1>
-      <div className="grid grid-cols-2 gap-1 rounded-card bg-brand-soft p-1">
+      <div className="grid grid-cols-3 gap-1 rounded-card bg-brand-soft p-1">
             <button 
                 type="button"
                 aria-pressed={activeTab === "single"}
-                onClick={() => setActiveTab("single")}
+                onClick={() => chooseTab("single")}
                 className={`btn btn-ghost font-semibold transition-colors ${activeTab === 'single' ? 'bg-brand text-white' : 'text-muted hover:bg-surface hover:text-brand-strong'}`}
             >
                 One student
             </button>
+            <button
+                type="button"
+                aria-pressed={activeTab === "code"}
+                onClick={() => chooseTab("code")}
+                className={`btn btn-ghost font-semibold transition-colors ${activeTab === 'code' ? 'bg-brand text-white' : 'text-muted hover:bg-surface hover:text-brand-strong'}`}
+            >
+                Has a code
+            </button>
             <button 
                 type="button"
                 aria-pressed={activeTab === "bulk"}
-                onClick={() => setActiveTab("bulk")}
+                onClick={() => chooseTab("bulk")}
                 className={`btn btn-ghost font-semibold transition-colors ${activeTab === 'bulk' ? 'bg-brand text-white' : 'text-muted hover:bg-surface hover:text-brand-strong'}`}
             >
                 Many (CSV file)
@@ -586,7 +653,23 @@ const EnhancedStudentRegistration = ({ schoolId, onSuccess }) => {
         </div>
       )}
 
-      {activeTab === "single" ? (
+      {connecting && activeTab === "single" && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-card bg-brand-soft p-3 text-sm">
+          <p className="text-ink">
+            Connecting <strong>{connecting.student.name}</strong> ({formatConnectCode(normalizeConnectCode(connecting.code))}). Check every detail and correct what is wrong.
+          </p>
+          <button type="button" className="btn btn-secondary btn-sm" disabled={loading} onClick={() => chooseTab("code")}>Cancel</button>
+        </div>
+      )}
+
+      {activeTab === "code" ? (
+        <ConnectStudentPanel
+          key={mergeMatch?.code || "new"}
+          initial={mergeMatch}
+          onAddNew={startConnecting}
+          onConnected={finishConnecting}
+        />
+      ) : activeTab === "single" ? (
         <StudentRegistrationSteps
           form={formData}
           onChange={(form) => saveDraft(form, step)}
@@ -598,6 +681,8 @@ const EnhancedStudentRegistration = ({ schoolId, onSuccess }) => {
           onStep={(next) => { setError(""); saveDraft(formData, next); }}
           onSubmit={() => handleSubmit()}
           registered={registered}
+          submitLabel={connecting ? "Connect student" : undefined}
+          savingLabel={connecting ? "Connecting…" : undefined}
           onAddAnother={() => { setRegistered(null); setStep(0); }}
           listHref="/school/dashboard?tab=students"
         />

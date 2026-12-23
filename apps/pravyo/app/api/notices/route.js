@@ -10,6 +10,7 @@ import { publishNoticeRealtimeEvent } from "@/lib/notifications/noticeRealtime";
 import { publishNoticeToParents } from "@/lib/notifications/service";
 import { pushNoticePublished } from "@/lib/notifications/devicePush";
 import { resolveTargetStudents } from "@/lib/notices/noticeTargets";
+import { platformAudience } from "@/lib/notices/platformAudience";
 
 export const GET = defineRoute(
   { roles: [], errorMessage: "Failed to fetch notices" },
@@ -153,6 +154,11 @@ export const POST = defineRoute(
       return validationError("At least one target audience must be selected");
     }
 
+    const platformTargets = normalizedScope === "PLATFORM" ? platformAudience(targetAudience) : null;
+    if (normalizedScope === "PLATFORM" && !platformTargets) {
+      return validationError("Choose schools, students without a school, or both");
+    }
+
     // Chosen families: every ticked audience narrows to them (their parents,
     // the students themselves, the teachers of their grades). Empty = whole
     // grades as chosen.
@@ -183,7 +189,7 @@ export const POST = defineRoute(
       visibility: normalizedVisibility,
       targetAudience:
         normalizedScope === "PLATFORM"
-          ? { students: false, teachers: false, parents: false }
+          ? platformTargets
           : targetAudience,
       grades: noticeGrades,
       targetStudents: chosenStudents,

@@ -16,6 +16,7 @@ import {
   getOrderedRounds,
   getInitialStatusForRound,
 } from "@/lib/events/competitionFlow";
+import { visibleEntries, withParentPhones } from "@/lib/events/independentEntry";
 import { canCreateRounds } from "@pravyo/core/eventWorkflow";
 import "@/models/Student";
 import "@/models/User";
@@ -119,9 +120,9 @@ export async function GET(req, props) {
     });
 
     return NextResponse.json({
-      rounds: rounds.map((round) => ({
-        ...round,
-        participants: participantsByRound.get(String(round._id)) || [],
+      rounds: await Promise.all(rounds.map(async (round) => {
+        const visible = visibleEntries(participantsByRound.get(String(round._id)) || [], access);
+        return { ...round, participants: canManage ? await withParentPhones(visible) : visible };
       })),
     });
   } catch (error) {

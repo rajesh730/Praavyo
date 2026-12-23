@@ -258,9 +258,6 @@ export default function ShowcaseProfileManager() {
                   <h1 className="font-semibold text-ink">
                     Public School Showcase
                   </h1>
-                  <p className="mt-1 text-sm text-muted">
-                    What people see about your school before they sign in.
-                  </p>
                 </div>
               </div>
               {/* Signed-in schools stay in the dashboard: share the public page, don't open it. */}
@@ -407,9 +404,6 @@ export default function ShowcaseProfileManager() {
                 className="input w-full"
                 placeholder="https://schoolname.edu.np"
               />
-              <p className="mt-2 text-xs text-muted">
-                This link will be displayed on your public profile.
-              </p>
             </label>
           </section>
 
@@ -419,10 +413,7 @@ export default function ShowcaseProfileManager() {
                 <FaGlobe className="text-brand-strong" />
                 Social Media &amp; Contact
               </h2>
-              <p className="mt-1 text-xs text-muted">
-                Add the channels families can follow you on. Only the ones you fill
-                in are shown on your public profile.
-              </p>
+              <p className="mt-1 text-xs text-muted">Only the ones you fill in are shown.</p>
             </div>
 
             <div className="grid gap-3 md:grid-cols-2">
@@ -555,9 +546,6 @@ export default function ShowcaseProfileManager() {
               <FaChartIcon />
               Public Activity Metrics
             </h2>
-            <p className="mt-2 text-xs font-semibold leading-5 text-muted">
-              Track how your school is performing on the public platform.
-            </p>
             <div className="mt-4 space-y-3">
               <MetricRow label="Events Hosted" value={metrics.eventsHosted || 0} icon={FaCalendarAlt} />
               <MetricRow label="Joined Events" value={metrics.eventsParticipated || 0} icon={FaUsers} />

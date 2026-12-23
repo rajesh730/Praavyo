@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { BellRing, BellOff, X } from "lucide-react";
 import {
+  forgetThisDevice,
   isPushSupported,
   loadPushStatus,
   needsHomeScreenInstall,
@@ -20,6 +21,27 @@ function readDismissed() {
   }
 }
 
+// "Turn off" in Settings. Remembered on this browser, because the browser's own
+// permission stays granted and would otherwise switch alerts back on.
+const offKey = (role) => `praavyo:device-push-off:${role}`;
+
+function isTurnedOff(role) {
+  try {
+    return window.localStorage.getItem(offKey(role)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function rememberTurnedOff(role, off) {
+  try {
+    if (off) window.localStorage.setItem(offKey(role), "1");
+    else window.localStorage.removeItem(offKey(role));
+  } catch {
+    // Private mode: applies to this page view only.
+  }
+}
+
 /**
  * Turns on phone/laptop notifications for the signed-in account (owner,
  * 2026-11-22: every notice must ring the device and stay in its tray).
@@ -30,7 +52,9 @@ function readDismissed() {
  * - Blocked: how to allow it again in the browser's site settings.
  * - iPhone Safari: Add to Home Screen first, the only way iOS allows it.
  *
- * `variant="card"` is the always-visible version for the Permissions section
+ * - Turned off in Settings: stays off until turned on again there.
+ *
+ * `variant="card"` is the always-visible version for the Notifications section
  * of every role's settings (components/notifications/PermissionsSection.js),
  * with a test button so anyone can check their device really rings.
  */
@@ -59,6 +83,7 @@ export default function DevicePushBanner({ role, variant = "banner" }) {
         }
         setPublicKey(status.publicKey || "");
         if (Notification.permission === "denied") return set({ phase: "blocked" });
+        if (isTurnedOff(role)) return set({ phase: "off" });
         if (Notification.permission === "granted") {
           await subscribeThisDevice(role, status.publicKey);
           if (active) set({ phase: "on" });
@@ -81,12 +106,24 @@ export default function DevicePushBanner({ role, variant = "banner" }) {
       if (permission === "denied") return set({ phase: "blocked", busy: false });
       if (permission !== "granted") return set({ busy: false });
       await subscribeThisDevice(role, publicKey);
+      rememberTurnedOff(role, false);
       const message = await sendTestNotification().catch(() => "");
       set({ phase: "on", busy: false, message: message ? "Notifications are on. A test notification was sent to this device." : "" });
     } catch (error) {
       set({ busy: false, message: error.message });
     }
   }, [publicKey, role]);
+
+  const turnOff = useCallback(async () => {
+    set({ busy: true, message: "" });
+    try {
+      await forgetThisDevice();
+      rememberTurnedOff(role, true);
+      set({ phase: "off", busy: false });
+    } catch (error) {
+      set({ busy: false, message: error.message });
+    }
+  }, [role]);
 
   const test = useCallback(async () => {
     set({ busy: true, message: "" });
@@ -154,6 +191,11 @@ export default function DevicePushBanner({ role, variant = "banner" }) {
       title: "Notifications are on for this device",
       text: "Every new Praavyo alert rings this device and stays in its notifications until you open it.",
     },
+    off: {
+      icon: BellOff,
+      title: "Notifications are off on this device",
+      text: "New alerts still appear in the bell inside Praavyo.",
+    },
     blocked: {
       icon: BellOff,
       title: "Notifications are blocked in this browser",
@@ -196,14 +238,19 @@ export default function DevicePushBanner({ role, variant = "banner" }) {
           {message && phase !== "error" && <p className="mt-1 text-sm font-semibold text-brand-strong">{message}</p>}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {phase === "ask" && (
+          {(phase === "ask" || phase === "off") && (
             <button type="button" onClick={turnOn} disabled={busy} className="btn btn-primary btn-sm">
               {busy ? "Turning on…" : "Turn on"}
             </button>
           )}
           {phase === "on" && (
             <button type="button" onClick={test} disabled={busy} className="btn btn-secondary btn-sm">
-              {busy ? "Sending…" : "Send a test"}
+              {busy ? "Please wait…" : "Send a test"}
+            </button>
+          )}
+          {phase === "on" && variant === "card" && (
+            <button type="button" onClick={turnOff} disabled={busy} className="btn btn-ghost btn-sm">
+              Turn off
             </button>
           )}
           {variant === "banner" && (phase === "on" || !needsPersistentAlerts) && (

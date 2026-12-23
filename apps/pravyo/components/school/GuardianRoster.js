@@ -205,10 +205,6 @@ export default function GuardianRoster() {
           <h1 className="font-semibold text-ink">
             Parents &amp; Guardians
           </h1>
-          <p className="mt-1 text-sm text-muted">
-            Every student and who can see them. Connect guardians, print access
-            cards, and find the families nobody has reached yet.
-          </p>
         </div>
         <div className="page-actions flex flex-wrap items-center gap-2">
           <button

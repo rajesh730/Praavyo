@@ -25,7 +25,6 @@ export default async function TeacherNoticesPage() {
           icon={Bell}
           eyebrow="Teacher"
           title="Notices"
-          description="Notices your school sends to teachers, events for your grades, and updates about your classes."
         />
         <TeacherNoticeList />
       </div>

@@ -6,7 +6,6 @@ import {
   internalServerError,
 } from "@/lib/infrastructure/apiResponse";
 import { requireParentChild } from "@/lib/parents/parentAccess";
-import { normalizeWritingCategory } from "@pravyo/core/writingCategories";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +35,7 @@ export async function GET(request, { params }) {
       isDeleted: { $ne: true },
     })
       .select(
-        "title content images coverImage tags category school createdAt publishedAt updatedAt status reviewNote reviewedBy isMagazinePublished magazineIssue magazineIssueAssignedAt magazinePublishedAt isGlobalWallPublished"
+        "title content coverImage tags school createdAt publishedAt updatedAt status reviewNote reviewedBy isMagazinePublished magazineIssue magazineIssueAssignedAt magazinePublishedAt isGlobalWallPublished"
       )
       .populate("magazineIssue", "title status publishedAt")
       .lean();
@@ -54,9 +53,7 @@ export async function GET(request, { params }) {
       writing: {
         id: String(article._id),
         title: article.title,
-        category: normalizeWritingCategory(article.category),
         content: article.content || "",
-        images: article.images || [],
         coverImage: article.coverImage || null,
         tags: article.tags || [],
         date: article.publishedAt || article.updatedAt || article.createdAt || null,

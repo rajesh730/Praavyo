@@ -105,7 +105,6 @@ function TalentDiscovery() {
     <main className="space-y-4">
       <div>
         <h1>Talent</h1>
-        <p className="mt-1 text-sm text-muted">Find talented students, then invite them to an opportunity, an event or a training.</p>
       </div>
       <div className="flex flex-wrap gap-2">
         <Link href="/organizer/events" className="btn btn-secondary btn-sm"><CalendarPlus aria-hidden /> Organise an event</Link>
@@ -436,7 +435,7 @@ function Opportunities({ categories, onCatalogAdd, setMessage }) {
           </div>
         </fieldset>
         <div className="sm:col-span-2"><AudiencePicker value={form} onChange={set} /></div>
-        <p className="text-sm text-muted sm:col-span-2">Praavyo checks it first. Once approved, these schools are told, each school picks its students, and each student confirms.</p>
+        <p className="text-sm text-muted sm:col-span-2">Praavyo checks it before schools are told.</p>
         {problem && <div className="sm:col-span-2"><AlertBanner type="error" title="Not sent" message={problem} /></div>}
         <div className="flex flex-wrap gap-2 sm:col-span-2">
           <button type="submit" className="btn btn-primary max-sm:w-full" disabled={saving}>{saving ? "Sending..." : "Send for approval"}</button>

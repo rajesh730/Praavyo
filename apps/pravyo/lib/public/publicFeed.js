@@ -2,6 +2,7 @@ import connectDB from "@/lib/infrastructure/db";
 import Achievement from "@/models/Achievement";
 import Event from "@/models/Event";
 import { getActiveCertificateFilter } from "@/lib/events/certificates";
+import { publicResultIdentity } from "@pravyo/core/independentStudents";
 import "@/models/User";
 import "@/models/Student";
 
@@ -16,22 +17,21 @@ function cleanText(value, fallback = "") {
 }
 
 function serializeResult(achievement) {
+  const shown = publicResultIdentity(achievement);
   return {
     id: `result-${achievement._id}`,
     type: "result",
     date: toIsoDate(achievement.awardedAt || achievement.certificateIssuedAt),
-    title: achievement.title,
+    // The stored title ends with the student's name.
+    title: achievement.school ? achievement.title : shown.name,
     placement: cleanText(achievement.placement, "PARTICIPANT").replaceAll(
       "_",
       " "
     ),
-    recipientName:
-      achievement.certificateRecipientName ||
-      achievement.student?.name ||
-      "Student",
-    schoolName: achievement.school?.schoolName || "School",
+    recipientName: shown.name,
+    schoolName: shown.schoolName,
     eventTitle: achievement.event?.title || "Published event result",
-    certificateUrl: achievement.certificateUrl || "",
+    certificateUrl: shown.certificateUrl,
   };
 }
 

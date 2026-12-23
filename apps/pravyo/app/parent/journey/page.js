@@ -21,7 +21,6 @@ const FILTERS = [
   { key: "ALL", labelKey: "journey.all" },
   { key: "ACHIEVEMENTS", labelKey: "journey.achievements" },
   { key: "WRITING", labelKey: "journey.writing" },
-  { key: "RESEARCH", labelKey: "journey.research" },
   { key: "EVENTS", labelKey: "journey.events" },
   { key: "CERTIFICATES", labelKey: "journey.certificates" },
 ];

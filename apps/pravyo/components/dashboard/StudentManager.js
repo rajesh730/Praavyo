@@ -530,9 +530,6 @@ export default function StudentManager({ initialGrade, hideGradeFilter = false }
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h1 className="font-semibold text-ink">Students</h1>
-            <p className="mt-1 text-sm text-muted">
-              Find a student, or add a new one.
-            </p>
           </div>
           <div className="page-actions flex flex-wrap items-center gap-2">
             {(!isPhone || moreOpen) && (

@@ -83,10 +83,7 @@ export default function SectionManager() {
     <section className="max-w-5xl space-y-4">
       <header>
         <h1>Sections</h1>
-        <p className="mt-1 text-sm text-muted">
-          The sections listed here are the only ones shown anywhere in Praavyo and CAS. Changes save immediately.
-          Published results keep the section they were issued under, even after it is deleted.
-        </p>
+        <p className="mt-1 text-sm text-muted">Changes save immediately. Published results keep their section, even after it is deleted.</p>
       </header>
 
       {notice && <AlertBanner type={notice.type} title={notice.title} message={notice.message} />}

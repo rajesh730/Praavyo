@@ -8,9 +8,7 @@ import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
 import { formatDate, formatMonthYear } from "@/lib/shared/nepaliDate";
-import { KIND_OPTIONS } from "@/components/portfolio/MyPortfolio";
-
-const KIND_LABEL = Object.fromEntries(KIND_OPTIONS);
+import { portfolioKindLabel } from "@/lib/portfolio/portfolioKinds";
 
 async function fetchRequests() {
   const response = await fetch("/api/teacher/verifications", { cache: "no-store" });
@@ -75,7 +73,7 @@ export default function TeacherVerificationsPage() {
           icon={BadgeCheck}
           eyebrow="Teacher"
           title="Portfolio verifications"
-          description="Students, current and former, ask you to confirm entries in their portfolio. Confirm only what you know to be true."
+          description="Confirm only what you know to be true."
         />
         {error && <div className="mb-4"><AlertBanner type="error" title="Verifications" message={error} /></div>}
         {done && <p className="mb-4 rounded-control bg-success-soft px-3 py-2 text-sm text-ink">{done}</p>}
@@ -97,7 +95,7 @@ export default function TeacherVerificationsPage() {
                     </p>
                     <p className="mt-1 font-semibold text-ink">{row.title}</p>
                     <p className="text-sm text-muted">
-                      {[KIND_LABEL[row.kind] || "Other", row.organisation, period(row)].filter(Boolean).join(" · ")}
+                      {[portfolioKindLabel(row), row.organisation, period(row)].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                   {row.requestedAt && <span className="text-xs text-muted">Asked {formatDate(row.requestedAt, calendar)}</span>}

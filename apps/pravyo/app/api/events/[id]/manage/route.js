@@ -9,6 +9,8 @@ import EventSchoolInvitation from "@/models/EventSchoolInvitation";
 import ParticipationRequest from "@/models/ParticipationRequest";
 import { buildParticipationLifecycle } from "@/lib/shared/lifecycle";
 import { getStudentViewerForEvent } from "@/lib/events/eventRoundAccess";
+import { visibleEntries } from "@/lib/events/independentEntry";
+import { INDEPENDENT_STUDENT_LABEL } from "@pravyo/core/independentStudents";
 
 function isTeamEvent(event) {
   return String(event?.participationFormat || "INDIVIDUAL").toUpperCase() === "TEAM";
@@ -95,6 +97,8 @@ export async function GET(req, context) {
     // enrolled in. Mutations live in other routes that still require manage access.
     const viewerStudent = await getStudentViewerForEvent(event, session);
     const isReadOnlyViewer = Boolean(viewerStudent);
+    // Joined Praavyo alone: sees the event and their own entry, nobody else's.
+    const isIndependentViewer = isReadOnlyViewer && !viewerStudent.school;
 
     const schoolScopeId =
       session.user.role === "SCHOOL_ADMIN" && event.eventScope === "PLATFORM"
@@ -128,15 +132,20 @@ export async function GET(req, context) {
     }
 
     // Get all participation requests
-    const requests = await ParticipationRequest.find({
+    const requestRows = await ParticipationRequest.find({
       event: eventId,
-      ...(schoolScopeId ? { school: schoolScopeId } : {}),
+      ...(isIndependentViewer
+        ? { student: viewerStudent._id }
+        : schoolScopeId
+        ? { school: schoolScopeId }
+        : {}),
     })
       .populate("student", "name email grade")
       .populate("captainStudent", "name grade")
       .populate("school", "schoolName name email")
       .populate("approvedBy", "name schoolName email")
       .lean();
+    const requests = visibleEntries(requestRows, { canManage: !isReadOnlyViewer, viewerStudent });
 
     // Organize requests by status
     const organized = {
@@ -172,10 +181,12 @@ export async function GET(req, context) {
         ? countUnits(activeRequests)
         : schoolScoped
         ? activeRequests.length
-        : event.participants.reduce(
-            (sum, p) => sum + (p.students ? p.students.length : 0),
-            0
-          ),
+        : isIndependentViewer
+        ? await ParticipationRequest.countDocuments({
+            event: eventId,
+            status: { $in: ["APPROVED", "ENROLLED"] },
+          })
+        : activeRequests.length,
       pending: countUnits(organized.PENDING),
       approved: countUnits(organized.APPROVED),
       rejected: countUnits(organized.REJECTED),
@@ -192,7 +203,9 @@ export async function GET(req, context) {
     }
 
     // Get per-school breakdown
-    const perSchoolBreakdown = schoolScoped
+    const perSchoolBreakdown = isIndependentViewer
+      ? []
+      : schoolScoped
       ? [
           {
             school: session.user.name || session.user.email || "Your school",
@@ -245,6 +258,12 @@ export async function GET(req, context) {
             : null,
         }));
 
+    const independentCount =
+      schoolScoped || isIndependentViewer ? 0 : activeRequests.filter((request) => !request.school).length;
+    if (independentCount > 0) {
+      perSchoolBreakdown.push({ school: `${INDEPENDENT_STUDENT_LABEL}s`, count: independentCount, limit: null, percentage: null });
+    }
+
     // Real counts for the dashboard sidebar ("At a Glance").
     const [roundStatuses, certificatesIssued] = await Promise.all([
       EventRound.find({ event: event._id }).select("status").lean(),
@@ -270,7 +289,7 @@ export async function GET(req, context) {
           description: event.description,
           date: event.date,
           registrationDeadline: event.registrationDeadline,
-          createdBy: event.createdBy,
+          createdBy: isIndependentViewer ? { name: event.createdBy?.name || "" } : event.createdBy,
           school: event.school,
           status: event.status,
           lifecycleStatus: event.lifecycleStatus,
@@ -285,10 +304,11 @@ export async function GET(req, context) {
           eligibleGrades: event.eligibleGrades,
           maxParticipants: event.maxParticipants,
           maxParticipantsPerSchool: event.maxParticipantsPerSchool,
-          assignedMentors: event.assignedMentors,
+          assignedMentors: isIndependentViewer ? [] : event.assignedMentors,
+          openToIndependents: Boolean(event.openToIndependents),
           ownerType: event.ownerType,
           eventOwnershipType: event.eventOwnershipType,
-          targeting: event.targeting,
+          targeting: isIndependentViewer ? undefined : event.targeting,
           organizerBrand,
         },
         requests: {

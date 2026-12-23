@@ -6,21 +6,22 @@ import Student from "@/models/Student";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
 import { notifySchoolMagazineSubmitted } from "@/lib/notifications/magazineNotifications";
-import { normalizeSubmissionSource, normalizeWritingCategory } from "@pravyo/core/writingCategories";
+import { normalizeSubmissionSource } from "@pravyo/core/writingSource";
 import { findOpenMagazineIssue } from "@/lib/writing/magazineIssues";
 import { buildAuthoredEraSnapshot } from "@/lib/students/studentEnrollment";
-import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
 import {
   cleanupRemovedWritingMedia,
   resolveWritingCover,
-  resolveWritingImages,
 } from "@/lib/writing/writingMedia";
 import { normalizeWritingTags } from "@/lib/writing/writingTags";
 import { WAITING_FOR_SCHOOL } from "@/lib/writing/studentWritings";
+import { independentStatus, publicWritingMessage } from "@/lib/writing/independentWriting";
+import { APIError } from "@/lib/infrastructure/apiResponse";
 
 function buildStudentLookup(session) {
   return {
-    ...buildStudentLookupForSession(session),
+    ...buildEventStudentLookupForSession(session),
   };
 }
 
@@ -36,7 +37,7 @@ export async function GET() {
     await connectDB();
 
     const student = await Student.findOne(buildStudentLookup(session))
-      .select("_id school name grade rollNumber")
+      .select("_id school name grade rollNumber publicProfile.visibility")
       .lean();
 
     if (!student) {
@@ -65,17 +66,17 @@ export async function GET() {
           sourceType: "SCHOOL_MAGAZINE_ARTICLE",
           title: article.title,
           content: article.content,
-          images: article.images || [],
           coverImage: article.coverImage?.url ? article.coverImage : null,
           tags: article.tags || [],
-          category: article.category,
           schoolId: article.school?._id ? String(article.school._id) : "",
           schoolName:
             article.authorSchoolNameSnapshot ||
             article.school?.schoolName ||
             "",
+          // No school: the student decides who sees it.
+          independent: !article.school,
           isTransferredOut:
-            String(article.school?._id || article.school || "") !==
+            Boolean(article.school) && String(article.school?._id || article.school || "") !==
             currentSchoolId,
           submissionSource: article.submissionSource || "FREE_WRITE",
           requestedIssue: article.requestedIssue ? String(article.requestedIssue) : "",
@@ -103,6 +104,8 @@ export async function GET() {
         name: student.name,
         grade: student.grade,
         rollNumber: student.rollNumber,
+        hasSchool: Boolean(student.school),
+        profilePublic: student.publicProfile?.visibility === "PUBLIC",
       },
     });
   } catch (error) {
@@ -126,7 +129,7 @@ export async function POST(request) {
     await connectDB();
 
     const student = await Student.findOne(buildStudentLookup(session))
-      .select("_id school grade name enrollments")
+      .select("_id school grade name enrollments publicProfile.visibility")
       .lean();
 
     if (!student) {
@@ -141,8 +144,9 @@ export async function POST(request) {
     const body = await request.json();
     const title = String(body.title || "").trim();
     const content = String(body.content || "").trim();
-    const category = normalizeWritingCategory(body.category);
-    const submissionSource = normalizeSubmissionSource(body.submissionSource);
+    const school = student.school || null;
+    // The magazine belongs to a school.
+    const submissionSource = school ? normalizeSubmissionSource(body.submissionSource) : "FREE_WRITE";
     // Every new post starts OFF the school wall (owner, 2026-11-22): the
     // school or the grade's class teacher turns it on in the Publishing Desk.
     // A magazine piece never goes on the wall at all.
@@ -168,14 +172,8 @@ export async function POST(request) {
       );
     }
 
-    let images;
     let coverImage;
     try {
-      images = await resolveWritingImages({
-        images: body.images,
-        studentId: student._id,
-        schoolId: student.school,
-      });
       coverImage = await resolveWritingCover({
         coverImage: body.coverImage,
         studentId: student._id,
@@ -192,7 +190,7 @@ export async function POST(request) {
       );
     }
 
-    if (/^[0-9a-f]{24}$/i.test(resubmissionOf)) {
+    if (school && /^[0-9a-f]{24}$/i.test(resubmissionOf)) {
       const article = await SchoolMagazineArticle.findOne({
         _id: resubmissionOf,
         school: student.school,
@@ -202,7 +200,6 @@ export async function POST(request) {
       });
 
       if (article) {
-        const previousImages = article.images || [];
         const previousCover = article.coverImage || null;
         const submittedAt = requestedStatus === "SUBMITTED" ? new Date() : null;
         const previousStatus = article.status;
@@ -218,8 +215,6 @@ export async function POST(request) {
 
         article.title = title;
         article.content = content;
-        article.category = category;
-        article.images = images;
         article.coverImage = coverImage;
         article.tags = tags;
         article.status = requestedStatus;
@@ -243,12 +238,6 @@ export async function POST(request) {
         }
 
         await article.save();
-        await resolveWritingImages({
-          images,
-          studentId: student._id,
-          schoolId: student.school,
-          writingId: article._id,
-        });
         await resolveWritingCover({
           coverImage,
           studentId: student._id,
@@ -256,9 +245,7 @@ export async function POST(request) {
           writingId: article._id,
         });
         await cleanupRemovedWritingMedia({
-          previousImages,
           previousCover,
-          nextImages: images,
           nextCover: coverImage,
           studentId: student._id,
           writingId: article._id,
@@ -291,15 +278,13 @@ export async function POST(request) {
 
     const submittedAt = requestedStatus === "SUBMITTED" ? new Date() : null;
     const article = await SchoolMagazineArticle.create({
-      school: student.school,
+      school,
       authorStudent: student._id,
       ...authoredEra,
       title,
       content,
-      images,
       coverImage,
       tags,
-      category,
       submissionSource,
       requestedIssue,
       status: requestedStatus,
@@ -308,14 +293,9 @@ export async function POST(request) {
       isPublished: false,
       submittedAt,
       firstSubmittedAt: submittedAt,
+      ...(school ? {} : independentStatus(requestedStatus === "SUBMITTED")),
     });
 
-    await resolveWritingImages({
-      images,
-      studentId: student._id,
-      schoolId: student.school,
-      writingId: article._id,
-    });
     await resolveWritingCover({
       coverImage,
       studentId: student._id,
@@ -324,12 +304,12 @@ export async function POST(request) {
     });
 
     publishWorkIndicatorsUpdate("student-writing-created", {
-      schoolId: String(student.school),
+      schoolId: school ? String(school) : "",
       studentId: String(student._id),
       status: article.status,
     });
 
-    if (requestedStatus === "SUBMITTED") {
+    if (school && requestedStatus === "SUBMITTED") {
       runAfterResponse(() => notifySchoolMagazineSubmitted({
         article,
         student,
@@ -341,13 +321,16 @@ export async function POST(request) {
       {
         message:
           requestedStatus === "SUBMITTED"
-            ? (submissionSource === "MAGAZINE" ? "Sent to the school magazine" : WAITING_FOR_SCHOOL)
+            ? (!school ? publicWritingMessage(student) : submissionSource === "MAGAZINE" ? "Sent to the school magazine" : WAITING_FOR_SCHOOL)
             : "Private writing saved",
         article,
       },
       { status: 201 }
     );
   } catch (error) {
+    if (error instanceof APIError) {
+      return NextResponse.json({ message: error.message, code: error.code }, { status: error.status });
+    }
     console.error("POST /api/student/writings error:", error);
     return NextResponse.json(
       { message: "Failed to save writing" },

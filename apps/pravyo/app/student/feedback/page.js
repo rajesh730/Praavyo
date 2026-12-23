@@ -45,7 +45,7 @@ export default function StudentFeedbackPage() {
           icon={FaCommentDots}
           eyebrow="Feedback"
           title="Feedback to your school"
-          description="Tell your school what is going well or what could be better. Your school reads every message."
+          description="Your school reads every message."
         />
         <div className="mt-5">
           <FeedbackForm audience="student" />

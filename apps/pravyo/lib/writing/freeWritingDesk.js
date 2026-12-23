@@ -7,7 +7,6 @@ import { buildMagazineLifecycle } from "@/lib/shared/lifecycle";
 import { serializeMagazineIssue } from "@/lib/writing/magazineIssues";
 import { buildPagination, escapeRegex, parsePagination } from "@/lib/shared/pagination";
 import { getEquivalentGradeValues } from "@/lib/academics/schoolGrades";
-import { normalizeWritingCategory } from "@pravyo/core/writingCategories";
 import { normalizeWritingTags } from "@/lib/writing/writingTags";
 
 /**
@@ -92,9 +91,7 @@ function serializeFreeWriting(article, { wallSeenAt, trackUnread }) {
     id: String(article._id),
     title: article.title,
     content: article.content,
-    category: article.category,
     // The school reviews the photo alongside the words before it goes live.
-    images: article.images || [],
     coverImage: article.coverImage?.url ? article.coverImage : null,
     tags: article.tags || [],
     submissionSource: article.submissionSource || "FREE_WRITE",
@@ -230,7 +227,7 @@ export async function listFreeWriting({ school, searchParams, allowedGrades = nu
 }
 
 /**
- * A school or class-teacher correction of a writing: title, text, type, tags.
+ * A school or class-teacher correction of a writing: title, text, tags.
  * Returns `{ error }` for a bad edit, otherwise the `changes` to $set.
  */
 export function validateWritingEdit(body, article) {
@@ -243,7 +240,6 @@ export function validateWritingEdit(body, article) {
   const changes = {
     title,
     content,
-    category: normalizeWritingCategory(body.category ?? article.category),
     schoolEditedAt: new Date(),
   };
   if (body.tags !== undefined) changes.tags = normalizeWritingTags(body.tags);

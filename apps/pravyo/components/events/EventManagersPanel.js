@@ -57,11 +57,7 @@ export default function EventManagersPanel({ event, teachers = [], canEdit, onCh
         <UsersRound aria-hidden className="text-brand" />
         <h2 className="font-semibold text-ink">Teachers managing this event</h2>
       </div>
-      <p className="mt-1 text-sm text-muted">
-        {canEdit
-          ? "These teachers can run rounds, participants and results from their dashboard. Add or remove them at any time."
-          : "Your school gave this event to these teachers."}
-      </p>
+      <p className="mt-1 text-sm text-muted">They run rounds, participants and results from their own dashboard.</p>
 
       {managers.length === 0 ? (
         <p className="mt-3 text-sm text-muted">No teacher yet. Only the school admin manages it.</p>

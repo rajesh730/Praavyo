@@ -50,7 +50,7 @@ const describe = (entry) => [entry.organisation, entry.description].filter(Boole
 export const POST = defineRoute({ roles: ROLES, errorMessage: "Failed to send the request" }, async ({ request, session, params }) => {
   const owner = await resolvePortfolioOwner(session);
   const entry = await findOwnEntry(owner, params.id);
-  if (entry.verification?.status === "VERIFIED") {
+  if (entry.certificate || entry.verification?.status === "VERIFIED") {
     throw new APIError("This entry is already verified", 400, "ALREADY_VERIFIED");
   }
 

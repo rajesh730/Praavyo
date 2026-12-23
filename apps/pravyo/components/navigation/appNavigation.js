@@ -1,4 +1,5 @@
 import { Bell as FaBell, BookOpen as FaBookOpen, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, MessageSquareText as FaCommentDots, Feather as FaFeatherAlt, ArrowLeftRight as FaExchangeAlt, Globe as FaGlobe, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, House as FaHome, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, LayoutGrid as FaThLarge, Inbox as FaInbox, Images, UserRound, Search as FaSearch } from "lucide-react";
+import { isOpenWithoutSchool } from "../../lib/navigation/studentAreas.js";
 
 export const PUBLIC_NAV_LINKS = [
   { label: "Home", href: "/", key: "home", icon: FaHome },
@@ -11,6 +12,7 @@ export const PUBLIC_NAV_LINKS = [
 export const ADMIN_NAV_LINKS = [
   { name: "Approvals", href: "/admin/dashboard?tab=approvals", icon: FaCheckCircle },
   { name: "Schools", href: "/admin/dashboard?tab=schools", icon: FaSchool },
+  { name: "Independent Students", href: "/admin/independent-students", icon: UserRound },
   { name: "Activity & Sign-ins", href: "/admin/activity", icon: FaHistory },
   { name: "Talent Organisers", href: "/admin/talent-organizers", icon: FaSearch },
   { name: "Platform Events", href: "/admin/dashboard?tab=events", icon: FaCalendarAlt },
@@ -93,11 +95,11 @@ export const STUDENT_NAV_LINKS = [
   { name: "Events", href: "/student/events", icon: FaCalendarAlt },
   { name: "Notices", href: "/student/notices", icon: FaBell },
   { name: "My Writing", href: "/student/writing", icon: FaFeatherAlt },
-  { name: "My Journey", href: "/student/journey", icon: FaGraduationCap },
-  { name: "School Wall", href: "/student/school-wall", icon: FaSchool },
-  { name: "School Magazine", href: "/student/magazine", icon: FaBookOpen },
+  { name: "My Profile", href: "/student/journey", icon: UserRound },
+  // One item, two tabs. `also`: the second screen this item stands for.
+  { name: "Wall & Magazine", href: "/student/school-wall", also: "/student/magazine", icon: FaSchool },
   { name: "Feedback", href: "/student/feedback", icon: FaCommentDots },
-  // Password and Permissions (device notifications).
+  // Personal info, My school, Security, Notifications.
   { name: "Settings", href: "/student/account", icon: FaCog },
 ];
 
@@ -115,6 +117,11 @@ export const LIFELONG_STUDENT_NAV_LINKS = STUDENT_NAV_LINKS.filter((link) =>
   ["/student/journey", "/student/learning/cas", "/student/account"].includes(link.href)
 );
 
+// A student with no school connected yet: the same menu without the school's
+// own screens (owner, 2026-12-23: hidden, not locked). They appear once a
+// school connects.
+export const INDEPENDENT_STUDENT_NAV_LINKS = STUDENT_NAV_LINKS.filter((link) => isOpenWithoutSchool(link.href));
+
 /**
  * How each role's links are laid out.
  *
@@ -126,7 +133,7 @@ const NAV_LAYOUT = {
   SUPER_ADMIN: {
     tabs: [["Approvals"], ["Schools"], ["Platform Events", "Events"], ["Notices"]],
     groups: [
-      ["Schools", ["Approvals", "Schools", "School Spotlight", "Activity & Sign-ins"]],
+      ["Schools", ["Approvals", "Schools", "Independent Students", "School Spotlight", "Activity & Sign-ins"]],
       ["Programmes", ["Platform Events", "Talent Organisers", "Notices", "Theme Library"]],
       ["Platform", ["Feedback", "Diagnostics", "Settings"]],
     ],
@@ -151,8 +158,8 @@ const NAV_LAYOUT = {
   STUDENT: {
     tabs: [["Home"], ["My Result", "Result"], ["My Writing", "Writing"], ["Notices"]],
     groups: [
-      ["My work", ["Home", "My Result", "My Writing", "My Journey"]],
-      ["School", ["Notices", "Events", "School Wall", "School Magazine"]],
+      ["My work", ["Home", "My Result", "My Writing", "My Profile"]],
+      ["School", ["Notices", "Events", "Wall & Magazine"]],
       ["Help", ["Feedback", "Settings"]],
     ],
   },
@@ -167,7 +174,11 @@ export function getTabLinks(role, links = []) {
     .map((item) => ({ ...item.link, tab: item.tab }));
   // Reduced menus (left the school, account not open yet) are short enough to
   // show whole.
-  return wanted.length >= 3 ? wanted : links.slice(0, 4);
+  if (wanted.length < 3) return links.slice(0, 4);
+  // A tab this person does not have (no school, so no result) gives its place
+  // to the next screen in their menu.
+  const spare = links.filter((link) => !wanted.some((item) => item.href === link.href));
+  return [...wanted, ...spare.slice(0, NAV_LAYOUT[role].tabs.length - wanted.length)];
 }
 
 /** The full menu in sections. No link is ever dropped. */
@@ -186,6 +197,7 @@ export const HREF_INDICATOR_KEYS = {
   "/admin/dashboard?tab=approvals": "admin.approvals",
   "/admin/dashboard?tab=events": "admin.events",
   "/admin/feedback": "admin.feedback",
+  "/admin/independent-students": "admin.independentStudents",
   "/admin/dashboard?tab=spotlight": "admin.spotlight",
   "/school/dashboard?tab=student-transfers": "school.studentTransfers",
   "/school/dashboard?tab=school-events": "school.schoolEvents",
@@ -200,7 +212,8 @@ export const HREF_INDICATOR_KEYS = {
   "/student/magazine": "student.schoolMagazine",
 };
 
-export function getRoleNavigationLinks(role, { lifelong = false } = {}) {
+export function getRoleNavigationLinks(role, { lifelong = false, independent = false } = {}) {
+  if (role === "STUDENT" && independent) return INDEPENDENT_STUDENT_NAV_LINKS;
   if (role === "STUDENT" && lifelong) return LIFELONG_STUDENT_NAV_LINKS;
   if (role === "TEACHER" && lifelong) return LIFELONG_TEACHER_NAV_LINKS;
   if (role === "SUPER_ADMIN") return ADMIN_NAV_LINKS;
@@ -220,5 +233,7 @@ export function isNavLinkActive(link, pathname, currentTab) {
   const tab = currentTab || (pathname === "/admin/dashboard" ? "approvals" : "");
   const currentHref = (pathname || "") + (tab ? `?tab=${tab}` : "");
   const isNestedActive = !link.href.includes("?") && Boolean(pathname?.startsWith(`${link.href}/`));
-  return link.href === currentHref || isNestedActive;
+  // The second screen of a two-tab item.
+  const isAlsoActive = Boolean(link.also) && (pathname === link.also || Boolean(pathname?.startsWith(`${link.also}/`)));
+  return link.href === currentHref || isNestedActive || isAlsoActive;
 }

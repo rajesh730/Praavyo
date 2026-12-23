@@ -99,13 +99,13 @@ export async function POST(request) {
     const schoolNoticeIds = allowedNotifications
       .filter(
         (item) =>
-          item.noticeType === "SCHOOL" ||
-          (item.noticeType === "EVENT" && item.storageType === "NOTICE")
+          item.storageType === "NOTICE" ||
+          (item.noticeType === "SCHOOL" && !item.storageType)
       )
       .map((item) => item.id);
     const eventNoticeIds = allowedNotifications
       .filter(
-        (item) => item.noticeType === "EVENT" && item.storageType !== "NOTICE"
+        (item) => item.noticeType === "EVENT" && !["NOTICE", "USER_NOTIFICATION"].includes(item.storageType)
       )
       .map((item) => item.id);
     const userNotificationIds = allowedNotifications

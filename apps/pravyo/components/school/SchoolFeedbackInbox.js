@@ -149,10 +149,7 @@ export default function SchoolFeedbackInbox() {
     <div className="space-y-4">
       <div>
         <h1 className="font-semibold text-ink">Feedback</h1>
-        <p className="mt-1 text-sm text-muted">
-          What your students, parents and teachers tell the school.
-          {newCount > 0 ? <span className="ml-1 font-semibold text-warning">{newCount} new.</span> : null}
-        </p>
+        {newCount > 0 && <p className="mt-1 text-sm font-semibold text-warning">{newCount} new</p>}
       </div>
 
       {error && <AlertBanner type="error" title="Feedback" message={error} />}

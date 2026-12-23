@@ -277,7 +277,7 @@ function SchoolDashboardContent() {
                   icon={FaSchool}
                   eyebrow="Student movement"
                   title="Student Transfer"
-                  description="Parents request a transfer for their child. Approve children leaving, and admit children joining."
+                  description="Approve children leaving and admit children joining."
                 />
                 <div className="mt-5">
                   <StudentTransferPanel

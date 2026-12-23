@@ -124,7 +124,7 @@ export default function PublicResultsTable({ achievements = [], resultsPublished
                               {achievement.schoolName || "School"}
                             </Link>
                           ) : (
-                            <span className="text-muted">School</span>
+                            <span className="text-muted">No school on Praavyo</span>
                           )}
                         </td>
                         <td className="px-4 py-2.5">
@@ -186,7 +186,7 @@ export default function PublicResultsTable({ achievements = [], resultsPublished
                           {achievement.schoolName || "School"}
                         </Link>
                       ) : (
-                        <span className="truncate">School</span>
+                        <span className="truncate">No school on Praavyo</span>
                       )}
                     </div>
                     {achievement.certificateUrl && (

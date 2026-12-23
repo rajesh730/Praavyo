@@ -9,7 +9,6 @@ import ParticipationRequest from "@/models/ParticipationRequest";
 // below throws MissingSchemaError in production only. See MEMORY.md.
 import "@/models/Event";
 import { isActiveCertificateRecord } from "@/lib/events/certificates";
-import { normalizeWritingCategory } from "@pravyo/core/writingCategories";
 
 /**
  * The child's Journey (§5) — a single continuous timeline across every school
@@ -40,7 +39,6 @@ export const JOURNEY_FILTERS = [
   "ALL",
   "ACHIEVEMENTS",
   "WRITING",
-  "RESEARCH",
   "EVENTS",
   "CERTIFICATES",
 ];
@@ -91,14 +89,6 @@ const PLACEMENT_ICONS = {
   MERIT: "📚",
   SPECIAL_MENTION: "⭐",
   PARTICIPANT: "🎯",
-};
-
-const WRITING_ICONS = {
-  RESEARCH: "🔬",
-  POEM: "📖",
-  CREATIVE_WRITING: "🎨",
-  OPINION: "💭",
-  BLOG_ARTICLE: "✍️",
 };
 
 function placementLabel(value) {
@@ -174,7 +164,6 @@ export async function buildStudentJourney(studentId, options = {}) {
       // connection (§22).
       .select({
         title: 1,
-        category: 1,
         school: 1,
         publishedAt: 1,
         updatedAt: 1,
@@ -284,22 +273,19 @@ export async function buildStudentJourney(studentId, options = {}) {
     });
   });
 
-  // --- Writing & research --------------------------------------------------
+  // --- Writing -------------------------------------------------------------
   writingsRaw.forEach((w) => {
     const date = w.publishedAt || w.updatedAt || null;
     const ctx = findEnrollmentContext(enrollments, w.school, date);
-    const category = normalizeWritingCategory(w.category);
 
     entries.push({
       id: `writing:${w._id}`,
-      // RESEARCH is filterable separately from general writing (§5).
-      type: category === "RESEARCH" ? "RESEARCH" : "WRITING",
+      type: "WRITING",
       sourceModel: "SchoolMagazineArticle",
       sourceId: String(w._id),
-      emoji: WRITING_ICONS[category] || "✍️",
+      emoji: "✍️",
       title: w.title,
       description: w.preview || "",
-      category,
       teacherReviewed: Boolean(w.reviewedBy) || w.status === "APPROVED",
       date,
       school: schoolRef(w.school),
@@ -370,7 +356,6 @@ export function matchesFilter(entry, filter) {
   if (!filter || filter === "ALL") return true;
   if (filter === "ACHIEVEMENTS") return entry.type === "ACHIEVEMENT";
   if (filter === "WRITING") return entry.type === "WRITING";
-  if (filter === "RESEARCH") return entry.type === "RESEARCH";
   if (filter === "EVENTS") return entry.type === "EVENT";
   // A certificate is not its own entry type — it is an attachment on the
   // achievement that earned it. See the note above.

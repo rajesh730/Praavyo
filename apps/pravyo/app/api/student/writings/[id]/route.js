@@ -7,10 +7,10 @@ import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import MagazineIssue from "@/models/MagazineIssue";
 import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
 import { notifySchoolMagazineSubmitted } from "@/lib/notifications/magazineNotifications";
-import { normalizeSubmissionSource, normalizeWritingCategory } from "@pravyo/core/writingCategories";
+import { normalizeSubmissionSource } from "@pravyo/core/writingSource";
 import { findOpenMagazineIssue } from "@/lib/writing/magazineIssues";
 import { requireApiSession } from "@/lib/auth/authz";
-import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
 import {
   WAITING_FOR_SCHOOL,
   applyTransferredOutAction,
@@ -19,9 +19,10 @@ import {
 import {
   cleanupRemovedWritingMedia,
   resolveWritingCover,
-  resolveWritingImages,
 } from "@/lib/writing/writingMedia";
 import { normalizeWritingTags } from "@/lib/writing/writingTags";
+import { changeOwnWriting, isIndependentWriting } from "@/lib/writing/independentWriting";
+import { APIError } from "@/lib/infrastructure/apiResponse";
 
 export async function PATCH(request, props) {
   try {
@@ -30,8 +31,8 @@ export async function PATCH(request, props) {
 
     await connectDB();
 
-    const student = await Student.findOne(buildStudentLookupForSession(session))
-      .select("_id school name")
+    const student = await Student.findOne(buildEventStudentLookupForSession(session))
+      .select("_id school name publicProfile.visibility")
       .lean();
 
     if (!student) {
@@ -66,6 +67,14 @@ export async function PATCH(request, props) {
 
     const body = await request.json();
     const action = String(body.action || "").toUpperCase();
+
+    // Written without a school. Checked before the "left that school" rule
+    // below: no school is not an earlier school.
+    if (isIndependentWriting(article)) {
+      const outcome = await changeOwnWriting({ article, student, body });
+      publishWorkIndicatorsUpdate("student-writing-updated", { studentId: String(student._id), status: article.status });
+      return NextResponse.json(outcome);
+    }
 
     // Piece written at a school she has left: it's now a portfolio-owned item.
     // She edits/hides/shows it directly with no school re-review (there is no
@@ -266,7 +275,6 @@ export async function PATCH(request, props) {
 
     const nextTitle = String(body.title || "").trim();
     const nextContent = String(body.content || "").trim();
-    const nextCategory = normalizeWritingCategory(body.category || article.category);
     const nextSource = normalizeSubmissionSource(body.submissionSource || article.submissionSource);
     const nextIssue =
       nextSource === "MAGAZINE"
@@ -284,15 +292,8 @@ export async function PATCH(request, props) {
       );
     }
 
-    let images;
     let coverImage;
     try {
-      images = await resolveWritingImages({
-        images: body.images,
-        studentId: student._id,
-        schoolId: article.school,
-        writingId: article._id,
-      });
       coverImage = await resolveWritingCover({
         coverImage: body.coverImage,
         studentId: student._id,
@@ -311,15 +312,12 @@ export async function PATCH(request, props) {
     }
 
     const previousStatus = article.status;
-    const previousImages = article.images || [];
     const previousCover = article.coverImage || null;
 
     article.title = nextTitle;
     article.content = nextContent;
-    article.category = nextCategory;
     article.submissionSource = nextSource;
     article.requestedIssue = nextIssue;
-    article.images = images;
     article.coverImage = coverImage;
     article.tags = nextTags;
     article.status = requestedStatus;
@@ -348,9 +346,7 @@ export async function PATCH(request, props) {
 
     await article.save();
     await cleanupRemovedWritingMedia({
-      previousImages,
       previousCover,
-      nextImages: images,
       nextCover: coverImage,
       studentId: student._id,
       writingId: article._id,
@@ -379,6 +375,9 @@ export async function PATCH(request, props) {
       article,
     });
   } catch (error) {
+    if (error instanceof APIError) {
+      return NextResponse.json({ message: error.message, code: error.code }, { status: error.status });
+    }
     console.error("PATCH /api/student/writings/[id] error:", error);
     return NextResponse.json(
       { message: "Failed to update writing" },
@@ -398,7 +397,7 @@ export async function DELETE(request, props) {
 
     await connectDB();
 
-    const student = await Student.findOne(buildStudentLookupForSession(session))
+    const student = await Student.findOne(buildEventStudentLookupForSession(session))
       .select("_id school")
       .lean();
 
@@ -443,9 +442,7 @@ export async function DELETE(request, props) {
     await article.save();
 
     await cleanupRemovedWritingMedia({
-      previousImages: article.images || [],
       previousCover: article.coverImage || null,
-      nextImages: [],
       nextCover: null,
       studentId: student._id,
       writingId: article._id,
@@ -459,7 +456,7 @@ export async function DELETE(request, props) {
     }
 
     publishWorkIndicatorsUpdate("student-writing-deleted", {
-      schoolId: String(student.school),
+      schoolId: String(student.school || ""),
       studentId: String(student._id),
     });
 

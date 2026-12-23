@@ -46,6 +46,7 @@ function buildInitialFormData(initialData, ownerMode) {
     maxParticipantsPerSchool:
       ownerMode === "school" ? "" : initialData?.maxParticipantsPerSchool || "",
     participationFormat: resolvedParticipationFormat,
+    openToIndependents: Boolean(initialData?.openToIndependents),
     minTeamSize: initialData?.minTeamSize || "",
     maxTeamSize: initialData?.maxTeamSize || "",
     eligibleGrades: (initialData?.eligibleGrades || [])
@@ -223,6 +224,12 @@ export default function EventEditorForm({
     });
   };
 
+  // Only an individual event run across schools can take students who have none.
+  const canOpenToIndependents =
+    !isSchoolOwnedFlow &&
+    formData.participationFormat !== "TEAM" &&
+    (!canChooseScope || formData.eventScope !== "SCHOOL");
+
   const saveEvent = async () => {
     setStatus("sending");
     setErrorMessage("");
@@ -289,6 +296,7 @@ export default function EventEditorForm({
         maxParticipantsPerSchool: isSchoolOwnedFlow
           ? null
           : capacityValidation.maxStudentsPerSchool,
+        openToIndependents: canOpenToIndependents && Boolean(formData.openToIndependents),
         minTeamSize:
           formData.participationFormat === "TEAM" && formData.minTeamSize !== ""
             ? Number(formData.minTeamSize)
@@ -601,6 +609,23 @@ export default function EventEditorForm({
                   ]}
                 />
               ))}
+            {canOpenToIndependents &&
+              (approvedOffer ? (
+                <p className="text-sm text-ink sm:col-span-2">
+                  Students without a school: <strong>{formData.openToIndependents ? "can join" : "cannot join"}</strong>.
+                  Praavyo approved this, so it cannot be changed.
+                </p>
+              ) : (
+                <ChoiceList
+                  label="Can students without a school join?"
+                  value={formData.openToIndependents ? "YES" : "NO"}
+                  onChange={(value) => set("openToIndependents", value === "YES")}
+                  options={[
+                    ["NO", "No, schools only", "Only schools send students"],
+                    ["YES", "Yes, open to independent students", "They join by themselves, from any place"],
+                  ]}
+                />
+              ))}
             <Field name="registrationDeadline" label="Last day to join" optional>
               <DatePickerField
                 id="event-registrationDeadline"
@@ -616,7 +641,7 @@ export default function EventEditorForm({
               label={`Most ${unit} allowed`}
               optional
               problem={problems.maxParticipants}
-              hint={isSchoolOwnedFlow ? "Leave empty for no limit." : "Across all schools. Leave empty for no limit."}
+              hint={isSchoolOwnedFlow ? "Leave empty for no limit." : "In total, from everywhere. Leave empty for no limit."}
             >
               <input type="number" inputMode="numeric" min="1" {...field("maxParticipants")} />
             </Field>
@@ -685,6 +710,9 @@ export default function EventEditorForm({
                     ? formData.registrationMode === "DIRECT" ? "Students themselves" : "The school"
                     : "Each school (it can let its students join by themselves)",
                 ],
+                ...(canOpenToIndependents
+                  ? [["Students without a school", formData.openToIndependents ? "Can join by themselves" : "Cannot join"]]
+                  : []),
                 ["Last day", showDate(formData.registrationDeadline) || "No last day"],
                 ["Limit", formData.maxParticipants ? `${formData.maxParticipants} ${unit}` : "No limit"],
                 ...(isSchoolOwnedFlow

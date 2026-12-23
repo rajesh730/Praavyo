@@ -86,10 +86,6 @@ export default function StudentProgressPage() {
     <>
       <PageHeader
         title={t('Student Progress', 'Student Progress')}
-        description={t(
-          "See how one student is doing in one subject, theme by theme.",
-          "See how one student is doing in one subject, theme by theme.",
-        )}
       />
 
       <FilterFold
@@ -236,10 +232,7 @@ export default function StudentProgressPage() {
           {resultAvailable && progress.data.themes.length > 0 && (
             <Card
               title={t('Theme-wise result', 'Theme-wise result')}
-              description={t(
-                'Updates as each continuous assessment is recorded. Unassessed outcomes are left out, not scored zero.',
-                'Updates as each continuous assessment is recorded. Unassessed outcomes are left out, not scored zero.',
-              )}
+              description={t('Unassessed outcomes are left out, not scored zero.', 'मूल्याङ्कन नभएका उपलब्धि गणनामा पर्दैनन्, शून्य मानिँदैन।')}
             >
               <div className="mb-3">
                 <FormulaNote t={t} />

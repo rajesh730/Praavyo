@@ -74,7 +74,6 @@ export default function SchoolNoticeCenter() {
       {section === "school" && (
         <NoticeManager
           title="School notices"
-          subtitle="Write once and choose who receives it: students, teachers, parents, or all three. Send to everyone in the chosen grades, or only to chosen families."
           initialAudience={audience}
         />
       )}

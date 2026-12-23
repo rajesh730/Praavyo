@@ -93,11 +93,14 @@ export async function GET(req, props) {
         : viewerStudent
         ? String(viewerStudent.school || "")
         : "";
-    const scopedCertificateEntries = filterEntriesForSchool(
-      roundContext.certificateEntries,
-      schoolScopeId
-    );
-    const scopedAchievements = filterEntriesForSchool(achievements, schoolScopeId);
+    // A student without a school is scoped to themself: an empty school would
+    // otherwise mean "every school".
+    const scope = (items) =>
+      viewerStudent && !viewerStudent.school
+        ? items.filter((item) => String(item.student?._id || item.student || "") === String(viewerStudent._id))
+        : filterEntriesForSchool(items, schoolScopeId);
+    const scopedCertificateEntries = scope(roundContext.certificateEntries);
+    const scopedAchievements = scope(achievements);
     const participants =
       scopedCertificateEntries.length > 0
         ? mergeAchievements(scopedCertificateEntries, scopedAchievements)
@@ -243,7 +246,7 @@ async function upsertResults(req, props) {
         teamName: entry.teamName || "",
         captainStudent: entry.captainStudent?._id || entry.captainStudent || null,
         members: Array.isArray(entry.members) ? entry.members : [],
-        school: entry.school?._id || entry.school,
+        school: entry.school?._id || entry.school || null,
         studentName: entry.student?.name || "Student",
         teamDisplayName: entry.teamName || "School Team",
         placement: entry.placement,

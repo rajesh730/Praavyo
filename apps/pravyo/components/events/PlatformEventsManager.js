@@ -323,9 +323,6 @@ export default function PlatformEventsManager() {
     <div className="space-y-4">
       <div>
         <h1 className="font-semibold text-ink">Platform Events</h1>
-        <p className="mt-1 text-sm text-muted">
-          Competitions from Praavyo and its organisers. Join one, then add your students.
-        </p>
       </div>
 
       {feedback && (

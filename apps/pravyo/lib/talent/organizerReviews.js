@@ -14,6 +14,7 @@ import { publishEventRealtimeUpdate } from "@/lib/events/eventRealtime";
 import { syncEventSchoolInvitations } from "@/lib/events/eventInvitations";
 import { notifyAdminsOfOffer, notifyOrganizerOfDecision } from "@/lib/notifications/organizerNotifications";
 import { notifyTalentSchoolOfRequest, notifyTalentStudentOfRequest } from "@/lib/notifications/talentDiscoveryNotifications";
+import { notifyIndependentsOfOpenEvent } from "@/lib/notifications/openEventNotifications";
 import { announceTraining } from "@/lib/notifications/trainingNotifications";
 import { notifyTalentOpportunityPublished } from "@/lib/talent/talentOpportunities";
 import { isTalentProfileDiscoverable } from "@/lib/talent/talentDiscovery";
@@ -102,6 +103,7 @@ export async function listPendingReviews() {
       date: row.date,
       type: row.eventType,
       format: row.participationFormat || "INDIVIDUAL",
+      openToIndependents: Boolean(row.openToIndependents),
     })),
     ...trainings.map((row) => ({ ...base("TRAINING", row, row.organizer), audience: row.audience, grades: row.grades || [], duration: row.duration || "" })),
     ...opportunities.map((row) => ({
@@ -223,6 +225,7 @@ async function tellAudience(kind, row, session) {
     // Creates each school's invitation and rings it.
     await syncEventSchoolInvitations(row, { createdBy: session.user.id });
     publishEventRealtimeUpdate("event-status-updated", { event: row });
+    runAfterResponse(() => notifyIndependentsOfOpenEvent(row));
     return;
   }
   if (kind === "INTRODUCTION") {

@@ -172,7 +172,6 @@ export default function SchoolCertificatesPage() {
         icon={BadgeCheck}
         eyebrow="Recognition"
         title="Certificates"
-        description="Every certificate your school has issued, for competitions and performance programs. Filter by year, event, award or grade."
       />
 
       {!waiting && !isSchool ? (

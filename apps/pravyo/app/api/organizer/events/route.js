@@ -6,6 +6,7 @@ import ParticipationRequest from "@/models/ParticipationRequest";
 import { buildTeamKey } from "@/lib/events/eventCatalog";
 import { resolveParticipationFormat } from "@/lib/events/eventParticipationFormat";
 import { validateEventCapacity } from "@/lib/events/eventCapacity";
+import { resolveOpenToIndependents } from "@/lib/events/independentEntry";
 import { validateEventDates } from "@pravyo/core/eventDates";
 import { normalizeGradeValue } from "@/lib/academics/schoolGrades";
 import { publishEventRealtimeUpdate } from "@/lib/events/eventRealtime";
@@ -49,6 +50,7 @@ function serializeEvent(event, counts = {}, entries = { students: 0, teams: 0 })
       : storedWorkflowStatus,
     resultsPublished: Boolean(event.resultsPublished),
     participationFormat,
+    openToIndependents: Boolean(event.openToIndependents),
     minTeamSize: event.minTeamSize ?? null,
     maxTeamSize: event.maxTeamSize ?? null,
     maxParticipants: event.maxParticipants ?? null,
@@ -144,6 +146,11 @@ export const POST = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to
     eventType,
     registrationMode: "THROUGH_SCHOOL",
     participationFormat,
+    openToIndependents: resolveOpenToIndependents({
+      requested: body.openToIndependents === true,
+      eventScope: "PLATFORM",
+      participationFormat,
+    }),
     minTeamSize,
     maxTeamSize,
     maxParticipants: capacity.totalStudentCapacity,

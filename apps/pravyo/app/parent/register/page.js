@@ -4,6 +4,7 @@ import { readJson } from "@/lib/client/readJson";
 import { useState } from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
+import useHydrated from "@/lib/client/useHydrated";
 
 /**
  * Guardian account creation (§27, step 2).
@@ -20,6 +21,7 @@ export default function ParentRegisterPage() {
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const ready = useHydrated();
 
   const update = (key) => (event) =>
     setForm((prev) => ({ ...prev, [key]: event.target.value }));
@@ -115,7 +117,7 @@ export default function ParentRegisterPage() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !ready}
             className="btn btn-primary w-full"
           >
             {loading ? "Creating…" : "Create account"}

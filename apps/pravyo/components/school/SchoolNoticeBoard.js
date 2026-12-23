@@ -88,9 +88,6 @@ export default function SchoolNoticeBoard() {
           </span>
           <div className="min-w-0">
             <h2 className="text-lg font-semibold text-ink">Received Notices</h2>
-            <p className="mt-0.5 max-w-2xl text-sm text-muted">
-              Updates sent to your school from Praavyo, event organisers and the magazine desk.
-            </p>
           </div>
         </div>
         <button type="button" onClick={() => void loadNotifications()} className="btn btn-secondary">

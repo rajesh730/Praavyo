@@ -9,9 +9,8 @@ import { ORGANIZER_FIELDS, trainingBrand } from "@/lib/trainings/trainingHost";
 import { loadOrganizerBrands, organizerBrandFor } from "@/lib/talent/organizerBranding";
 import { isActiveCertificateRecord, isPublicTrainingCertificate } from "@/lib/events/certificates";
 import CertificatePrintActions from "@/components/certificates/CertificatePrintActions";
-import CertificateSheet, {
-  resolveEventOwnership,
-} from "@/components/certificates/CertificateSheet";
+import CertificateSheet from "@/components/certificates/CertificateSheet";
+import { resolveEventOwnership } from "@/lib/events/eventOwnership";
 import CertificateViewport from "@/components/certificates/CertificateViewport";
 import "@/models/Event";
 import "@/models/PerformanceProgram";
@@ -36,16 +35,17 @@ async function getCertificate(id) {
     .populate({ path: "training", select: "title duration audience status ownerType organizer", populate: { path: "organizer", select: ORGANIZER_FIELDS } })
     .lean();
 
-  if (!achievement?.school?._id) {
-    return achievement;
-  }
+  if (!achievement) return null;
 
   const [schoolProfile, organizerBrands] = await Promise.all([
-    SchoolShowcaseProfile.findOne({
-      school: achievement.school._id,
-    })
-      .select("logoUrl coverImageUrl")
-      .lean(),
+    // An independent student's certificate has no school.
+    achievement.school?._id
+      ? SchoolShowcaseProfile.findOne({
+          school: achievement.school._id,
+        })
+          .select("logoUrl coverImageUrl")
+          .lean()
+      : null,
     loadOrganizerBrands(achievement.event ? [achievement.event] : []),
   ]);
 

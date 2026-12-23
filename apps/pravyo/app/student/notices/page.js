@@ -6,7 +6,7 @@ import StudentNoticeBoard from "@/components/student/StudentNoticeBoard";
 
 export const metadata = {
   title: "Student Notices",
-  description: "School and event notices for students",
+  description: "Notices for students",
 };
 
 export default async function StudentNoticesPage() {

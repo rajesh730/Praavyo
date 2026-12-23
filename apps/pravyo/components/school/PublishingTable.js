@@ -1,7 +1,6 @@
 "use client";
 
 import AppDate from "@/components/common/AppDate";
-import { getWritingCategoryLabel } from "@pravyo/core/writingCategories";
 
 /**
  * The one table every Student Publishing tab uses — School Wall, Show To
@@ -35,7 +34,6 @@ export default function PublishingTable({
             <th scope="col" className="px-4 py-3">Writing</th>
             <th scope="col" className="px-4 py-3">Student</th>
             <th scope="col" className="px-4 py-3">Grade</th>
-            <th scope="col" className="px-4 py-3">Type</th>
             <th scope="col" className="px-4 py-3">{statusHeader}</th>
             {renderStatus2 && <th scope="col" className="px-4 py-3">{status2Header}</th>}
             <th scope="col" className="px-4 py-3 text-right"><span className="sr-only">Actions</span></th>
@@ -61,7 +59,6 @@ export default function PublishingTable({
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 font-semibold text-ink">{row.authorStudent?.name || "Student"}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-muted">{row.authorStudent?.grade || "—"}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-muted">{getWritingCategoryLabel(row.category)}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-muted" onClick={stop}>{renderStatus(row)}</td>
                 {renderStatus2 && <td className="whitespace-nowrap px-4 py-3 text-muted" onClick={stop}>{renderStatus2(row)}</td>}
                 <td className="px-4 py-3" onClick={stop}>
@@ -85,7 +82,7 @@ export default function PublishingTable({
                 </span>
                 <span className="mt-1 block text-xs text-muted">
                   {row.authorStudent?.name || "Student"}
-                  {row.authorStudent?.grade ? ` · ${row.authorStudent.grade}` : ""} · {getWritingCategoryLabel(row.category)}
+                  {row.authorStudent?.grade ? ` · ${row.authorStudent.grade}` : ""}
                 </span>
               </button>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pb-3 pt-2 text-xs text-muted">

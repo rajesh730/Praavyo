@@ -14,6 +14,7 @@ Start here for supporting files, project context, and operating instructions. Th
 | Understand dependencies and model ownership | [System architecture](architecture/system-architecture.md) |
 | Understand what the product currently includes | [Product scope](product/scope.md) |
 | Work on parent access | [Parent app](product/parent-app.md) |
+| Follow the planned profile, menu and screen changes | [Experience plan](product/experience-plan.md) |
 | Work on identity and school transfers | [IEMIS](architecture/iemis-identity.md), [academic years and portfolios](product/academic-year-and-portfolio.md) |
 | Review backup procedures | [Backups](operations/backups.md) |
 | Review maintenance scripts and refactoring precautions | [Maintenance](operations/maintenance.md) |
@@ -23,7 +24,7 @@ Start here for supporting files, project context, and operating instructions. Th
 | Find school-facing material | [Partnership book](business/school-partnership-book.pdf), [presentation](business/school-partnership-deck.pptx) |
 | Find visual references | [Design references](design/README.md) |
 | Understand generated folders and agent files | [Local tooling](reference/local-tooling.md) |
-| Review previous audit findings | [Technical audit](audits/technical-audit.md), [UX audit](audits/ux-audit.md) |
+| Review previous audit findings | [Technical audit](audits/technical-audit.md), [UX audit](audits/ux-audit.md), [experience analysis](audits/experience-analysis.md) |
 
 ## How to interpret documents
 

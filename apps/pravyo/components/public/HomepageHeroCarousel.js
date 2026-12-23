@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight as FaArrowRight, BookOpen as FaBookOpen, ChevronLeft as FaChevronLeft, ChevronRight as FaChevronRight, Shield as FaShieldAlt, Star as FaStar } from "lucide-react";
+import { ArrowRight as FaArrowRight, ChevronLeft as FaChevronLeft, ChevronRight as FaChevronRight, Shield as FaShieldAlt, Star as FaStar } from "lucide-react";
 import SchoolLogoMark from "@/components/public/SchoolLogoMark";
 
 function getPreview(value = "", maxLength = 150) {
@@ -10,11 +10,6 @@ function getPreview(value = "", maxLength = 150) {
   if (!text) return "";
   if (text.length <= maxLength) return text;
   return `${text.slice(0, maxLength).trim()}...`;
-}
-
-function getCategoryLabel(value) {
-  const label = String(value || "Writing").replaceAll("_", " ").toLowerCase();
-  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 export default function HomepageHeroCarousel({ stories = [] }) {
@@ -25,7 +20,6 @@ export default function HomepageHeroCarousel({ stories = [] }) {
           id: "empty-magazine-hero",
           title: "Student writing, published by schools",
           content: "",
-          category: "School Magazine",
           author: "",
           schoolName: "",
           href: "/schools",
@@ -34,10 +28,7 @@ export default function HomepageHeroCarousel({ stories = [] }) {
       ];
     }
 
-    return stories.map((story) => ({
-      ...story,
-      category: getCategoryLabel(story.category),
-    }));
+    return stories;
   }, [stories]);
 
   const [activeIndex, setActiveIndex] = useState(0);
@@ -93,12 +84,6 @@ export default function HomepageHeroCarousel({ stories = [] }) {
         </div>
 
         <div className="max-w-3xl">
-          {!activeSlide.empty && activeSlide.category && activeSlide.category !== "School Magazine" && (
-            <p className="mb-3 inline-flex items-center gap-2 text-xs font-semibold text-white">
-              <FaBookOpen />
-              {activeSlide.category}
-            </p>
-          )}
           <h1
             className="line-clamp-2 max-w-4xl text-xl font-semibold leading-tight text-white md:text-3xl md:font-semibold"
             title={activeSlide.title}

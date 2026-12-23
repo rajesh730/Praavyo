@@ -11,7 +11,6 @@ import {
 import { normalizeGradeValue } from "../../../../lib/academics/schoolGrades.js";
 import {
   getSessionSchoolId,
-  isActiveStudentQuery,
   requireInstitutionRegistrationSession,
 } from "../../../../lib/auth/authz.js";
 import {
@@ -136,7 +135,7 @@ export async function POST(req) {
         // Check for duplicate email (if provided)
         if (studentData.email) {
           const existingEmail = await Student.findOne(
-            isActiveStudentQuery({ email: studentData.email })
+            { email: String(studentData.email).trim().toLowerCase() }
           );
           if (existingEmail) {
             throw new Error(`Email ${studentData.email} is already registered`);

@@ -39,10 +39,8 @@ export const GET = defineRoute(
         id: String(article._id),
         title: article.title,
         content: article.content,
-        images: article.images || [],
         coverImage: article.coverImage || null,
         tags: article.tags || [],
-        category: article.category,
         publishedAt: article.publishedAt,
         ...serializeAuthoredEra(article),
         // The magazine issue page belongs to the school; the reader goes back

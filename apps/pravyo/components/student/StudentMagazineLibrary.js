@@ -57,9 +57,6 @@ export default function StudentMagazineLibrary() {
             <h1 className="mt-1 font-semibold text-ink">
               School Magazine
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-              Browse published issues and read selected student writing as a collection.
-            </p>
           </div>
         </div>
       </header>
@@ -68,7 +65,7 @@ export default function StudentMagazineLibrary() {
         <EmptyState
           icon={FaBookOpen}
           title="No published magazine issues"
-          description="Issues will appear here after your school curates and publishes them."
+          description="Published issues appear here."
         />
       ) : (
         <section className="card p-4 sm:p-5">

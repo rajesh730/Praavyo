@@ -9,7 +9,6 @@
  * `{ error, status }`) rather than a Response — the route turns that into HTTP.
  */
 import MagazineIssue from "@/models/MagazineIssue";
-import { normalizeWritingCategory } from "@pravyo/core/writingCategories";
 
 /**
  * What a student is told after posting free writing. Posts start OFF the
@@ -90,7 +89,6 @@ export async function applyTransferredOutAction({ article, action, body }) {
   // Default: edit the content of her own portfolio piece.
   const nextTitle = String(body.title || "").trim();
   const nextContent = String(body.content || "").trim();
-  const nextCategory = normalizeWritingCategory(body.category || article.category);
 
   if (!nextTitle || !nextContent) {
     return { error: "Title and content are required", status: 400 };
@@ -98,7 +96,6 @@ export async function applyTransferredOutAction({ article, action, body }) {
 
   article.title = nextTitle;
   article.content = nextContent;
-  article.category = nextCategory;
   // Stays in her portfolio; never re-attaches to a school wall or review queue.
   article.showOnSchoolWall = false;
   article.isGlobalWallPublished = false;

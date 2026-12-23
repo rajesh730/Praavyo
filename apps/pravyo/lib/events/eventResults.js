@@ -123,7 +123,7 @@ export async function getParticipationResultEntries(event) {
 
   if (!isTeamEvent(event)) {
     return requests
-      .filter((request) => request.student && request.school)
+      .filter((request) => request.student)
       .map((request) => ({
         studentId: String(request.student._id || request.student),
         teamKey: "",

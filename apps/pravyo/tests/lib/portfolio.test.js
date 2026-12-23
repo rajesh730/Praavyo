@@ -37,10 +37,10 @@ describe("portfolio entry input", () => {
     expect(cleanPortfolioInput(null).error).toBeTruthy();
   });
 
-  it("accepts work experience and keeps visibility explicit", () => {
+  it("accepts work experience and ignores a visibility sent with one entry", () => {
     expect(cleanPortfolioInput({ kind: "experience", title: "Science teacher", visibility: "public" }).value)
-      .toMatchObject({ kind: "EXPERIENCE", visibility: "PUBLIC" });
-    expect(cleanPortfolioInput({ title: "Private note", visibility: "unknown" }).error).toMatch(/private or public/);
+      .toMatchObject({ kind: "EXPERIENCE" });
+    expect(cleanPortfolioInput({ title: "Note", visibility: "PUBLIC" }).value.visibility).toBeUndefined();
   });
 });
 

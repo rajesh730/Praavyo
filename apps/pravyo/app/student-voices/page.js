@@ -7,7 +7,6 @@ import PublicSiteNav from "@/components/public/PublicSiteNav";
 import { WritingPreview } from "@/components/writing/WritingContent";
 import {
   serializeWritingImage,
-  serializeWritingImages,
   WritingCover,
   WritingTags,
 } from "@/components/writing/WritingMedia";
@@ -23,11 +22,6 @@ export const metadata = {
   description: "Read public student writing and featured school stories on Praavyo.",
 };
 
-
-function getCategory(value) {
-  const label = String(value || "Essay").replaceAll("_", " ").toLowerCase();
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
 
 function getInitials(value = "Student") {
   return String(value)
@@ -48,7 +42,7 @@ const getStudentVoices = unstable_cache(async () => {
     isDeleted: { $ne: true },
   })
     .select(
-      "title content category images coverImage tags publishedAt updatedAt authorSchoolNameSnapshot authorGrade authorAcademicYear"
+      "title content coverImage tags publishedAt updatedAt authorSchoolNameSnapshot authorGrade authorAcademicYear"
     )
     .populate("authorStudent", "name grade")
     .populate("school", "schoolName schoolLocation")
@@ -60,9 +54,7 @@ const getStudentVoices = unstable_cache(async () => {
     id: String(article._id),
     title: article.title,
     content: article.content,
-    category: article.category,
     coverImage: serializeWritingImage(article.coverImage),
-    images: serializeWritingImages(article.images),
     tags: article.tags || [],
     date: (article.publishedAt || article.updatedAt)?.toISOString() || "",
     author: article.authorStudent?.name || "Student",
@@ -122,9 +114,6 @@ function VoiceCard({ article, featured = false }) {
             )}
           </Link>
         </div>
-        <span className="badge badge-brand">
-          {getCategory(article.category)}
-        </span>
       </div>
 
       <h2 className={`${featured ? "mt-6 text-3xl" : "mt-4 text-xl"} font-semibold leading-tight text-ink`}>
@@ -132,7 +121,6 @@ function VoiceCard({ article, featured = false }) {
       </h2>
       <WritingCover
         coverImage={article.coverImage}
-        images={article.images}
         title={article.title}
         className="mt-4 aspect-[16/9]"
       />
@@ -174,7 +162,7 @@ export default async function StudentVoicesPage({ searchParams }) {
   const allArticles = await getStudentVoices();
   const articles = query
     ? allArticles.filter((article) =>
-        `${article.title} ${article.content} ${article.author} ${article.schoolName} ${article.category}`
+        `${article.title} ${article.content} ${article.author} ${article.schoolName} ${article.tags.join(" ")}`
           .toLowerCase()
           .includes(query)
       )
@@ -201,12 +189,12 @@ export default async function StudentVoicesPage({ searchParams }) {
             <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-end">
               <div>
                 <h1 className="text-3xl font-semibold leading-tight text-ink md:text-3xl">
-                  Read student stories with less noise.
+                  Student stories
                 </h1>
                 <p className="mt-4 max-w-2xl text-sm font-semibold leading-7 text-muted">
                   {query
                     ? `Showing results for "${resolvedSearchParams.q}".`
-                    : "Public writing from schools, organized as simple cards that lead directly to the full story."}
+                    : "Public writing from schools."}
                 </p>
               </div>
               <div className="grid grid-cols-3 gap-3">

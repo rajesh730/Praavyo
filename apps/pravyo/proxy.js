@@ -1,6 +1,7 @@
 import { withAuth } from 'next-auth/middleware';
 import { NextResponse } from 'next/server';
 import { teacherRedirectForSchoolPath } from './lib/navigation/teacherAreaRoutes.js';
+import { CONNECT_SCHOOL_PATH, isOpenWithoutSchool } from './lib/navigation/studentAreas.js';
 import { dashboardHrefForPublicPath, isPublicPagePath } from './lib/navigation/dashboardLinks.js';
 
 const DASHBOARD_BY_ROLE = {
@@ -22,6 +23,7 @@ const PARENT_PUBLIC_PATHS = new Set([
     '/parent/activate',
 ]);
 const ORGANIZER_PUBLIC_PATHS = new Set(['/organizer/apply']);
+const STUDENT_PUBLIC_PATHS = new Set(['/student/login', '/student/register']);
 
 // `/school` must not catch the public `/schools` pages (nor `/student` the
 // public `/students` profiles): area checks match whole path segments.
@@ -159,8 +161,8 @@ export default withAuth(
         }
 
         // Protect Student Routes (LMS Learning)
-        // Allow /student/login without authentication
-        if (inArea(pathname, '/student') && pathname !== '/student/login') {
+        // Signing in and joining need no session.
+        if (inArea(pathname, '/student') && !STUDENT_PUBLIC_PATHS.has(pathname)) {
             if (token?.role !== 'STUDENT') {
                 // Redirect teachers/admins back to their dashboards if they try to access student area
                 if (token?.role === 'TEACHER' || token?.role === 'SCHOOL_ADMIN') {
@@ -173,6 +175,13 @@ export default withAuth(
             // to the old school's daily life sends them to My Journey.
             if (token?.lifelong && !isLifelongStudentPath(pathname)) {
                 return NextResponse.redirect(new URL('/student/journey', req.url));
+            }
+            // No school yet: a school's own screens are not in the menu, and
+            // their address offers to connect one.
+            if (token?.independent && !isOpenWithoutSchool(pathname)) {
+                const connect = new URL(CONNECT_SCHOOL_PATH, req.url);
+                connect.searchParams.set('for', pathname);
+                return NextResponse.redirect(connect);
             }
         }
     },
@@ -187,8 +196,7 @@ export default withAuth(
                 if (req.nextUrl.pathname === '/' || isPublicPagePath(req.nextUrl.pathname)) {
                     return true;
                 }
-                // Allow /student/login without authentication
-                if (req.nextUrl.pathname === '/student/login') {
+                if (STUDENT_PUBLIC_PATHS.has(req.nextUrl.pathname)) {
                     return true;
                 }
                 // Guardians must be able to reach sign-in and card activation.

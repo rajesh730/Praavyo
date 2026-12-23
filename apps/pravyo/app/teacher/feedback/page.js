@@ -28,7 +28,7 @@ export default async function TeacherFeedbackPage() {
           icon={MessageSquareText}
           eyebrow="Feedback"
           title="Feedback to your school"
-          description="Tell your school what is going well or what could be better. The school administration reads every message."
+          description="The school administration reads every message."
         />
         <div className="mt-5">
           <FeedbackForm audience="teacher" schoolName={session.user.schoolName || ""} />

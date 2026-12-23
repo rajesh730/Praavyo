@@ -116,7 +116,7 @@ export async function buildParentHome({ parent, student, link, simpleMode = fals
     })
       .sort({ publishedAt: -1 })
       .limit(5)
-      .select({ title: 1, category: 1, publishedAt: 1 })
+      .select({ title: 1, publishedAt: 1 })
       .lean(),
 
     ParticipationRequest.find({ student: student._id })

@@ -229,11 +229,7 @@ await fetch(\`\${process.env.PRAAVYO_API_URL}/inquiries\`, {
             </span>
             <div className="min-w-0">
               <h2 className="text-lg font-semibold text-ink">Connect your school website</h2>
-              <p className="mt-0.5 max-w-2xl text-sm text-muted">
-                Your website developer connects through the Praavyo API with two things: the API URL and a secret
-                API key. The website then shows what you publish here and sends its contact and admission forms to
-                Inquiries, marked “Through website”.
-              </p>
+              <p className="mt-0.5 max-w-2xl text-sm text-muted">Your website developer needs the API URL and a secret key.</p>
             </div>
           </div>
           <button type="button" onClick={downloadKit} disabled={downloading} className="btn btn-primary shrink-0">
@@ -257,10 +253,7 @@ await fetch(\`\${process.env.PRAAVYO_API_URL}/inquiries\`, {
           </span>
           <div>
             <h2 className="font-semibold text-ink">Website API keys</h2>
-            <p className="mt-1 text-sm text-subtle">
-              Connect any website to your public Praavyo content and inquiries.
-              Store the key on the website server, never in browser code.
-            </p>
+            <p className="mt-1 text-sm text-subtle">Store the key on the website server, never in browser code.</p>
           </div>
         </div>
 
@@ -342,9 +335,6 @@ await fetch(\`\${process.env.PRAAVYO_API_URL}/inquiries\`, {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <h3 className="font-semibold text-ink">Developer handoff</h3>
-              <p className="mt-1 text-sm text-subtle">
-                Everything a website developer or coding AI needs to connect.
-              </p>
             </div>
             <button
               type="button"

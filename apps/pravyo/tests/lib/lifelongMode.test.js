@@ -22,8 +22,8 @@ describe("lifelong student statuses", () => {
     expect(isLifelongStudentStatus("INACTIVE")).toBe(false);
   });
 
-  it("lets active and lifelong students sign in", () => {
-    expect(STUDENT_SIGN_IN_STATUSES).toEqual(["ACTIVE", "ALUMNI", "GRADUATED", "TRANSFERRED_OUT"]);
+  it("lets active, lifelong and independent students sign in", () => {
+    expect(STUDENT_SIGN_IN_STATUSES).toEqual(["ACTIVE", "ALUMNI", "GRADUATED", "TRANSFERRED_OUT", "INDEPENDENT"]);
   });
 });
 

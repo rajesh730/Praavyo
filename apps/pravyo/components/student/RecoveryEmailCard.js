@@ -21,9 +21,9 @@ async function call(body) {
  * can send a reset link there. It matters most after they leave the school,
  * when there is no school office to reset the password.
  */
-export default function RecoveryEmailCard() {
+export default function RecoveryEmailCard({ suggestedEmail = "" }) {
   const [state, setState] = useState(null);
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(suggestedEmail);
   const [code, setCode] = useState("");
   const [step, setStep] = useState("view"); // view | email | code
   const [busy, setBusy] = useState(false);

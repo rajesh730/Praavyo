@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Copy, ExternalLink, Globe2, LockKeyhole } from "lucide-react";
 import Input from "@/components/ui/Input";
+import PrivacySwitch from "@/components/ui/PrivacySwitch";
+import { showMessage } from "@pravyo/ui/dialogs";
 import { CardHeading } from "./ui";
 
 const EMPTY = { visibility: "PRIVATE", headline: "", bio: "" };
@@ -47,7 +49,7 @@ export default function TeacherPublicProfileCard({ teacher, onSaved }) {
       await navigator.clipboard.writeText(publicUrl);
       setMessage({ type: "success", text: "Public profile link copied." });
     } catch {
-      window.prompt("Copy your public profile link", publicUrl);
+      await showMessage({ title: "Copy your public profile link", value: publicUrl });
     }
   };
 
@@ -57,23 +59,10 @@ export default function TeacherPublicProfileCard({ teacher, onSaved }) {
         <CardHeading
           icon={form.visibility === "PUBLIC" ? Globe2 : LockKeyhole}
           title="Public profile"
-          description="Choose what future schools and other visitors can see."
         />
       </div>
       <form onSubmit={save} className="space-y-3 p-4">
-        <div>
-          <label htmlFor="teacher-profile-visibility" className="label">Profile visibility</label>
-          <select
-            id="teacher-profile-visibility"
-            className="input w-full"
-            value={form.visibility}
-            onChange={(event) => setForm((current) => ({ ...current, visibility: event.target.value }))}
-            disabled={busy}
-          >
-            <option value="PRIVATE">Private — only me</option>
-            <option value="PUBLIC">Public — anyone with the link</option>
-          </select>
-        </div>
+        <PrivacySwitch value={form.visibility} disabled={busy} onChange={(visibility) => setForm((current) => ({ ...current, visibility }))} />
         <Input
           label="Professional headline (optional)"
           name="teacher-profile-headline"
@@ -97,7 +86,7 @@ export default function TeacherPublicProfileCard({ teacher, onSaved }) {
           />
         </div>
         <p className="rounded-control bg-surface-2 px-3 py-2 text-xs font-semibold leading-5 text-muted">
-          Public profiles show your name, this introduction, your Praavyo school history, and only portfolio entries marked Public. Email, phone, private entries and private account details stay hidden.
+          Public profiles show your name, this introduction, your Praavyo school history, and your portfolio if you made it public. Email, phone, a private portfolio and private account details stay hidden.
         </p>
         {message.text && (
           <p className={`rounded-control px-3 py-2 text-sm ${message.type === "error" ? "bg-danger-soft text-danger" : "bg-success-soft text-ink"}`} role={message.type === "error" ? "alert" : undefined}>

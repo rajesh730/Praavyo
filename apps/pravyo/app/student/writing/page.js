@@ -23,7 +23,7 @@ export default async function StudentWritingPage() {
   return (
     <DashboardLayout>
       <div className="max-w-7xl mx-auto">
-        <StudentWritingWorkspace />
+        <StudentWritingWorkspace independent={Boolean(session.user.independent)} />
       </div>
     </DashboardLayout>
   );

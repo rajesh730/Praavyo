@@ -4,6 +4,7 @@ import { SessionProvider, useSession } from "next-auth/react";
 import { NotificationProvider } from "@/components/notifications/NotificationSystem";
 import { setRememberedStateOwner } from "@pravyo/ui/rememberedState";
 import { DashboardLinkProvider } from "@/components/dashboard/DashboardLinkProvider";
+import DialogHost from "@/components/ui/DialogHost";
 
 /**
  * Remembered filters belong to one person: when the signed-in user (or the
@@ -34,6 +35,7 @@ export function Providers({ children }) {
       <RememberedStateOwner />
       <NotificationProvider>
         <DashboardLinkProvider>{children}</DashboardLinkProvider>
+        <DialogHost />
       </NotificationProvider>
     </SessionProvider>
   );

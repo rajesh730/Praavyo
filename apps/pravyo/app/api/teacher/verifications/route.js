@@ -35,6 +35,7 @@ export const GET = defineRoute({ roles: ["TEACHER"], errorMessage: "Failed to lo
       studentGrade: row.student?.grade || "",
       schoolName: row.verification?.school?.schoolName || row.verification?.school?.name || "",
       kind: row.kind,
+      customKind: row.customKind || "",
       title: row.title,
       organisation: row.organisation || "",
       description: row.description || "",

@@ -2,117 +2,47 @@
 /* eslint-disable react-hooks/set-state-in-effect -- this effect starts async writing data loading. */
 
 import { readJson } from "@/lib/client/readJson";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ArrowLeft as FaArrowLeft, ArrowRight as FaArrowRight, BookOpen as FaBookOpen, CalendarDays as FaCalendarAlt, CircleCheck as FaCheckCircle, Clock as FaClock, Cloud as FaCloud, SquarePen as FaEdit, EllipsisVertical as FaEllipsisV, Eye as FaEye, Feather as FaFeatherAlt, FileText as FaFileAlt, Earth as FaGlobeAsia, Heart as FaHeart, House as FaHome, Image as FaImage, Layers as FaLayerGroup, Lightbulb as FaLightbulb, Lock as FaLock, Send as FaPaperPlane, PenTool as FaPenNib, Plus as FaPlus, File as FaRegFileAlt, School as FaSchool, Star as FaStar, Tags as FaTags, X as FaTimes, Trash2 as FaTrash, Trophy as FaTrophy } from "lucide-react";
+import { ArrowLeft as FaArrowLeft, BookOpen as FaBookOpen, CalendarDays as FaCalendarAlt, Clock as FaClock, SquarePen as FaEdit, EllipsisVertical as FaEllipsisV, Eye as FaEye, Feather as FaFeatherAlt, FileText as FaFileAlt, Earth as FaGlobeAsia, House as FaHome, Image as FaImage, Lock as FaLock, Send as FaPaperPlane, Plus as FaPlus, School as FaSchool, Tags as FaTags, X as FaTimes, Trash2 as FaTrash } from "lucide-react";
 import EmptyState from "@/components/shared/EmptyState";
 import AppDate from "@/components/common/AppDate";
-import Modal from "@/components/shared/Modal";
 import ImageUploadField from "@/components/media/ImageUploadField";
 import AlertBanner from "@/components/ui/AlertBanner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import LoadingState from "@/components/ui/LoadingState";
 import WritingContent, { stripWritingMarkup } from "@/components/writing/WritingContent";
 import RichWritingEditor from "@/components/writing/RichWritingEditor";
-import {
-  getWritingBodyImages,
-  getWritingLeadImage,
-} from "@/components/writing/WritingMedia";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
-import {
-  WRITING_CATEGORIES,
-  normalizeWritingCategory,
-} from "@pravyo/core/writingCategories";
+import { askConfirm } from "@pravyo/ui/dialogs";
 
 const MAX_WRITING_CHARACTERS = 50000;
 
-const CATEGORY_META = {
-  BLOG_ARTICLE: {
-    label: "Blog Article",
-    icon: FaBookOpen,
-    accent: "text-brand-strong",
-    chip: "border-brand-line bg-brand-soft text-brand-strong",
-    art: "",
-  },
-  POEM: {
-    label: "Poem",
-    icon: FaFeatherAlt,
-    accent: "text-brand-strong",
-    chip: "border-brand-line bg-brand-soft text-brand-strong",
-    art: "",
-  },
-  RESEARCH: {
-    label: "Research",
-    icon: FaLayerGroup,
-    accent: "text-success",
-    chip: "border-success-line bg-success-soft text-success",
-    art: "",
-  },
-  OPINION: {
-    label: "Opinion",
-    icon: FaStar,
-    accent: "text-warning",
-    chip: "border-warning-line bg-warning-soft text-warning",
-    art: "",
-  },
-  CREATIVE_WRITING: {
-    label: "Creative Writing",
-    icon: FaPenNib,
-    accent: "text-brand-strong",
-    chip: "border-brand-line bg-brand-soft text-brand-strong",
-    art: "",
-  },
-};
-
-const STATUS_META = {
-  DRAFT: {
-    label: "Draft",
-    chip: "border-line bg-surface text-muted",
-    dot: "bg-subtle",
-    icon: FaRegFileAlt,
-  },
-  SUBMITTED: {
-    label: "Posted to School",
-    chip: "border-warning-line bg-warning-soft text-warning",
-    dot: "bg-warning",
-    icon: FaPaperPlane,
-  },
-  APPROVED: {
-    label: "Selected",
-    chip: "border-success-line bg-success-soft text-success",
-    dot: "bg-success",
-    icon: FaCheckCircle,
-  },
-  REJECTED: {
-    label: "Returned",
-    chip: "border-danger-line bg-danger-soft text-danger",
-    dot: "bg-danger",
-    icon: FaEdit,
-  },
-};
-
-const LIBRARY_FILTERS = [
-  ["ALL", "All Writing"],
-  ["FREE", "Free Writing"],
-  ["SCHOOL", "School Writing"],
-  ["MAGAZINE", "School Magazine"],
+// One row of tabs on the student's own writing.
+const WRITING_TABS = [
+  ["ALL", "All"],
+  ["DRAFT", "Drafts"],
+  ["WAITING", "Waiting"],
+  ["PUBLISHED", "Published"],
+  ["REJECTED", "Returned"],
 ];
+const TAB_META = {
+  DRAFT: ["Draft", "badge-neutral"],
+  WAITING: ["Waiting", "badge-warning"],
+  PUBLISHED: ["Published", "badge-success"],
+  REJECTED: ["Returned", "badge-danger"],
+};
 
-const CATEGORY_OPTIONS = WRITING_CATEGORIES;
+// Without a school the student decides, so a piece is only private or public.
+const OWN_TABS = [["ALL", "All"], ["DRAFT", "Private"], ["PUBLISHED", "Public"]];
 
-function normalizeCategory(value) {
-  return normalizeWritingCategory(value);
-}
-
-function getCategoryMeta(value) {
-  return CATEGORY_META[normalizeCategory(value)];
-}
-
-function getStatusMeta(value) {
-  return STATUS_META[String(value || "DRAFT").toUpperCase()] || STATUS_META.DRAFT;
-}
+// What the editor page just saved, shown once on the list it returns to.
+let savedMessage = "";
 
 function getLibraryBucket(writing) {
+  if (writing.independent) return "FREE";
   if (writing.isMagazinePublished && writing.magazineIssue) return "MAGAZINE";
   if (
     writing.submissionSource === "FREE_WRITE" &&
@@ -123,31 +53,26 @@ function getLibraryBucket(writing) {
   return "SCHOOL";
 }
 
-function getLibraryMeta(writing) {
-  const bucket = getLibraryBucket(writing);
-  const meta = {
-    FREE: {
-      label: "Free Writing",
-      icon: FaPenNib,
-      chip: "border-danger-line bg-danger-soft text-danger",
-    },
-    SCHOOL: {
-      label: "School Writing",
-      icon: FaSchool,
-      chip: "border-brand-line bg-brand-soft text-brand-strong",
-    },
-    MAGAZINE: {
-      label: "School Magazine",
-      icon: FaBookOpen,
-      chip: "border-success-line bg-success-soft text-success",
-    },
-  };
-  return meta[bucket];
+/** Where a piece stands, in the words of the tabs. */
+export function writingTab(writing) {
+  const status = String(writing?.status || "DRAFT").toUpperCase();
+  const shown = writing.showOnSchoolWall || writing.isPublished || writing.isMagazinePublished || writing.isGlobalWallPublished;
+  if (writing.independent) return status === "APPROVED" ? "PUBLISHED" : "DRAFT";
+  if (shown) return "PUBLISHED";
+  if (status === "REJECTED") return "REJECTED";
+  // From an earlier school and hidden: nobody is going to answer it.
+  if (status === "DRAFT" || writing.isTransferredOut) return "DRAFT";
+  return "WAITING";
 }
 
-function getWorkflowMessage(writing) {
+function getWorkflowMessage(writing, profilePublic) {
   const bucket = getLibraryBucket(writing);
   const status = String(writing.status || "DRAFT").toUpperCase();
+
+  if (writing.independent) {
+    if (status !== "APPROVED") return "Only you can see it.";
+    return profilePublic ? "Everyone can read it on your profile." : "Nobody can read it yet, because your profile is private.";
+  }
 
   if (writing.isTransferredOut) {
     return `Written at ${writing.schoolName || "your previous school"}. It stays in your portfolio — you can edit, hide, or delete it anytime.`;
@@ -275,6 +200,7 @@ function isWaitingForSchool(writing) {
   return Boolean(
     writing &&
       !writing.isTransferredOut &&
+      !writing.independent &&
       writing.submissionSource !== "MAGAZINE" &&
       ["SUBMITTED", "APPROVED"].includes(status) &&
       !writing.showOnSchoolWall &&
@@ -293,44 +219,30 @@ function getReadTime(content = "") {
   return Math.max(1, Math.ceil(getWordCount(content) / 180));
 }
 
-function getPreview(content = "", maxLength = 130) {
-  const text = stripWritingMarkup(content).replace(/\s+/g, " ").trim();
-  if (text.length <= maxLength) return text;
-  return `${text.slice(0, maxLength).trim()}...`;
-}
-
 function buildEmptyForm() {
   return {
     id: "",
     title: "",
     content: "",
-    category: "BLOG_ARTICLE",
     // Where it goes when posted: the school wall or the school magazine.
     submissionSource: "FREE_WRITE",
     // The magazine (open for writing) it is written for.
     requestedIssue: "",
     status: "DRAFT",
-    images: [],
     coverImage: null,
     tags: [],
   };
 }
 
-function StatusPill({ status }) {
-  const meta = getStatusMeta(status);
-  const Icon = meta.icon;
-
-  return (
-    <span
-      className={`badge badge-neutral inline-flex items-center gap-1.5 ${meta.chip}`}
-    >
-      <Icon />
-      {meta.label}
-    </span>
-  );
+function StatusPill({ writing }) {
+  const [name, tone] = TAB_META[writingTab(writing)];
+  const label = writing.independent ? { Draft: "Private", Published: "Public" }[name] : name;
+  return <span className={`badge ${tone}`}>{label}</span>;
 }
 
 function PlacementRow({ writing, className = "" }) {
+  // Its status already says who can see it.
+  if (writing.independent) return null;
   const placements = getPlacements(writing);
 
   return (
@@ -361,36 +273,20 @@ function PlacementRow({ writing, className = "" }) {
   );
 }
 
-function CategoryArt({ category, className = "" }) {
-  const meta = getCategoryMeta(category);
-  const Icon = meta.icon;
-
+function WritingIcon({ className = "" }) {
   return (
-    <div
-      className={`card surface-brand relative overflow-hidden ${className}`}
-    >
-      <div className="card absolute left-6 top-5 h-16 w-24 rotate-[-8deg]" />
-      <div className="card absolute left-16 top-9 h-16 w-24 rotate-[8deg]" />
-      <div className="absolute bottom-7 right-8 h-1 w-28 rotate-[-18deg] rounded-full bg-surface" />
-      <div className="absolute bottom-11 right-12 h-1 w-20 rotate-[-18deg] rounded-full bg-surface" />
-      <Icon className="absolute right-6 top-6 text-2xl text-white" />
-      <FaPenNib className="absolute bottom-6 left-7 text-2xl text-white" />
-      <span className="badge badge-neutral absolute bottom-4 right-4">
-        {meta.label}
-      </span>
-    </div>
+    <span className={`flex items-center justify-center rounded-control bg-brand-soft text-brand-strong ${className}`}>
+      <FaFeatherAlt aria-hidden size={28} />
+    </span>
   );
 }
 
-// A photo the student added is the truest thumbnail for her writing; the drawn
-// category art is only the stand-in for a piece with no image yet.
+// The cover is the thumbnail; a plain icon stands in for a piece without one.
 function WritingArt({ writing, className = "" }) {
-  const leadImage = getWritingLeadImage(writing.coverImage, writing.images);
+  const leadImage = writing.coverImage;
   if (!leadImage?.url) {
-    return <CategoryArt category={writing.category} className={className} />;
+    return <WritingIcon className={className} />;
   }
-
-  const meta = getCategoryMeta(writing.category);
 
   return (
     <figure
@@ -399,13 +295,10 @@ function WritingArt({ writing, className = "" }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={leadImage.url}
-        alt={leadImage.altText || writing.title || "Writing photo"}
+        alt={leadImage.altText || writing.title || "Writing cover"}
         loading="lazy"
         className="h-full w-full object-cover"
       />
-      <span className="badge badge-neutral absolute bottom-2 right-2">
-        {meta.label}
-      </span>
     </figure>
   );
 }
@@ -415,21 +308,17 @@ function WritingEditor({
   setForm,
   editorMode,
   setEditorMode,
-  activeEditingLabel,
   saving,
   onSave,
-  onReset,
-  resetLabel = "New",
+  onCancel,
   portfolioOnly = false,
-  titleRef = null,
+  independent = false,
 }) {
   const setContent = useCallback((content) => setForm((current) => ({ ...current, content })), [setForm]);
   const [showCoverImage, setShowCoverImage] = useState(Boolean(form.coverImage));
   const [showTags, setShowTags] = useState(Boolean(form.tags?.length));
   const tagsInputId = useId();
   const forMagazine = form.submissionSource === "MAGAZINE";
-  // Writing types (blog, poem…) are for the school wall; a magazine piece needs none.
-  const showCategory = portfolioOnly || !forMagazine;
   const [openIssues, setOpenIssues] = useState(null);
   useEffect(() => {
     if (!forMagazine || portfolioOnly) return undefined;
@@ -451,8 +340,6 @@ function WritingEditor({
     };
   }, [forMagazine, portfolioOnly, setForm]);
   const chosenIssueOpen = Boolean(form.requestedIssue && openIssues?.some((issue) => issue.id === form.requestedIssue));
-  const previewLeadImage = getWritingLeadImage(form.coverImage, form.images);
-  const previewBodyImages = getWritingBodyImages(form.coverImage, form.images);
 
   return (
     <section className="card overflow-hidden">
@@ -474,12 +361,11 @@ function WritingEditor({
           ))}
         </div>
         <div className="flex items-center gap-2 text-xs text-muted">
-          <FaCloud />
-          {form.id ? activeEditingLabel : "Not saved yet"}
+          {!form.id && "Not saved yet"}
         </div>
       </div>
 
-      {!portfolioOnly && (
+      {!portfolioOnly && !independent && (
         <div className="flex flex-col gap-2 px-4 pt-4 sm:flex-row sm:items-center">
           <span className="text-xs font-semibold text-muted">Send to</span>
           <div role="group" aria-label="Send to" className="grid grid-cols-2 rounded-control border border-line bg-surface-2 p-0.5 sm:inline-grid">
@@ -531,11 +417,11 @@ function WritingEditor({
         </div>
       )}
 
-      <div className={`grid gap-3 p-4 ${showCategory ? "sm:grid-cols-[1fr_190px]" : ""}`}>
+      <div className="p-4">
         <input
-          ref={titleRef}
           type="text"
-          placeholder="Enter your article title..."
+          placeholder="Title"
+          aria-label="Title"
           value={form.title}
           onChange={(event) =>
             setForm((current) => ({ ...current, title: event.target.value }))
@@ -543,21 +429,6 @@ function WritingEditor({
           className="input transition-colors"
         />
 
-        {showCategory ? (
-          <select
-            value={form.category}
-            onChange={(event) =>
-              setForm((current) => ({ ...current, category: event.target.value }))
-            }
-            className="input transition-colors"
-          >
-            {CATEGORY_OPTIONS.map((option) => (
-              <option key={option} value={option}>
-                {CATEGORY_META[option].label}
-              </option>
-            ))}
-          </select>
-        ) : null}
       </div>
 
       {editorMode === "WRITE" ? (
@@ -566,87 +437,29 @@ function WritingEditor({
           <RichWritingEditor
             value={form.content}
             onChange={setContent}
-            placeholder="Start writing your amazing article here..."
+            placeholder="Start writing here"
             maxLength={MAX_WRITING_CHARACTERS}
             ariaLabel="Your writing"
           />
         </div>
       ) : (
         <article className="min-h-[340px] bg-surface px-5 py-5 text-base leading-8 text-ink">
-          {previewLeadImage?.url ? (
+          {form.coverImage?.url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={previewLeadImage.url}
-              alt={previewLeadImage.altText || form.title || "Writing cover"}
+              src={form.coverImage.url}
+              alt={form.coverImage.altText || form.title || "Writing cover"}
               className="mb-5 max-h-80 w-full rounded-card object-cover"
             />
           ) : null}
           {form.content
             ? <WritingContent content={form.content} />
             : "Your preview will appear here as you write."}
-          {previewBodyImages.length ? (
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {previewBodyImages.map((image, index) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={image.asset || image.url || index}
-                  src={image.url}
-                  alt={image.altText || `Writing photo ${index + 1}`}
-                  className="w-full rounded-card object-cover"
-                  loading="lazy"
-                />
-              ))}
-            </div>
-          ) : null}
         </article>
       )}
 
-      {(form.images || []).length ? (
-        <div className="border-t border-line-strong bg-surface px-4 pt-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {(form.images || []).map((image, index) => (
-              <div key={image.asset || index} className="relative overflow-hidden rounded-control border border-line">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={image.url} alt={image.altText || `Photo ${index + 1}`} className="aspect-[4/3] w-full object-cover" />
-                <button
-                  type="button"
-                  aria-label={`Remove photo ${index + 1}`}
-                  onClick={() =>
-                    setForm((current) => ({
-                      ...current,
-                      images: current.images.filter((_, currentIndex) => currentIndex !== index),
-                    }))
-                  }
-                  className="btn-icon btn-ghost absolute right-1.5 top-1.5 flex items-center justify-center bg-surface/90"
-                >
-                  <FaTimes />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      <div className={`flex flex-col gap-3 bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${(form.images || []).length ? "" : "border-t border-line-strong"}`}>
+      <div className="border-t border-line-strong flex flex-col gap-3 bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-start gap-2">
-          {(form.images || []).length < 5 ? (
-            <ImageUploadField
-              purpose="WRITING_IMAGE"
-              value={null}
-              onChange={(asset) => {
-                if (!asset) return;
-                setForm((current) => ({
-                  ...current,
-                  images: [...(current.images || []), { asset: asset.id, url: asset.url }],
-                }));
-              }}
-              label={(form.images || []).length ? `Add a photo (${form.images.length}/5)` : "Add a photo"}
-              hint={null}
-              buttonClassName="btn btn-soft btn-sm inline-flex items-center gap-2 transition-colors"
-              maxEdge={1280}
-              quality={0.68}
-            />
-          ) : null}
           <button
             type="button"
             onClick={() => setShowCoverImage((current) => !current)}
@@ -686,8 +499,8 @@ function WritingEditor({
                 onClick={() => onSave("DRAFT")}
                 className="btn btn-soft btn-sm inline-flex items-center justify-center gap-2 transition-colors"
               >
-                <FaEdit />
-                {saving ? "Saving..." : form.id ? "Update Private" : "Save Private"}
+                {independent ? <FaLock /> : <FaEdit />}
+                {saving ? "Saving..." : independent ? "Save as private" : form.id ? "Update Private" : "Save Private"}
               </button>
               <button
                 type="button"
@@ -696,25 +509,18 @@ function WritingEditor({
                 onClick={() => onSave("SUBMITTED")}
                 className="btn btn-primary btn-sm inline-flex items-center justify-center gap-2 transition-colors"
               >
-                <FaPaperPlane />
+                {independent ? <FaGlobeAsia /> : <FaPaperPlane />}
                 {saving
                   ? "Sending..."
-                  : form.submissionSource === "MAGAZINE"
+                  : independent
+                    ? "Post as public"
+                    : form.submissionSource === "MAGAZINE"
                     ? "Send to Magazine"
                     : "Post to School Wall"}
               </button>
             </>
           )}
-          {(form.id || form.title || form.content) && (
-            <button
-              type="button"
-              onClick={onReset}
-              className="btn btn-secondary btn-sm inline-flex items-center justify-center gap-2 transition-colors"
-            >
-              {resetLabel === "Cancel" ? <FaTimes /> : <FaPlus />}
-              {resetLabel}
-            </button>
-          )}
+          <button type="button" onClick={onCancel} className="btn btn-secondary btn-sm">Cancel</button>
         </div>
       </div>
 
@@ -790,10 +596,6 @@ function WritingListItem({
   onStatusAction,
   onDelete,
 }) {
-  const categoryMeta = getCategoryMeta(writing.category);
-  const statusMeta = getStatusMeta(writing.status);
-  const libraryMeta = getLibraryMeta(writing);
-  const LibraryIcon = libraryMeta.icon;
   const [menuOpen, setMenuOpen] = useState(false);
   const status = String(writing.status || "DRAFT").toUpperCase();
   const isPrivate = status === "DRAFT" || status === "REJECTED";
@@ -806,8 +608,8 @@ function WritingListItem({
       : { label: "Show on portfolio", icon: FaEye, action: "RELEASE_SCHOOL_WALL" }
     : isPrivate
     ? {
-        label: "Post to school wall",
-        icon: FaPaperPlane,
+        label: writing.independent ? "Make public" : "Post to school wall",
+        icon: writing.independent ? FaGlobeAsia : FaPaperPlane,
         action: "SUBMITTED",
       }
     : {
@@ -826,54 +628,14 @@ function WritingListItem({
   };
 
   return (
-    <article className="card grid gap-4 p-3 transition-colors hover:border-brand-line md:grid-cols-[128px_1fr]">
-      <WritingArt writing={writing} className="h-28" />
+    <article className="card grid grid-cols-[88px_1fr] gap-3 p-3 transition-colors hover:border-brand-line sm:grid-cols-[128px_1fr] sm:gap-4">
+      <WritingArt writing={writing} className="h-20 sm:h-24" />
 
       <div className="min-w-0">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusPill status={writing.status} />
-            {writing.submissionSource === "MAGAZINE" ? (
-              // Once printed, the "School Magazine" chip below already says it.
-              getLibraryBucket(writing) === "MAGAZINE" ? null : (
-                <span className="badge badge-success inline-flex items-center gap-1.5">
-                  <FaBookOpen />
-                  For the magazine
-                </span>
-              )
-            ) : (
-              <span
-                className={`badge badge-neutral inline-flex ${categoryMeta.chip}`}
-              >
-                {categoryMeta.label}
-              </span>
-            )}
-            <span
-              className={`badge badge-neutral inline-flex items-center gap-1.5 ${libraryMeta.chip}`}
-            >
-              <LibraryIcon />
-              {libraryMeta.label}
-            </span>
-            {writing.schoolName && (
-              <span
-                className={`badge badge-neutral inline-flex items-center gap-1.5 ${
-                  isTransferredOut
-                    ? "border-brand-line bg-brand-soft text-brand-strong"
-                    : "border-line bg-surface-2 text-muted"
-                }`}
-                title={
-                  isTransferredOut
-                    ? `Written at ${writing.schoolName} (previous school)`
-                    : writing.schoolName
-                }
-              >
-                <FaSchool />
-                {isTransferredOut
-                  ? `Written at ${writing.schoolName}`
-                  : writing.schoolName}
-              </span>
-            )}
-          </div>
+          <button type="button" onClick={() => onRead(writing)} className="min-w-0 flex-1 text-left">
+            <h3 className="line-clamp-2 font-semibold text-ink [overflow-wrap:anywhere]">{writing.title}</h3>
+          </button>
           <div className="relative shrink-0">
             <button
               type="button"
@@ -900,7 +662,7 @@ function WritingListItem({
                   className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-surface"
                 >
                   <FaEye className="text-brand-strong" />
-                  Open
+                  Read
                 </button>
                 {editAllowed ? (
                   <button
@@ -965,136 +727,43 @@ function WritingListItem({
             )}
           </div>
         </div>
-        <h3 className="mt-2 line-clamp-1 font-semibold text-ink">
-          {writing.title}
-        </h3>
-        <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted">
-          {getPreview(writing.content, 160)}
-        </p>
-        <p className="mt-2 line-clamp-2 text-xs font-semibold leading-5 text-muted">
-          {getWorkflowMessage(writing)}
-        </p>
-        <PlacementRow writing={writing} className="mt-2.5" />
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted">
-          <span><AppDate value={writing.updatedAt} /></span>
-          <span>{getWordCount(writing.content)} words</span>
-          <span>{getReadTime(writing.content)} min read</span>
-          <span className={`inline-flex items-center gap-1.5 ${statusMeta.chip.split(" ").at(-1)}`}>
-            <span className={`h-2 w-2 rounded-full ${statusMeta.dot}`} />
-            {statusMeta.label}
-          </span>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted">
+          <StatusPill writing={writing} />
+          {writing.submissionSource === "MAGAZINE" && <span>School magazine</span>}
+          <AppDate value={writing.updatedAt} />
         </div>
-        <button
-          type="button"
-          onClick={() => onRead(writing)}
-          className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-brand-strong"
-        >
-          Read More
-          <FaArrowRight />
-        </button>
+        {isTransferredOut && writing.schoolName && <p className="mt-1.5 text-sm text-muted">Written at {writing.schoolName}</p>}
+        {writing.reviewNote && status === "REJECTED" && <p className="mt-1.5 text-sm text-danger">{writing.reviewNote}</p>}
       </div>
     </article>
   );
 }
 
-function SidebarPanels({ counts, libraryCounts, totalWords }) {
-  const tips = [
-    ["Write from the heart", "Your authentic voice connects with readers.", FaHeart],
-    ["Edit and polish", "Good writing becomes clearer when you revisit it.", FaEdit],
-    ["Be original", "Share your unique perspective.", FaLightbulb],
-  ];
-
-  return (
-    <aside className="space-y-4">
-      <section className="card p-4">
-        <h2 className="font-semibold text-ink">Writing Tips</h2>
-        <div className="mt-4 space-y-4">
-          {tips.map(([title, text, Icon]) => (
-            <div key={title} className="flex gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-warning-soft text-warning">
-                <Icon />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-ink">{title}</p>
-                <p className="mt-1 text-xs leading-5 text-muted">{text}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="card p-4 text-ink">
-        <FaLightbulb className="text-2xl text-brand" />
-        <p className="mt-4 text-sm font-semibold leading-6 text-ink">
-          Words have power. Use yours to inspire the world.
-        </p>
-        <p className="mt-3 text-xs text-muted">
-          School writing studio
-        </p>
-      </section>
-
-      <section className="card p-4">
-        <div className="flex items-center gap-2">
-          <FaTrophy className="text-warning" />
-          <h2 className="font-semibold text-ink">
-            Your Achievements
-          </h2>
-        </div>
-        <div className="mt-4 space-y-3 text-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-muted">Selected Pieces</span>
-            <strong className="text-ink">{counts.APPROVED}</strong>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted">Total Words</span>
-            <strong className="text-ink">{totalWords}</strong>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted">School Wall Posts</span>
-            <strong className="text-ink">{counts.SUBMITTED}</strong>
-          </div>
-        </div>
-      </section>
-
-      <section className="card p-4">
-        <h2 className="font-semibold text-ink">Writing Breakdown</h2>
-        <div className="mt-4 space-y-3 text-sm">
-          {[
-            ["Free Writing", libraryCounts.FREE, FaPenNib],
-            ["School Writing", libraryCounts.SCHOOL, FaSchool],
-            ["School Magazine", libraryCounts.MAGAZINE, FaBookOpen],
-          ].map(([label, value, Icon]) => (
-            <div key={label} className="flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-2 text-muted">
-                <Icon className="text-xs text-brand" />
-                {label}
-              </span>
-              <strong className="text-ink">{value}</strong>
-            </div>
-          ))}
-        </div>
-      </section>
-    </aside>
-  );
-}
-
-export default function StudentWritingWorkspace() {
-  useWorkIndicators();
+/**
+ * The student's writing. Without `editId`: the list. With it ("new" or a
+ * piece's id): the editor, on its own page, returning to the list when saved.
+ * `independent`: no school, so no school wall or magazine to send it to.
+ */
+export default function StudentWritingWorkspace({ editId = "", independent = false }) {
+  const router = useRouter();
+  useWorkIndicators({ enabled: !independent });
   const [student, setStudent] = useState(null);
+  const hasSchool = student ? student.hasSchool !== false : !independent;
   const [writings, setWritings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const [form, setForm] = useState(buildEmptyForm());
-  const [editForm, setEditForm] = useState(buildEmptyForm());
+  const [success, setSuccess] = useState(() => (editId ? "" : savedMessage));
+  const [form, setForm] = useState(buildEmptyForm);
+  // The form as opened, to know whether leaving would lose anything.
+  const [opened, setOpened] = useState(form);
   const [readingWriting, setReadingWriting] = useState(null);
-  const [editingWriting, setEditingWriting] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [activeLibrary, setActiveLibrary] = useState("ALL");
-  const [activeStatus, setActiveStatus] = useState("ALL");
+  const [activeTab, setActiveTab] = useState("ALL");
   const [editorMode, setEditorMode] = useState("WRITE");
-  const [editEditorMode, setEditEditorMode] = useState("WRITE");
+  const formLoaded = useRef(false);
+
+  useEffect(() => { savedMessage = ""; }, []);
 
   const loadWritings = useCallback(async ({ silent = false } = {}) => {
     try {
@@ -1127,134 +796,68 @@ export default function StudentWritingWorkspace() {
     }, [loadWritings])
   );
 
-  const editorRef = useRef(null);
-  const titleInputRef = useRef(null);
+  const editing = writings.find((writing) => String(writing.id) === editId) || null;
 
-  const resetForm = useCallback(() => {
-    setForm(buildEmptyForm());
-    setEditorMode("WRITE");
-  }, []);
+  // Fill the form once. A live refresh must not overwrite what is being typed.
+  useEffect(() => {
+    if (!editing || formLoaded.current) return;
+    formLoaded.current = true;
+    const next = {
+      id: editing.id,
+      title: editing.title || "",
+      content: editing.content || "",
+      submissionSource: editing.submissionSource === "MAGAZINE" ? "MAGAZINE" : "FREE_WRITE",
+      requestedIssue: editing.requestedIssue || "",
+      status: editing.status || "DRAFT",
+      coverImage: editing.coverImage || null,
+      tags: editing.tags || [],
+    };
+    setForm(next);
+    setOpened(next);
+  }, [editing]);
 
-  // "New Writing" clears the editor AND brings it into view + focuses the title,
-  // so the button gives visible feedback instead of silently resetting an
-  // editor that's below the fold.
-  const handleNewWriting = useCallback(() => {
-    resetForm();
-    requestAnimationFrame(() => {
-      editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      titleInputRef.current?.focus({ preventScroll: true });
-    });
-  }, [resetForm]);
+  const changed = Boolean(editId) && ["title", "content", "coverImage", "tags"]
+    .some((name) => JSON.stringify(form[name]) !== JSON.stringify(opened[name]));
+  useEffect(() => {
+    if (!changed) return undefined;
+    const warn = (event) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [changed]);
 
-  const startEdit = useCallback((writing) => {
-    if (!canEditWriting(writing)) {
-      setSuccess("");
-      setError("Make this writing private before editing published work.");
-      return;
-    }
+  const leaveEditor = async () => {
+    if (changed && !(await askConfirm({ title: "Leave without saving?", message: "What you changed will be lost.", confirmLabel: "Leave", tone: "danger" }))) return;
+    router.push("/student/writing");
+  };
 
-    setReadingWriting(null);
-    setSuccess("");
-    setError("");
-    setEditEditorMode("WRITE");
-    setEditingWriting(writing);
-    setEditForm({
-      id: writing.id,
-      title: writing.title || "",
-      content: writing.content || "",
-      category: normalizeCategory(writing.category),
-      submissionSource: writing.submissionSource === "MAGAZINE" ? "MAGAZINE" : "FREE_WRITE",
-      requestedIssue: writing.requestedIssue || "",
-      status: writing.status || "DRAFT",
-      images: writing.images || [],
-      coverImage: writing.coverImage || null,
-      tags: writing.tags || [],
-    });
-  }, []);
-
-  const closeEditDialog = useCallback(() => {
-    setEditingWriting(null);
-    setEditForm(buildEmptyForm());
-    setEditEditorMode("WRITE");
-  }, []);
+  const startEdit = (writing) => {
+    if (canEditWriting(writing)) router.push(`/student/writing/${writing.id}`);
+    else setError("Make this writing private before editing published work.");
+  };
 
   const handleSave = async (nextStatus = "DRAFT") => {
     try {
       setSaving(true);
       setError("");
-      setSuccess("");
-
-      const url = form.id
-        ? `/api/student/writings/${form.id}`
-        : "/api/student/writings";
-      const method = form.id ? "PATCH" : "POST";
-
-      const res = await fetch(url, {
-        method,
+      const res = await fetch(form.id ? `/api/student/writings/${form.id}` : "/api/student/writings", {
+        method: form.id ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: form.title,
           content: form.content,
-          category: form.category,
           submissionSource: form.submissionSource,
           requestedIssue: form.requestedIssue,
           status: nextStatus,
-          images: form.images,
           coverImage: form.coverImage,
           tags: form.tags,
         }),
       });
-
       const payload = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(payload.message || "Failed to save writing");
-      }
-
-      setSuccess(payload.message || "Writing saved");
-      resetForm();
-      await loadWritings();
+      if (!res.ok) throw new Error(payload.message || "Failed to save writing");
+      savedMessage = payload.message || "Writing saved";
+      router.push("/student/writing");
     } catch (saveError) {
       setError(saveError.message || "Failed to save writing");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleEditSave = async (nextStatus = "DRAFT") => {
-    if (!editForm.id) return;
-
-    try {
-      setSaving(true);
-      setError("");
-      setSuccess("");
-
-      const res = await fetch(`/api/student/writings/${editForm.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: editForm.title,
-          content: editForm.content,
-          category: editForm.category,
-          submissionSource: editForm.submissionSource,
-          requestedIssue: editForm.requestedIssue,
-          status: nextStatus,
-          images: editForm.images,
-          coverImage: editForm.coverImage,
-          tags: editForm.tags,
-        }),
-      });
-
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(payload.message || "Failed to save writing");
-      }
-
-      setSuccess(payload.message || "Writing saved");
-      closeEditDialog();
-      await loadWritings();
-    } catch (saveError) {
-      setError(saveError.message || "Failed to save writing");
-    } finally {
       setSaving(false);
     }
   };
@@ -1274,12 +877,6 @@ export default function StudentWritingWorkspace() {
         throw new Error(payload.message || "Failed to delete writing");
       }
 
-      if (form.id === deleteTarget.id) {
-        resetForm();
-      }
-      if (editForm.id === deleteTarget.id) {
-        closeEditDialog();
-      }
       setDeleteTarget(null);
       setSuccess(payload.message || "Writing deleted");
       await loadWritings();
@@ -1310,7 +907,12 @@ export default function StudentWritingWorkspace() {
             : {
                 title: writing.title,
                 content: writing.content,
-                category: writing.category,
+                // Everything else as it is: a field left out was being cleared,
+                // and its cover deleted.
+                coverImage: writing.coverImage,
+                tags: writing.tags,
+                submissionSource: writing.submissionSource,
+                requestedIssue: writing.requestedIssue,
                 status: action,
               }
         ),
@@ -1319,13 +921,6 @@ export default function StudentWritingWorkspace() {
 
       if (!res.ok) {
         throw new Error(payload.message || "Failed to update writing");
-      }
-
-      if (isActionCommand && form.id === writing.id) {
-        resetForm();
-      }
-      if (isActionCommand && editForm.id === writing.id) {
-        closeEditDialog();
       }
 
       setSuccess(payload.message || "Writing updated");
@@ -1337,244 +932,82 @@ export default function StudentWritingWorkspace() {
     }
   };
 
-  const counts = useMemo(() => {
-    const nextCounts = {
-      ALL: writings.length,
-      DRAFT: 0,
-      SUBMITTED: 0,
-      APPROVED: 0,
-      REJECTED: 0,
-    };
-    writings.forEach((writing) => {
-      const status = String(writing.status || "DRAFT").toUpperCase();
-      nextCounts[status] = (nextCounts[status] || 0) + 1;
-    });
-    return nextCounts;
-  }, [writings]);
+  const shownWritings = activeTab === "ALL" ? writings : writings.filter((writing) => writingTab(writing) === activeTab);
 
-  const libraryCounts = useMemo(() => {
-    const nextCounts = {
-      ALL: writings.length,
-      FREE: 0,
-      SCHOOL: 0,
-      MAGAZINE: 0,
-    };
-    writings.forEach((writing) => {
-      const bucket = getLibraryBucket(writing);
-      nextCounts[bucket] = (nextCounts[bucket] || 0) + 1;
-    });
-    return nextCounts;
-  }, [writings]);
-
-  const filteredWritings = useMemo(
-    () =>
-      writings.filter((writing) => {
-        const matchesLibrary =
-          activeLibrary === "ALL" || getLibraryBucket(writing) === activeLibrary;
-        const matchesStatus =
-          activeStatus === "ALL" ||
-          String(writing.status || "").toUpperCase() === activeStatus;
-        return matchesLibrary && matchesStatus;
-      }),
-    [activeLibrary, activeStatus, writings]
-  );
-
-  const totalWords = useMemo(
-    () => writings.reduce((sum, writing) => sum + getWordCount(writing.content), 0),
-    [writings]
-  );
-
-  const activeEditingLabel = useMemo(() => {
-    if (!form.id) return "New Draft";
-    return "Editing Draft";
-  }, [form.id]);
-
-  // The reader leads with a photo — the cover when there is one, otherwise the
-  // first photo the student attached — and the rest follow the text.
-  const readingLeadImage = useMemo(
-    () =>
-      readingWriting
-        ? getWritingLeadImage(readingWriting.coverImage, readingWriting.images)
-        : null,
-    [readingWriting]
-  );
-  const readingBodyImages = useMemo(
-    () =>
-      readingWriting
-        ? getWritingBodyImages(readingWriting.coverImage, readingWriting.images)
-        : [],
-    [readingWriting]
-  );
-
-  return (
-    <div className="space-y-4 text-ink">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-ink">Writing</h1>
-        <button
-          type="button"
-          onClick={handleNewWriting}
-          className="btn btn-primary inline-flex items-center gap-2"
-        >
-          <FaPlus />
-          New Writing
-        </button>
-      </div>
-
-      {error && <AlertBanner type="error" title="Action needed" message={error} />}
-      {success && <AlertBanner type="success" message={success} />}
-
-      <div className="grid gap-5 xl:grid-cols-[1fr_310px]">
-        <main className="min-w-0 space-y-4">
-          <div ref={editorRef} className="scroll-mt-4">
+  if (editId) {
+    const missing = editId !== "new" && !loading && !editing;
+    const locked = editing && !canEditWriting(editing);
+    return (
+      <div className="space-y-4 text-ink">
+        <div className="flex items-center gap-3">
+          <button type="button" onClick={leaveEditor} className="btn-icon btn-ghost" aria-label="Back to my writing"><FaArrowLeft aria-hidden /></button>
+          <h1>{editId === "new" ? "Write something new" : "Edit writing"}</h1>
+        </div>
+        {error && <AlertBanner type="error" title="Action needed" message={error} />}
+        {editId !== "new" && loading ? <LoadingState title="Opening your writing" message="One moment." />
+          : missing ? !error && <AlertBanner type="error" message="This writing was not found." />
+          : locked ? <AlertBanner type="info" message="This writing is published. Make it private before you edit it." />
+          : (
             <WritingEditor
               form={form}
               setForm={setForm}
               editorMode={editorMode}
               setEditorMode={setEditorMode}
-              activeEditingLabel={activeEditingLabel}
               saving={saving}
               onSave={handleSave}
-              onReset={resetForm}
-              titleRef={titleInputRef}
+              onCancel={leaveEditor}
+              portfolioOnly={Boolean(editing?.isTransferredOut)}
+              independent={editing ? Boolean(editing.independent) : !hasSchool}
             />
+          )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4 text-ink">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1>Writing</h1>
+        <Link href="/student/writing/new" className="btn btn-primary inline-flex items-center gap-2">
+          <FaPlus aria-hidden /> Write something new
+        </Link>
+      </div>
+
+      {error && <AlertBanner type="error" title="Action needed" message={error} />}
+      {success && <AlertBanner type="success" message={success} />}
+
+      {loading ? (
+        <LoadingState title="Loading your writing" message="One moment." />
+      ) : writings.length === 0 ? (
+        <div className="card p-4"><EmptyState icon={FaFileAlt} title="No writing yet" /></div>
+      ) : (
+        <>
+          {student && !student.profilePublic && writings.some((writing) => writing.independent && writing.status === "APPROVED") && (
+            <AlertBanner type="info" message={<>Your profile is private, so nobody can read your public writing yet. <Link href="/student/journey/manage" className="font-semibold underline">Manage profile</Link></>} />
+          )}
+          <div className="tabs max-w-full" role="tablist" aria-label="My writing">
+            {(hasSchool ? WRITING_TABS : OWN_TABS).map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={activeTab === id} onClick={() => setActiveTab(id)} className="tab">{label}</button>
+            ))}
           </div>
-
-          <section className="card p-4 sm:p-5">
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-end">
-              <div>
-                <h2 className="font-semibold text-ink">
-                  Writing Library
-                </h2>
-                <p className="mt-1 text-sm text-muted">
-                  Free writing, school wall posts, and school magazine pieces
-                  in one manageable view.
-                </p>
-              </div>
-              <select
-                value={activeStatus}
-                onChange={(event) => setActiveStatus(event.target.value)}
-                className="input min-w-0 transition-colors"
-              >
-                <option value="ALL">All statuses</option>
-                <option value="DRAFT">Drafts</option>
-                <option value="SUBMITTED">Posted to School</option>
-                <option value="APPROVED">Selected</option>
-                <option value="REJECTED">Returned</option>
-              </select>
-            </div>
-
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {LIBRARY_FILTERS.map(([bucket, label]) => {
-                const active = activeLibrary === bucket;
-                const Icon =
-                  bucket === "FREE"
-                    ? FaPenNib
-                    : bucket === "SCHOOL"
-                    ? FaSchool
-                    : bucket === "MAGAZINE"
-                    ? FaBookOpen
-                    : FaFileAlt;
-                return (
-                  <button
-                    key={bucket}
-                    type="button"
-                    onClick={() => setActiveLibrary(bucket)}
-                    className={`card flex min-h-28 w-full min-w-0 items-start justify-between gap-3 p-4 text-left transition-colors ${
-                      active
-                        ? "border-brand-line bg-brand-soft text-brand-strong shadow-card"
-                        : "border-line-strong bg-surface text-muted hover:border-brand-line"
-                    }`}
-                  >
-                    <span className="min-w-0">
-                      <span className="block text-xs font-semibold leading-4">
-                        {label}
-                      </span>
-                      <strong className="mt-2 block text-2xl font-semibold leading-none text-ink">
-                        {libraryCounts[bucket] || 0}
-                      </strong>
-                    </span>
-                    <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-control ${
-                        active
-                          ? "bg-surface text-brand-strong"
-                          : "bg-surface text-muted"
-                      }`}
-                    >
-                      <Icon />
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="mt-4 flex flex-wrap gap-2">
-              {[
-                ["ALL", "All"],
-                ["DRAFT", "Drafts"],
-                ["SUBMITTED", "Posted"],
-                ["APPROVED", "Selected"],
-                ["REJECTED", "Returned"],
-              ].map(([status, label]) => (
-                <button
-                  key={status}
-                  type="button"
-                  onClick={() => setActiveStatus(status)}
-                  className={`btn btn-ghost btn-sm transition-colors ${
-                    activeStatus === status
-                      ? "bg-brand text-white"
-                      : "bg-brand-soft text-brand-strong hover:bg-brand-soft"
-                  }`}
-                >
-                  {label} {counts[status] || 0}
-                </button>
+          {shownWritings.length === 0 ? (
+            <div className="card p-4"><EmptyState icon={FaFileAlt} title="Nothing here" /></div>
+          ) : (
+            <div className="space-y-3">
+              {shownWritings.map((writing) => (
+                <WritingListItem
+                  key={writing.id}
+                  writing={writing}
+                  onRead={setReadingWriting}
+                  onEdit={startEdit}
+                  onStatusAction={handleStatusAction}
+                  onDelete={setDeleteTarget}
+                />
               ))}
             </div>
-
-            {loading ? (
-              <LoadingState
-                title="Loading your writings"
-                message="Preparing your private drafts, school wall posts, and selected writing."
-                className="mt-4"
-              />
-            ) : writings.length === 0 ? (
-              <div className="mt-4">
-                <EmptyState
-                  icon={FaFileAlt}
-                  title="No writing yet"
-                  description="Start your first draft or respond to a platform prompt when one is available."
-                />
-              </div>
-            ) : filteredWritings.length === 0 ? (
-              <div className="mt-4">
-                <EmptyState
-                  icon={FaFileAlt}
-                  title="Nothing in this status"
-                  description="Choose another category or status to see more writing."
-                />
-              </div>
-            ) : (
-              <div className="mt-5 space-y-3">
-                {filteredWritings.map((writing) => (
-                  <WritingListItem
-                    key={writing.id}
-                    writing={writing}
-                    onRead={setReadingWriting}
-                    onEdit={startEdit}
-                    onStatusAction={handleStatusAction}
-                    onDelete={setDeleteTarget}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-        </main>
-
-        <SidebarPanels
-          counts={counts}
-          libraryCounts={libraryCounts}
-          totalWords={totalWords}
-        />
-      </div>
+          )}
+        </>
+      )}
 
       {readingWriting && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4">
@@ -1582,27 +1015,14 @@ export default function StudentWritingWorkspace() {
             <div className="grid gap-5 p-5 md:p-6 xl:grid-cols-[1fr_0.48fr]">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <StatusPill status={readingWriting.status} />
-                  <span
-                    className={`badge badge-neutral inline-flex text-xs ${
-                      getCategoryMeta(readingWriting.category).chip
-                    }`}
-                  >
-                    {getCategoryMeta(readingWriting.category).label}
-                  </span>
-                  <span
-                    className={`badge badge-neutral inline-flex text-xs ${
-                      getLibraryMeta(readingWriting).chip
-                    }`}
-                  >
-                    {getLibraryMeta(readingWriting).label}
-                  </span>
+                  <StatusPill writing={readingWriting} />
+                  {readingWriting.submissionSource === "MAGAZINE" && <span className="badge badge-neutral">School magazine</span>}
                 </div>
                 <h2 className="mt-4 font-semibold leading-tight text-ink">
                   {readingWriting.title}
                 </h2>
                 <p className="mt-3 max-w-2xl rounded-control border border-line-strong bg-surface px-4 py-3 text-sm font-semibold leading-6 text-muted">
-                  {getWorkflowMessage(readingWriting)}
+                  {getWorkflowMessage(readingWriting, student?.profilePublic)}
                 </p>
                 <PlacementRow writing={readingWriting} className="mt-3" />
                 <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted">
@@ -1623,11 +1043,11 @@ export default function StudentWritingWorkspace() {
             </div>
 
             <article className="card mx-5 mb-5 mt-5 p-5 md:mx-8 md:p-7">
-              {readingLeadImage?.url ? (
+              {readingWriting.coverImage?.url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={readingLeadImage.url}
-                  alt={readingLeadImage.altText || readingWriting.title || "Writing cover"}
+                  src={readingWriting.coverImage.url}
+                  alt={readingWriting.coverImage.altText || readingWriting.title || "Writing cover"}
                   className="mb-4 max-h-[28rem] w-full rounded-card object-cover"
                 />
               ) : null}
@@ -1644,20 +1064,6 @@ export default function StudentWritingWorkspace() {
                 content={readingWriting.content}
                 className="text-base leading-7 text-ink md:text-lg"
               />
-              {readingBodyImages.length ? (
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  {readingBodyImages.map((image, index) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      key={image.asset || image.url || index}
-                      src={image.url}
-                      alt={image.altText || `Writing photo ${index + 1}`}
-                      className="w-full rounded-card object-cover"
-                      loading="lazy"
-                    />
-                  ))}
-                </div>
-              ) : null}
             </article>
 
             <div className="flex flex-wrap gap-3 border-t border-line-strong bg-surface px-5 py-4 md:px-6">
@@ -1683,31 +1089,6 @@ export default function StudentWritingWorkspace() {
           </div>
         </div>
       )}
-
-      <Modal
-        isOpen={Boolean(editingWriting)}
-        onClose={closeEditDialog}
-        title="Edit writing"
-        panelClassName=""
-        headerClassName=""
-        titleClassName=""
-        bodyClassName=""
-      >
-        <div className="">
-          <WritingEditor
-            form={editForm}
-            setForm={setEditForm}
-            editorMode={editEditorMode}
-            setEditorMode={setEditEditorMode}
-            activeEditingLabel="Editing writing"
-            saving={saving}
-            onSave={handleEditSave}
-            onReset={closeEditDialog}
-            resetLabel="Cancel"
-            portfolioOnly={Boolean(editingWriting?.isTransferredOut)}
-          />
-        </div>
-      </Modal>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

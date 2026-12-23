@@ -197,12 +197,9 @@ function ParentChildPortfolio() {
               >
                 <div className="flex items-start gap-3">
                   <span aria-hidden="true" className="text-2xl">
-                    {writing.categoryEmoji}
+                    ✍️
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-2xs font-semibold text-muted">
-                      {t(writing.categoryLabelKey)}
-                    </p>
                     <h3 className="font-semibold leading-snug text-ink">
                       {writing.title}
                     </h3>

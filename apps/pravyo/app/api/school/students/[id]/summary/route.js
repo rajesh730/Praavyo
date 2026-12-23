@@ -93,7 +93,6 @@ export async function GET(request, { params }) {
     const counts = {
       achievements: recent.filter((e) => e.type === "ACHIEVEMENT").length,
       writings: recent.filter((e) => e.type === "WRITING").length,
-      research: recent.filter((e) => e.type === "RESEARCH").length,
       events: recent.filter((e) => e.type === "EVENT").length,
     };
 
@@ -146,7 +145,7 @@ export async function GET(request, { params }) {
       recentAchievement:
         recent.find((entry) => entry.type === "ACHIEVEMENT") || null,
       recentWritings: recent
-        .filter((e) => e.type === "WRITING" || e.type === "RESEARCH")
+        .filter((e) => e.type === "WRITING")
         .slice(0, 3)
         .map((e) => ({ title: e.title, date: e.date })),
       importantNotice: importantNotice

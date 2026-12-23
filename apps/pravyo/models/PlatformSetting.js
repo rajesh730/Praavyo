@@ -64,6 +64,12 @@ const PlatformSettingSchema = new mongoose.Schema(
         type: Boolean,
         default: true,
       },
+      // Students may join without a school. Off until Praavyo opens it:
+      // docs/product/independent-student-accounts.md.
+      independentStudentSignup: {
+        type: Boolean,
+        default: false,
+      },
     },
     defaults: {
       pendingSchoolRestrictions: {

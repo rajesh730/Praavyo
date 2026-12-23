@@ -162,9 +162,6 @@ export default function TeacherManager() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="font-semibold text-ink">Teachers</h1>
-          <p className="mt-1 text-sm text-muted">
-            Register teachers, assign their grades, subjects and class-teacher roles, open exam mark entry, and manage who can sign in.
-          </p>
         </div>
         <div className="page-actions flex flex-wrap items-center gap-2">
           <Link href="/school/dashboard?tab=register-teacher&mode=bulk" className="btn btn-secondary inline-flex items-center justify-center gap-2">

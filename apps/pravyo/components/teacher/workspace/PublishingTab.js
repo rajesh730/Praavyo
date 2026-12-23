@@ -27,7 +27,7 @@ export default function PublishingTab({ workspace }) {
       <EmptyState
         icon={BookOpen}
         title="For class teachers"
-        description="Class teachers manage their grade's student writing here. Read published School Magazines from the sidebar."
+        description="Student writing from the grades you are class teacher of."
       />
     );
   }

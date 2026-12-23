@@ -33,7 +33,7 @@ export default function StudentNoticeBoard() {
     return (
       <LoadingState
         title="Loading student notices"
-        message="Preparing school and event updates for you."
+        message="Preparing your notices."
       />
     );
   }
@@ -48,14 +48,13 @@ export default function StudentNoticeBoard() {
         icon={FaBell}
         eyebrow="Student Updates"
         title="Notices"
-        description="Read school announcements and event updates from one simple place."
       />
 
       {notifications.length === 0 ? (
         <EmptyState
           icon={FaBell}
           title="No notices yet"
-          description="When your school or event organizers publish notices, they will appear here automatically."
+          description="New notices appear here."
         />
       ) : (
         <ul className="card divide-y divide-line overflow-hidden">
@@ -84,6 +83,7 @@ export default function StudentNoticeBoard() {
                     <FaCalendarAlt aria-hidden />
                     <AppDate value={notification.publishedAt} mode="dateTime" />
                   </span>
+                  {notification.from && <span className="text-ink">{notification.from}</span>}
                   {notification.event && (
                     <span className="inline-flex items-center gap-1.5 text-ink">
                       <FaSchool aria-hidden /> {notification.event.title}

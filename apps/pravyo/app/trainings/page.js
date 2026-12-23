@@ -25,9 +25,7 @@ export default async function PublicTrainingsPage() {
           <div className="card p-5">
             <p className="eyebrow">Praavyo trainings</p>
             <h1 className="mt-1 text-2xl font-semibold text-ink">Trainings</h1>
-            <p className="mt-1 max-w-2xl text-sm text-muted">
-              Courses Praavyo runs at schools — AI, Canva and more. See every participating school and every certificate issued.
-            </p>
+            <p className="mt-1 max-w-2xl text-sm text-muted">Courses Praavyo runs at schools.</p>
           </div>
 
           {trainings.length === 0 ? (

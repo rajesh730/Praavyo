@@ -68,6 +68,18 @@ export async function findSignInStudentsByIemis(value, { limit = 5 } = {}) {
   return rows.sort((a, b) => (a.status === "ACTIVE" ? 0 : 1) - (b.status === "ACTIVE" ? 0 : 1));
 }
 
+/**
+ * A student whose own account was joined into their school's record may still
+ * sign in, or recover the password, with the Praavyo ID they had before.
+ */
+export async function findStudentByMergedPraavyoId(value) {
+  const platformStudentId = String(value || "").trim().toUpperCase();
+  if (!platformStudentId) return null;
+  const old = await Student.findOne({ platformStudentId, status: "MERGED" }).select("mergedInto").lean();
+  if (!old?.mergedInto) return null;
+  return Student.findOne({ _id: old.mergedInto, isDeleted: { $ne: true }, status: { $in: STUDENT_SIGN_IN_STATUSES } });
+}
+
 /** The school (User id) registered with an IEMIS number, or null. */
 export async function findSchoolIdByIemis(value) {
   const iemisNumber = normalizeIemisNumber(value);

@@ -12,10 +12,11 @@ const ParticipationRequestSchema = new mongoose.Schema(
       ref: "Event",
       required: true,
     },
+    // Empty = an independent student's (no school on Praavyo yet).
     school: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true,
+      default: null,
     },
     status: {
       type: String,

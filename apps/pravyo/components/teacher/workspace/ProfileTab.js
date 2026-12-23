@@ -37,7 +37,7 @@ export default function ProfileTab({ workspace, reload }) {
 
       <TableCard>
         <div className="border-b border-line-strong p-4">
-          <CardHeading icon={BookOpen} title="My roles" description="The grades and subjects your school assigned to you." />
+          <CardHeading icon={BookOpen} title="My roles" />
         </div>
         {grades.length === 0 ? (
           <p className="m-4 rounded-card border border-dashed border-line-strong p-4 text-sm text-muted">

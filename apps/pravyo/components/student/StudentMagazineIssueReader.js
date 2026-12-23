@@ -2,14 +2,11 @@
 /* eslint-disable react-hooks/set-state-in-effect -- these effects start async issue/article loading. */
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft as FaArrowLeft, BookOpen as FaBookOpen, Feather as FaFeatherAlt } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
-import MagazineArticleCard, {
-  formatMagazineDate,
-  getCategoryMeta,
-} from "@/components/student/MagazineArticleCard";
+import MagazineArticleCard, { formatMagazineDate } from "@/components/student/MagazineArticleCard";
 
 function IssueCoverArt({ issue, articles }) {
   return (
@@ -28,10 +25,6 @@ function IssueCoverArt({ issue, articles }) {
         <h1 className="mt-4 max-w-xl text-2xl font-semibold leading-tight md:text-2xl">
           {issue.title}
         </h1>
-        <p className="mt-4 max-w-lg text-sm font-semibold leading-6 text-white">
-          A curated school magazine with {articles.length} selected student{" "}
-          {articles.length === 1 ? "writing" : "writings"}.
-        </p>
         <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
           <span className="rounded-full bg-surface px-3 py-1.5 text-ink">
             {articles.length} {articles.length === 1 ? "writing" : "writings"}
@@ -83,15 +76,6 @@ export default function StudentMagazineIssueReader({
   useEffect(() => {
     void load();
   }, [load]);
-
-  const categoryCounts = useMemo(() => {
-    const counts = new Map();
-    articles.forEach((article) => {
-      const meta = getCategoryMeta(article.category);
-      counts.set(meta.label, (counts.get(meta.label) || 0) + 1);
-    });
-    return Array.from(counts.entries());
-  }, [articles]);
 
   if (loading) {
     return (
@@ -160,19 +144,6 @@ export default function StudentMagazineIssueReader({
           </div>
         </aside>
       </section>
-
-      {categoryCounts.length > 0 && (
-        <section className="flex flex-wrap gap-2">
-          {categoryCounts.map(([label, count]) => (
-            <span
-              key={label}
-              className="badge badge-neutral text-xs"
-            >
-              {label}: {count}
-            </span>
-          ))}
-        </section>
-      )}
 
       <section className="grid gap-4 md:grid-cols-2">
         {articles.map((article, index) => (

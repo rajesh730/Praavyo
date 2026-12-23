@@ -44,13 +44,20 @@ import {
 } from "@/lib/events/eventParticipation";
 import { newlyRegisteredStudents, notifyEventRegistration, registeredStudentIds } from "@/lib/notifications/eventRegistrationNotifications";
 import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
-import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { joinAsIndependent, studentsEnteredAlone, withdrawIndependent } from "@/lib/events/independentEntry";
 
 
 // Only students this save added hear about it, never those already in.
 async function tellNewlyRegistered(event, schoolId, before) {
   const studentIds = await newlyRegisteredStudents(event._id, schoolId, before);
   if (studentIds.length) runAfterResponse(() => notifyEventRegistration({ event, schoolId, studentIds }));
+}
+
+function independentAnswer(result, kind, event, student) {
+  if (result.status !== 200) return errorResponse(result.status, result.message, result.code);
+  publishEventRealtimeUpdate(kind, { event, studentId: student._id });
+  return successResponse(200, result.message, result.data);
 }
 
 export async function POST(req, { params }) {
@@ -89,9 +96,13 @@ export async function POST(req, { params }) {
         );
       }
 
-      const student = await Student.findOne(buildStudentLookupForSession(session));
+      const student = await Student.findOne(buildEventStudentLookupForSession(session));
       if (!student) {
         return errorResponse(404, "Student not found");
+      }
+
+      if (student.status === "INDEPENDENT") {
+        return independentAnswer(await joinAsIndependent({ event, student }), "participation-updated", event, student);
       }
 
       const schoolId = student.school || session.user.schoolId;
@@ -131,6 +142,10 @@ export async function POST(req, { params }) {
             `This event is for ${event.eligibleGrades.join(", ")}.`
           );
         }
+      }
+
+      if ((await studentsEnteredAlone(eventId, [student._id])).size) {
+        return successResponse(200, "You are already enrolled in this event.", { status: "APPROVED" });
       }
 
       const existingRequest = await ParticipationRequest.findOne({
@@ -481,6 +496,8 @@ export async function POST(req, { params }) {
               approvedStudentIds.push(studentId);
               continue;
             }
+            // An entry they once made alone and left becomes the school's.
+            if (!existingRequest.school) existingRequest.school = schoolId;
             existingRequest.status = "APPROVED";
             existingRequest.requestedAt = now;
             existingRequest.approvedAt = now;
@@ -622,7 +639,7 @@ export async function GET(req, { params }) {
 
     // CASE 2: STUDENT
     if (session.user.role === "STUDENT") {
-      const student = await Student.findOne(buildStudentLookupForSession(session));
+      const student = await Student.findOne(buildEventStudentLookupForSession(session));
       if (!student) {
         return errorResponse(404, "Student not found");
       }
@@ -631,7 +648,9 @@ export async function GET(req, { params }) {
       const request = await ParticipationRequest.findOne({
         student: student._id,
         event: eventId,
-        school: session.user.schoolId,
+        school: student.status === "INDEPENDENT" || (await studentsEnteredAlone(eventId, [student._id])).size
+          ? null
+          : session.user.schoolId,
       })
         .populate("event", "title description")
         .lean();
@@ -702,9 +721,13 @@ export async function DELETE(req, { params }) {
       );
     }
 
-    const student = await Student.findOne(buildStudentLookupForSession(session));
+    const student = await Student.findOne(buildEventStudentLookupForSession(session));
     if (!student) {
       return errorResponse(404, "Student not found");
+    }
+
+    if (student.status === "INDEPENDENT" || (await studentsEnteredAlone(eventId, [student._id])).size) {
+      return independentAnswer(await withdrawIndependent({ event, student }), "participation-withdrawn", event, student);
     }
 
     // Get school from student's record
@@ -909,8 +932,9 @@ export async function PUT(req, { params }) {
     );
 
     // Determine to Add and to Remove
+    const enteredAlone = await studentsEnteredAlone(eventId, normalizedStudentIds);
     const toAdd = normalizedStudentIds.filter(
-      (id) => !existingStudentIds.includes(id)
+      (id) => !existingStudentIds.includes(id) && !enteredAlone.has(id)
     );
     const toRemove = existingStudentIds.filter(
       (id) => !normalizedStudentIds.includes(id)

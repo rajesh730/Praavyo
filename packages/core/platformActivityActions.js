@@ -14,6 +14,17 @@ export const PLATFORM_ACTIVITY_ACTIONS = {
   SCHOOL_PASSWORD_RESET: { label: "School password reset", group: "Schools" },
   SCHOOL_DELETED: { label: "School deleted", group: "Schools" },
   SCHOOL_DELETE_BLOCKED: { label: "School delete blocked", group: "Schools" },
+  STUDENT_JOINED: { label: "Independent student joined", group: "Students" },
+  STUDENT_CONNECTED: { label: "Student connected to a school", group: "Students" },
+  STUDENT_CONNECT_CLASH: { label: "Connected student entered an event twice", group: "Students" },
+  STUDENT_BLOCKED: { label: "Independent student blocked", group: "Students" },
+  STUDENT_UNBLOCKED: { label: "Independent student unblocked", group: "Students" },
+  STUDENT_PASSWORD_LINK: { label: "Password link sent to a student", group: "Students" },
+  WRITING_APPROVED: { label: "Student writing approved", group: "Students" },
+  WRITING_RETURNED: { label: "Student writing returned", group: "Students" },
+  WRITING_DELETED: { label: "Student writing deleted", group: "Students" },
+  PHOTO_APPROVED: { label: "Student photo approved", group: "Students" },
+  PHOTO_RETURNED: { label: "Student photo returned", group: "Students" },
   CAS_RESULTS_PUBLISHED: { label: "CAS results published", group: "Results" },
   CAS_RESULTS_UNPUBLISHED: { label: "CAS results unpublished", group: "Results" },
   INTERNAL_RESULTS_PUBLISHED: { label: "Internal exam results published", group: "Results" },
@@ -26,7 +37,7 @@ export const PLATFORM_ACTIVITY_ACTIONS = {
   ORGANIZER_OFFER_REJECTED: { label: "Organisation offer rejected", group: "Organisations" },
 };
 
-export const PLATFORM_ACTIVITY_GROUPS = ["Schools", "Results", "Events", "Organisations"];
+export const PLATFORM_ACTIVITY_GROUPS = ["Schools", "Students", "Results", "Events", "Organisations"];
 
 export function activityLabel(action) {
   return PLATFORM_ACTIVITY_ACTIONS[action]?.label || String(action || "Activity");

@@ -79,7 +79,7 @@ export default function InternalResultsPage() {
         <PageHeader
           eyebrow={t('Internal Exam', 'आन्तरिक परीक्षा')}
           title={t('Results', 'नतिजा')}
-          description={t('Check every report card, then publish. Published cards appear to parents and students beside the CAS result.', 'हरेक नतिजा पत्र जाँचेर प्रकाशित गर्नुहोस्।')}
+          description={t('Published cards appear to parents and students.', 'प्रकाशित नतिजा पत्र अभिभावक र विद्यार्थीले देख्छन्।')}
           actions={exam && cards.length > 0 && (
             <>
               <Button variant="secondary" onClick={() => window.print()}><Printer size={16} aria-hidden /> {t('Print', 'प्रिन्ट')}</Button>

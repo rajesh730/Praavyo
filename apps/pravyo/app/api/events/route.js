@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { notifyIndependentsOfOpenEvent } from "@/lib/notifications/openEventNotifications";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
 import { canManageEventRecord, requireApiSession } from "@/lib/auth/authz";
 import connectDB from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
@@ -27,6 +29,7 @@ import {
 } from "@/lib/events/eventCatalog";
 import { publishEventRealtimeUpdate } from "@/lib/events/eventRealtime";
 import { loadOrganizerBrands, organizerBrandFor } from "@/lib/talent/organizerBranding";
+import { resolveOpenToIndependents } from "@/lib/events/independentEntry";
 import { ensureEventNotice } from "@/lib/events/eventNotices";
 import { ensureActiveAcademicYear } from "@/lib/students/studentEnrollment";
 import { activeSchoolTeacherIds } from "@/lib/events/eventManagers";
@@ -66,6 +69,7 @@ export async function POST(req) {
       maxTeamSize,
       eligibleGrades,
       assignedMentors,
+      openToIndependents,
     } = await req.json();
 
     if (!title || !description || !date) {
@@ -174,6 +178,11 @@ export async function POST(req) {
       visibility: resolvedVisibility,
       registrationMode: resolvedRegistrationMode,
       participationFormat: resolvedParticipationFormat,
+      openToIndependents: resolveOpenToIndependents({
+        requested: openToIndependents === true,
+        eventScope: normalizedScope,
+        participationFormat: resolvedParticipationFormat,
+      }),
       featuredOnLanding: false,
       publicHighlightsEnabled: status === "APPROVED",
       registrationDeadline: registrationDeadline || null,
@@ -214,6 +223,7 @@ export async function POST(req) {
       } catch (invitationError) {
         console.error("Sync Event Invitations Error:", invitationError);
       }
+      runAfterResponse(() => notifyIndependentsOfOpenEvent(newEvent));
     }
 
     try {

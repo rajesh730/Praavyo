@@ -36,6 +36,8 @@
     "db:backfill-magazine-writing-open": "node scripts/database/backfill-magazine-writing-open.mjs",
     "db:remove-pulse-data": "node scripts/database/remove-pulse-data.mjs",
     "db:remove-support-ticket-data": "node scripts/database/remove-support-ticket-data.mjs",
+    "db:remove-writing-photos": "node scripts/database/remove-writing-photos.mjs",
+    "db:remove-writing-category": "node scripts/database/remove-writing-category.mjs",
     "mail:test": "node scripts/diagnostics/test-email.mjs",
     "media:audit": "node scripts/diagnostics/media-audit.mjs",
     "build:curriculum": "node scripts/curriculum/build-curriculum-books.mjs",

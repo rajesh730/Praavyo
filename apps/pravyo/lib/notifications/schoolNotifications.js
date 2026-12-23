@@ -143,6 +143,8 @@ export async function getSchoolNotificationPayload(session, limit = 20) {
     getSchoolRelevantEventIds(schoolIds),
     Notice.find({
       scope: "PLATFORM",
+      // Older notices have no such choice: they went to every school.
+      "targetAudience.schools": { $ne: false },
       status: "PUBLISHED",
       isActive: true,
       $or: [{ expiryDate: null }, { expiryDate: { $gte: new Date() } }],

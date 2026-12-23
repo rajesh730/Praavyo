@@ -1,6 +1,7 @@
 import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import { buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity";
+import { isIndependentStudentStatus } from "@pravyo/db/studentStatus";
 import Student from "@/models/Student";
 import StudentTalentProfile from "@pravyo/db/models/StudentTalentProfile";
 import { serializeTalentProfile } from "@/lib/talent/talentDiscovery";
@@ -28,6 +29,9 @@ export const GET = defineRoute({ roles: ["STUDENT"], errorMessage: "Failed to lo
 
 export const PATCH = defineRoute({ roles: ["STUDENT"], errorMessage: "Failed to save talent settings" }, async ({ request, session }) => {
   const student = await ownStudent(session);
+  if (isIndependentStudentStatus(student.status)) {
+    throw new APIError("Talent discovery opens after your school connects your account.", 403, "SCHOOL_REQUIRED");
+  }
   const body = await request.json().catch(() => null);
   const categories = await resolveTalentCategories(body?.categories);
   const studentOptIn = body?.studentOptIn === true;

@@ -1,4 +1,4 @@
-jest.mock("@/models/Student", () => ({ __esModule: true, default: { updateOne: jest.fn() } }));
+jest.mock("@/models/Student", () => ({ __esModule: true, default: { find: jest.fn(), updateOne: jest.fn() } }));
 jest.mock("@/models/Teacher", () => ({ __esModule: true, default: { findOne: jest.fn(), findOneAndUpdate: jest.fn() } }));
 jest.mock("@/models/User", () => ({ __esModule: true, default: { updateOne: jest.fn() } }));
 jest.mock("@pravyo/db/models/PasswordResetToken", () => ({
@@ -50,6 +50,16 @@ describe("finding the account to recover", () => {
 
     findSignInStudentsByIemis.mockResolvedValueOnce([{ _id: "s1", status: "ACTIVE", recoveryEmail: "sita@x.org", recoveryEmailVerifiedAt: null }]);
     expect(await findRecoveryAccount("student", "1234567890")).toBeNull();
+  });
+
+  it("finds a student with no school by Praavyo ID or email, only with a confirmed email", async () => {
+    const found = (rows) => ({ select: () => ({ limit: () => ({ lean: async () => rows }) }) });
+    findSignInStudentsByIemis.mockResolvedValue([]);
+    Student.find.mockReturnValue(found([{ _id: "s9", status: "INDEPENDENT", name: "Sita", recoveryEmail: "sita@x.org", recoveryEmailVerifiedAt: new Date() }]));
+    expect(await findRecoveryAccount("student", "Sita@X.org")).toMatchObject({ id: "s9", email: "sita@x.org" });
+    expect(Student.find.mock.calls[0][0].$or).toEqual([{ platformStudentId: "SITA@X.ORG" }, { email: "sita@x.org" }]);
+    Student.find.mockReturnValue(found([{ _id: "s9", status: "INDEPENDENT", recoveryEmail: "", recoveryEmailVerifiedAt: null }]));
+    expect(await findRecoveryAccount("student", "stu-2026-1")).toBeNull();
   });
 
   it("never guesses between two active records on one IEMIS number", async () => {

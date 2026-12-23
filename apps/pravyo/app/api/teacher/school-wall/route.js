@@ -36,10 +36,8 @@ export const GET = defineRoute({ roles: ["TEACHER"], errorMessage: "Failed to lo
       id: String(article._id),
       title: article.title,
       content: article.content,
-      images: article.images || [],
       coverImage: article.coverImage || null,
       tags: article.tags || [],
-      category: article.category,
       publishedAt: article.publishedAt || article.submittedAt || article.updatedAt,
       ...serializeAuthoredEra(article),
       authorStudent: article.authorStudent

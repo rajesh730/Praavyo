@@ -193,7 +193,7 @@ export default function TalentOrganizersPage() {
     <DashboardLayout>
       <main className="mx-auto max-w-7xl space-y-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div><h1 className="font-semibold text-ink">Talent Organisers</h1><p className="mt-1 text-sm text-muted">Organisations that can run events across schools.</p></div>
+          <div><h1 className="font-semibold text-ink">Talent Organisers</h1></div>
           <Link href="/organizer/apply" className="btn btn-secondary">View registration page</Link>
         </div>
 

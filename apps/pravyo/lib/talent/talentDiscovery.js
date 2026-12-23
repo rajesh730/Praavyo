@@ -62,8 +62,15 @@ export function talentLabels(categories = []) {
   }));
 }
 
+// HIDDEN_FROM_PUBLIC_STATUSES (packages/db/studentStatus.js) and INDEPENDENT.
+// Browser pages import this file, so it cannot import from the database package;
+// tests/lib/independentStudents.test.js keeps the two in step.
+const NOT_DISCOVERABLE_STATUSES = ["INACTIVE", "INDEPENDENT", "MERGED", "BLOCKED"];
+
 export function isTalentProfileDiscoverable(profile, student) {
-  if (!profile || !student || ["INACTIVE"].includes(student.status)) return false;
+  // Independent students are closed to organiser search: no school or guardian
+  // has agreed to it yet.
+  if (!profile || !student || NOT_DISCOVERABLE_STATUSES.includes(student.status)) return false;
   if (profile.studentOptIn) return true;
   const approval = profile.schoolApproval;
   const studentSchool = student.school?._id || student.school;

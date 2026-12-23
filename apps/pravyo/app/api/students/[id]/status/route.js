@@ -1,4 +1,4 @@
-import { requireApiSession } from "@/lib/auth/authz";
+import { requireApiSession, sameId } from "@/lib/auth/authz";
 import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import {
@@ -43,7 +43,7 @@ export async function PATCH(req, { params }) {
     }
 
     // Verify student belongs to school
-    if (student.school.toString() !== session.user.schoolId) {
+    if (!sameId(student.school, session.user.schoolId)) {
       return errorResponse(403, "Unauthorized");
     }
 

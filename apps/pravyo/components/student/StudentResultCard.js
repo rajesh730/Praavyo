@@ -15,14 +15,14 @@ export default function StudentResultCard() {
   const [state, setState] = useState({ reports: null, error: false });
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/cas-published", { signal: controller.signal, cache: "no-store" })
+    // Ignore a late reply instead of aborting: an abort here surfaced as a
+    // runtime error on the student home page.
+    let live = true;
+    fetch("/api/cas-published", { cache: "no-store" })
       .then((response) => (response.ok ? readJson(response) : Promise.reject(new Error("unavailable"))))
-      .then((result) => setState({ reports: result.data || [], error: false }))
-      .catch((error) => {
-        if (error.name !== "AbortError") setState({ reports: [], error: true });
-      });
-    return () => controller.abort();
+      .then((result) => { if (live) setState({ reports: result.data || [], error: false }); })
+      .catch(() => { if (live) setState({ reports: [], error: true }); });
+    return () => { live = false; };
   }, []);
 
   const latest = state.reports?.[0];

@@ -4,12 +4,15 @@ import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import Achievement from "@/models/Achievement";
+import { HIDDEN_FROM_PUBLIC_STATUSES } from "@pravyo/db/studentStatus";
 import { getActiveCertificateFilter } from "@/lib/events/certificates";
 import "@/models/User";
 
 // A personalized share card for a verified student portfolio — the image people
 // see when they post a profile link on WhatsApp / Facebook / X.
 export const runtime = "nodejs";
+// Like the page: a private profile closes at once.
+export const dynamic = "force-dynamic";
 export const alt = "Verified Student Portfolio on Praavyo";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -21,7 +24,9 @@ async function getCardData(id) {
   const student = await Student.findOne({
     _id: id,
     isDeleted: { $ne: true },
-    status: { $ne: "INACTIVE" },
+    status: { $nin: HIDDEN_FROM_PUBLIC_STATUSES },
+    // The page itself is private otherwise, so the picture must not name them.
+    "publicProfile.visibility": "PUBLIC",
   })
     .select("name school")
     .populate("school", "schoolName")

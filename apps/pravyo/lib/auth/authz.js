@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/authOptions";
 import { errorResponse } from "@/lib/infrastructure/apiResponse";
+import { NO_SCHOOL_STATUSES } from "@pravyo/db/studentStatus";
 
 export async function requireApiSession(allowedRoles = []) {
   const session = await getServerSession(authOptions);
@@ -75,8 +76,9 @@ export function isActiveStudentQuery(extra = {}) {
   return {
     ...extra,
     isDeleted: { $ne: true },
-    // Students who left (INACTIVE) or moved to a school outside Praavyo.
-    status: { $nin: ["INACTIVE", "TRANSFERRED_OUT"] },
+    // Students who left (INACTIVE), moved to a school outside Praavyo, or have
+    // no school connected.
+    status: { $nin: ["INACTIVE", "TRANSFERRED_OUT", ...NO_SCHOOL_STATUSES] },
   };
 }
 

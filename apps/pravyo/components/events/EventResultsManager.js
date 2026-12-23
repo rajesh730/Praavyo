@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect -- this effect starts async event-result data loading. */
 
+import { participantSchoolName } from "@pravyo/core/independentStudents";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Award as FaAward, CircleCheck as FaCheckCircle, Download as FaDownload, Ellipsis as FaEllipsisH, Eye as FaEye, Medal as FaMedal, Search as FaSearch, Trophy as FaTrophy, Undo2 as FaUndo } from "lucide-react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -171,7 +172,7 @@ export default function EventResultsManager({
       const participantName = isTeamEvent
         ? participant.teamName || "School Team"
         : participant.student?.name || participant.teamName || "Student";
-      const schoolName = participant.school?.schoolName || "School";
+      const schoolName = participantSchoolName(participant.school);
       const searchMatches =
         !normalizedSearch ||
         `${participantName} ${schoolName}`.toLowerCase().includes(normalizedSearch);
@@ -394,9 +395,6 @@ export default function EventResultsManager({
         <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h3 className="font-semibold text-ink">Final Placements</h3>
-            <p className="mt-1 text-xs text-muted">
-              Draft placements are calculated from approved participation and round history.
-            </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <label className="relative block">
@@ -455,7 +453,7 @@ export default function EventResultsManager({
                     <div>
                       <div className="font-semibold text-ink">{name}</div>
                       <div className="mt-1 text-xs text-muted">
-                        {participant.school?.schoolName || "School"}
+                        {participantSchoolName(participant.school)}
                       </div>
                     </div>
                   </div>
@@ -493,9 +491,6 @@ export default function EventResultsManager({
         <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h3 className="font-semibold text-ink">Certificate Management</h3>
-            <p className="mt-1 text-xs text-muted">
-              Draft certificate records can be reviewed before final certificates are issued.
-            </p>
           </div>
           <button
             type="button"
@@ -597,7 +592,7 @@ export default function EventResultsManager({
                         "Student"}
                     </td>
                     <td className="px-4 py-2.5 text-sm font-semibold text-brand-strong">
-                      {result.school?.schoolName || "School"}
+                      {participantSchoolName(result.school)}
                     </td>
                     <td className="px-4 py-2.5 text-sm font-semibold text-brand-strong">
                       {formatStatus(result.finalStatus || result.placement)}

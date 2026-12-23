@@ -19,9 +19,6 @@ jest.mock("@/lib/notifications/workIndicatorRealtime", () => ({
 jest.mock("@/lib/notifications/magazineNotifications", () => ({
   notifySchoolMagazineSubmitted: jest.fn(),
 }));
-jest.mock("@pravyo/core/writingCategories", () => ({
-  normalizeWritingCategory: (v) => v || "POEM",
-}));
 
 import { getServerSession } from "next-auth";
 import Student from "@/models/Student";
@@ -65,12 +62,11 @@ describe("student writings [id] PATCH — cross-school ownership", () => {
       authorStudent: "stu1",
       title: "t",
       content: "c",
-      category: "POEM",
       isPublished: false,
       save: jest.fn().mockResolvedValue(undefined),
     });
 
-    await run({ title: "x", content: "y", category: "POEM" });
+    await run({ title: "x", content: "y" });
 
     const filter = SchoolMagazineArticle.findOne.mock.calls[0][0];
     expect(filter).toHaveProperty("authorStudent", "stu1");
@@ -85,7 +81,6 @@ describe("student writings [id] PATCH — cross-school ownership", () => {
       authorStudent: "stu1",
       title: "old",
       content: "old",
-      category: "POEM",
       isPublished: true, // published — would normally be locked
       showOnSchoolWall: true,
       isGlobalWallPublished: true,
@@ -93,7 +88,7 @@ describe("student writings [id] PATCH — cross-school ownership", () => {
     };
     SchoolMagazineArticle.findOne.mockResolvedValue(article);
 
-    const res = await run({ title: "New", content: "Better", category: "POEM" });
+    const res = await run({ title: "New", content: "Better" });
     const json = await res.json();
 
     expect(res.status).toBe(200);
@@ -144,7 +139,7 @@ describe("student writings [id] PATCH — cross-school ownership", () => {
       save: jest.fn().mockResolvedValue(undefined),
     });
 
-    const res = await run({ title: "x", content: "y", category: "POEM" });
+    const res = await run({ title: "x", content: "y" });
     expect(res.status).toBe(400);
   });
 
@@ -152,7 +147,7 @@ describe("student writings [id] PATCH — cross-school ownership", () => {
     mockStudent({ _id: "stu1", school: "orbit", name: "Manju" });
     SchoolMagazineArticle.findOne.mockResolvedValue(null);
 
-    const res = await run({ title: "Stolen", content: "No", category: "POEM" });
+    const res = await run({ title: "Stolen", content: "No" });
 
     expect(res.status).toBe(404);
     expect(SchoolMagazineArticle.findOne).toHaveBeenCalledWith(

@@ -44,10 +44,6 @@ export default function SchoolSettingsHistory() {
     <div className="space-y-4">
       <div>
         <h1>History</h1>
-        <p className="mt-0.5 max-w-3xl text-sm text-muted">
-          Review changes made to your school profile, contact information, and
-          settings.
-        </p>
       </div>
 
       {error ? (
@@ -57,7 +53,6 @@ export default function SchoolSettingsHistory() {
       ) : (
         <SettingsAuditPanel
           title="Recent Changes"
-          description="Recent school settings updates help you track profile and configuration changes."
           entries={entries}
           loading={loading}
         />

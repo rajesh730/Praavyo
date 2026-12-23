@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Users } from "lucide-react";
+import useHydrated from "@/lib/client/useHydrated";
 import QrCardScanner, { readParentCard } from "@/components/parent/QrCardScanner";
 
 /**
@@ -94,6 +95,7 @@ function ParentLogin() {
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const ready = useHydrated();
 
   const t = TEXT[language];
 
@@ -280,7 +282,7 @@ function ParentLogin() {
 
               <button
                 type="submit"
-                disabled={loading || !parentId.trim()}
+                disabled={loading || !ready || !parentId.trim()}
                 className="btn btn-primary w-full"
               >
                 {loading ? t.working : t.continue}
@@ -334,7 +336,7 @@ function ParentLogin() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !ready}
               className="btn btn-primary w-full"
             >
               {loading ? t.working : "Sign in"}

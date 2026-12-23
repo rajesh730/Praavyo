@@ -85,8 +85,8 @@ export const PATCH = defineRoute({ roles: ["TEACHER"], errorMessage: "Failed to 
       entityId: article._id,
       action: "TEACHER_EDIT",
       session,
-      before: { title: article.title, category: article.category },
-      after: { title: changes.title, category: changes.category },
+      before: { title: article.title },
+      after: { title: changes.title },
     });
     return NextResponse.json({
       message: "Changes saved. They show everywhere this writing appears.",
@@ -94,7 +94,6 @@ export const PATCH = defineRoute({ roles: ["TEACHER"], errorMessage: "Failed to 
         id: String(article._id),
         title: changes.title,
         content: changes.content,
-        category: changes.category,
         tags: changes.tags ?? article.tags ?? [],
         schoolEditedAt: changes.schoolEditedAt,
       },

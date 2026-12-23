@@ -55,9 +55,6 @@ export default function StudentProgress() {
       <StudentLearningSwitch />
       <header className="mb-4">
         <h1 className="text-xl font-semibold text-ink">My progress</h1>
-        <p className="mt-1 text-sm text-muted">
-          How you are doing this year, subject by subject, from the results your school has published.
-        </p>
       </header>
       {loading ? (
         <div className="h-72 animate-pulse rounded-card bg-surface-2" />

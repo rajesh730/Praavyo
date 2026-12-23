@@ -98,10 +98,7 @@ export default function InternalActivitiesConfiguration({ t }) {
   return (
     <Card
       title={t('Extra activities', 'अतिरिक्त क्रियाकलाप')}
-      description={t(
-        'Your school’s own list, each with its full marks. It is used by every internal exam in every grade, and the report card prints each one as marks out of full marks (e.g. Discipline 9/10).',
-        'विद्यालयको आफ्नै सूची, हरेकको पूर्णाङ्कसहित। सबै कक्षाका सबै आन्तरिक परीक्षामा लागू हुन्छ; नतिजा पत्रमा अङ्क/पूर्णाङ्क (जस्तै अनुशासन ९/१०) देखिन्छ।',
-      )}
+      description={t('Used by every internal exam in every grade.', 'सबै कक्षाका सबै आन्तरिक परीक्षामा लागू हुन्छ।')}
       actions={(
         <div className="flex flex-wrap items-center gap-2">
           {dirty && <span className="badge badge-warning">{t('Unsaved changes', 'सुरक्षित नभएका परिवर्तन')}</span>}

@@ -85,6 +85,14 @@ export function buildStudentLookupForSession(session) {
   };
 }
 
+/** For events and writing: students at a school, and students who have no school yet. */
+export function buildEventStudentLookupForSession(session) {
+  return {
+    ...buildStudentLookupForSession(session),
+    status: { $in: ["ACTIVE", "INDEPENDENT"] },
+  };
+}
+
 /**
  * The same lookup for a student's OWN records only: their journey, published
  * results, certificates and account. It also matches students in lifelong mode

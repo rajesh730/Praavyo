@@ -15,6 +15,7 @@ import { getStudentNotificationPayload } from "@/lib/notifications/studentNotifi
 import { getEventWorkflowStatus } from "@pravyo/core/eventWorkflow";
 import SchoolPromotion from "@/models/SchoolPromotion";
 import { countPendingReviews } from "@/lib/talent/organizerReviews";
+import { waitingPhotosQuery } from "@/lib/students/studentPhotos";
 
 // School-event workflow stages that are waiting on the admin to act. Everything
 // else (open-and-waiting, rounds running, completed) is not a to-do.
@@ -54,7 +55,7 @@ function buildStudentLookup(session) {
   };
 }
 
-async function getSuperAdminIndicators() {
+async function getSuperAdminIndicators(session) {
   const indicators = emptyIndicatorMap();
 
   const [
@@ -63,6 +64,7 @@ async function getSuperAdminIndicators() {
     newFeedback,
     pendingPromotions,
     pendingOffers,
+    waitingPhotos,
   ] = await Promise.all([
     User.countDocuments({ role: "SCHOOL_ADMIN", status: "PENDING" }),
     // Organisation events are decided in Approvals with their other offers.
@@ -72,12 +74,15 @@ async function getSuperAdminIndicators() {
       status: "DRAFT",
     }),
     countPendingReviews(),
+    Student.countDocuments(waitingPhotosQuery(session)),
   ]);
 
   addIndicator(indicators, "admin.approvals", pendingSchools + pendingOffers);
   addIndicator(indicators, "admin.events", pendingEvents);
   addIndicator(indicators, "admin.feedback", newFeedback);
   addIndicator(indicators, "admin.spotlight", pendingPromotions);
+  addIndicator(indicators, "admin.studentPhotos", waitingPhotos);
+  addIndicator(indicators, "admin.independentStudents", waitingPhotos);
 
   return indicators;
 }
@@ -151,6 +156,7 @@ async function getSchoolAdminIndicators(session) {
     newEventRegistrations,
     newEventResults,
     newInquiries,
+    waitingPhotos,
   ] = await Promise.all([
     SchoolMagazineArticle.countDocuments({
       school: { $in: schoolIds },
@@ -210,8 +216,9 @@ async function getSchoolAdminIndicators(session) {
       training: null,
       awardedAt: { $gt: resultsSeenAt },
     }),
-    // Must stay the last count: the seen-state writes are spread after it.
     SchoolInquiry.countDocuments({ school: { $in: schoolIds }, status: "NEW" }),
+    // Must stay the last count: the seen-state writes are spread after it.
+    Student.countDocuments(waitingPhotosQuery(session)),
     ...seenBaselineInserts,
   ]);
 
@@ -240,6 +247,7 @@ async function getSchoolAdminIndicators(session) {
     tone: "new",
     label: `${newInquiries} new inquir${newInquiries === 1 ? "y" : "ies"} from your public page`,
   });
+  addIndicator(indicators, "school.studentPhotos", waitingPhotos);
   addIndicator(indicators, "school.studentTransfers", pendingTransfers, {
     label: `${pendingTransfers} student transfer${
       pendingTransfers === 1 ? "" : "s"
@@ -334,7 +342,8 @@ async function getStudentIndicators(session) {
 
   const [newSchoolWallPosts, newMagazineIssues, newStudentResults] =
     await Promise.all([
-      SchoolMagazineArticle.countDocuments({
+      // No school: never count another school's posts or issues.
+      !student.school ? 0 : SchoolMagazineArticle.countDocuments({
         school: student.school,
         status: { $in: ["SUBMITTED", "APPROVED"] },
         showOnSchoolWall: { $ne: false },
@@ -344,7 +353,7 @@ async function getStudentIndicators(session) {
           { submittedAt: { $exists: false }, createdAt: { $gt: schoolWallSeenAt } },
         ],
       }),
-      MagazineIssue.countDocuments({
+      !student.school ? 0 : MagazineIssue.countDocuments({
         school: student.school,
         status: "PUBLISHED",
         publishedAt: { $gt: schoolMagazineSeenAt },

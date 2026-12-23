@@ -5,7 +5,7 @@ import { Pencil, X } from 'lucide-react';
 import AlertBanner from '@/components/ui/AlertBanner';
 import LoadingState from '@/components/ui/LoadingState';
 import WritingContent from '@/components/writing/WritingContent';
-import { WritingCover, WritingGallery, WritingTags } from '@/components/writing/WritingMedia';
+import { WritingCover, WritingTags } from '@/components/writing/WritingMedia';
 import WritingEditForm from '@/components/school/WritingEditForm';
 import PublishingTable, { PlacementSwitch } from '@/components/school/PublishingTable';
 
@@ -153,10 +153,9 @@ export default function MagazineContentTab() {
               </div>
             </div>
             {editing ? <WritingEditForm article={selectedArticle} endpoint="/api/teacher/magazine" onCancel={() => setEditing(false)} onSaved={(saved, message) => { setSelectedArticle((current) => ({ ...current, ...saved })); setEditing(false); setSuccess(message || 'Changes saved'); void load(); }} /> : <>
-              <WritingCover coverImage={selectedArticle.coverImage} images={selectedArticle.images} title={selectedArticle.title} className="mt-5 border border-line" imageClassName="h-auto max-h-[26rem] w-full object-contain" showCaption />
+              <WritingCover coverImage={selectedArticle.coverImage} title={selectedArticle.title} className="mt-5 border border-line" imageClassName="h-auto max-h-[26rem] w-full object-contain" showCaption />
               <WritingTags tags={selectedArticle.tags} className="mt-4" />
               <WritingContent content={selectedArticle.content} className="mt-5 rounded-control border border-line bg-surface-2 p-4 text-sm leading-7 text-ink" />
-              <WritingGallery images={selectedArticle.images} coverImage={selectedArticle.coverImage} title={selectedArticle.title} className="mt-5" />
               {selectedIssue?.acceptingSubmissions && !selectedArticle.isMagazinePublished && <div className="mt-5 flex items-center justify-end gap-3 border-t border-line pt-4 text-sm font-semibold text-ink">
                 School review
                 <PlacementSwitch on={Boolean(selectedArticle.classTeacherSelectedAt)} busy={busyId === selectedArticle.id} label={`School review selection for ${selectedArticle.title}`} onText="Selected" offText="Select" onToggle={() => updateSelection(selectedArticle, selectedArticle.classTeacherSelectedAt ? 'UNSELECT_FOR_SCHOOL' : 'SELECT_FOR_SCHOOL')} />

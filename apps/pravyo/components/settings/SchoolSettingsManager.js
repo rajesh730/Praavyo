@@ -47,7 +47,7 @@ const SETTINGS_TABS = [
   // Website API keys, developer guide and the generated school website.
   { id: "website", label: "Website" },
   { id: "security", label: "Security" },
-  { id: "permissions", label: "Permissions" },
+  { id: "permissions", label: "Notifications" },
 ];
 
 function isValidEmail(value) {
@@ -539,13 +539,7 @@ export default function SchoolSettingsManager() {
       {activeSettingsTab === "academic" && (
       <div className="rounded-card border border-line-strong bg-surface p-4 sm:p-5">
         <h2 className="font-semibold text-ink">Date display</h2>
-        <p className="mt-1 max-w-3xl text-sm text-subtle">
-          Choose how dates appear across your account. Nepali shows every date
-          in Bikram Sambat, fully in Nepali — month and weekday names and
-          Nepali digits — and calendars open on the Nepali month with Saturday
-          marked as the holiday. Applies only to what you see; report cards
-          keep their printed format.
-        </p>
+        <p className="mt-1 max-w-3xl text-sm text-subtle">Changes only what you see. Report cards keep their printed format.</p>
         <CalendarToggle variant="cards" className="mt-4 max-w-2xl" />
       </div>
       )}
@@ -842,11 +836,7 @@ export default function SchoolSettingsManager() {
                 </div>
               </div>
 
-              <p className="text-xs text-muted">
-                Use at least 8 characters with at least one letter and one
-                number. After changing your password, the current session will
-                be closed and you will sign in again with the new password.
-              </p>
+              <p className="text-xs text-muted">At least 8 characters, with a letter and a number. You will sign in again after changing it.</p>
 
               {passwordMessage.text ? (
                 <div

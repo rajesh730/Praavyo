@@ -89,10 +89,6 @@ export default function SchoolTrainings() {
 
       <div className="card p-4 sm:p-5">
         <h2 className="text-lg font-semibold text-ink">Trainings</h2>
-        <p className="mt-0.5 max-w-2xl text-sm text-muted">
-          Courses run at your school by Praavyo and by organisations Praavyo approved. Choose who joins, mark who was
-          present, and everyone present gets a certificate.
-        </p>
       </div>
 
       {loading ? (

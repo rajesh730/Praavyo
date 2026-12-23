@@ -95,9 +95,7 @@ export default function OrganizerApplyPage() {
         <div className="mt-6">
           <p className="text-xs font-semibold text-brand-strong">Talent Discovery</p>
           <h1 className="mt-1 text-3xl font-semibold">Apply as an organiser</h1>
-          <p className="mt-2 text-sm text-muted">
-            Tell us about your club or organisation. Website and registration evidence are optional.
-          </p>
+          <p className="mt-2 text-sm text-muted">Website and registration evidence are optional.</p>
         </div>
         {message && (
           <div className="mt-4">

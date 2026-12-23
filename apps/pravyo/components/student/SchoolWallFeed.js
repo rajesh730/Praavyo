@@ -1,25 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
-import { useRememberedState } from "@pravyo/ui/rememberedState";
-import { BookOpen as FaBookOpen, ChevronRight as FaChevronRight, Feather as FaFeatherAlt, Shield as FaShieldAlt } from "lucide-react";
+import { ChevronRight as FaChevronRight, Feather as FaFeatherAlt, Shield as FaShieldAlt } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import AppDate from "@/components/common/AppDate";
 import EmptyState from "@/components/shared/EmptyState";
 import LoadingState from "@/components/ui/LoadingState";
 import { WritingPreview } from "@/components/writing/WritingContent";
 import { WritingCover, WritingTags } from "@/components/writing/WritingMedia";
-import { normalizeWritingCategory } from "@pravyo/core/writingCategories";
 import useStudentReadingSurface from "@/lib/client/useStudentReadingSurface";
-
-const CATEGORIES = {
-  BLOG_ARTICLE: "Blog Article",
-  POEM: "Poem",
-  RESEARCH: "Research",
-  OPINION: "Opinion",
-  CREATIVE_WRITING: "Creative Writing",
-};
 
 function initials(name = "") {
   return String(name || "Student")
@@ -43,26 +32,7 @@ export default function SchoolWallFeed({
   articleHrefPrefix = "/student/school-wall/",
 }) {
   const { data, loading, error } = useStudentReadingSurface({ endpoint, surface });
-  const [category, setCategory] = useRememberedState("school-wall:category", "ALL");
-  const items = useMemo(() => data?.items || [], [data]);
-  const visibleItems = useMemo(
-    () =>
-      category === "ALL"
-        ? items
-        : items.filter(
-            (item) => normalizeWritingCategory(item.category) === category
-          ),
-    [category, items]
-  );
-  const availableCategories = useMemo(
-    () =>
-      Object.keys(CATEGORIES).filter((value) =>
-        items.some(
-          (item) => normalizeWritingCategory(item.category) === value
-        )
-      ),
-    [items]
-  );
+  const items = data?.items || [];
 
   if (loading) {
     return (
@@ -92,9 +62,6 @@ export default function SchoolWallFeed({
             <h1 className="mt-1 font-semibold text-ink">
               School Wall
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-              Recent writing shared by students in your school, ordered newest first.
-            </p>
           </div>
         </div>
       </header>
@@ -103,47 +70,12 @@ export default function SchoolWallFeed({
         <EmptyState
           icon={FaFeatherAlt}
           title="No writing on the Wall yet"
-          description="Approved student writing will appear here when your school publishes it."
+          description="Published writing appears here."
         />
       ) : (
         <section className="card p-3 sm:p-5">
-          <div className="flex flex-wrap items-center gap-2 border-b border-line pb-4">
-            <button
-              type="button"
-              onClick={() => setCategory("ALL")}
-              className={`btn btn-ghost btn-sm ${
-                category === "ALL"
-                  ? "bg-brand text-white"
-                  : "bg-brand-soft text-brand-strong"
-              }`}
-            >
-              All {items.length}
-            </button>
-            {availableCategories.map((value) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setCategory(value)}
-                className={`btn btn-ghost btn-sm ${
-                  category === value
-                    ? "bg-brand text-white"
-                    : "bg-brand-soft text-brand-strong"
-                }`}
-              >
-                {CATEGORIES[value]}
-              </button>
-            ))}
-          </div>
-
-          {visibleItems.length === 0 ? (
-            <EmptyState
-              icon={FaBookOpen}
-              title="No writing in this category"
-              description="Choose another category to continue reading."
-            />
-          ) : (
-            <div className="mt-4 space-y-4">
-              {visibleItems.map((article) => {
+            <div className="space-y-4">
+              {items.map((article) => {
                 const author = article.authorStudent?.name || "Student";
                 return (
                   <article
@@ -169,10 +101,6 @@ export default function SchoolWallFeed({
                           )}
                         </p>
                       </div>
-                      <span className="badge badge-brand">
-                        {CATEGORIES[normalizeWritingCategory(article.category)] ||
-                          "Writing"}
-                      </span>
                     </div>
                     <div className="mt-4 flex items-start gap-4">
                       <div className="min-w-0 flex-1">
@@ -187,7 +115,6 @@ export default function SchoolWallFeed({
                       </div>
                       <WritingCover
                         coverImage={article.coverImage}
-                        images={article.images}
                         title={article.title}
                         className="h-24 w-28 shrink-0 sm:h-28 sm:w-40"
                       />
@@ -203,7 +130,6 @@ export default function SchoolWallFeed({
                 );
               })}
             </div>
-          )}
         </section>
       )}
     </div>

@@ -60,6 +60,12 @@ const PortfolioEntrySchema = new mongoose.Schema(
     student: { type: mongoose.Schema.Types.ObjectId, ref: "Student", default: null },
     teacher: { type: mongoose.Schema.Types.ObjectId, ref: "Teacher", default: null },
     kind: { type: String, enum: PORTFOLIO_KINDS, default: "OTHER" },
+    // For OTHER: what it is, in the owner's words ("Scout camp").
+    customKind: { type: String, trim: true, maxlength: 40, default: "" },
+    // Added from a Praavyo certificate: what the entry says is read from the
+    // certificate (lib/portfolio/portfolioCertificates.js); title, organisation
+    // and date here are only the copy made when it was added.
+    certificate: { type: mongoose.Schema.Types.ObjectId, ref: "Achievement", default: null },
     title: { type: String, required: true, trim: true, maxlength: 120 },
     organisation: { type: String, trim: true, maxlength: 120, default: "" },
     description: { type: String, trim: true, maxlength: 1000, default: "" },
@@ -69,8 +75,9 @@ const PortfolioEntrySchema = new mongoose.Schema(
     link: { type: String, trim: true, maxlength: 300, default: "" },
     videoUrl: { type: String, trim: true, maxlength: 300, default: "" },
     media: [{ type: mongoose.Schema.Types.ObjectId, ref: "MediaAsset" }],
-    // Public exposure is always an explicit choice by the owner. A public
-    // profile alone does not expose every portfolio entry.
+    // Public exposure is always an explicit choice by the owner. The portfolio
+    // is private or public as a whole, so all entries of one owner match; it is
+    // seen only while the owner's profile is public too.
     visibility: { type: String, enum: ["PRIVATE", "PUBLIC"], default: "PRIVATE" },
     verification: { type: verificationSchema, default: () => ({}) },
     // Removed by the owner. Kept, not erased, like every record on Praavyo.
@@ -89,6 +96,17 @@ PortfolioEntrySchema.index(
   { "verification.tokenHash": 1 },
   { partialFilterExpression: { "verification.tokenHash": { $type: "string", $gt: "" } } }
 );
+
+// One certificate, one entry (removed entries do not count).
+PortfolioEntrySchema.index(
+  { certificate: 1 },
+  { unique: true, partialFilterExpression: { certificate: { $type: "objectId" }, isDeleted: false } }
+);
+
+// `next dev` keeps the model of an earlier version of this file.
+if (mongoose.models.PortfolioEntry && !mongoose.models.PortfolioEntry.schema.path("certificate")) {
+  delete mongoose.models.PortfolioEntry;
+}
 
 export default mongoose.models.PortfolioEntry ||
   mongoose.model("PortfolioEntry", PortfolioEntrySchema);

@@ -5,13 +5,13 @@ import { getActiveCertificateFilter } from "@/lib/events/certificates";
 import Achievement from "@/models/Achievement";
 import Event from "@/models/Event";
 import Student from "@/models/Student";
-import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
 
 export const dynamic = "force-dynamic";
 
 function buildStudentLookup(session) {
   return {
-    ...buildStudentLookupForSession(session),
+    ...buildEventStudentLookupForSession(session),
   };
 }
 
@@ -83,7 +83,6 @@ export async function GET(_req, props) {
     const certificates = await Achievement.find({
       event: params.id,
       student: student._id,
-      school: student.school,
       ...getActiveCertificateFilter(),
     })
       .populate("event", "title resultsPublished")

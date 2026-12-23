@@ -1,5 +1,6 @@
 "use client";
 
+import { portfolioKindLabel } from "@/lib/portfolio/portfolioKinds";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Copy, X as FaTimes } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
@@ -140,11 +141,11 @@ function TeacherPortfolioReview({ teacher, onSaved, onError }) {
   if (!entries) return <p className="py-8 text-sm text-muted">Loading portfolio entries...</p>;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted">Review only what your school can honestly confirm. A verified entry becomes part of the teacher&apos;s shareable professional record.</p>
+      <p className="text-sm text-muted">Verify only what your school can honestly confirm.</p>
       {entries.length === 0 && <p className="rounded-control border border-dashed border-line p-4 text-sm text-muted">This teacher has not added any portfolio entries yet.</p>}
       {entries.map((entry) => (
         <article key={entry.id} className="rounded-card border border-line p-3">
-          <div className="flex flex-wrap items-start justify-between gap-2"><div><span className="badge badge-brand text-xs">{String(entry.kind || "OTHER").replaceAll("_", " ")}</span><p className="mt-1 font-semibold text-ink">{entry.title}</p><p className="text-sm text-muted">{entry.organisation}</p></div><span className={entry.trust === "VERIFIED" ? "badge badge-success text-xs" : "badge badge-neutral text-xs"}>{entry.trust === "VERIFIED" ? "Verified" : "Self-added"}</span></div>
+          <div className="flex flex-wrap items-start justify-between gap-2"><div><span className="badge badge-brand text-xs">{portfolioKindLabel(entry)}</span><p className="mt-1 font-semibold text-ink">{entry.title}</p><p className="text-sm text-muted">{entry.organisation}</p></div><span className={entry.trust === "VERIFIED" ? "badge badge-success text-xs" : "badge badge-neutral text-xs"}>{entry.trust === "VERIFIED" ? "Verified" : "Self-added"}</span></div>
           {entry.description && <p className="mt-2 whitespace-pre-line text-sm text-body">{entry.description}</p>}
           {entry.skills?.length > 0 && <p className="mt-2 text-xs text-muted">Skills: {entry.skills.join(", ")}</p>}
           {entry.verification?.status !== "VERIFIED" && <div className="mt-3 flex flex-wrap items-end gap-2"><input className="input min-w-0 flex-1" maxLength={300} value={notes[entry.id] || ""} onChange={(event) => setNotes((current) => ({ ...current, [entry.id]: event.target.value }))} placeholder="Note if declining (optional)" disabled={busyId === entry.id} /><button type="button" onClick={() => answer(entry, "VERIFY")} disabled={busyId === entry.id} className="btn btn-primary btn-sm">Verify</button><button type="button" onClick={() => answer(entry, "DECLINE")} disabled={busyId === entry.id} className="btn btn-secondary btn-sm">Decline</button></div>}
@@ -256,7 +257,7 @@ function Responsibilities({ teacher, onSaved, onError }) {
         <button type="button" onClick={() => add("SUBJECT_TEACHER")} disabled={!options.grades.length || !options.subjects.length} className="btn btn-secondary btn-sm">+ Subject teacher</button>
         <button type="button" onClick={() => add("CLASS_TEACHER")} disabled={!options.grades.length} className="btn btn-secondary btn-sm">+ Class teacher</button>
       </div>
-      <p className="text-xs text-muted">A teacher can teach several subjects and grades and also be class teacher. Exam mark entry is granted separately under “Exam access”.</p>
+      <p className="text-xs text-muted">Exam mark entry is granted separately under “Exam access”.</p>
 
       <div className="flex justify-end border-t border-line pt-4">
         <button type="button" onClick={save} disabled={saving} className="btn btn-primary">{saving ? "Saving…" : "Save responsibilities"}</button>

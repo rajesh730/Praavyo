@@ -25,6 +25,7 @@ import {
   Globe,
   UsersRound,
 } from "lucide-react";
+import { platformAudience, platformAudienceText } from "@/lib/notices/platformAudience";
 import NoticeFamilyPicker from "@/components/notices/NoticeFamilyPicker";
 import TranslatableNotice from "@/components/notices/TranslatableNotice";
 import { buildGradeLabels, normalizeGradeValue } from "@/lib/academics/schoolGrades";
@@ -259,6 +260,14 @@ export default function NoticeManager({
   const choosingFamilies = !isPlatformMode && !isFixedBoard && noticeForm.parentScope === "CHOSEN";
 
   const saveNotice = async (status) => {
+    if (isPlatformMode && !platformAudience(noticeForm.targetAudience)) {
+      setFeedback({
+        type: "warning",
+        title: "Choose who receives it",
+        message: "Tick schools, students without a school, or both.",
+      });
+      return;
+    }
     if (!isPlatformMode && !isFixedBoard) {
       const { students, teachers, parents } = noticeForm.targetAudience;
       if (!students && !teachers && !parents) {
@@ -331,7 +340,7 @@ export default function NoticeManager({
             : isEditing && noticeForm.status !== "DRAFT"
               ? "The board shows your changes. Anyone already told is not notified again."
               : isPlatformMode
-                ? "It is on every school dashboard now."
+                ? `Sent to: ${platformAudienceText(noticeForm.targetAudience)}.`
                 : `${audienceText({ ...noticeForm, grades: choosingFamilies ? [] : noticeForm.grades, targetStudents: choosingFamilies ? noticeForm.targetStudents : [] })} — being notified now.`,
       });
       closeForm();
@@ -348,7 +357,7 @@ export default function NoticeManager({
     }
   };
 
-  // Platform notices go to every school, so there is nobody to choose.
+  // A platform notice has one short choice, on the same step as the text.
   const lastStep = isPlatformMode || step === "who";
 
   const goToStep = (next) => {
@@ -446,7 +455,7 @@ export default function NoticeManager({
   const tileTone = (notice) => (notice.status === "DRAFT" ? "muted" : isUrgent(notice) ? "danger" : "brand");
   const tileDate = (notice) => notice.publishedAt || notice.updatedAt || notice.createdAt;
   const audienceText = (notice) => {
-    if (isPlatformMode) return "All schools";
+    if (isPlatformMode) return platformAudienceText(notice.targetAudience) || "Nobody chosen";
     const who = [
       notice.targetAudience?.students && "Students",
       notice.targetAudience?.teachers && "Teachers",
@@ -510,7 +519,7 @@ export default function NoticeManager({
               <div>
                 <p className="eyebrow">Sent to</p>
                 {isPlatformMode ? (
-                  <p className="mt-1.5 text-sm text-ink">Every school dashboard</p>
+                  <p className="mt-1.5 text-sm text-ink">{audienceText(notice)}</p>
                 ) : (
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {notice.targetAudience?.students && <span className="badge badge-brand"><FaUserGraduate /> Students</span>}
@@ -727,9 +736,32 @@ export default function NoticeManager({
 
               <div className={lastStep ? "space-y-5" : "hidden"}>
               {isPlatformMode ? (
-                <p className="rounded-card border border-brand-line bg-brand-soft p-3 text-sm text-brand-strong">
-                  Published platform notices appear inside every school dashboard.
-                </p>
+                <fieldset>
+                  <legend className="label">Who receives it?</legend>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {[
+                      { key: "schools", label: "All schools" },
+                      { key: "students", label: "Students without a school" },
+                    ].map((option) => {
+                      const active = option.key === "schools" ? noticeForm.targetAudience.schools !== false : noticeForm.targetAudience.students === true;
+                      return (
+                        <label
+                          key={option.key}
+                          className={`flex cursor-pointer items-center gap-2.5 rounded-card border p-3 text-sm font-semibold text-ink transition-colors ${
+                            active ? "border-brand bg-brand-soft" : "border-line-strong bg-surface hover:border-brand-line"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={active}
+                            onChange={() => setField("targetAudience", { ...noticeForm.targetAudience, [option.key]: !active })}
+                          />
+                          {option.label}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
               ) : isTeacherBoardMode ? (
                 <p className="rounded-card border border-brand-line bg-brand-soft p-3 text-sm text-brand-strong">
                   Sent to your teachers: their notification bell, their Notices page and their phone or laptop.
@@ -982,7 +1014,7 @@ export default function NoticeManager({
                 </div>
                 <p className="mt-2 text-2xs text-muted">
                   {isPlatformMode
-                    ? "Every school dashboard"
+                    ? audienceText(noticeForm)
                     : audienceText({
                         ...noticeForm,
                         targetAudience: isStudentBoardMode ? { ...noticeForm.targetAudience, students: true } : noticeForm.targetAudience,

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth/authOptions";
 import PageHeader from "@/components/ui/PageHeader";
 import DashboardLayout from "@/components/layout/DashboardLayout";
+import WallMagazineTabs from "@/components/student/WallMagazineTabs";
 import StudentMagazineLibrary from "@/components/student/StudentMagazineLibrary";
 
 export const metadata = {
@@ -24,7 +25,8 @@ export default async function StudentMagazinePage() {
   return (
     <DashboardLayout>
       <div className="max-w-7xl mx-auto">
-        <PageHeader title="School Magazine" description="Every issue your school has published." />
+        <WallMagazineTabs active="/student/magazine" />
+        <PageHeader title="School Magazine" />
         <StudentMagazineLibrary />
       </div>
     </DashboardLayout>

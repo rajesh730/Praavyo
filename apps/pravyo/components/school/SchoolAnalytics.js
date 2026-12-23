@@ -219,9 +219,6 @@ export default function SchoolAnalytics() {
           <h2 className="font-semibold text-ink">
             Academic Year Analysis
           </h2>
-          <p className="mt-1 text-sm text-muted">
-            Who came, who left, transfers, and events for {selectedYearLabel}.
-          </p>
         </div>
         <label className="flex items-center gap-2">
           <span className="text-xs font-semibold text-muted">Session</span>

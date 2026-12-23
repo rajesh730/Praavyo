@@ -14,14 +14,14 @@ const OPTIONS = [
     icon: ClipboardCheck,
     title: "CAS",
     grades: "Grades 1–5",
-    text: "Continuous assessment by theme and learning outcome. Results print on the Classic report card.",
+    text: "Continuous assessment for Grades 1–5.",
   },
   {
     href: "/school/internal-exam/marks",
     icon: FileSpreadsheet,
     title: "Internal Exam",
     grades: "Grades 1–10",
-    text: "Your own question papers. Teachers enter marks subject by subject; results print on the Modern report card.",
+    text: "Marks from your own question papers, Grades 1–10.",
   },
 ];
 
@@ -30,7 +30,6 @@ export default function ExamsPage() {
     <DashboardLayout>
       <PageHeader
         title="Exams"
-        description="Manage CAS for Grades 1–5 and Internal Exam marks for Grades 1–10."
       />
       <div className="grid gap-4 md:grid-cols-2">
         {OPTIONS.map(({ href, icon: Icon, title, grades, text }) => (

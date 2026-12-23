@@ -20,10 +20,8 @@ function serializeArticle(article) {
     id: String(article._id),
     title: article.title,
     content: article.content,
-    images: article.images || [],
     coverImage: article.coverImage || null,
     tags: article.tags || [],
-    category: article.category,
     publishedAt: article.publishedAt,
     ...serializeAuthoredEra(article),
     magazineIssue: serializeMagazineIssue(article.magazineIssue),
@@ -105,7 +103,6 @@ export async function GET(_request, props) {
     const relatedArticles = await SchoolMagazineArticle.find({
       _id: { $ne: article._id },
       school: student.school,
-      category: article.category,
       $or: [
         { isMagazinePublished: true },
         {

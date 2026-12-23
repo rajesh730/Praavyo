@@ -9,7 +9,6 @@ import LoadingState from '@/components/ui/LoadingState';
 import WritingContent, { WritingPreview } from '@/components/writing/WritingContent';
 import { WritingCover, WritingTags } from '@/components/writing/WritingMedia';
 import AppDate from '@/components/common/AppDate';
-import { getWritingCategoryLabel } from '@pravyo/core/writingCategories';
 
 function IssueCard({ issue, onOpen }) {
   return (
@@ -72,9 +71,8 @@ function MagazineReader({ issueId, onBack }) {
       <section className="grid gap-4 md:grid-cols-2">
         {articles.map((article, index) => (
           <button key={article.id} type="button" onClick={() => setSelectedArticle(article)} className="card group p-4 text-left transition-colors hover:border-brand-line hover:bg-surface-2 hover:shadow-pop">
-            <WritingCover coverImage={article.coverImage} images={article.images} title={article.title} className="mb-4 aspect-[16/9]" />
-            <div className="flex items-start justify-between gap-3">
-              <span className="badge badge-brand">{getWritingCategoryLabel(article.category)}</span>
+            <WritingCover coverImage={article.coverImage} title={article.title} className="mb-4 aspect-[16/9]" />
+            <div className="flex justify-end">
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-strong">{index + 1}</span>
             </div>
             <h3 className="mt-4 line-clamp-2 font-semibold leading-snug text-ink group-hover:text-brand-strong">{article.title}</h3>
@@ -93,7 +91,7 @@ function MagazineReader({ issueId, onBack }) {
               <div><h3 className="font-semibold text-ink">{selectedArticle.title}</h3><p className="mt-1 text-sm text-muted">{selectedArticle.authorStudent?.name || 'Student'} · {selectedArticle.authorStudent?.grade || 'Grade'}</p></div>
               <button type="button" onClick={() => setSelectedArticle(null)} className="btn btn-ghost btn-sm" aria-label="Close writing"><X size={16} aria-hidden /></button>
             </div>
-            <WritingCover coverImage={selectedArticle.coverImage} images={selectedArticle.images} title={selectedArticle.title} className="mt-5" />
+            <WritingCover coverImage={selectedArticle.coverImage} title={selectedArticle.title} className="mt-5" />
             <WritingTags tags={selectedArticle.tags} className="mt-4" />
             <WritingContent content={selectedArticle.content} className="mt-5 rounded-control border border-line bg-surface-2 p-4 text-sm leading-7 text-ink" />
           </div>

@@ -11,7 +11,8 @@ import "@/models/MediaAsset";
 import PublicSiteNav from "@/components/public/PublicSiteNav";
 import PublicShareButton from "@/components/public/PublicShareButton";
 import { Initials } from "@/components/teacher/workspace/ui";
-import { PORTFOLIO_KIND_LABELS } from "@/lib/portfolio/portfolio";
+import { portfolioKindLabel } from "@/lib/portfolio/portfolioKinds";
+import { attachCertificates } from "@/lib/portfolio/portfolioCertificates";
 import { serializeTeacherPublicProfile } from "@/lib/portfolio/teacherPublicProfile";
 
 export const dynamic = "force-dynamic";
@@ -55,7 +56,7 @@ async function getTeacherProfile(id) {
       visibility: "PUBLIC",
       isDeleted: { $ne: true },
     })
-      .select("kind title organisation description skills startDate endDate link videoUrl media verification createdAt")
+      .select("student teacher certificate kind customKind title organisation description skills startDate endDate link videoUrl media verification createdAt")
       .populate("verification.teacher", "name")
       .populate("verification.school", "schoolName name")
       .populate("media", "_id")
@@ -80,9 +81,11 @@ async function getTeacherProfile(id) {
     subject: teacher.subject || "",
     profile: publicProfile,
     schools,
-    entries: entries.map((entry) => ({
+    entries: (await attachCertificates(entries)).map((entry) => ({
       id: String(entry._id),
       kind: entry.kind || "OTHER",
+      customKind: entry.customKind || "",
+      certificateUrl: entry.certificateInfo?.publicUrl || "",
       title: entry.title || "",
       organisation: entry.organisation || "",
       description: entry.description || "",
@@ -125,7 +128,7 @@ function EntryCard({ entry }) {
   return (
     <article className="card h-full p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="badge badge-brand text-xs">{PORTFOLIO_KIND_LABELS[entry.kind] || "Portfolio"}</span>
+        <span className="badge badge-brand text-xs">{portfolioKindLabel(entry)}</span>
         <span className={entry.trust === "VERIFIED" ? "badge badge-success text-xs" : "badge badge-neutral text-xs"}>
           {entry.trust === "VERIFIED" ? "Verified" : "Self-added"}
         </span>
@@ -135,6 +138,7 @@ function EntryCard({ entry }) {
       {entry.description && <p className="mt-3 whitespace-pre-line text-sm leading-6 text-body">{entry.description}</p>}
       {entry.skills?.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{entry.skills.map((skill) => <span key={skill} className="badge badge-neutral text-xs">{skill}</span>)}</div>}
       {entry.media?.length > 0 && <div className="mt-3 grid grid-cols-2 gap-2">{entry.media.map((media) => <img key={media.id} src={media.url} alt={`${entry.title} evidence`} className="h-28 w-full rounded-control object-cover" loading="lazy" />)}</div>}
+      {entry.certificateUrl && <a href={entry.certificateUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-strong">View certificate</a>}
       {entry.link && (
         <a href={entry.link} target="_blank" rel="noreferrer nofollow" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-strong">
           <ExternalLink aria-hidden size={14} /> View supporting link
@@ -216,7 +220,7 @@ export default async function TeacherPublicProfilePage({ params }) {
           )}
         </section>
 
-        <section className="card p-5 sm:p-6">
+        <section id="portfolio" className="card scroll-mt-20 p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-ink"><GraduationCap className="text-brand-strong" /> Professional portfolio</h2>
             <span className="badge badge-brand text-xs">{data.entries.length} public</span>

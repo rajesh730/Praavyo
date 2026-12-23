@@ -43,7 +43,7 @@ const LEVEL_TONE = {
  * each learning outcome. Only this guardian's own child (see the API route).
  */
 export default function ChildProgress() {
-  const { t, selectedChild, selectedChildId } = useParentApp();
+  const { t, selectedChildId } = useParentApp();
   const { loading, error, data, reload } = useParentResource("/api/parent/progress");
   const lang = t.locale === "ne" ? "ne" : "en";
   const pick = (en, ne) => pickBilingual(en, ne, lang);
@@ -55,7 +55,6 @@ export default function ChildProgress() {
       <LearningSwitch />
       <header className="mb-4">
         <h1 className="text-xl font-semibold text-ink">{t("progress.title")}</h1>
-        <p className="mt-1 text-sm text-muted">{t("progress.intro", { name: selectedChild?.name || "" })}</p>
       </header>
 
       {loading ? (

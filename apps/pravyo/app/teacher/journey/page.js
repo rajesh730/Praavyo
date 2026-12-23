@@ -103,7 +103,7 @@ export default function TeacherJourneyPage() {
         <div className="space-y-4">
           <section className="card overflow-hidden">
             <div className="border-b border-line-strong p-4">
-              <CardHeading icon={School} title="Schools" description="Every school you taught at on Praavyo, and what you taught there." />
+              <CardHeading icon={School} title="Schools" />
             </div>
             {data.schools.length === 0 ? (
               <p className="m-4 rounded-card border border-dashed border-line-strong p-4 text-sm text-muted">
@@ -161,7 +161,6 @@ export default function TeacherJourneyPage() {
           icon={GraduationCap}
           eyebrow="Teacher"
           title="My Journey"
-          description="Your own record across every school: where you taught, what you taught and the certificates you earned."
         />
         {lifelong && (
           <AlertBanner

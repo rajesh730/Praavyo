@@ -7,20 +7,27 @@ import User from "@/models/User";
 import "@/models/MediaAsset";
 import { getActiveCertificateFilter } from "@/lib/events/certificates";
 import { resolvePortfolioOwner } from "@/lib/portfolio/portfolio";
+import { attachCertificates } from "@/lib/portfolio/portfolioCertificates";
 
 const safeDate = (value) => value || null;
 
 export async function buildPortfolioExportData(session, selectedIds = []) {
   const owner = await resolvePortfolioOwner(session);
-  const filter = selectedIds.length ? { _id: { $in: selectedIds } } : {};
-  const entries = await PortfolioEntry.find({ ...owner.filter, isDeleted: { $ne: true }, ...filter })
+  const rows = await PortfolioEntry.find({ ...owner.filter, isDeleted: { $ne: true } })
     .populate("media", "_id")
     .sort({ startDate: -1, createdAt: -1 })
     .lean();
 
+  const all = await attachCertificates(rows);
+  const wanted = new Set(selectedIds.map(String));
+  const entries = wanted.size ? all.filter((entry) => wanted.has(String(entry._id))) : all;
+  // A certificate in the portfolio is exported there, not listed a second time.
+  const inPortfolio = new Set(all.map((entry) => entry.certificateInfo?.id).filter(Boolean));
+
   const entryData = entries.map((entry) => ({
     id: String(entry._id),
     kind: entry.kind || "OTHER",
+    customKind: entry.customKind || "",
     title: entry.title || "",
     organisation: entry.organisation || "",
     description: entry.description || "",
@@ -45,7 +52,7 @@ export async function buildPortfolioExportData(session, selectedIds = []) {
       type: "TEACHER",
       profile: { name: teacher?.name || owner.name, subject: teacher?.subject || "", qualification: teacher?.qualification || "" },
       schools: memberships.map((row) => ({ school: row.school?.schoolName || row.school?.name || "School", status: row.status, designation: row.designation || "Teacher", employmentType: row.employmentType || "", joinedAt: safeDate(row.dateOfJoining || row.createdAt), leftAt: safeDate(row.leftAt) })),
-      certificates: certificates.map((row) => ({ title: row.training?.title || row.title || "Training certificate", duration: row.training?.duration || "", school: row.school?.schoolName || row.school?.name || "", trainedOn: safeDate(row.awardedAt), code: row.certificateCode || "" })),
+      certificates: certificates.filter((row) => !inPortfolio.has(String(row._id))).map((row) => ({ title: row.training?.title || row.title || "Training certificate", duration: row.training?.duration || "", school: row.school?.schoolName || row.school?.name || "", trainedOn: safeDate(row.awardedAt), code: row.certificateCode || "" })),
       entries: entryData,
     };
   }

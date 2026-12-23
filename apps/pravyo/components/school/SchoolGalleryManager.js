@@ -79,9 +79,7 @@ export default function SchoolGalleryManager() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-semibold text-ink">Gallery</h1>
-          <p className="mt-1 text-sm text-muted">
-            Photo albums of school life. Public ones show on your website (Settings → Website); drafts stay here.
-          </p>
+          <p className="mt-1 text-sm text-muted">Public albums show on your website. Drafts stay here.</p>
         </div>
         <button type="button" onClick={() => setCreating(true)} className="btn btn-primary">
           <Plus aria-hidden /> New album

@@ -21,10 +21,8 @@ function serializeArticle(article, schoolProfile = null, authorCurrentSchoolProf
     id: String(article._id),
     title: article.title,
     content: article.content,
-    images: article.images || [],
     coverImage: article.coverImage || null,
     tags: article.tags || [],
-    category: article.category,
     publishedAt: article.publishedAt || article.updatedAt,
     authorSchoolNameSnapshot: article.authorSchoolNameSnapshot || "",
     authorGrade: article.authorGrade || "",
@@ -101,7 +99,6 @@ async function getWritingData(id) {
   const [relatedArticles, moreFromSchool] = await Promise.all([
     SchoolMagazineArticle.find({
       _id: { $ne: article._id },
-      category: article.category,
       status: "APPROVED",
       isPublished: true,
       isDeleted: { $ne: true },

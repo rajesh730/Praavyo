@@ -4,9 +4,7 @@ import { useEffect, useState } from "react";
 import { CircleCheck, CircleX, Shield } from "lucide-react";
 import Input from "@/components/ui/Input";
 import AppDate from "@/components/common/AppDate";
-import { KIND_OPTIONS } from "./MyPortfolio";
-
-const KIND_LABEL = Object.fromEntries(KIND_OPTIONS);
+import { portfolioKindLabel } from "@/lib/portfolio/portfolioKinds";
 
 function Field({ label, children }) {
   return (
@@ -87,7 +85,7 @@ export default function PortfolioIssuerReview({ token }) {
         <section className="card mt-4 overflow-hidden">
           <div className="grid gap-3 p-4 sm:grid-cols-2">
             <Field label="Record">{entry.title}</Field>
-            <Field label="Type">{KIND_LABEL[entry.kind] || "Other"}</Field>
+            <Field label="Type">{portfolioKindLabel(entry)}</Field>
             <Field label="Organisation">{entry.organisation}</Field>
             <Field label="When">
               {entry.startDate ? <AppDate value={entry.startDate} /> : null}

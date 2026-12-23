@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-import { ALL_WRITING_CATEGORIES } from "@pravyo/core/writingCategories";
 
 const MAX_WRITING_CONTENT_LENGTH = 50000;
 
@@ -8,7 +7,9 @@ const SchoolMagazineArticleSchema = new mongoose.Schema(
     school: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true,
+      // null: written by a student who had no school. Praavyo reviews it
+      // (lib/writing/praavyoReview.js).
+      default: null,
       index: true,
     },
     authorStudent: {
@@ -53,22 +54,6 @@ const SchoolMagazineArticleSchema = new mongoose.Schema(
       trim: true,
       maxlength: MAX_WRITING_CONTENT_LENGTH,
     },
-    images: {
-      type: [
-        {
-          asset: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: "MediaAsset",
-            required: true,
-          },
-          url: { type: String, required: true },
-          caption: { type: String, default: "", maxlength: 240 },
-          altText: { type: String, default: "", maxlength: 240 },
-          order: { type: Number, default: 0 },
-        },
-      ],
-      default: [],
-    },
     coverImage: {
       asset: {
         type: mongoose.Schema.Types.ObjectId,
@@ -81,11 +66,6 @@ const SchoolMagazineArticleSchema = new mongoose.Schema(
     tags: {
       type: [{ type: String, trim: true, maxlength: 40 }],
       default: [],
-    },
-    category: {
-      type: String,
-      enum: ALL_WRITING_CATEGORIES,
-      default: "BLOG_ARTICLE",
     },
     // Where the student sent it: FREE_WRITE = the school wall, MAGAZINE =
     // the school magazine. Only MAGAZINE writings can go into an issue, and
@@ -163,7 +143,7 @@ const SchoolMagazineArticleSchema = new mongoose.Schema(
       ref: "User",
       default: null,
     },
-    // Set when the school corrects the writing (title, text, type). The one
+    // Set when the school corrects the writing (title, text). The one
     // document is what the wall, magazine, home page and the student's
     // portfolio all read, so an edit shows everywhere at once.
     schoolEditedAt: {
@@ -305,6 +285,13 @@ SchoolMagazineArticleSchema.index({
   status: 1,
   createdAt: -1,
 });
+
+// A dev server keeps models across hot reloads; drop one built when every
+// writing needed a school, or still had a category or extra photos.
+const stale = mongoose.models.SchoolMagazineArticle?.schema;
+if (stale && (stale.path("school").isRequired || stale.path("category") || stale.path("images"))) {
+  delete mongoose.models.SchoolMagazineArticle;
+}
 
 export default mongoose.models.SchoolMagazineArticle ||
   mongoose.model("SchoolMagazineArticle", SchoolMagazineArticleSchema);

@@ -114,8 +114,7 @@ export async function PUT(req, { params }) {
         // 3. Check for Email Uniqueness (if changed and provided)
         if (email && email !== existingStudent.email) {
             const emailCheck = await Student.findOne({
-                email: email,
-                isDeleted: { $ne: true },
+                email: String(email).trim().toLowerCase(),
                 _id: { $ne: id }
             });
 

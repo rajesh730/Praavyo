@@ -108,11 +108,7 @@ export default function GradeManagementPanel({ onSaved }) {
         </span>
         <div className="min-w-0">
           <h2 id="grades-heading" className="text-lg font-semibold text-ink">Grades</h2>
-          <p className="mt-0.5 max-w-2xl text-sm text-muted">
-            The grades your school offers. Add or remove a grade and it is saved at once; every grade list in
-            Praavyo (students, sections, subjects, teachers, exams, notices, admission) follows. Removing a grade never
-            deletes students or records.
-          </p>
+          <p className="mt-0.5 max-w-2xl text-sm text-muted">Changes save at once. Removing a grade never deletes students or records.</p>
         </div>
       </div>
 

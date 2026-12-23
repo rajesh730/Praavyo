@@ -16,6 +16,8 @@ export default function ManagementTabs({
   certificatesIssued = 0,
   event,
   currentUserRole = "",
+  // A student with no school: nobody passes event notices on, so they read them here.
+  independentViewer = false,
   canManagePlatformOperations = false,
   activeTab,
   setActiveTab,
@@ -66,7 +68,7 @@ export default function ManagementTabs({
       label: "Rounds",
       count: null,
     },
-    canControlEventOperations && !schoolManagesNoticesCentrally && {
+    (canControlEventOperations || independentViewer) && !schoolManagesNoticesCentrally && {
       id: "notices",
       label: "Notices",
       count: null,
@@ -195,7 +197,7 @@ export default function ManagementTabs({
       <aside className="card p-4">
         <dl className="m-0 divide-y divide-line">
           {[
-            ["Schools taking part", capacityInfo.schoolCount || 1],
+            !independentViewer && ["Schools taking part", capacityInfo.schoolCount || 1],
             [event.participationFormat === "TEAM" ? "Teams joined" : "Students joined", capacityInfo.filled || 0],
             canControlEventOperations && ["Rounds finished", completedRounds],
             ["Certificates given", certificatesIssued || 0],
@@ -208,7 +210,9 @@ export default function ManagementTabs({
         </dl>
         {selectedTab === "notices" && (
           <p className="border-t border-line pt-3 text-sm text-muted">
-            Published notices show on the public event page and on the school&apos;s event card.
+            {independentViewer
+              ? "News from the organiser about this event."
+              : <>Published notices show on the public event page and on the school&apos;s event card.</>}
           </p>
         )}
         {quickActions.length > 0 && (

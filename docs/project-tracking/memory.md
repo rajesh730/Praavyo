@@ -1,9 +1,10 @@
 # Current project memory
 
-Last updated: 2026-12-21, task `T-002`. This is the compact whole-project handoff. Detail belongs in the registers and [audit log](audit-log.md), not a growing conversation transcript.
+Last updated: 2026-12-23, task `T-003`. This is the compact whole-project handoff. Detail belongs in the registers and [audit log](audit-log.md), not a growing conversation transcript.
 
 ## Current focus
 
+- T-003, independent students: all five parts are built and locally verified, not released. Sign-up is switched off until the owner finishes the launch checklist in the design. Start from [the design](../product/independent-student-accounts.md).
 - The tracker covers 29 product feature areas, six shared/operating areas, 11 integration responsibilities, and public/admin/school/teacher/student/guardian/organiser surfaces.
 - Current [project status](project-status.md): feature source is present/indexed; full current browser/deployed acceptance remains unverified. There is no meaningful completion percentage or launch date in the supplied evidence.
 - T-001/T-002 are complete: 21 tracking documents cover the whole project, with automated source-path inventory refresh and a read-only freshness gate in root checks/CI.

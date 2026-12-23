@@ -4,6 +4,7 @@ import User from "@/models/User";
 import Student from "@/models/Student";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
+import { HIDDEN_FROM_PUBLIC_STATUSES } from "@pravyo/db/studentStatus";
 import PublicSiteNav from "@/components/public/PublicSiteNav";
 import PublicExplorePanel from "@/components/public/PublicExplorePanel";
 import SchoolLogoMark from "@/components/public/SchoolLogoMark";
@@ -72,7 +73,7 @@ async function runSearch(q) {
     Student.find({
       name: rx,
       isDeleted: { $ne: true },
-      status: { $ne: "INACTIVE" },
+      status: { $nin: HIDDEN_FROM_PUBLIC_STATUSES },
       "publicProfile.visibility": "PUBLIC",
     })
       .select("name grade school")

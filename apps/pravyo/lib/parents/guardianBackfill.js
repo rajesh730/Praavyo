@@ -4,6 +4,7 @@ import Parent from "@/models/Parent";
 import { createParentWithUniqueId, saveParentWithUniqueId } from "@pravyo/db/parentIdentity";
 import ParentStudentLink from "@/models/ParentStudentLink";
 import SchoolConfig from "@/models/SchoolConfig";
+import { NO_SCHOOL_STATUSES } from "@pravyo/db/studentStatus";
 import {
   linkGuardiansForStudents,
   guardianNamesMatch,
@@ -88,7 +89,7 @@ export async function runGuardianBackfill(schoolId) {
     const candidates = await Student.find({
       school: schoolId,
       isDeleted: { $ne: true },
-      status: { $nin: ["INACTIVE", "TRANSFERRED_OUT"] },
+      status: { $nin: ["INACTIVE", "TRANSFERRED_OUT", ...NO_SCHOOL_STATUSES] },
       _id: { $nin: linkedStudentIds },
     })
       .limit(BATCH_SIZE)

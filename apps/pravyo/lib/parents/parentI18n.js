@@ -113,7 +113,6 @@ const en = {
   "journey.all": "All",
   "journey.achievements": "Achievements",
   "journey.writing": "Writing",
-  "journey.research": "Research",
   "journey.events": "Events",
   "journey.certificates": "Certificates",
   "journey.groupByYear": "Year",
@@ -251,14 +250,6 @@ const en = {
   "child.noWriting": "{name}'s writing will appear here.",
   "child.noCertificates": "Certificates will appear here once issued.",
 
-  // --- Writing categories ----------------------------------------------
-  "writing.articles": "Articles",
-  "writing.research": "Research",
-  "writing.creative": "Creative Writing",
-  "writing.poems": "Poems",
-  "writing.blogs": "Blogs",
-  "writing.speeches": "Speeches",
-
   // --- Settings / accessibility ----------------------------------------
   "settings.title": "Settings",
   "settings.simpleMode": "Simple Parent Mode",
@@ -378,7 +369,6 @@ const ne = {
   "journey.all": "सबै",
   "journey.achievements": "उपलब्धिहरू",
   "journey.writing": "लेखन",
-  "journey.research": "अनुसन्धान",
   "journey.events": "कार्यक्रम",
   "journey.certificates": "प्रमाणपत्र",
   "journey.groupByYear": "वर्ष",
@@ -510,12 +500,6 @@ const ne = {
   "child.noWriting": "{name} का लेखहरू यहाँ देखिनेछन्।",
   "child.noCertificates": "प्रमाणपत्रहरू जारी भएपछि यहाँ देखिनेछन्।",
 
-  "writing.articles": "लेखहरू",
-  "writing.research": "अनुसन्धान",
-  "writing.creative": "सिर्जनात्मक लेखन",
-  "writing.poems": "कविता",
-  "writing.blogs": "ब्लग",
-  "writing.speeches": "भाषण",
 
   "settings.title": "सेटिङ",
   "settings.simpleMode": "सरल अभिभावक मोड",

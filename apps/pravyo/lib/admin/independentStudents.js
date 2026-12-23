@@ -1,0 +1,186 @@
+import mongoose from "mongoose";
+import { parentPhoneOf } from "@/lib/students/independentStudents";
+import Student from "@/models/Student";
+import ParticipationRequest from "@/models/ParticipationRequest";
+import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
+import "@/models/Event";
+import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
+import SignInEvent from "@pravyo/db/models/SignInEvent";
+import { attachCertificates, listOwnCertificates } from "@/lib/portfolio/portfolioCertificates";
+import { portfolioKindLabel } from "@/lib/portfolio/portfolioKinds";
+import StudentConnection from "@pravyo/db/models/StudentConnection";
+import { actorFrom, recordActivity } from "@pravyo/db/platformTracking";
+import { APIError } from "@/lib/infrastructure/apiResponse";
+import { applyRateLimit } from "@pravyo/auth/rateLimit";
+import { RESET_LINK_MINUTES, issueResetToken } from "@/lib/auth/passwordRecovery";
+import { sendPasswordResetEmail } from "@/lib/infrastructure/emailService";
+import { printableOrigin, CANONICAL_SITE_URL } from "@/lib/public/siteUrl";
+import { ACTIVE_PARTICIPATION_REQUEST_STATUSES } from "@/lib/events/participationPresentation";
+import { selfSignupGrade } from "@pravyo/core/independentStudents";
+import { PAGE_SIZE, pageNumber, searchRegex } from "@/lib/admin/trackingQuery";
+
+/**
+ * Super Admin: students who joined without a school, who to help, and which
+ * schools to approach. Design: docs/product/independent-student-accounts.md, 6.
+ */
+
+const LISTED = ["INDEPENDENT", "BLOCKED"];
+const live = { isDeleted: { $ne: true } };
+const exactly = (value) => new RegExp(`^${value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
+
+export async function listIndependentStudents(params) {
+  const filter = { ...live, status: params.get("status") === "BLOCKED" ? "BLOCKED" : "INDEPENDENT" };
+  const grade = selfSignupGrade(params.get("grade"));
+  if (grade) filter.grade = grade;
+  const school = String(params.get("school") || "").trim().slice(0, 160);
+  if (school) filter["claimedSchool.name"] = exactly(school);
+  const search = searchRegex(params.get("q"));
+  if (search) filter.$or = ["name", "email", "platformStudentId", "phone", "parentContactNumber", "claimedSchool.name"].map((field) => ({ [field]: search }));
+
+  const page = pageNumber(params);
+  const [rows, total] = await Promise.all([
+    Student.find(filter)
+      .select("name grade status photoUrl platformStudentId email phone parentContactNumber recoveryEmail recoveryEmailVerifiedAt claimedSchool publicProfile.visibility statusReason createdAt")
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * PAGE_SIZE)
+      .limit(PAGE_SIZE)
+      .lean(),
+    Student.countDocuments(filter),
+  ]);
+  return { items: rows.map(serialize), total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+}
+
+function serialize(row) {
+  return {
+    id: String(row._id),
+    name: row.name || "",
+    grade: row.grade || "",
+    photoUrl: row.photoUrl || "",
+    status: row.status,
+    platformStudentId: row.platformStudentId || "",
+    email: row.email || "",
+    phone: row.phone || "",
+    parentPhone: parentPhoneOf(row),
+    emailConfirmed: Boolean(row.recoveryEmail && row.recoveryEmailVerifiedAt),
+    schoolName: row.claimedSchool?.name || "",
+    profilePublic: row.publicProfile?.visibility === "PUBLIC",
+    blockReason: row.status === "BLOCKED" ? row.statusReason || "" : "",
+    joinedAt: row.createdAt,
+  };
+}
+
+/**
+ * One student's page. What the student keeps private (writing and portfolio
+ * set to "Only me") is never sent, only that the portfolio is private.
+ */
+export async function independentStudentDetails(id) {
+  const student = mongoose.isValidObjectId(id) && (await Student.findOne({ _id: id, ...live, status: { $in: LISTED } })
+    .select("name grade status photoUrl platformStudentId email phone parentContactNumber recoveryEmail recoveryEmailVerifiedAt claimedSchool publicProfile statusReason createdAt")
+    .lean());
+  if (!student) throw new APIError("Student not found. A school may have connected this student.", 404, "NOT_FOUND");
+  const own = { student: student._id, isDeleted: { $ne: true } };
+  const [entries, certificates, writing, portfolio, hasPrivatePortfolio, signIn] = await Promise.all([
+    ParticipationRequest.find({ student: student._id }).select("event status requestedAt").populate("event", "title date").sort({ requestedAt: -1 }).lean(),
+    listOwnCertificates({ student: student._id }),
+    SchoolMagazineArticle.countDocuments({ authorStudent: student._id, school: null, status: "APPROVED", isDeleted: { $ne: true } }),
+    PortfolioEntry.find({ ...own, visibility: "PUBLIC" }).sort({ startDate: -1, createdAt: -1 }).lean().then(attachCertificates),
+    PortfolioEntry.exists({ ...own, visibility: "PRIVATE" }),
+    SignInEvent.findOne({ accountId: student._id, success: true }).sort({ createdAt: -1 }).select("createdAt").lean(),
+  ]);
+  return {
+    ...serialize(student),
+    headline: student.publicProfile?.headline || "",
+    bio: student.publicProfile?.bio || "",
+    lastSignInAt: signIn?.createdAt || null,
+    events: entries.filter((entry) => entry.event).map((entry) => ({
+      id: String(entry._id),
+      eventId: String(entry.event._id),
+      title: entry.event.title,
+      date: entry.event.date || null,
+      status: entry.status,
+    })),
+    certificates: certificates.map(({ id: certificateId, title, organisation, date, url }) => ({ id: certificateId, title, organisation, date, url })),
+    writingCount: writing,
+    portfolioPrivate: Boolean(hasPrivatePortfolio),
+    portfolio: portfolio.map((entry) => ({
+      id: String(entry._id),
+      kind: portfolioKindLabel(entry),
+      title: entry.title,
+      organisation: entry.organisation || "",
+      description: entry.description || "",
+      date: entry.startDate || null,
+      verified: entry.verification?.status === "VERIFIED",
+    })),
+  };
+}
+
+/** Totals, and how many students typed each school name. */
+export async function independentStudentSummary() {
+  const [students, blocked, joinedEvent, connected, schools] = await Promise.all([
+    Student.countDocuments({ ...live, status: "INDEPENDENT" }),
+    Student.countDocuments({ ...live, status: "BLOCKED" }),
+    ParticipationRequest.distinct("student", { school: null, status: { $in: ACTIVE_PARTICIPATION_REQUEST_STATUSES } }),
+    StudentConnection.countDocuments({}),
+    Student.aggregate([
+      { $match: { ...live, status: "INDEPENDENT", "claimedSchool.name": { $gt: "" } } },
+      {
+        $group: {
+          _id: { $toLower: "$claimedSchool.name" },
+          name: { $first: "$claimedSchool.name" },
+          students: { $sum: 1 },
+          onPraavyo: { $max: { $cond: [{ $ifNull: ["$claimedSchool.school", false] }, 1, 0] } },
+        },
+      },
+      { $sort: { students: -1, _id: 1 } },
+      { $limit: 100 },
+    ]),
+  ]);
+  return {
+    students,
+    blocked,
+    joinedEvent: joinedEvent.length,
+    connected,
+    schools: schools.map((row) => ({ name: row.name, students: row.students, onPraavyo: row.onPraavyo === 1 })),
+  };
+}
+
+const changed = () => new APIError("This account changed. Refresh the list.", 409, "CHANGED");
+
+export async function actOnIndependentStudent({ id, body, session, request }) {
+  if (!mongoose.isValidObjectId(id)) throw new APIError("Student not found", 404, "NOT_FOUND");
+  const student = await Student.findOne({ _id: id, ...live, status: { $in: LISTED } }).select("name email status").lean();
+  if (!student) throw new APIError("Student not found", 404, "NOT_FOUND");
+  const log = (action, summary) =>
+    recordActivity({ action, actor: actorFrom(session), target: { type: "Student", id: student._id, name: student.name }, summary, req: request });
+
+  if (body?.action === "BLOCK" || body?.action === "UNBLOCK") {
+    const block = body.action === "BLOCK";
+    const reason = typeof body.reason === "string" ? body.reason.replace(/\s+/g, " ").trim().slice(0, 300) : "";
+    if (block && reason.length < 3) throw new APIError("Write why this account is blocked", 400, "VALIDATION_ERROR");
+    const result = await Student.updateOne(
+      { _id: student._id, status: block ? "INDEPENDENT" : "BLOCKED" },
+      {
+        $set: { status: block ? "BLOCKED" : "INDEPENDENT", statusReason: reason || null, statusChangedAt: new Date(), statusChangedBy: session.user.id },
+        // Blocking signs them out everywhere.
+        ...(block ? { $inc: { authVersion: 1 } } : {}),
+      }
+    );
+    if (!result.modifiedCount) throw changed();
+    await log(block ? "STUDENT_BLOCKED" : "STUDENT_UNBLOCKED", block ? `Blocked ${student.name}: ${reason}` : `Unblocked ${student.name}`);
+    return block ? `${student.name} is blocked.` : `${student.name} can sign in again.`;
+  }
+
+  if (body?.action === "SEND_PASSWORD_LINK") {
+    if (student.status !== "INDEPENDENT") throw new APIError("Unblock this student first.", 409, "BLOCKED");
+    if (!student.email) throw new APIError("This student has no email.", 400, "NO_EMAIL");
+    const limit = await applyRateLimit({ key: `admin-reset:${student._id}`, windowMs: 60 * 60 * 1000, max: 3 });
+    if (!limit.ok) throw new APIError("Three links were sent in the last hour. Try again later.", 429, "RATE_LIMITED");
+    const token = await issueResetToken({ accountType: "STUDENT", id: student._id });
+    const origin = printableOrigin(process.env.NEXTAUTH_URL || CANONICAL_SITE_URL);
+    const sent = await sendPasswordResetEmail({ to: student.email, name: student.name, link: `${origin}/reset-password/${token}`, minutes: RESET_LINK_MINUTES });
+    if (!sent?.success) throw new APIError("The email could not be sent. Try again later.", 502, "EMAIL_FAILED");
+    await log("STUDENT_PASSWORD_LINK", `Sent ${student.name} a link to choose a new password`);
+    return `A password link was sent to ${student.email}.`;
+  }
+  throw new APIError("Choose what to do", 400, "VALIDATION_ERROR");
+}

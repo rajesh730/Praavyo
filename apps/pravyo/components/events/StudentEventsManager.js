@@ -8,15 +8,9 @@ import EmptyState from "@/components/shared/EmptyState";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import AppDate from "@/components/common/AppDate";
+import { askConfirm } from "@pravyo/ui/dialogs";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
-import { isTeamEventLike } from "@/lib/events/eventParticipationFormat";
-import {
-  formatEventWorkflowStatus,
-  getRegistrationLockMessage,
-  getEventNextActionLabel,
-  getEventWorkflowStatus,
-} from "@pravyo/core/eventWorkflow";
 import EventFilterBar from "@/components/events/EventFilterBar";
 import EventListCard from "@/components/events/EventListCard";
 import { useDashboardLink } from "@/components/dashboard/DashboardLinkProvider";
@@ -38,21 +32,6 @@ function formatType(value) {
   return String(value || "EVENT").replaceAll("_", " ");
 }
 
-function getRegisteredCount(event) {
-  return Number(event.enrolled ?? event.studentCapacityCount ?? event.studentCount ?? 0) || 0;
-}
-
-function getEventUnitLabel(event) {
-  return isTeamEventLike(event) ? "Teams" : "Students";
-}
-
-function formatGradeSummary(grades = []) {
-  const visibleGrades = grades.filter(Boolean);
-  if (visibleGrades.length === 0) return "All grades";
-  if (visibleGrades.length <= 2) return visibleGrades.join(", ");
-  return `${visibleGrades.length} grades`;
-}
-
 function isCancelled(event) {
   return String(event.lifecycleStatus || "ACTIVE").toUpperCase() === "CANCELLED";
 }
@@ -71,8 +50,8 @@ function formatStudentStatus(status) {
     ENROLLED: "Enrolled",
     REJECTED: "Declined",
     NOT_ELIGIBLE: "Not for your grade",
-    CAN_ENROLL: "Can enroll",
-    SCHOOL_MANAGED: "School managed",
+    CAN_ENROLL: "Open to join",
+    SCHOOL_MANAGED: "Your school registers you",
   };
   return labels[status] || formatType(status);
 }
@@ -89,22 +68,8 @@ function statusClasses(status) {
   return "bg-surface-2 text-muted";
 }
 
-function getStudentNextAction(event) {
-  if (isCancelled(event))
-    return "This event was cancelled. Your registration was withdrawn.";
-  if (isCompletedEvent(event)) return "Review final result and certificates.";
-  if (event.participationStatus) return "Follow notices, rounds, and event updates.";
-  if (event.isGradeEligible === false) {
-    return event.ineligibilityReason || "This event is outside your grade eligibility.";
-  }
-  const registrationLock = getRegistrationLockMessage(event, "register");
-  if (registrationLock) return registrationLock.replace(/^Cannot register\.\s*/i, "");
-  if (event.canRequest) return "Enroll before registration closes.";
-  return "Your school manages registration for this event.";
-}
-
-export default function StudentEventsManager() {
-  const { getIndicator, markSurfaceSeen } = useWorkIndicators();
+export default function StudentEventsManager({ independent = false }) {
+  const { getIndicator, markSurfaceSeen } = useWorkIndicators({ enabled: !independent });
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useRememberedState("student-events:status", "ALL");
@@ -113,6 +78,8 @@ export default function StudentEventsManager() {
   const [gradeFilter, setGradeFilter] = useRememberedState("student-events:grade", "");
   const [showFilters, setShowFilters] = useRememberedState("student-events:show-filters", true);
   const [feedback, setFeedback] = useState(null);
+  // What an independent student must do before joining any event.
+  const [requirement, setRequirement] = useState(null);
   const [certificateLoadingId, setCertificateLoadingId] = useState("");
   const openLink = useDashboardLink();
 
@@ -125,6 +92,7 @@ export default function StudentEventsManager() {
         throw new Error(data.message || "Student events could not be loaded.");
       }
       setEvents(Array.isArray(data.events) ? data.events : []);
+      setRequirement(data.requirement || null);
     } catch (error) {
       setFeedback({
         type: "error",
@@ -174,7 +142,7 @@ export default function StudentEventsManager() {
   };
 
   const withdraw = async (event) => {
-    if (!window.confirm(`Withdraw from "${event.title || "this event"}"?\n\nYour participation request will be removed.`)) return;
+    if (!(await askConfirm({ title: `Withdraw from ${event.title || "this event"}?`, message: "Your place will be given up.", confirmLabel: "Withdraw", tone: "danger" }))) return;
     try {
       setFeedback(null);
       const res = await fetch(`/api/events/${event._id}/participate`, {
@@ -287,6 +255,15 @@ export default function StudentEventsManager() {
         />
       )}
 
+      {requirement && (
+        <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
+          <p className="text-sm text-ink">{requirement.message}</p>
+          <Link href={requirement.code === "EMAIL_NOT_CONFIRMED" ? "/student/account?tab=security" : "/student/account?tab=personal"} className="btn btn-secondary">
+            {requirement.code === "EMAIL_NOT_CONFIRMED" ? "Confirm email" : requirement.code === "PARENT_PHONE_MISSING" ? "Add phone number" : "Confirm grade"}
+          </Link>
+        </div>
+      )}
+
       <section className="card overflow-hidden">
         <EventFilterBar
           tabs={filterTabs}
@@ -320,116 +297,48 @@ export default function StudentEventsManager() {
           ) : filteredEvents.length === 0 ? (
             <EmptyState
               icon={FaCalendarAlt}
-              title="No student events found"
-              description="Adjust filters or check again after your school publishes an event."
+              title={independent ? "No open events right now" : "No student events found"}
+              description={independent ? "Events you can join by yourself will appear here." : "Adjust filters or check again after your school publishes an event."}
             />
           ) : (
             <div className="space-y-3">
               {filteredEvents.map((event) => {
-                const workflowStatus = getEventWorkflowStatus(event);
-                const registered = getRegisteredCount(event);
                 const studentStatus = getStudentStatus(event);
-                const currentStage = formatEventWorkflowStatus(workflowStatus);
-                const gradeSummary = formatGradeSummary(event.eligibleGrades || []);
-                const gradeTitle =
-                  event.eligibleGrades?.length > 0
-                    ? event.eligibleGrades.join(", ")
-                    : "All grades";
                 const finished = isCompletedEvent(event);
                 const cancelled = isCancelled(event);
-                const primaryHref = `/student/events/${event._id}${
-                  finished ? "?tab=results" : ""
-                }`;
-                const steps = [
-                  {
-                    label: "Registration",
-                    active: ["OPEN_FOR_REGISTRATION", "REGISTRATION_CLOSED"].includes(workflowStatus),
-                    complete: !["DRAFT", "OPEN_FOR_REGISTRATION"].includes(workflowStatus),
-                  },
-                  {
-                    label: "Rounds",
-                    active: workflowStatus === "ROUND_ACTIVE",
-                    complete: ["RESULTS_DRAFT", "RESULTS_PUBLISHED", "COMPLETED"].includes(workflowStatus),
-                  },
-                  {
-                    label: "Results",
-                    active: workflowStatus === "RESULTS_DRAFT",
-                    complete: ["RESULTS_PUBLISHED", "COMPLETED"].includes(workflowStatus),
-                  },
-                  {
-                    label: "Certificates",
-                    active: false,
-                    complete: finished,
-                  },
-                ];
+                const canJoin = event.canRequest && !event.participationStatus && !finished && !cancelled;
+                const eventHref = `/student/events/${event._id}${finished ? "?tab=results" : ""}`;
 
                 return (
                   <EventListCard
                     key={event._id}
                   >
-                    <div className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-6">
-                      <div className="min-w-0">
-                        <div className="flex items-start justify-between gap-3">
-                          <h3 className="min-w-0 break-words text-base">{event.title}</h3>
-                          <span className={`badge shrink-0 ${cancelled ? "badge-danger" : statusClasses(studentStatus)}`}>
-                            {cancelled ? "Cancelled" : formatStudentStatus(studentStatus)}
+                    <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
+                      <Link href={eventHref} className="flex min-w-0 flex-1 items-center gap-4">
+                        <span className="flex h-16 w-20 shrink-0 items-center justify-center rounded-control bg-brand-soft px-2 text-center text-sm font-semibold text-brand-strong">
+                          <AppDate value={event.date} fallback="No date" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-base font-semibold text-ink [overflow-wrap:anywhere]">{event.title}</span>
+                          <span className={`badge mt-1.5 ${cancelled ? "badge-danger" : statusClasses(studentStatus)}`}>
+                            {cancelled ? "Cancelled" : finished ? "Completed" : formatStudentStatus(studentStatus)}
                           </span>
-                        </div>
-                        <p className="mt-1 text-sm text-muted">
-                          <AppDate value={event.date} fallback="No date" />, {isTeamEventLike(event) ? "teams" : "one by one"},{" "}
-                          <span title={gradeTitle}>{gradeSummary}</span>
-                          {event.eventScope === "PLATFORM" && ", with other schools"}
-                        </p>
-                        <p className="mt-1 line-clamp-2 text-sm text-ink">{event.description}</p>
-                        <p className="mt-2 text-sm text-ink">
-                          <strong>{registered}</strong> {getEventUnitLabel(event)} joined, {currentStage}
-                        </p>
-                        {!cancelled && (
-                          <>
-                            <ol className="steps mt-3" aria-label="Progress">
-                              {steps.map((step) => (
-                                <li key={step.label} className={step.active ? "is-now" : step.complete ? "is-done" : ""} aria-current={step.active ? "step" : undefined}>
-                                  <span className="max-sm:sr-only">{step.label}</span>
-                                </li>
-                              ))}
-                            </ol>
-                          </>
-                        )}
-                        <p className="mt-1 text-sm text-muted">Next: {getStudentNextAction(event)}</p>
-                      </div>
-
-                      <div className="flex flex-wrap gap-2 lg:w-48 lg:flex-col">
-                        {event.canRequest && !event.participationStatus && !finished && !cancelled ? (
-                          <>
-                            <button type="button" onClick={() => enroll(event)} className="btn btn-primary max-lg:w-full">
-                              Join event
-                            </button>
-                            <Link href={primaryHref} className="btn btn-secondary max-lg:flex-1">
-                              See details
-                            </Link>
-                          </>
+                        </span>
+                      </Link>
+                      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                        {canJoin ? (
+                          <button type="button" onClick={() => enroll(event)} className="btn btn-primary max-sm:flex-1">Join event</button>
                         ) : (
-                          <Link href={primaryHref} className="btn btn-primary max-lg:w-full">
-                            {finished ? "See results" : "Open event"}
-                          </Link>
+                          <Link href={eventHref} className="btn btn-secondary max-sm:flex-1">{finished ? "See results" : "Open event"}</Link>
                         )}
-                        <Link href={`/student/events/${event._id}?tab=notices`} className="btn btn-secondary max-lg:flex-1">
-                          Notices
-                        </Link>
-                        {finished && (
-                          <button
-                            type="button"
-                            onClick={() => openStudentCertificate(event)}
-                            disabled={certificateLoadingId === event._id}
-                            className="btn btn-secondary max-lg:flex-1"
-                          >
+                        {/* Only for those it concerns: the event page has neither. */}
+                        {finished && event.participationStatus && (
+                          <button type="button" onClick={() => openStudentCertificate(event)} disabled={certificateLoadingId === event._id} className="btn btn-ghost">
                             {certificateLoadingId === event._id ? "Opening..." : "My certificate"}
                           </button>
                         )}
                         {event.canWithdraw && !finished && !cancelled && (
-                          <button type="button" onClick={() => withdraw(event)} className="btn btn-soft-danger max-lg:flex-1">
-                            Withdraw
-                          </button>
+                          <button type="button" onClick={() => withdraw(event)} className="btn btn-ghost">Withdraw</button>
                         )}
                       </div>
                     </div>

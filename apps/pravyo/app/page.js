@@ -19,7 +19,6 @@ import {
 } from "@/components/writing/WritingContent";
 import {
   serializeWritingImage,
-  serializeWritingImages,
   WritingCover,
   WritingTags,
 } from "@/components/writing/WritingMedia";
@@ -46,11 +45,6 @@ function getInitials(value = "P") {
     .map((part) => part[0])
     .join("")
     .toUpperCase();
-}
-
-function getCategoryLabel(value) {
-  const label = String(value || "Writing").replaceAll("_", " ").toLowerCase();
-  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 async function enrichItemsWithSchoolProfiles(items = []) {
@@ -96,7 +90,7 @@ async function getLatestStudentWritings() {
     // origin school's live content (it stays in the student's portfolio).
     showOnSchoolWall: true,
   })
-    .select("title content category images coverImage tags publishedAt updatedAt")
+    .select("title content coverImage tags publishedAt updatedAt")
     .sort({ publishedAt: -1, updatedAt: -1 })
     .limit(50)
     .populate("authorStudent", "name grade")
@@ -108,9 +102,7 @@ async function getLatestStudentWritings() {
     href: `/writings/${article._id}`,
     title: article.title,
     content: article.content,
-    category: article.category || "WRITING",
     coverImage: serializeWritingImage(article.coverImage),
-    images: serializeWritingImages(article.images),
     tags: article.tags || [],
     date: article.publishedAt || article.updatedAt,
     author: article.authorStudent?.name || "Student",
@@ -145,7 +137,7 @@ async function getHomeMagazineIssues() {
     isMagazinePublished: true,
     isDeleted: false,
   })
-    .select("title content category images coverImage tags magazineIssue magazinePublishedAt updatedAt")
+    .select("title content coverImage tags magazineIssue magazinePublishedAt updatedAt")
     .sort({ magazinePublishedAt: 1, updatedAt: 1 })
     .lean();
 
@@ -173,9 +165,7 @@ async function getHomeMagazineIssues() {
           issueArticles.length === 1
             ? firstArticle.content
             : `${issueArticles.length} selected student writings published in this school magazine issue.`,
-        category: "SCHOOL_MAGAZINE",
         coverImage: serializeWritingImage(firstArticle.coverImage),
-        images: serializeWritingImages(firstArticle.images),
         tags: firstArticle.tags || [],
         date: issue.homeShownAt || issue.publishedAt || issue.weekStart,
         author: "School Magazine",
@@ -216,7 +206,7 @@ async function getHighRotationSpotlightStudentWritings() {
     showOnSchoolWall: true,
     school: { $in: highRotationSchoolIds },
   })
-    .select("title content category images coverImage tags publishedAt updatedAt")
+    .select("title content coverImage tags publishedAt updatedAt")
     .sort({ publishedAt: -1, updatedAt: -1 })
     .limit(40)
     .populate("authorStudent", "name grade")
@@ -228,9 +218,7 @@ async function getHighRotationSpotlightStudentWritings() {
     href: `/writings/${article._id}`,
     title: article.title,
     content: article.content,
-    category: article.category || "WRITING",
     coverImage: serializeWritingImage(article.coverImage),
-    images: serializeWritingImages(article.images),
     tags: article.tags || [],
     date: article.publishedAt || article.updatedAt,
     author: article.authorStudent?.name || "Student",
@@ -403,7 +391,6 @@ function FeedCard({ item, badge = "Published Writing" }) {
           </div>
           <WritingCover
             coverImage={item.coverImage}
-            images={item.images}
             title={item.title}
             className="h-24 w-28 shrink-0 sm:h-28 sm:w-40"
           />
@@ -540,28 +527,11 @@ function MobileSchoolScroller({ schools }) {
 function MobileVoiceFeed({ writings }) {
   const items = writings;
   if (items.length === 0) return null;
-  const tags = ["All", ...new Set(items.map((item) => getCategoryLabel(item.category)))];
 
   return (
     <section className="md:hidden">
       <SectionTitle title="Student Writings" href="/student-voices" />
-      {/* Category pills */}
-      <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden">
-        {tags.map((tag, index) => (
-          <span
-            key={tag}
-            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-              index === 0
-                ? "border-brand bg-brand text-white"
-                : "border-line bg-surface text-muted hover:border-brand-line"
-            }`}
-          >
-            {tag}
-          </span>
-        ))}
-      </div>
-      {/* Feed articles */}
-      <div className="space-y-3.5">
+      <div className="space-y-4">
         {items.map((item) => (
           <article
             key={item.id || item.title}
@@ -572,10 +542,7 @@ function MobileVoiceFeed({ writings }) {
               className="absolute inset-x-0 top-0 h-0.5 opacity-0 transition-colors group-hover:opacity-100"
               style={{ background: "var(--color-brand)" }}
             />
-            <div className="mb-3 flex items-center justify-between">
-              <span className="badge badge-brand inline-flex items-center font-semibold">
-                {getCategoryLabel(item.category)}
-              </span>
+            <div className="mb-3 flex items-center justify-end">
               <span className="text-2xs text-subtle"><AppDate value={item.date} /></span>
             </div>
             <AuthorLine name={item.author} school={item.schoolName} badge="" />
@@ -590,7 +557,6 @@ function MobileVoiceFeed({ writings }) {
               </div>
               <WritingCover
                 coverImage={item.coverImage}
-                images={item.images}
                 title={item.title}
                 className="h-20 w-24 shrink-0"
               />
@@ -647,7 +613,6 @@ export default async function Home() {
                   <FeedCard
                     key={item.id}
                     item={item}
-                    badge={getCategoryLabel(item.category)}
                   />
                 ))}
                 {!hasMainContent && (

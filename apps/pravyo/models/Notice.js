@@ -55,6 +55,12 @@ const noticeSchema = new mongoose.Schema(
       default: "PRIVATE",
     },
     targetAudience: {
+      // PLATFORM notices only: false keeps it off the school dashboards. There,
+      // `students` means the students who have no school (lib/notices/platformAudience.js).
+      schools: {
+        type: Boolean,
+        default: true,
+      },
       students: {
         type: Boolean,
         default: false,

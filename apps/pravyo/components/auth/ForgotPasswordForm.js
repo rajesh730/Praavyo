@@ -9,8 +9,8 @@ import Input from "@/components/ui/Input";
 import AlertBanner from "@/components/ui/AlertBanner";
 
 /**
- * "Forgot password" for students (IEMIS number → their confirmed recovery
- * email) and teachers (email or username → the email on their account).
+ * "Forgot password" for students (IEMIS number, Praavyo ID or email → their
+ * confirmed recovery email) and teachers (email or username → the email on their account).
  * The answer never says whether an account exists.
  */
 export default function ForgotPasswordForm() {
@@ -50,7 +50,7 @@ export default function ForgotPasswordForm() {
         <div className="space-y-2 text-center text-sm text-muted">
           <p>
             {isStudent
-              ? "No recovery email yet? Your school office can still reset your password while you study there. After that, add one in Settings."
+              ? "No confirmed email yet? If your school gave you your login, its office can reset your password. You can confirm an email in Settings."
               : "No email on your account? Ask your school office to reset your password."}
           </p>
           <p>
@@ -82,11 +82,11 @@ export default function ForgotPasswordForm() {
         <form onSubmit={submit} className="space-y-4">
           {error && <AlertBanner type="error" title="Could not send" message={error} />}
           <Input
-            label={isStudent ? "IEMIS number" : "Email or username"}
+            label={isStudent ? "IEMIS number, Praavyo ID or email" : "Email or username"}
             name="identifier"
             value={identifier}
             onChange={(event) => setIdentifier(event.target.value)}
-            placeholder={isStudent ? "Printed on your report card" : "The one you sign in with"}
+            placeholder={isStudent ? "The one you sign in with" : "The one you sign in with"}
             required
             disabled={busy}
             autoComplete="username"

@@ -71,9 +71,11 @@ export default function ConfirmDialog({
         </div>
 
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" disabled={busy} onClick={onClose}>
-            {cancelLabel}
-          </Button>
+          {cancelLabel && (
+            <Button variant="secondary" disabled={busy} onClick={onClose}>
+              {cancelLabel}
+            </Button>
+          )}
           <Button variant={styles.confirmVariant} disabled={busy || confirmDisabled} loading={busy} onClick={onConfirm}>
             {busy ? "Working..." : confirmLabel}
           </Button>

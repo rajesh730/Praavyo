@@ -1,7 +1,8 @@
 import Event from "@/models/Event";
 import Student from "@/models/Student";
 import ParticipationRequest from "@/models/ParticipationRequest";
-import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { isOpenToIndependents } from "@/lib/events/independentEntry";
 
 export function canManageEventRounds(session, event) {
   if (!session?.user || !event) return false;
@@ -56,13 +57,14 @@ export async function getManageableEventOrResponse(eventId, session) {
 }
 
 /**
- * Resolve the active Student record for the current session, or null.
+ * The student of this session, or null. `school` is empty for an independent
+ * student: scope what they see with visibleEntries, never by school.
  */
 export async function getStudentForSession(session) {
   if (session?.user?.role !== "STUDENT") return null;
 
   return Student.findOne({
-    ...buildStudentLookupForSession(session),
+    ...buildEventStudentLookupForSession(session),
   })
     .select("_id school")
     .lean();
@@ -97,6 +99,8 @@ export async function getStudentViewerForEvent(event, session) {
   });
 
   if (enrolled) return student;
+
+  if (!student.school) return isOpenToIndependents(event) ? student : null;
 
   const eventSchoolId = event.school?._id || event.school || null;
   const lifecycleStatus = String(event.lifecycleStatus || "ACTIVE").toUpperCase();

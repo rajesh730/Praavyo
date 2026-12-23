@@ -91,17 +91,18 @@ export async function teacherCanVerifyAt(teacherId, schoolId) {
  */
 export async function notifyStudentOfDecision(student, entry, { verified, byName }) {
   try {
-    if (!student?._id || !student.school) return;
+    if (!student?._id) return;
     const rows = await UserNotification.insertMany([{
       targetRole: "STUDENT",
       recipientStudent: student._id,
-      school: student.school,
+      // None for a student who joined without a school.
+      school: student.school || null,
       category: "ACHIEVEMENT",
       title: verified ? "Portfolio entry verified" : "Portfolio entry not verified",
       message: verified
         ? `${byName} verified "${entry.title}" in your portfolio.`
         : `${byName} could not verify "${entry.title}". Open your portfolio for details.`,
-      href: "/student/journey",
+      href: "/student/journey/portfolio",
     }]);
     await pushUserNotifications(rows);
   } catch (error) {

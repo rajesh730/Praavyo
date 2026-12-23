@@ -28,36 +28,30 @@ const TABS = {
   overview: {
     icon: Presentation,
     title: (name) => `Namaste, ${name}`,
-    description: "Your school and what is open for marks.",
     Component: OverviewTab,
   },
   exams: {
     icon: ClipboardCheck,
     title: () => "Exams",
-    description: "Choose CAS for Grades 1–5 assessment, or the internal exam for marks.",
     Component: ExamsTab,
   },
   students: {
     icon: Users,
     title: () => "My students",
-    description: "Active students in the grades you teach.",
     Component: StudentsTab,
   },
   events: {
     icon: CalendarDays,
     title: () => "Events",
-    description: "Programs and competitions your school gave you to run.",
   },
   publishing: {
     icon: BookOpen,
     title: () => "Publishing Desk",
-    description: "Free writing and magazine content from the grades you are class teacher of.",
     Component: PublishingTab,
   },
   profile: {
     icon: UserRound,
     title: () => "My profile",
-    description: "Your details and the roles your school has given you.",
     Component: ProfileTab,
   },
 };
@@ -95,7 +89,6 @@ function TeacherWorkspace() {
         <div>
           <div className="mb-3">
             <h2 className="font-semibold text-ink">Competitions</h2>
-            <p className="mt-1 text-sm text-muted">Platform and school competitions. Manage the ones your school assigned to you.</p>
           </div>
           <TeacherEventOperations />
         </div>

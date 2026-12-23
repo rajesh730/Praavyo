@@ -251,10 +251,6 @@ export default function AdminDiagnosticsPanel() {
             <h1 className="mt-2 font-semibold text-ink">
               Platform Diagnostics
             </h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">
-              Verify realtime delivery, notices, and core public counters without
-              jumping across multiple accounts and screens.
-            </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
@@ -367,11 +363,7 @@ export default function AdminDiagnosticsPanel() {
 
               <div className="card p-4 text-sm text-muted">
                 <p className="font-semibold text-ink">Realtime QA note</p>
-                <p className="mt-2 leading-6">
-                  Use the ping buttons to verify each channel can receive a published
-                  realtime event on demand. Diagnostic payloads use a safe kind and do
-                  not create notices or user-facing records.
-                </p>
+                <p className="mt-2 leading-6">Test events create no notices or records.</p>
               </div>
 
               <div className="card p-4">
@@ -418,9 +410,6 @@ export default function AdminDiagnosticsPanel() {
                 <h2 className="font-semibold text-ink">
                   Channel Pings
                 </h2>
-                <p className="mt-1 text-sm text-muted">
-                  Send diagnostic-only events through each realtime channel.
-                </p>
               </div>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <input

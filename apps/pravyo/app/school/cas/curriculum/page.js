@@ -162,12 +162,8 @@ This affects only your school. A theme with recorded scores is archived instead,
       <PageHeader
         title={isLibrary ? t('Default theme library', 'पूर्वनिर्धारित थिम सङ्ग्रह') : t('Curriculum', 'पाठ्यक्रम')}
         description={isLibrary
-          ? t('Default subjects, themes and learning outcomes for Grades 1 to 5. Schools copy these into their own curriculum; editing here never changes a school’s copy.',
-            'कक्षा १ देखि ५ का पूर्वनिर्धारित विषय, थिम र सिकाइ उपलब्धि। यहाँको परिवर्तनले विद्यालयको प्रति बदल्दैन।')
-          : t(
-            'Create subjects, chapters and learning-outcome rows for assessment.',
-            'मूल्याङ्कनका लागि विषय, थिम र सिकाइ उपलब्धि पङ्क्ति व्यवस्थापन गर्नुहोस्।',
-          )}
+          ? t('Editing here never changes a school’s copy.', 'यहाँको परिवर्तनले विद्यालयको प्रति बदल्दैन।')
+          : undefined}
       />
 
       {!isLibrary && (

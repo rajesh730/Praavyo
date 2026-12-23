@@ -120,7 +120,6 @@ export default function OrganizerSettingsPage() {
         <div>
           <p className="text-xs font-semibold text-brand-strong">Account</p>
           <h1 className="mt-1 text-2xl font-semibold text-ink">Settings</h1>
-          <p className="mt-1 text-sm text-muted">Add your organisation logo, and keep your account secure.</p>
         </div>
         <OrganizationLogoCard />
         <ChangePasswordCard

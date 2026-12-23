@@ -119,9 +119,6 @@ export default function SchoolTalentDiscoveryManager() {
       <div>
         <p className="text-xs font-semibold text-brand-strong">School-managed opportunities</p>
         <h1 className="mt-1 text-2xl font-semibold text-ink">Talent Discovery</h1>
-        <p className="mt-1 max-w-3xl text-sm text-muted">
-          Praavyo approves every opportunity before you see it. Your school reviews the announcement, chooses a student whose talent permission is confirmed, and registers that student. The student then confirms participation.
-        </p>
       </div>
       {message && <AlertBanner type={message.type} message={message.message} />}
 
@@ -129,7 +126,6 @@ export default function SchoolTalentDiscoveryManager() {
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line p-4">
           <div>
             <h2 className="font-semibold text-ink">Opportunities from organisations</h2>
-            <p className="mt-1 text-sm text-muted">The organisation cannot choose a student here. Your school remains in control of nominations.</p>
           </div>
           <input className="input w-full sm:w-72" value={opportunitySearch} onChange={(event) => setOpportunitySearch(event.target.value)} placeholder="Search opportunities" />
         </div>
@@ -162,7 +158,6 @@ export default function SchoolTalentDiscoveryManager() {
                 {selectedOpportunity === opportunity.id && (
                   <div className="rounded-card border border-brand-line bg-brand-soft p-4">
                     <p className="text-sm font-semibold text-ink">Choose a permitted student</p>
-                    <p className="mt-1 text-sm text-muted">Only students with school approval and recorded permission are listed.</p>
                     <input className="input mt-3 w-full" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search student name or grade" />
                     <div className="mt-3 space-y-2">
                       {approvedStudents
@@ -194,7 +189,6 @@ export default function SchoolTalentDiscoveryManager() {
       <section className="card overflow-hidden">
         <div className="border-b border-line p-4">
           <h2 className="font-semibold text-ink">Requests waiting for school review</h2>
-          <p className="mt-1 text-sm text-muted">An organisation Praavyo approved would like to meet one of your students. You decide first.</p>
         </div>
         {requests.filter((row) => row.status === "PENDING_SCHOOL").length === 0 ? (
           <p className="p-4 text-sm text-muted">No direct requests waiting for review.</p>
@@ -212,7 +206,7 @@ export default function SchoolTalentDiscoveryManager() {
 
       <section className="card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
-          <div><h2 className="font-semibold text-ink">Student talent permission</h2><p className="mt-1 text-sm text-muted">Approve talent only after the student has agreed. This is what makes a student eligible for school registration.</p></div>
+          <div><h2 className="font-semibold text-ink">Student talent permission</h2><p className="mt-1 text-sm text-muted">Approve only after the student has agreed.</p></div>
           <input className="input w-full sm:w-64" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search students" />
         </div>
         <div className="divide-y divide-line">

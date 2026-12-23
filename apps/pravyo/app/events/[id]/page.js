@@ -7,6 +7,10 @@ import Achievement from "@/models/Achievement";
 import Event from "@/models/Event";
 import EventNotice from "@/models/EventNotice";
 import ParticipationRequest from "@/models/ParticipationRequest";
+import { isOpenToIndependents } from "@/lib/events/independentEntry";
+import { isSelfSignupOpen } from "@/lib/students/independentStudents";
+import { loadOrganizerBrands, organizerBrandFor } from "@/lib/talent/organizerBranding";
+import { publicResultIdentity } from "@pravyo/core/independentStudents";
 import PublicEventNoticeList from "@/components/events/PublicEventNoticeList";
 import PublicExplorePanel from "@/components/public/PublicExplorePanel";
 import PublicResultsTable from "@/components/public/PublicResultsTable";
@@ -123,6 +127,7 @@ async function getEventData(id) {
 
   return {
     event,
+    organizerName: organizerBrandFor(event, await loadOrganizerBrands([event]))?.name || "Praavyo",
     participationRequests,
     participatingSchools: Array.from(schoolMap.values()),
     participantCount: studentSet.size || participationRequests.length,
@@ -151,6 +156,7 @@ export default async function PublicEventPage({ params }) {
     participatingSchools,
     achievements,
     eventNotices,
+    organizerName,
   } = data;
 
   const isInternalEvent = event.eventScope === "SCHOOL";
@@ -158,7 +164,7 @@ export default async function PublicEventPage({ params }) {
     String(event.participationFormat || "INDIVIDUAL").toUpperCase() === "TEAM";
   const organizer = isInternalEvent
     ? event.school?.schoolName || "School"
-    : "Praavyo";
+    : organizerName;
   const location = event.school?.schoolLocation || "Online Event";
   const sortedAchievements = [...achievements]
     .sort((a, b) => {
@@ -172,17 +178,18 @@ export default async function PublicEventPage({ params }) {
       };
       return (order[a.placement] || 99) - (order[b.placement] || 99);
     })
-    .map((achievement) => ({
-      _id: String(achievement._id),
-      studentName:
-        achievement.certificateRecipientName ||
-        achievement.student?.name ||
-        "Student",
-      schoolId: achievement.school?._id ? String(achievement.school._id) : null,
-      schoolName: achievement.school?.schoolName || "School",
-      placement: achievement.placement || "",
-      certificateUrl: achievement.certificateUrl || "",
-    }));
+    .map((achievement) => {
+      const shown = publicResultIdentity(achievement);
+      return {
+        _id: String(achievement._id),
+        studentName: shown.name,
+        schoolId: achievement.school?._id ? String(achievement.school._id) : null,
+        schoolName: shown.schoolName,
+        placement: achievement.placement || "",
+        certificateUrl: shown.certificateUrl,
+      };
+    });
+  const studentsCanJoin = isOpenToIndependents(event) && !event.resultsPublished && (await isSelfSignupOpen());
   return (
     <PublicPageShell className="bg-surface-2">
       <PublicSiteNav active="events" />
@@ -308,9 +315,15 @@ export default async function PublicEventPage({ params }) {
                 </h2>
                 <p className="mt-1 text-sm leading-6 text-muted">
                   Schools can participate from their Praavyo dashboard.
+                  {studentsCanJoin && " Students whose school is not on Praavyo can join by themselves."}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
+                {studentsCanJoin && (
+                  <Link href="/student/register" className="btn btn-secondary inline-flex items-center justify-center">
+                    Join as a student
+                  </Link>
+                )}
                 <Link
                   href="/login"
                   className="btn btn-secondary inline-flex items-center justify-center transition-colors"

@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import TodayPanel from "@/components/dashboard/TodayPanel";
-import StudentActivityOverview from "@/components/student/StudentActivityOverview";
+import StudentHighlight from "@/components/student/StudentHighlight";
 import MyTrainings from "@/components/trainings/MyTrainings";
 import StudentResultCard from "@/components/student/StudentResultCard";
+import StudentTodo from "@/components/student/StudentTodo";
 import PageHeader from "@/components/ui/PageHeader";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
@@ -26,8 +27,8 @@ export default function StudentDashboard() {
     return (
       <DashboardLayout>
         <LoadingState
-          title="Opening student dashboard"
-          message="Loading notices, events, writing tasks, and achievements."
+          title="Opening Home"
+          message="One moment."
           className="min-h-[70vh]"
         />
       </DashboardLayout>
@@ -46,14 +47,18 @@ export default function StudentDashboard() {
     );
   }
 
+  // One Home for every student. Until a school is connected, what is left to
+  // set up takes the place of the result.
+  const independent = Boolean(session.user.independent);
+
   return (
     <DashboardLayout>
       <div className="max-w-6xl mx-auto">
         <PageHeader title={`Namaste, ${String(session.user.name || "Student").split(" ")[0]}`} />
-        <TodayPanel role="STUDENT" />
+        <TodayPanel role="STUDENT" hasSchool={!independent} />
 
-        <div className="mt-4">
-          <StudentResultCard />
+        <div className="mt-5">
+          {independent ? <StudentTodo /> : <StudentResultCard />}
         </div>
 
         <div className="mt-4">
@@ -61,7 +66,7 @@ export default function StudentDashboard() {
         </div>
 
         <div className="mt-4">
-          <StudentActivityOverview />
+          <StudentHighlight />
         </div>
       </div>
     </DashboardLayout>

@@ -326,9 +326,9 @@ ${WEBSITE_API_ENDPOINTS.map(
 - **/events** — \`id, title, description, excerpt, date, kind
   (COMPETITION | PROGRAM), type, status, venue, registrationDeadline,
   resultsPublished, eligibleGrades\`
-- **/writings** — \`id, title, contentText, excerpt, category, tags,
+- **/writings** — \`id, title, contentText, excerpt, tags,
   authorName, authorGrade, publishedAt, featured, coverImageUrl\`; the detail
-  adds \`blocks\` and \`images[{url, caption, altText}]\`
+  adds \`blocks\` (\`images\` is always empty: a writing has only its cover)
 - **/magazines** — \`id, title, weekStart, weekEnd, weekNumber, month, year,
   publishedAt, articleCount\`; the detail adds \`articles\` (full writings)
 - **/gallery** — \`id, title, description, takenOn, publishedAt, coverUrl,
@@ -558,7 +558,7 @@ export function websiteApiOpenApi({ apiBase, schoolName = "" }) {
   const admission = admissionFields([]);
 
   const writing = obj({
-    id: str, title: str, content: str, contentText: str, excerpt: str, category: str, tags: strings,
+    id: str, title: str, content: str, contentText: str, excerpt: str, tags: strings,
     authorName: str, authorGrade: str, publishedAt: date, featured: { type: "boolean" }, coverImageUrl: str,
   });
   const writingDetail = {

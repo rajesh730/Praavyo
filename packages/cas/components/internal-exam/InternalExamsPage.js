@@ -105,10 +105,6 @@ export default function InternalExamsPage() {
       <PageHeader
         eyebrow={t('Internal Exam', 'आन्तरिक परीक्षा')}
         title={t('Manage Exams', 'परीक्षा व्यवस्थापन')}
-        description={t(
-          'Your school’s written exams, how their marks are split, and the grading scale.',
-          'विद्यालयका सबै कक्षाका लिखित परीक्षा: परीक्षा, सैद्धान्तिक / आन्तरिक मूल्याङ्कन संरचना र ग्रेडिङ स्केल।',
-        )}
       />
       <div className="tabs mb-4 max-sm:[&_svg]:hidden" role="tablist" aria-label={t('Manage Exams sections', 'परीक्षा व्यवस्थापन खण्ड')}>
         {tabs.map(({ id, icon: Icon, label }) => (
@@ -138,10 +134,7 @@ export default function InternalExamsPage() {
       {activeTab === 'exams' && (
         <Card
           title={grade ? t(`${grade} exams`, `${grade} का परीक्षा`) : t('Exams', 'परीक्षाहरू')}
-          description={t(
-            'An exam is created once for the whole school and applies to every grade. Each grade enters its marks and publishes its results on its own.',
-            'परीक्षा एक पटक सिर्जना गर्दा सबै कक्षामा लागू हुन्छ। हरेक कक्षाले आफ्नै अङ्क प्रविष्टि र नतिजा प्रकाशन गर्छ।',
-          )}
+          description={t('Each exam covers every grade. Each grade publishes its own results.', 'हरेक परीक्षा सबै कक्षामा लागू हुन्छ। हरेक कक्षाले आफ्नै नतिजा प्रकाशन गर्छ।')}
           actions={canEdit && grade && editing !== 'new' && <Button onClick={() => open(null)}><FaPlus aria-hidden /> {t('Create exam', 'परीक्षा सिर्जना')}</Button>}
         >
           {editing && (

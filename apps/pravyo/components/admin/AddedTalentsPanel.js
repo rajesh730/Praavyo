@@ -57,9 +57,7 @@ export default function AddedTalentsPanel() {
     <section className="card overflow-hidden">
       <div className="border-b border-line p-4">
         <h2 className="font-semibold text-ink">Talents added by organisers</h2>
-        <p className="mt-1 text-sm text-muted">
-          Organisers can add a talent the built-in list does not have. Hide anything misspelled, duplicated or unsuitable.
-        </p>
+        <p className="mt-1 text-sm text-muted">Hide anything misspelled, duplicated or unsuitable.</p>
       </div>
       {message && (
         <div className="p-4 pb-0">

@@ -85,7 +85,7 @@ async function verifyCode(rawCode) {
           : formatPlacementLabel(achievement.placement),
       isTeam: String(achievement.recipientType || "STUDENT").toUpperCase() === "TEAM",
       event: achievement.training?.title || achievement.program?.title || achievement.event?.title || achievement.title || "Event",
-      school: achievement.school?.schoolName || "School",
+      school: achievement.school ? achievement.school.schoolName || "School" : "",
       issuedAt: achievement.certificateIssuedAt,
       certificateUrl: achievement.certificateUrl || "",
     },
@@ -169,7 +169,7 @@ export default async function VerifyCertificatePage({ searchParams }) {
               />
               <Field label="Position" value={result.certificate.placement} />
               <Field label="Event" value={result.certificate.event} />
-              <Field label="School" value={result.certificate.school} />
+              {result.certificate.school && <Field label="School" value={result.certificate.school} />}
               <Field label="Issued On" value={<AppDate value={result.certificate.issuedAt} />} />
               <Field label="Certificate Code" value={result.code} />
             </div>

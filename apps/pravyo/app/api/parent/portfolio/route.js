@@ -8,7 +8,6 @@ import "@/models/Training";
 import { successResponse, internalServerError } from "@/lib/infrastructure/apiResponse";
 import { requireParentChild } from "@/lib/parents/parentAccess";
 import { isActiveCertificateRecord } from "@/lib/events/certificates";
-import { normalizeWritingCategory } from "@pravyo/core/writingCategories";
 
 export const dynamic = "force-dynamic";
 
@@ -30,14 +29,6 @@ const PLACEMENT_ICONS = {
   MERIT: "📚",
   SPECIAL_MENTION: "⭐",
   PARTICIPANT: "🎯",
-};
-
-const CATEGORY_META = {
-  BLOG_ARTICLE: { emoji: "✍️", labelKey: "writing.articles" },
-  RESEARCH: { emoji: "🔬", labelKey: "writing.research" },
-  CREATIVE_WRITING: { emoji: "🎨", labelKey: "writing.creative" },
-  POEM: { emoji: "📖", labelKey: "writing.poems" },
-  OPINION: { emoji: "💭", labelKey: "writing.blogs" },
 };
 
 export async function GET(request) {
@@ -75,10 +66,8 @@ export async function GET(request) {
         // parent opens one (§22).
         .select({
           title: 1,
-          images: 1,
           coverImage: 1,
           tags: 1,
-          category: 1,
           school: 1,
           publishedAt: 1,
           createdAt: 1,
@@ -154,16 +143,10 @@ export async function GET(request) {
       }));
 
     const writings = writingsRaw.map((w) => {
-      const category = normalizeWritingCategory(w.category);
-      const meta = CATEGORY_META[category] || CATEGORY_META.BLOG_ARTICLE;
       return {
         id: String(w._id),
         title: w.title,
-        category,
-        categoryEmoji: meta.emoji,
-        categoryLabelKey: meta.labelKey,
         preview: w.preview || "",
-        images: w.images || [],
         coverImage: w.coverImage || null,
         tags: w.tags || [],
         date: w.publishedAt || w.updatedAt || w.createdAt || null,

@@ -82,6 +82,16 @@ The first generated-link check caught unencoded parentheses in Next.js route-gro
 
 Handoff: T-002/P0 complete. Future tasks start from current memory and the affected project IDs, verify only relevant source/consumers, refresh paths when needed, and update affected records/evidence. Operational/business/browser gaps remain open; no additional feature or release work was selected.
 
+## T-003 - Independent students, parts 1 to 5 - 2026-12-22 to 2026-12-23
+
+- **Outcome:** a student up to Grade 10 can have a Praavyo account without a school, join open events, earn certificates, and later be connected to their school with a one-time code. Design and decisions: [independent student accounts](../product/independent-student-accounts.md). Plans: `docs/superpowers/plans/2026-12-2*-independent-students-*.md`.
+- **Shared code touched:** student model and statuses, student sign-in and password recovery, event entry, results and certificates, notifications, "Add student" checks (moved to `lib/students/studentPlacement.js`, same rules). New collections: `StudentConnectCode`, `StudentConnection`.
+- **Part 5:** a guardian approves a public profile by emailed link (`ProfileApproval`), Super Admin list with school counts, block and password link (`BLOCKED` status), alerts for new open events. Found and fixed on the way: independent students had no notification bell; `/students/[id]` was cached for 60 seconds, so a private profile could stay visible (now never cached, for all students); its share picture named students whose profile is private.
+- **Excluded:** release, live checks and opening sign-up. See the launch checklist in the design. Sign-up stays switched off.
+- **Checks on 2026-12-23:** 1,313 web tests, CAS tests, lint, structure and isolated build passed. Browser journeys against a temporary database: account 31, events 54, connecting 58, safety 60 checks, all passed. The guardian email was read from a local stand-in mail server.
+- **Not verified:** real email, picture storage, device alerts, and anything on the deployed site. No production data was touched.
+- **Known limits:** undoing a wrong merge is manual, from the `StudentConnection` record. An event joined by both records needs a Super Admin decision.
+
 ## Findings and follow-ups
 
 The current whole-project [gaps/backlog](risks-and-backlog.md) distinguishes missing evidence, confirmed documentation drift, and pre-existing work. No new runtime defect is asserted by the tracking tasks. Live settings, current browser journeys, hosted CI, recovery readiness, and costs remain unverified. Historical findings must be rechecked in affected source before becoming current defects.

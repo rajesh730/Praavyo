@@ -1,3 +1,4 @@
+import { resolveEventOwnership } from "@/lib/events/eventOwnership";
 import localFont from "next/font/local";
 import Image from "next/image";
 import QRCode from "qrcode";
@@ -57,11 +58,6 @@ function toTitleCase(value) {
   return String(value || "")
     .toLowerCase()
     .replace(/\b\w/g, (char) => char.toUpperCase());
-}
-
-export function resolveEventOwnership(event) {
-  if (event?.eventOwnershipType) return event.eventOwnershipType;
-  return event?.eventScope === "SCHOOL" ? "SCHOOL_EVENT" : "PLATFORM_EVENT";
 }
 
 /* ---------- decorative pieces ---------- */
@@ -439,6 +435,8 @@ export default async function CertificateSheet({ achievement }) {
     training?.title || program?.title || achievement.event?.title || achievement.title || "Event";
   const performanceTitle = achievement.performanceTitle || "";
   const schoolName = achievement.school?.schoolName || "Participating School";
+  // An independent student's certificate names no school at all.
+  const hasSchool = Boolean(achievement.school);
 
   const recipientName =
     achievement.certificateRecipientName ||
@@ -501,7 +499,9 @@ export default async function CertificateSheet({ achievement }) {
       fallbackText={organizerBrand.name}
     />
   ) : null;
-  const headerLogos = isOrganizerHosted
+  const headerLogos = !hasSchool
+    ? [organizerMark, pravyoMark].filter(Boolean)
+    : isOrganizerHosted
     ? [organizerMark, schoolMark]
     : isPlatformEvent
     ? [pravyoMark, schoolMark]
@@ -549,7 +549,7 @@ export default async function CertificateSheet({ achievement }) {
         <div className="relative z-10 flex w-full flex-col items-center gap-4">
           <div className="flex items-center justify-center gap-6">
             {headerLogos[0]}
-            <span className="h-9 w-px bg-[#d9c58a]" />
+            {headerLogos[1] && <span className="h-9 w-px bg-[#d9c58a]" />}
             {headerLogos[1]}
           </div>
 
@@ -599,9 +599,11 @@ export default async function CertificateSheet({ achievement }) {
             <LaurelBranch flip />
           </div>
 
-          <p className="mt-4 text-sm font-bold text-[#10142f]">
-            {schoolLine}: <span className="text-[#9c6b0a]">{schoolName}</span>
-          </p>
+          {hasSchool && (
+            <p className="mt-4 text-sm font-bold text-[#10142f]">
+              {schoolLine}: <span className="text-[#9c6b0a]">{schoolName}</span>
+            </p>
+          )}
           {recipientMeta && (
             <p className="mt-1 text-xs font-medium text-[#526071]">{recipientMeta}</p>
           )}

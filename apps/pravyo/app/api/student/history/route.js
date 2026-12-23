@@ -4,6 +4,9 @@ import User from "@/models/User";
 import Achievement from "@/models/Achievement";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import "@/models/Event";
+import "@/models/PerformanceProgram";
+import "@/models/Training";
+import { isActiveCertificateRecord } from "@/lib/events/certificates";
 import {
   successResponse,
   errorResponse,
@@ -80,8 +83,10 @@ export async function GET() {
     const [achievementsRaw, writingsRaw] = await Promise.all([
       Achievement.find({ student: student._id })
         .sort({ awardedAt: -1 })
-        .select("title placement level awardedAt certificateUrl school event")
-        .populate("event", "title date eventScope")
+        .select("title placement level awardedAt certificateUrl certificateIssuedAt certificateRevokedAt certificateState performanceTitle school event program training")
+        .populate("event", "title date eventScope resultsPublished")
+        .populate("program", "title")
+        .populate("training", "title")
         .lean(),
       SchoolMagazineArticle.find({
         authorStudent: student._id,
@@ -89,7 +94,7 @@ export async function GET() {
         $or: [{ isPublished: true }, { status: "APPROVED" }],
       })
         .sort({ publishedAt: -1, updatedAt: -1 })
-        .select("title category school publishedAt updatedAt")
+        .select("title school publishedAt updatedAt coverImage")
         .lean(),
     ]);
 
@@ -117,7 +122,11 @@ export async function GET() {
           new Date(b.startedAt) - new Date(a.startedAt)
       );
 
-    const achievements = achievementsRaw.map((a) => {
+    // Results still being checked, and revoked certificates, are not shown.
+    const issued = achievementsRaw.filter(
+      (a) => !a.certificateRevokedAt && (isActiveCertificateRecord(a) || !a.event || a.event.resultsPublished)
+    );
+    const records = issued.map((a) => {
       const tag = findEnrollmentYear(
         enrollments,
         a.school,
@@ -129,13 +138,18 @@ export async function GET() {
         placement: a.placement,
         level: a.level,
         awardedAt: a.awardedAt || a.event?.date || null,
-        certificateUrl: a.certificateUrl || "",
-        eventTitle: a.event?.title || "",
-        schoolName: schoolNameById.get(String(a.school)) || "School",
+        certificateUrl: isActiveCertificateRecord(a) ? a.certificateUrl : "",
+        eventTitle: a.event?.title || a.training?.title || a.program?.title || "",
+        kind: a.training ? "TRAINING" : a.program ? "PERFORMANCE" : "EVENT",
+        schoolName: a.school ? schoolNameById.get(String(a.school)) || "School" : "",
         academicYear: tag.year,
         academicYearStart: tag.yearStart,
       };
     });
+
+    // Achievements are prizes; every certificate, prize or not, is in the other.
+    const achievements = records.filter((row) => (row.placement || "PARTICIPANT") !== "PARTICIPANT");
+    const certificates = records.filter((row) => row.certificateUrl);
 
     const writings = writingsRaw.map((w) => {
       const date = w.publishedAt || w.updatedAt;
@@ -143,9 +157,9 @@ export async function GET() {
       return {
         id: String(w._id),
         title: w.title,
-        category: w.category || "WRITING",
+        coverUrl: w.coverImage?.url || "",
         date,
-        schoolName: schoolNameById.get(String(w.school)) || "School",
+        schoolName: w.school ? schoolNameById.get(String(w.school)) || "School" : "",
         academicYear: tag.year,
         academicYearStart: tag.yearStart,
       };
@@ -161,7 +175,7 @@ export async function GET() {
       }
     };
     journey.forEach((j) => addYear(j.academicYear, j.academicYearStart));
-    achievements.forEach((a) => addYear(a.academicYear, a.academicYearStart));
+    records.forEach((a) => addYear(a.academicYear, a.academicYearStart));
     writings.forEach((w) => addYear(w.academicYear, w.academicYearStart));
     const years = Array.from(yearMap.values()).sort(
       (a, b) => b.yearStart - a.yearStart
@@ -178,6 +192,7 @@ export async function GET() {
       years,
       journey,
       achievements,
+      certificates,
       writings,
     });
   } catch (err) {

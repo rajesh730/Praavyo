@@ -50,8 +50,8 @@ export const PATCH = defineRoute({ roles: ["TEACHER"], errorMessage: "Failed to 
       entityId: article._id,
       action: "TEACHER_EDIT_MAGAZINE",
       session,
-      before: { title: article.title, category: article.category },
-      after: { title: changes.title, category: changes.category },
+      before: { title: article.title },
+      after: { title: changes.title },
     });
     return NextResponse.json({ message: "Changes saved. They show everywhere this writing appears.", article: { id: String(article._id), ...changes } });
   }

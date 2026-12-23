@@ -233,10 +233,6 @@ export default function StudentResultPage() {
     <>
       <PageHeader
         title={t('Student Result', 'विद्यार्थी नतिजा')}
-        description={t(
-          'Report cards for every student, calculated from continuous assessment. Check, print or download them here.',
-          'निरन्तर मूल्याङ्कनबाट तयार हरेक विद्यार्थीको नतिजा पत्र। यहाँ जाँच्न, प्रिन्ट वा डाउनलोड गर्न सकिन्छ।',
-        )}
       />
       {isSchool && (
         <p className="-mt-2 mb-4 text-sm text-muted">
@@ -492,12 +488,6 @@ export default function StudentResultPage() {
         </>
       )}
 
-      <p className="px-1 text-xs leading-relaxed text-muted">
-        {t(
-          'Download saves the report cards as a PDF file. Earlier academic years stay available here; choose the year above to see its results.',
-          'डाउनलोडले नतिजा पत्र PDF फाइलमा सेभ गर्छ। अघिल्ला शैक्षिक वर्षका नतिजा माथि वर्ष छानेर हेर्न सकिन्छ।',
-        )}
-      </p>
     </>
   );
 }

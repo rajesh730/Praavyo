@@ -260,7 +260,7 @@ export const writingFilter = (schoolId) => ({
 });
 
 const WRITING_FIELDS =
-  "title content category authorStudent authorGrade publishedAt submittedAt magazinePublishedAt isFeatured coverImage images tags";
+  "title content authorStudent authorGrade publishedAt submittedAt magazinePublishedAt isFeatured coverImage tags";
 
 /**
  * Writing as structured blocks, so a website renders bold, italic, links,
@@ -294,7 +294,6 @@ export function writingBlocks(content = "") {
 
 function writingOut(row, origin, full) {
   const text = stripWritingMarkup(row.content || "");
-  const images = [...(row.images || [])].sort((a, b) => (a.order || 0) - (b.order || 0));
   return {
     id: String(row._id),
     title: row.title,
@@ -303,21 +302,20 @@ function writingOut(row, origin, full) {
     content: row.content,
     contentText: text,
     excerpt: excerpt(text),
-    category: row.category,
+    // Writing has no category any more. Kept, always empty, so school websites
+    // built from an earlier API kit do not break.
+    category: "",
     tags: row.tags || [],
     authorName: row.authorStudent?.name || "Student",
     authorGrade: row.authorGrade || "",
     publishedAt: row.publishedAt || row.magazinePublishedAt || row.submittedAt || null,
     featured: Boolean(row.isFeatured),
-    coverImageUrl: absolute(origin, row.coverImage?.url || images[0]?.url),
+    coverImageUrl: absolute(origin, row.coverImage?.url),
     ...(full
       ? {
           blocks: writingBlocks(row.content || ""),
-          images: images.map((image) => ({
-            url: absolute(origin, image.url),
-            caption: image.caption || "",
-            altText: image.altText || "",
-          })),
+          // Writing has only a cover now. Kept, always empty, like `category`.
+          images: [],
         }
       : {}),
   };

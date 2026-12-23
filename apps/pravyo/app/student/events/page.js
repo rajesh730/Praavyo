@@ -5,8 +5,8 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import StudentEventWorkspace from "@/components/student/StudentEventWorkspace";
 
 export const metadata = {
-  title: "Event Hub - Participate in School Events",
-  description: "Browse and participate in upcoming school events",
+  title: "Event Hub - Join Events",
+  description: "Browse and join upcoming events",
 };
 
 export default async function StudentEventsPage() {
@@ -22,7 +22,7 @@ export default async function StudentEventsPage() {
 
   return (
     <DashboardLayout>
-      <StudentEventWorkspace />
+      <StudentEventWorkspace independent={Boolean(session.user.independent)} />
     </DashboardLayout>
   );
 }

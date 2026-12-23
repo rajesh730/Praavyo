@@ -105,7 +105,6 @@ describe("student reading surface isolation", () => {
                 _id: "article-1",
                 magazineIssue: "issue-with-content",
                 title: "A Poem",
-                category: "POEM",
               },
             ]),
         }),

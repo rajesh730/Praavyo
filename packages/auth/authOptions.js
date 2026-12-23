@@ -19,9 +19,9 @@ import User from "@pravyo/db/models/User";
 import Teacher from "@pravyo/db/models/Teacher";
 import Student from "@pravyo/db/models/Student";
 import Parent from "@pravyo/db/models/Parent";
-import { findSignInStudentsByIemis } from "@pravyo/db/iemis";
+import { findSignInStudentsByIemis, findStudentByMergedPraavyoId } from "@pravyo/db/iemis";
 import { recordSignIn } from "@pravyo/db/platformTracking";
-import { STUDENT_SIGN_IN_STATUSES, isLifelongStudentStatus } from "@pravyo/db/studentStatus";
+import { STUDENT_SIGN_IN_STATUSES, isIndependentStudentStatus, isLifelongStudentStatus } from "@pravyo/db/studentStatus";
 import {
   activeSchoolsForTeacher,
   backfillTeacherMemberships,
@@ -140,14 +140,17 @@ async function findStudentForLogin(identifier) {
   }
   if (matches.length === 1) return matches[0];
 
-  // Fallback: the old username or email. Usernames are stored lowercase;
-  // phone keyboards capitalise the first letter.
+  // Then the Praavyo ID or email (how a student with no school signs in), or
+  // the old username. Usernames and emails are stored lowercase; phone
+  // keyboards capitalise the first letter.
   const normalized = String(identifier || "").trim().toLowerCase();
-  return Student.findOne({
-    $or: [{ username: normalized }, { email: normalized }],
+  if (!normalized) return null;
+  const student = await Student.findOne({
+    $or: [{ platformStudentId: normalized.toUpperCase() }, { username: normalized }, { email: normalized }],
     isDeleted: { $ne: true },
     status: { $in: STUDENT_SIGN_IN_STATUSES },
   }).sort({ status: 1 });
+  return student || findStudentByMergedPraavyoId(normalized);
 }
 
 /** The session user for a verified student. */
@@ -164,6 +167,8 @@ async function studentSessionUser(student, password) {
     status: student.status || "ACTIVE",
     // Lifelong mode: the student left the school; the account stays theirs.
     lifelong: isLifelongStudentStatus(student.status),
+    // Joined alone: no school is connected yet.
+    independent: isIndependentStudentStatus(student.status),
     schoolId: student.school?.toString(),
     calendarPreference: student.calendarPreference || "BS",
     authVersion: student.authVersion || 0,
@@ -295,7 +300,7 @@ async function verifyCredentials(credentials) {
   if (loginScope === "student") {
     const student = await findStudentForLogin(identifier);
     if (!student) {
-      throw new Error("No student found with this IEMIS number. Check the number on your report card.");
+      throw new Error("No student account found. Check your IEMIS number, Praavyo ID or email.");
     }
     return studentSessionUser(student, credentials.password);
   }
@@ -486,6 +491,7 @@ export const authOptions = {
         token.id = user.id;
         token.status = user.status;
         token.lifelong = Boolean(user.lifelong);
+        token.independent = Boolean(user.independent);
         token.schoolId = user.schoolId || null;
         token.schoolName = user.schoolName || null;
         token.organizationName = user.organizationName || null;
@@ -609,7 +615,7 @@ export const authOptions = {
           }
         } else if (role === "STUDENT") {
           const currentStudent = await Student.findById(token.id).select(
-            "status isDeleted school calendarPreference authVersion"
+            "name status isDeleted school calendarPreference authVersion"
           );
 
           if (
@@ -627,10 +633,14 @@ export const authOptions = {
               delete token.schoolId;
             }
             token.calendarPreference = currentStudent.calendarPreference || "BS";
+            // The student or their school may have corrected it.
+            if (currentStudent.name) token.name = currentStudent.name;
             // Graduating or being transferred out mid-session moves the
             // student to lifelong mode on the next check.
             token.status = currentStudent.status;
             token.lifelong = isLifelongStudentStatus(currentStudent.status);
+            // A school connecting the account opens the full app the same way.
+            token.independent = isIndependentStudentStatus(currentStudent.status);
             await syncSchoolOnToken(token, currentStudent.school);
           }
         }
@@ -649,6 +659,7 @@ export const authOptions = {
         session.user.calendarPreference = token.calendarPreference || "BS";
         session.user.deviceMode = token.deviceMode || "PERSONAL";
         session.user.lifelong = Boolean(token.lifelong);
+        session.user.independent = Boolean(token.independent);
         session.user.signedInAt = token.signedInAt || null;
         if (token.error) {
           session.error = token.error;

@@ -219,7 +219,7 @@ export default function SchoolPromotionManager() {
         icon={FaBullhorn}
         eyebrow="School recognition"
         title="School Spotlight"
-        description="Feature schools in public spotlight areas. This is free while the platform is in pilot."
+        description="Feature schools in public spotlight areas."
       />
 
       {error && (

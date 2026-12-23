@@ -8,7 +8,7 @@ import { formatDate as formatCalendarDate, formatWeekday } from "@/lib/shared/ne
 const TONES = { emerald: "badge-success", amber: "badge-warning", rose: "badge-danger" };
 
 /** Top of an event page: what it is, where it stands, and what comes next. */
-export default function EventInfoHeader({ event, capacityInfo }) {
+export default function EventInfoHeader({ event, capacityInfo, showNextStep = true }) {
   const { calendar } = useCalendarPreference();
   const formatDate = (date) => formatCalendarDate(date, calendar);
 
@@ -48,7 +48,8 @@ export default function EventInfoHeader({ event, capacityInfo }) {
             {event.organizerBrand?.name && <p className="text-sm text-muted">By {event.organizerBrand.name}</p>}
           </div>
         </div>
-        <p className="mt-2 text-sm font-medium text-ink">Next: {getEventNextActionLabel(event)}</p>
+        {/* The next step is work for whoever runs the event, not for a student. */}
+        {showNextStep && <p className="mt-2 text-sm font-medium text-ink">Next: {getEventNextActionLabel(event)}</p>}
         <dl className="m-0 mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-3 md:grid-cols-4">
           {facts.map(([name, value, note]) => (
             <div key={name} className="min-w-0">

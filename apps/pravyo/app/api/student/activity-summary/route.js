@@ -9,12 +9,14 @@ import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 import User from "@/models/User";
 import "@/models/Event";
-import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity";
+import { isIndependentStudentStatus } from "@pravyo/db/studentStatus";
 import { serializeStudentPublicProfile } from "@/lib/portfolio/studentPublicProfile";
 
 function buildStudentLookup(session) {
   return {
-    ...buildStudentLookupForSession(session),
+    // Their own certificates and writing, so students with no school count too.
+    ...buildOwnRecordsLookupForSession(session),
   };
 }
 
@@ -33,7 +35,7 @@ export async function GET() {
     await connectDB();
 
     const student = await Student.findOne(buildStudentLookup(session))
-      .select("name firstName lastName grade rollNumber username email school iemisNumber publicProfile")
+      .select("name firstName lastName grade rollNumber username email school status iemisNumber publicProfile")
       .lean();
 
     if (!student) {
@@ -45,10 +47,12 @@ export async function GET() {
 
     const [school, schoolProfile, achievements, participationRequests, writings] =
       await Promise.all([
-        User.findById(student.school).select("schoolName schoolLocation").lean(),
-        SchoolShowcaseProfile.findOne({ school: student.school })
-          .select("logoUrl coverImageUrl")
-          .lean(),
+        student.school ? User.findById(student.school).select("schoolName schoolLocation").lean() : null,
+        student.school
+          ? SchoolShowcaseProfile.findOne({ school: student.school })
+              .select("logoUrl coverImageUrl")
+              .lean()
+          : null,
         Achievement.find({
           student: student._id,
           ...getActiveCertificateFilter(),
@@ -70,7 +74,7 @@ export async function GET() {
           isDeleted: { $ne: true },
         })
           .select(
-            "status category showOnSchoolWall isPublished isMagazinePublished isGlobalWallPublished magazineIssue publishedAt magazinePublishedAt createdAt updatedAt"
+            "status showOnSchoolWall isPublished isMagazinePublished isGlobalWallPublished magazineIssue publishedAt magazinePublishedAt createdAt updatedAt"
           )
           .lean(),
       ]);
@@ -78,7 +82,6 @@ export async function GET() {
     const writingSummary = writings.reduce(
       (summary, writing) => {
         const status = String(writing.status || "DRAFT").toUpperCase();
-        const category = String(writing.category || "BLOG_ARTICLE").toUpperCase();
         const visibleOnSchoolWall =
           ["SUBMITTED", "APPROVED"].includes(status) &&
           writing.showOnSchoolWall !== false;
@@ -87,7 +90,6 @@ export async function GET() {
 
         summary.total += 1;
         summary.status[status] = (summary.status[status] || 0) + 1;
-        summary.categories[category] = (summary.categories[category] || 0) + 1;
         if (visibleOnSchoolWall) summary.destinations.schoolWall += 1;
         if (writing.isPublished) summary.destinations.homepage += 1;
         if (inMagazine) summary.destinations.magazine += 1;
@@ -105,7 +107,6 @@ export async function GET() {
         drafts: 0,
         rejected: 0,
         status: {},
-        categories: {},
         destinations: {
           schoolWall: 0,
           homepage: 0,
@@ -142,7 +143,8 @@ export async function GET() {
             iemisNumber: student.iemisNumber || "",
             username: student.username,
             email: student.email || "",
-            schoolName: school?.schoolName || "School",
+            independent: isIndependentStudentStatus(student.status),
+            schoolName: school?.schoolName || (student.school ? "School" : ""),
             schoolLocation: school?.schoolLocation || "",
             schoolLogoUrl: schoolProfile?.logoUrl || schoolProfile?.coverImageUrl || "",
             publicProfile,

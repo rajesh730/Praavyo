@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeftRight, Award, BadgeCheck, Bell, BookOpen, CalendarDays, CheckCircle2, ChevronRight, ClipboardCheck, Feather, GraduationCap, Inbox, Megaphone, MessageSquareText, School, UserPlus, Users } from "lucide-react";
+import { ArrowLeftRight, Award, BadgeCheck, Bell, BookOpen, CalendarDays, Camera, CheckCircle2, ChevronRight, ClipboardCheck, Feather, GraduationCap, Inbox, Megaphone, MessageSquareText, School, Settings, UserPlus, Users } from "lucide-react";
+import { isOpenWithoutSchool } from "@/lib/navigation/studentAreas";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 
 /** What can be waiting for each role: [indicator, wording, screen, icon]. */
@@ -9,11 +10,13 @@ const WAITING = {
   SUPER_ADMIN: [
     ["admin.approvals", ["request to approve", "requests to approve"], "/admin/dashboard?tab=approvals", BadgeCheck],
     ["admin.events", ["event needs a decision", "events need a decision"], "/admin/dashboard?tab=events", CalendarDays],
+    ["admin.studentPhotos", ["student photo to approve", "student photos to approve"], "/admin/independent-students?tab=photos", Camera],
     ["admin.feedback", ["feedback message to read", "feedback messages to read"], "/admin/feedback", MessageSquareText],
     ["admin.spotlight", ["spotlight request", "spotlight requests"], "/admin/dashboard?tab=spotlight", School],
   ],
   SCHOOL_ADMIN: [
     ["school.studentTransfers", ["student transfer to decide", "student transfers to decide"], "/school/dashboard?tab=student-transfers", ArrowLeftRight],
+    ["school.studentPhotos", ["student photo to approve", "student photos to approve"], "/school/student-photos", Camera],
     ["school.inquiries", ["new inquiry", "new inquiries"], "/school/dashboard?tab=inquiries", Inbox],
     ["school.receivedNotices", ["unread notice", "unread notices"], "/school/dashboard?tab=notices&section=received", Bell],
     ["school.schoolEvents", ["school event needs you", "school events need you"], "/school/dashboard?tab=school-events", CalendarDays],
@@ -45,14 +48,19 @@ const QUICK = {
     ["My result", "/student/learning/cas", GraduationCap],
     ["Write", "/student/writing", Feather],
     ["Events", "/student/events", CalendarDays],
-    ["My journey", "/student/journey", Award],
+    ["My profile", "/student/journey", Award],
   ],
 };
 
-/** The top of a role's home: its few main actions, then what is waiting. */
-export default function TodayPanel({ role, className = "" }) {
-  const waiting = WAITING[role] || [];
-  const quick = QUICK[role] || [];
+/**
+ * The top of a role's home: its few main actions, then what is waiting.
+ * `hasSchool={false}`: a student with no school sees nothing that needs one.
+ */
+export default function TodayPanel({ role, hasSchool = true, className = "" }) {
+  const waiting = hasSchool ? WAITING[role] || [] : [];
+  const quick = hasSchool
+    ? QUICK[role] || []
+    : [...(QUICK[role] || []).filter(([, href]) => isOpenWithoutSchool(href)), ["Settings", "/student/account", Settings]];
   const { getCount, loaded, error, loadIndicators } = useWorkIndicators({ enabled: waiting.length > 0 });
   const rows = waiting.map(([key, words, href, icon]) => ({ key, words, href, Icon: icon, count: getCount(key) })).filter((row) => row.count > 0);
 

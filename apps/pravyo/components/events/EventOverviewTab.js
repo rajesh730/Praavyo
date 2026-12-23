@@ -44,7 +44,7 @@ export default function EventOverviewTab({
     ["Completed", null, workflowStatus === "COMPLETED"],
   ];
   const detailItems = [
-    ["Organized By", event.school?.schoolName || event.school?.name || "Praavyo", FaSchool],
+    ["Organized By", event.school?.schoolName || event.school?.name || event.organizerBrand?.name || "Praavyo", FaSchool],
     ["Event Type", readable(event.eventType || "Competition"), FaTrophy],
     ...(event.createdAt ? [["Created On", <AppDate key="created" value={event.createdAt} />, FaCalendarAlt]] : []),
   ];

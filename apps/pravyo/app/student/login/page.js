@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { signIn, useSession } from "next-auth/react";
 import { signOutAndForgetDevice } from "@pravyo/ui/signOutDevice";
 import Link from "next/link";
+import { readJson } from "@/lib/client/readJson";
+import useHydrated from "@/lib/client/useHydrated";
 import AuthShell, { AuthSessionPanel } from "@/components/auth/AuthShell";
 import Button, { ButtonLink } from "@/components/ui/Button";
 import Input, { PasswordInput } from "@/components/ui/Input";
@@ -32,7 +34,19 @@ export default function StudentLogin() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [canJoin, setCanJoin] = useState(false);
+  const ready = useHydrated();
   const { data: session, status } = useSession();
+
+  // Joining without a school is offered only while Praavyo has it open.
+  useEffect(() => {
+    let live = true;
+    fetch("/api/student/register", { cache: "no-store" })
+      .then((response) => (response.ok ? readJson(response) : null))
+      .then((payload) => live && setCanJoin(payload?.data?.open === true))
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -43,7 +57,7 @@ export default function StudentLogin() {
       const result = await signIn("credentials", {
         email: username.trim(),
         password,
-        // Students only: the IEMIS number (or old username) is never tried
+        // Students only: an IEMIS number, Praavyo ID or email is never tried
         // against staff accounts.
         loginScope: "student",
         redirect: false,
@@ -96,15 +110,23 @@ export default function StudentLogin() {
     <AuthShell
       links={AUTH_LINKS}
       title="Student portal"
-      description="Sign in with your IEMIS number and password. It stays the same if you change school."
+      description="One sign-in for every student. Your account stays the same if you change school."
       footer={
         <div className="space-y-2 text-center text-sm text-muted">
+          {canJoin && (
+            <p>
+              No account yet?{" "}
+              <Link href="/student/register" className="font-semibold text-brand hover:underline">
+                Create your student account
+              </Link>
+            </p>
+          )}
           <p>
             <Link href="/forgot-password?as=student" className="font-semibold text-brand hover:underline">
               Forgot your password?
             </Link>
           </p>
-          <p>Need help? Contact your school administrator for account support.</p>
+          <p>If your school gave you your login, its office can help you sign in.</p>
         </div>
       }
     >
@@ -116,13 +138,13 @@ export default function StudentLogin() {
 
       <form onSubmit={handleLogin} className="space-y-4">
         <Input
-          label="IEMIS number"
+          label="IEMIS number, Praavyo ID or email"
           id="username"
           name="username"
           type="text"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          placeholder="Enter your IEMIS number"
+          placeholder="Enter any one of them"
           required
           disabled={loading}
           autoComplete="username"
@@ -132,7 +154,7 @@ export default function StudentLogin() {
           aria-describedby="iemis-hint"
         />
         <p id="iemis-hint" className="-mt-2 text-xs text-muted">
-          It is printed on your report card. Your old username still works for now.
+          Your IEMIS number is printed on your report card. Your old username still works for now.
         </p>
         <PasswordInput
           label="Password"
@@ -147,7 +169,7 @@ export default function StudentLogin() {
           disabled={loading}
           autoComplete="current-password"
         />
-        <Button type="submit" fullWidth disabled={loading}>
+        <Button type="submit" fullWidth disabled={loading || !ready}>
           {loading ? "Signing in..." : "Sign in"}
         </Button>
       </form>

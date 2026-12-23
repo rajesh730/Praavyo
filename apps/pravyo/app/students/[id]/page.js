@@ -7,15 +7,15 @@ import Student from "@/models/Student";
 import User from "@/models/User";
 import Achievement from "@/models/Achievement";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
-import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
+import { HIDDEN_FROM_PUBLIC_STATUSES } from "@pravyo/db/studentStatus";
+import { INDEPENDENT_STUDENT_LABEL } from "@pravyo/core/independentStudents";
 import "@/models/MediaAsset";
 import "@/models/Event";
 import { getActiveCertificateFilter } from "@/lib/events/certificates";
-import { WritingPreview } from "@/components/writing/WritingContent";
+import WritingContent, { WritingPreview } from "@/components/writing/WritingContent";
 import {
   serializeWritingImage,
-  serializeWritingImages,
   WritingCover,
   WritingTags,
 } from "@/components/writing/WritingMedia";
@@ -26,15 +26,17 @@ import {
   getAuthoredSchoolName,
 } from "@/lib/writing/writingProvenance";
 import PublicSiteNav from "@/components/public/PublicSiteNav";
+import PersonPhoto from "@/components/profile/PersonPhoto";
 import PublicShareButton from "@/components/public/PublicShareButton";
-import SchoolLogoMark from "@/components/public/SchoolLogoMark";
-import StatTile from "@/components/ui/StatTile";
-import { ArrowRight as FaArrowRight, BookOpen as FaBookOpen, BadgeCheck as FaCertificate, CircleCheck as FaCheckCircle, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, Medal as FaMedal, PenTool as FaPenNib, Trophy as FaTrophy } from "lucide-react";
+import ContactParentButton from "@/components/public/ContactParentButton";
+import { ArrowRight as FaArrowRight, BadgeCheck as FaCertificate, CircleCheck as FaCheckCircle, GraduationCap as FaGraduationCap, Medal as FaMedal, Trophy as FaTrophy } from "lucide-react";
 import { academicYearDisplayLabel } from "@pravyo/core/nepaliDate";
 import { serializeStudentPublicProfile } from "@/lib/portfolio/studentPublicProfile";
-import { PORTFOLIO_KIND_LABELS } from "@/lib/portfolio/portfolio";
+import { portfolioKindLabel } from "@/lib/portfolio/portfolioKinds";
+import { attachCertificates } from "@/lib/portfolio/portfolioCertificates";
 
-export const revalidate = 60;
+// Never cached: a profile made private must close at once.
+export const dynamic = "force-dynamic";
 
 function displayAcademicYear(entry) {
   return academicYearDisplayLabel(entry?.academicYear, {
@@ -42,20 +44,10 @@ function displayAcademicYear(entry) {
   });
 }
 
-// Prerender nothing at build; cache each visited profile on demand.
-export async function generateStaticParams() {
-  return [];
-}
-
 function formatPlacement(value) {
   if (value === "RUNNER_UP") return "1st Runner Up";
   if (value === "THIRD_PLACE") return "2nd Runner Up";
   return String(value || "Participant").replaceAll("_", " ");
-}
-
-function getCategoryLabel(value) {
-  const label = String(value || "Writing").replaceAll("_", " ").toLowerCase();
-  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 // Group a student's writings by the school they were authored at, ordered to
@@ -75,7 +67,7 @@ function groupWritingsBySchool(writings = [], journey = []) {
       groups.set(key, {
         key,
         schoolId,
-        schoolName: getAuthoredSchoolName(writing, writing.school?.schoolName),
+        schoolName: writing.school ? getAuthoredSchoolName(writing, writing.school.schoolName) : "Own writing",
         writings: [],
       });
     }
@@ -99,9 +91,9 @@ async function getPortfolioData(id) {
   const student = await Student.findOne({
     _id: id,
     isDeleted: { $ne: true },
-    status: { $ne: "INACTIVE" },
+    status: { $nin: HIDDEN_FROM_PUBLIC_STATUSES },
   })
-    .select("name firstName lastName grade school createdAt enrollments publicProfile")
+    .select("name firstName lastName grade school status createdAt enrollments publicProfile photoUrl")
     .populate("school", "schoolName schoolLocation")
     .lean();
 
@@ -109,7 +101,7 @@ async function getPortfolioData(id) {
 
   const schoolObjectId = student.school?._id || student.school;
 
-  const [achievementsRaw, writingsRaw, schoolProfile, portfolioRaw] = await Promise.all([
+  const [achievementsRaw, writingsRaw, portfolioRaw] = await Promise.all([
     Achievement.find({
       student: id,
       isPublic: true,
@@ -128,23 +120,21 @@ async function getPortfolioData(id) {
     SchoolMagazineArticle.find({
       authorStudent: id,
       status: "APPROVED",
-      isPublished: true,
+      // Published by a school, or approved by Praavyo for a student without
+      // one. The latter has no page of its own: it is read here, so it closes
+      // together with this profile.
+      $or: [{ isPublished: true }, { school: null }],
       isDeleted: { $ne: true },
     })
       .select(
-        "title content category images coverImage tags publishedAt updatedAt authorSchoolNameSnapshot authorGrade authorAcademicYear"
+        "school title content coverImage tags publishedAt updatedAt authorSchoolNameSnapshot authorGrade authorAcademicYear"
       )
       .populate("school", "schoolName")
       .sort({ publishedAt: -1, updatedAt: -1 })
       .limit(24)
       .lean(),
-    schoolObjectId
-      ? SchoolShowcaseProfile.findOne({ school: schoolObjectId })
-          .select("logoUrl coverImageUrl")
-          .lean()
-      : null,
     PortfolioEntry.find({ student: id, ownerType: "STUDENT", visibility: "PUBLIC", isDeleted: { $ne: true } })
-      .select("kind title organisation description skills startDate endDate link videoUrl media verification createdAt")
+      .select("student teacher certificate kind customKind title organisation description skills startDate endDate link videoUrl media verification createdAt")
       .populate("media", "_id")
       .sort({ startDate: -1, createdAt: -1 })
       .limit(60)
@@ -166,9 +156,18 @@ async function getPortfolioData(id) {
     return null;
   }
 
-  const portfolio = portfolioRaw.map((entry) => ({
+  // A certificate already among the achievements is not shown twice; what the
+  // student wrote about it is shown there.
+  const listed = new Map(achievements.map((row) => [String(row._id), row]));
+  const portfolio = (await attachCertificates(portfolioRaw)).filter((entry) => {
+    const shown = entry.certificateInfo && listed.get(entry.certificateInfo.id);
+    if (shown) shown.note = entry.description || "";
+    return !shown;
+  }).map((entry) => ({
     id: String(entry._id),
     kind: entry.kind || "OTHER",
+    customKind: entry.customKind || "",
+    certificateUrl: entry.certificateInfo?.publicUrl || "",
     title: entry.title || "",
     organisation: entry.organisation || "",
     description: entry.description || "",
@@ -224,12 +223,10 @@ async function getPortfolioData(id) {
     student,
     publicProfile,
     portfolio,
-    schoolProfile: schoolProfile || null,
     achievements,
     writings: writingsRaw.map((writing) => ({
       ...writing,
       coverImage: serializeWritingImage(writing.coverImage),
-      images: serializeWritingImages(writing.images),
     })),
     journey,
     stats: {
@@ -250,7 +247,8 @@ export async function generateMetadata({ params }) {
   if (!data) return { title: "Student portfolio not found" };
 
   const name = data.student.name || "Student";
-  const school = data.student.school?.schoolName || "their school";
+  const school = data.student.school?.schoolName || "";
+  const at = school ? ` at ${school}` : "";
   const { achievements, writings, wins } = data.stats;
   const highlights = [
     achievements ? `${achievements} achievement${achievements === 1 ? "" : "s"}` : "",
@@ -259,8 +257,8 @@ export async function generateMetadata({ params }) {
   ].filter(Boolean);
   const title = `${name} — Verified Student Portfolio`;
   const description = highlights.length
-    ? `${name} at ${school}: ${highlights.join(", ")} — verified on Praavyo.`
-    : `Verified achievements, certificates, and writing by ${name} at ${school}, on Praavyo.`;
+    ? `${name}${at}: ${highlights.join(", ")}, on Praavyo.`
+    : `Achievements, certificates and portfolio of ${name}${at}, on Praavyo.`;
   const url = `/students/${resolvedParams.id}`;
 
   return {
@@ -282,16 +280,6 @@ export async function generateMetadata({ params }) {
   };
 }
 
-function EmptyPanel({ icon: Icon, title, description }) {
-  return (
-    <div className="card flex min-h-44 flex-col items-center justify-center border-dashed p-4 sm:p-5 text-center">
-      <Icon className="text-3xl text-warning" />
-      <h3 className="mt-3 text-base font-semibold text-ink">{title}</h3>
-      <p className="mt-1 max-w-sm text-sm leading-6 text-muted">{description}</p>
-    </div>
-  );
-}
-
 function AchievementRow({ achievement }) {
   const isWinner = achievement.placement === "WINNER";
   return (
@@ -306,7 +294,7 @@ function AchievementRow({ achievement }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`badge badge-neutral uppercase ${
+            className={`badge badge-neutral ${
               isWinner ? "bg-warning-soft text-warning" : "bg-surface-2 text-muted"
             }`}
           >
@@ -324,6 +312,7 @@ function AchievementRow({ achievement }) {
         <p className="mt-1 text-xs text-muted">
           <AppDate value={achievement.awardedAt || achievement.event?.date} />
         </p>
+        {achievement.note && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-body">{achievement.note}</p>}
         {achievement.certificateUrl && (
           <a
             href={achievement.certificateUrl}
@@ -332,7 +321,6 @@ function AchievementRow({ achievement }) {
             className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-strong"
           >
             <FaCertificate /> View certificate
-            {achievement.certificateCode ? ` · ${achievement.certificateCode}` : ""}
           </a>
         )}
       </div>
@@ -341,6 +329,18 @@ function AchievementRow({ achievement }) {
 }
 
 function WritingCard({ writing }) {
+  if (!writing.school) {
+    return (
+      <article className="card h-full p-4">
+        <h3 className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">{writing.title}</h3>
+        <WritingCover coverImage={writing.coverImage} title={writing.title} className="mt-3 aspect-[16/9]" />
+        <details className="mt-2 text-sm">
+          <summary className="cursor-pointer font-semibold text-brand-strong">Read writing</summary>
+          <WritingContent content={writing.content} className="mt-2 text-ink" />
+        </details>
+      </article>
+    );
+  }
   return (
     <Link
       href={`/writings/${writing._id}`}
@@ -350,14 +350,11 @@ function WritingCard({ writing }) {
         <span className="badge badge-success uppercase">
           Published
         </span>
-        <span className="badge badge-brand uppercase">
-          {getCategoryLabel(writing.category)}
-        </span>
       </div>
       <h3 className="mt-2 line-clamp-2 text-sm font-semibold text-ink">
         {writing.title}
       </h3>
-      <WritingCover coverImage={writing.coverImage} images={writing.images} title={writing.title} className="mt-3 aspect-[16/9]" />
+      <WritingCover coverImage={writing.coverImage} title={writing.title} className="mt-3 aspect-[16/9]" />
       {formatAuthoredEra(writing) && (
         <p className="mt-1.5 inline-flex items-center gap-1.5 text-2xs text-muted">
           <FaGraduationCap className="text-brand-strong" />
@@ -383,7 +380,7 @@ function PortfolioCard({ entry }) {
   return (
     <article className="card h-full p-4">
       <div className="flex flex-wrap gap-2">
-        <span className="badge badge-brand text-xs">{PORTFOLIO_KIND_LABELS[entry.kind] || "Portfolio"}</span>
+        <span className="badge badge-brand text-xs">{portfolioKindLabel(entry)}</span>
         <span className={entry.trust === "VERIFIED" ? "badge badge-success text-xs" : "badge badge-neutral text-xs"}>{entry.trust === "VERIFIED" ? "Verified" : "Self-added"}</span>
       </div>
       <h3 className="mt-2 font-semibold text-ink">{entry.title}</h3>
@@ -392,6 +389,7 @@ function PortfolioCard({ entry }) {
       {entry.skills.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{entry.skills.map((skill) => <span key={skill} className="badge badge-neutral text-xs">{skill}</span>)}</div>}
       {entry.media.length > 0 && <div className="mt-3 grid grid-cols-2 gap-2">{entry.media.map((media) => <img key={media.id} src={media.url} alt={`${entry.title} evidence`} className="h-28 w-full rounded-control object-cover" loading="lazy" />)}</div>}
       <div className="mt-3 flex flex-wrap gap-3">
+        {entry.certificateUrl && <a href={entry.certificateUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-brand-strong">View certificate</a>}
         {entry.link && <a href={entry.link} target="_blank" rel="noreferrer nofollow" className="text-sm font-semibold text-brand-strong">Evidence link</a>}
         {entry.videoUrl && <a href={entry.videoUrl} target="_blank" rel="noreferrer nofollow" className="text-sm font-semibold text-brand-strong">Watch video</a>}
       </div>
@@ -399,164 +397,95 @@ function PortfolioCard({ entry }) {
   );
 }
 
+const PLACE_ORDER = ["WINNER", "RUNNER_UP", "THIRD_PLACE"];
+const placeRank = (row) => { const rank = PLACE_ORDER.indexOf(row.placement); return rank < 0 ? PLACE_ORDER.length : rank; };
+/** Wins first; newest first within the same place (they arrive newest first). */
+const bestFirst = (rows) => [...rows].sort((a, b) => placeRank(a) - placeRank(b));
+
 export default async function StudentPortfolioPage({ params }) {
   const resolvedParams = await params;
   const data = await getPortfolioData(resolvedParams.id);
 
   if (!data) notFound();
 
-  const { student, publicProfile, schoolProfile, achievements, writings, portfolio, journey, stats } = data;
+  const { student, publicProfile, achievements, writings, portfolio, journey, stats } = data;
   const hasJourney = Array.isArray(journey) && journey.length > 0;
   const writingGroups = groupWritingsBySchool(writings, journey);
-  // Only split into per-school chapters when the work actually spans schools.
-  const groupWritings = writingGroups.length > 1;
   const name = student.name || "Student";
   const schoolId = student.school?._id ? String(student.school._id) : "";
-  const schoolName = student.school?.schoolName || "School";
-  const schoolLogoUrl = schoolProfile?.logoUrl || schoolProfile?.coverImageUrl || "";
+  // Joined without a school: nobody has confirmed who they are or where they
+  // study, so the page never says "verified" about them.
+  const independent = !schoolId;
+  const schoolName = student.school?.schoolName || INDEPENDENT_STUDENT_LABEL;
+  // Only what there is: never a zero.
+  const counts = [
+    [stats.certificates, "certificate", "certificates"],
+    [stats.wins, "win", "wins"],
+    [stats.writings, "published writing", "published writings"],
+  ].filter(([count]) => count > 0);
 
   return (
     <main className="min-h-screen bg-surface-2 pb-24 text-ink">
       <PublicSiteNav active="schools" />
 
       <div className="mx-auto max-w-5xl space-y-4 px-0 py-4 sm:px-6 sm:py-5">
-        {/* breadcrumb + share */}
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
-          <div className="flex items-center gap-2">
-            <Link href="/" className="hover:text-brand-strong">
-              Home
-            </Link>
-            <span>/</span>
-            {schoolId ? (
-              <Link href={`/schools/${schoolId}`} className="hover:text-brand-strong">
-                {schoolName}
-              </Link>
-            ) : (
-              <span>{schoolName}</span>
+        <section className="card flex flex-col items-center gap-5 p-5 text-center sm:flex-row sm:items-start sm:p-6 sm:text-left">
+          <PersonPhoto name={name} url={student.photoUrl} size={112} />
+          <div className="min-w-0 flex-1">
+            <h1 className="text-3xl font-semibold leading-tight text-ink [overflow-wrap:anywhere]">{name}</h1>
+            <p className="mt-1 text-muted">
+              {student.grade}{student.grade && " · "}
+              {schoolId ? <Link href={`/schools/${schoolId}`} className="hover:text-brand-strong">{schoolName}</Link> : schoolName}
+            </p>
+            {publicProfile.headline && <p className="mt-3 font-semibold text-ink [overflow-wrap:anywhere]">{publicProfile.headline}</p>}
+            {publicProfile.bio && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-body [overflow-wrap:anywhere]">{publicProfile.bio}</p>}
+            {counts.length > 0 && (
+              <p className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm text-muted sm:justify-start">
+                {counts.map(([count, one, many]) => <span key={one}><strong className="text-lg text-ink">{count}</strong> {count === 1 ? one : many}</span>)}
+              </p>
             )}
-            <span>/</span>
-            <span>{name}</span>
           </div>
-          <PublicShareButton
-            href={`/students/${student._id}`}
-            title={`${name} — Student Portfolio`}
-            label="Share Portfolio"
-            className="inline-flex items-center gap-2 rounded-control border border-line bg-surface px-3 py-2 text-brand-strong shadow-card transition-colors hover:bg-surface"
-          />
-        </div>
-
-        {/* hero */}
-        <section className="card overflow-hidden shadow-pop">
-          <div className="surface-brand relative px-5 py-7 sm:px-6">
-            <div className="absolute inset-0" />
-            <div className="relative flex flex-wrap items-center justify-between gap-3">
-              <span className="badge badge-neutral inline-flex items-center gap-2 text-xs">
-                <FaCheckCircle />
-                Verified student portfolio
-              </span>
-              <span className="text-sm font-semibold">
-                {stats.achievements + stats.writings + stats.portfolio} public records
-              </span>
-            </div>
-          </div>
-
-          <div className="px-5 pb-6 sm:px-6">
-            <div className="card -mt-5 p-5 sm:p-5">
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-                <div className="card flex shrink-0 flex-col items-center gap-2 p-3 text-center">
-                  <SchoolLogoMark
-                    imageUrl={schoolLogoUrl}
-                    name={schoolName}
-                    className="h-24 w-24"
-                    iconClassName="text-3xl"
-                    shapeClassName="rounded-card"
-                  />
-                  <span className="max-w-28 truncate text-2xs font-semibold text-muted">
-                    {schoolName}
-                  </span>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="text-3xl font-semibold leading-tight text-ink md:text-3xl">
-                      {name}
-                    </h1>
-                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-success-soft text-success">
-                      <FaCheckCircle title="Verified by Praavyo" />
-                    </span>
-                  </div>
-                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
-                    {student.grade && (
-                      <span className="inline-flex items-center gap-1.5">
-                        <FaGraduationCap className="text-brand-strong" /> {student.grade}
-                      </span>
-                    )}
-                    {schoolId ? (
-                      <Link
-                        href={`/schools/${schoolId}`}
-                        className="inline-flex items-center gap-1.5 hover:text-brand-strong"
-                      >
-                        <SchoolLogoMark
-                          imageUrl={schoolLogoUrl}
-                          name={schoolName}
-                          className="h-6 w-6"
-                          iconClassName="text-xs"
-                          shapeClassName="rounded-control"
-                        />
-                        {schoolName}
-                      </Link>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5">
-                        <SchoolLogoMark
-                          imageUrl={schoolLogoUrl}
-                          name={schoolName}
-                          className="h-6 w-6"
-                          iconClassName="text-xs"
-                          shapeClassName="rounded-control"
-                        />
-                        {schoolName}
-                      </span>
-                    )}
-                    {student.createdAt && (
-                      <span>
-                        On Praavyo since{" "}
-                        <AppDate value={student.createdAt} mode="monthYear" />
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-4 max-w-3xl text-sm leading-6 text-muted">
-                    A verified record of {name.split(" ")[0]}&apos;s achievements,
-                    certificates, and published writing — recognized through events and
-                    showcases on Praavyo.
-                  </p>
-                </div>
-              </div>
-            </div>
+          <div className="flex flex-col items-center gap-2 sm:max-w-52 sm:items-end">
+            {student.status === "INDEPENDENT" && <ContactParentButton studentId={String(student._id)} />}
+            <PublicShareButton
+              href={`/students/${student._id}`}
+              title={`${name} — Student Portfolio`}
+              label="Share"
+              className="btn btn-secondary btn-sm inline-flex items-center gap-2"
+            />
           </div>
         </section>
 
-        {(publicProfile.headline || publicProfile.bio) && (
-          <section className="card p-5 sm:p-6">
-            {publicProfile.headline && <p className="font-semibold text-ink">{publicProfile.headline}</p>}
-            {publicProfile.bio && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-body">{publicProfile.bio}</p>}
+        {achievements.length > 0 && (
+          <section className="card p-5">
+            <h2 className="text-lg font-semibold text-ink">Achievements</h2>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              {bestFirst(achievements).map((achievement) => <AchievementRow key={String(achievement._id)} achievement={achievement} />)}
+            </div>
           </section>
         )}
 
-        {/* stats */}
-        <section className="grid grid-cols-2 gap-3 px-4 sm:gap-4 sm:px-0 md:grid-cols-4">
-          <StatTile icon={FaTrophy} accent="amber" label="Achievements" value={stats.achievements} />
-          <StatTile icon={FaMedal} accent="amber" label="Wins" value={stats.wins} />
-          <StatTile icon={FaCertificate} accent="purple" label="Certificates" value={stats.certificates} />
-          <StatTile icon={FaFeatherAlt} accent="purple" label="Published Writing" value={stats.writings} />
-          <StatTile icon={FaGraduationCap} accent="purple" label="Portfolio" value={stats.portfolio} />
-        </section>
+        {writings.length > 0 && (
+          <section className="card p-5">
+            <h2 className="text-lg font-semibold text-ink">Published writing</h2>
+            <div className="mt-4 space-y-4">
+              {writingGroups.map((group) => (
+                <div key={group.key}>
+                  {/* Named only when the work spans more than one school. */}
+                  {writingGroups.length > 1 && <h3 className="mb-3 border-b border-line pb-2 text-sm font-semibold text-ink">{group.schoolName}</h3>}
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {group.writings.map((writing) => <WritingCard key={String(writing._id)} writing={writing} />)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {portfolio.length > 0 && (
-          <section className="card p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-ink"><FaGraduationCap className="text-brand-strong" /> Portfolio</h2>
-              <span className="badge badge-brand text-xs">{portfolio.length} records</span>
-            </div>
-            <div className="mt-5 grid gap-4 md:grid-cols-2">{portfolio.map((entry) => <PortfolioCard key={entry.id} entry={entry} />)}</div>
+          <section id="portfolio" className="card scroll-mt-20 p-5">
+            <h2 className="text-lg font-semibold text-ink">Portfolio</h2>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">{portfolio.map((entry) => <PortfolioCard key={entry.id} entry={entry} />)}</div>
           </section>
         )}
 
@@ -618,115 +547,13 @@ export default async function StudentPortfolioPage({ params }) {
           </section>
         )}
 
-        {/* achievements */}
-        <section className="card p-5 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-ink">
-              <FaTrophy className="text-warning" />
-              Achievements & Certificates
-            </h2>
-            <span className="badge badge-neutral text-xs">
-              {achievements.length} records
-            </span>
-          </div>
-          {achievements.length === 0 ? (
-            <div className="mt-5">
-              <EmptyPanel
-                icon={FaTrophy}
-                title="No public achievements yet"
-                description="Verified event results and certificates will appear here once published."
-              />
-            </div>
-          ) : (
-            <div className="mt-5 grid gap-4 md:grid-cols-2">
-              {achievements.map((achievement) => (
-                <AchievementRow key={String(achievement._id)} achievement={achievement} />
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* writings */}
-        <section className="card p-5 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-ink">
-              <FaPenNib className="text-brand-strong" />
-              Published Writing
-            </h2>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="badge badge-brand text-xs">
-                {writings.length} pieces
-              </span>
-              <Link href="/student-voices" className="text-sm font-semibold text-brand-strong">
-                Explore student voices
-              </Link>
-            </div>
-          </div>
-          {writings.length === 0 ? (
-            <div className="mt-5">
-              <EmptyPanel
-                icon={FaBookOpen}
-                title="No published writing yet"
-                description="Approved and published articles by this student will appear here."
-              />
-            </div>
-          ) : groupWritings ? (
-            <div className="mt-5 space-y-4">
-              {writingGroups.map((group) => (
-                <div key={group.key}>
-                  <div className="flex items-center gap-2 border-b border-line pb-2">
-                    <FaGraduationCap className="text-brand-strong" />
-                    <h3 className="text-sm font-semibold text-ink">
-                      {group.schoolName}
-                    </h3>
-                    <span className="badge badge-neutral">
-                      {group.writings.length}
-                    </span>
-                  </div>
-                  <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {group.writings.map((writing) => (
-                      <WritingCard key={String(writing._id)} writing={writing} />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {writings.map((writing) => (
-                <WritingCard key={String(writing._id)} writing={writing} />
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* trust / CTA */}
-        <section className="surface-brand relative overflow-hidden rounded-card p-4 sm:p-5 shadow-pop">
-          <div className="absolute inset-0" />
-          <div className="relative z-10 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div className="flex items-start gap-4">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-surface text-xl">
-                <FaCheckCircle />
-              </span>
-              <div>
-                <h2 className="text-lg font-semibold">
-                  Every achievement here is verified by Praavyo
-                </h2>
-                <p className="mt-1 text-sm font-semibold leading-6">
-                  Results, certificates, and writing are published through their
-                  schools and recognized on the Praavyo platform.
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/schools"
-              className="btn btn-ghost inline-flex items-center justify-center gap-2 transition-colors"
-            >
-              Explore schools
-              <FaArrowRight />
-            </Link>
-          </div>
-        </section>
+        {/* Nobody has confirmed an independent student, so never "verified". */}
+        <p className="flex items-center justify-center gap-2 px-4 text-center text-sm text-muted">
+          <FaCheckCircle aria-hidden size={16} className="shrink-0" />
+          {independent
+            ? <span>Each certificate has a code. <Link href="/verify" className="font-semibold text-brand-strong">Check a certificate</Link></span>
+            : "Certificates and published writing verified by Praavyo"}
+        </p>
       </div>
     </main>
   );

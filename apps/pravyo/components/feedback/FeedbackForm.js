@@ -31,19 +31,15 @@ const initialForm = {
 const COPY = {
   school: {
     title: "Help improve Praavyo",
-    text: "Tell the Praavyo team what is working, what is confusing, or what should be improved for schools.",
   },
   student: {
     title: "Feedback to your school",
-    text: "Tell your school what is going well or what could be better. Your school reads every message.",
   },
   parent: {
     title: "Feedback to the school",
-    text: "Tell the school what is going well or what could be better. The school reads every message.",
   },
   teacher: {
     title: "Feedback to your school",
-    text: "Tell your school what is going well or what could be better. The school administration reads every message.",
   },
 };
 
@@ -119,13 +115,9 @@ export default function FeedbackForm({ audience = "school", studentId = "", scho
         className="card p-3"
       >
         <div className="mb-5">
-          <p className="text-xs font-semibold text-brand-strong">
-            Feedback
-          </p>
-          <h2 className="mt-2 font-semibold text-ink">
+          <h2 className="font-semibold text-ink">
             {audience !== "school" && schoolName ? `Feedback to ${schoolName}` : copy.title}
           </h2>
-          <p className="mt-2 text-sm leading-6 text-muted">{copy.text}</p>
         </div>
 
         <div className="grid gap-4 md:grid-cols-[1fr_180px]">

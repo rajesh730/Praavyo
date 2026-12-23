@@ -12,6 +12,7 @@ import { publishNoticeRealtimeEvent } from "@/lib/notifications/noticeRealtime";
 import { publishNoticeToParents } from "@/lib/notifications/service";
 import { pushNoticePublished } from "@/lib/notifications/devicePush";
 import { resolveTargetStudents } from "@/lib/notices/noticeTargets";
+import { platformAudience } from "@/lib/notices/platformAudience";
 
 function canManageNotice(session, notice) {
   if (!session?.user?.id || !notice) return false;
@@ -56,6 +57,12 @@ export async function PATCH(request, props) {
       return validationError("Title and content are required");
     }
 
+    const platformTargets =
+      notice.scope === "PLATFORM" && body.targetAudience !== undefined ? platformAudience(body.targetAudience) : undefined;
+    if (platformTargets === null) {
+      return validationError("Choose schools, students without a school, or both");
+    }
+
     const nextStatus =
       String(body.status || "").toUpperCase() === "DRAFT"
         ? "DRAFT"
@@ -82,6 +89,7 @@ export async function PATCH(request, props) {
     if (body.targetAudience !== undefined && notice.scope === "SCHOOL") {
       notice.targetAudience = body.targetAudience;
     }
+    if (platformTargets) notice.targetAudience = platformTargets;
     if (body.grades !== undefined && notice.scope === "SCHOOL") {
       notice.grades = Array.isArray(body.grades) ? body.grades : [];
     }

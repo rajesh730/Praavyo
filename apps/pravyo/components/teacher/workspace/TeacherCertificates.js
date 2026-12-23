@@ -4,6 +4,8 @@ import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from 'react';
 import { BadgeCheck, Eye } from 'lucide-react';
 import DateTile from '@/components/common/DateTile';
+import AddToPortfolioButton from '@/components/portfolio/AddToPortfolioButton';
+import usePortfolioCertificates from '@/lib/client/usePortfolioCertificates';
 
 /**
  * The teacher's own certificates — trainings their school registered
@@ -12,6 +14,7 @@ import DateTile from '@/components/common/DateTile';
  */
 export default function TeacherCertificates({ emptyMessage = '' }) {
   const [certificates, setCertificates] = useState(null);
+  const portfolio = usePortfolioCertificates();
 
   useEffect(() => {
     let active = true;
@@ -48,9 +51,10 @@ export default function TeacherCertificates({ emptyMessage = '' }) {
         </div>
         <BadgeCheck className="shrink-0 text-2xl text-success" aria-hidden />
       </div>
+      {portfolio.error && <p className="px-3 pb-3 text-sm text-danger" role="alert">{portfolio.error}</p>}
       <ul className="divide-y divide-line border-t border-line">
         {certificates.map((certificate) => (
-          <li key={certificate.id} className="flex items-center gap-3.5 px-4 py-3">
+          <li key={certificate.id} className="flex flex-wrap items-center gap-3.5 px-4 py-3">
             <DateTile value={certificate.trainedOn} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold text-ink">{certificate.title}</p>
@@ -58,6 +62,7 @@ export default function TeacherCertificates({ emptyMessage = '' }) {
                 Training{certificate.duration ? ` · ${certificate.duration}` : ''}{certificate.schoolName ? ` · ${certificate.schoolName}` : ''}
               </p>
             </div>
+            <AddToPortfolioButton id={certificate.id} portfolio={portfolio} />
             {/* Opens in the dashboard's certificate viewer (DashboardLinkProvider). */}
             <a
               href={certificate.url}

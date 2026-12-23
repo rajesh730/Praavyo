@@ -114,7 +114,7 @@ Paths in this table are relative to `apps/pravyo/`. File examples are landmarks,
 | Talent and organizers | `lib/talent/` | Talent catalogue/discovery, opportunities, and organizer branding. |
 | Teachers | `lib/teachers/` | Teacher account setup, cards, and record sharing. |
 | Training | `lib/trainings/` | Training registration and public training data. |
-| Writing and magazines | `lib/writing/` | Student writing, media, markup/provenance, magazine issues, and teacher/student magazine desks. Shared category rules live in `@pravyo/core/writingCategories`. |
+| Writing and magazines | `lib/writing/` | Student writing, media, markup/provenance, magazine issues, and teacher/student magazine desks. Writing has no category; `@pravyo/core/writingSource` tells the school wall from the magazine. |
 
 ### UI components
 

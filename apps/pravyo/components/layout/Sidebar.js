@@ -63,7 +63,8 @@ export default function Sidebar({
   const searchParams = useSearchParams();
   const currentTab = searchParams?.get("tab");
   const { getIndicator } = useWorkIndicators({
-    // Lifelong accounts (left the school) have no school work to flag.
+    // Accounts with no school (left it, or none connected yet) have no school
+    // work to flag.
     enabled: Boolean(role && !isPending && !session?.user?.lifelong),
   });
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -118,7 +119,10 @@ export default function Sidebar({
     };
   }, [accountMenuOpen]);
 
-  let links = getRoleNavigationLinks(role, { lifelong: Boolean(session?.user?.lifelong) });
+  let links = getRoleNavigationLinks(role, {
+    lifelong: Boolean(session?.user?.lifelong),
+    independent: Boolean(session?.user?.independent),
+  });
 
   if (isPending) {
     links = [];
@@ -156,7 +160,9 @@ export default function Sidebar({
               {group.links.map((link) => {
                 const Icon = link.icon;
                 const isActive = isNavLinkActive(link, pathname, currentTab);
-                const indicator = getIndicator(HREF_INDICATOR_KEYS[link.href]);
+                const own = getIndicator(HREF_INDICATOR_KEYS[link.href]);
+                // An item with two screens also shows what is new on the second.
+                const indicator = link.also && !own?.count ? getIndicator(HREF_INDICATOR_KEYS[link.also]) : own;
 
                 return (
                   <NavItemLink

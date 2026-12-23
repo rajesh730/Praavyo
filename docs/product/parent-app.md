@@ -48,7 +48,7 @@ attention. Celebrate progress. Communicate with the school.**
 (certificates live here), `SchoolMagazineArticle`, `Event`,
 `ParticipationRequest`, `Notice`, `UserNotification`, `Teacher`, `User`
 (= school), `lib/apiResponse`, `lib/pagination`, `lib/schoolGrades`,
-`lib/certificates`, `lib/nepaliDate`, `lib/rateLimit`, `lib/writingCategories`.
+`lib/certificates`, `lib/nepaliDate`, `lib/rateLimit`, `lib/writingSource`.
 
 **No `JourneyEntry` collection.** See §4.
 

@@ -51,7 +51,7 @@ export async function notifyTalentStudentOfRequest(request, { approved = true } 
       message: approved
         ? `Review the opportunity “${clean(request.opportunityTitle, "new opportunity")}” in your Talent Discovery settings.`
         : `The school did not forward the opportunity “${clean(request.opportunityTitle, "new opportunity")}”.`,
-      href: "/student/journey?section=talent#talent-discovery",
+      href: "/student/journey/talent",
       entityId: idOf(request._id),
       dedupeKey: `talent-discovery-student-${idOf(request._id)}-${approved ? "approved" : "declined"}`,
       metadata: { requestId: idOf(request._id), action: approved ? "SCHOOL_APPROVED" : "SCHOOL_DECLINED" },

@@ -54,6 +54,7 @@ export const GET = defineRoute({ roles: null, errorMessage: "Failed to open the 
     issuerName: verification.issuerName || "",
     entry: {
       kind: entry.kind,
+      customKind: entry.customKind || "",
       title: entry.title,
       organisation: entry.organisation || "",
       description: entry.description || "",

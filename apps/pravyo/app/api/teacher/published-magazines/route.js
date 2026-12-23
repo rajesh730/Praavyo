@@ -19,7 +19,7 @@ export const GET = defineRoute({ roles: ["TEACHER"], errorMessage: "Failed to lo
         isMagazinePublished: true,
         isDeleted: { $ne: true },
       })
-        .select("magazineIssue title category coverImage tags")
+        .select("magazineIssue title coverImage tags")
         .sort({ magazinePublishedAt: 1, publishedAt: 1 })
         .lean()
     : [];
@@ -39,7 +39,6 @@ export const GET = defineRoute({ roles: ["TEACHER"], errorMessage: "Failed to lo
           coverArticle: issueArticles[0]
             ? {
                 title: issueArticles[0].title,
-                category: issueArticles[0].category,
                 coverImage: issueArticles[0].coverImage || null,
                 tags: issueArticles[0].tags || [],
               }

@@ -199,7 +199,6 @@ export default function SchoolInquiryInbox() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="font-semibold text-ink">Inquiries</h1>
-          <p className="mt-1 text-sm text-muted">Questions and admission applications from families.</p>
         </div>
         <div className="grid grid-cols-[1fr_auto_auto] gap-2 sm:flex">
           {/* Signed-in schools stay in the dashboard: share the form's link for families, don't open it. */}

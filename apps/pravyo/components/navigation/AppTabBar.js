@@ -15,7 +15,8 @@ import useWorkIndicators from "@/lib/client/useWorkIndicators";
  */
 export default function AppTabBar({ links = [], allLinks = links, isActive, onOpenMenu, menuOpen = false, indicatorsEnabled = true }) {
   const { getCount } = useWorkIndicators({ enabled: indicatorsEnabled });
-  const countFor = (link) => (HREF_INDICATOR_KEYS[link.href] ? getCount(HREF_INDICATOR_KEYS[link.href]) : 0);
+  const countFor = (link) =>
+    [link.href, link.also].reduce((total, href) => total + (HREF_INDICATOR_KEYS[href] ? getCount(HREF_INDICATOR_KEYS[href]) : 0), 0);
   const tabHrefs = new Set(links.map((link) => link.href));
   const others = allLinks.filter((link) => !tabHrefs.has(link.href));
   const waitingInMore = others.some((link) => countFor(link) > 0);

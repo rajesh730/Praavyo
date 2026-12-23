@@ -130,8 +130,8 @@ export default function AdmissionSettingsPanel() {
             </h2>
             <p className="mt-0.5 max-w-2xl text-sm text-muted">
               {open
-                ? "Families apply for this year from your Praavyo public profile and your connected website. Applications arrive in Inquiries → Admission."
-                : "The form stays on your public profile and website, clearly marked “Admissions are closed for this year — apply for next year”. Those applications arrive in Inquiries marked Next year. Turn it on to open admissions for this year."}
+                ? "Applications arrive in Inquiries → Admission."
+                : "Families can still apply for next year. Those arrive in Inquiries, marked Next year."}
             </p>
             {since && (
               <p className="mt-1 text-xs text-muted">
@@ -174,7 +174,6 @@ export default function AdmissionSettingsPanel() {
       <section className="card space-y-5 p-4 sm:p-5">
         <div>
           <h3 className="font-semibold text-ink">What families see</h3>
-          <p className="mt-0.5 text-sm text-muted">Shown above the admission form on your profile and website.</p>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">

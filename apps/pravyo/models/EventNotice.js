@@ -74,7 +74,7 @@ const EventNoticeSchema = new mongoose.Schema(
         },
         userType: {
           type: String,
-          enum: ["SCHOOL_ADMIN", "SUPER_ADMIN", "TEACHER"],
+          enum: ["SCHOOL_ADMIN", "SUPER_ADMIN", "TEACHER", "STUDENT"],
           default: "SCHOOL_ADMIN",
         },
         readAt: {

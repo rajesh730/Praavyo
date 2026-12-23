@@ -23,7 +23,7 @@ const MediaAssetSchema = new mongoose.Schema(
     },
     purpose: {
       type: String,
-      enum: ["SCHOOL_LOGO", "SCHOOL_COVER", "REPORT_CARD_IMAGE", "WRITING_IMAGE", "PORTFOLIO_IMAGE", "GALLERY_IMAGE", "ORGANIZER_LOGO"],
+      enum: ["SCHOOL_LOGO", "SCHOOL_COVER", "REPORT_CARD_IMAGE", "WRITING_IMAGE", "PORTFOLIO_IMAGE", "GALLERY_IMAGE", "ORGANIZER_LOGO", "PROFILE_PHOTO"],
       required: true,
       index: true,
     },

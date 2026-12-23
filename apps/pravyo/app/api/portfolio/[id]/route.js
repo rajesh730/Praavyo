@@ -11,6 +11,7 @@ import {
   serializePortfolioEntry,
   resolvePortfolioMedia,
 } from "@/lib/portfolio/portfolio";
+import { attachCertificates } from "@/lib/portfolio/portfolioCertificates";
 
 export const dynamic = "force-dynamic";
 
@@ -29,10 +30,23 @@ async function findOwnEntry(session, id) {
  * PATCH — edit an entry. Changing what a verifier vouched for (title, dates,
  * organisation…) clears the verification, including a pending request: the
  * entry goes back to SELF_ADDED and can be sent for verification again.
+ * On an entry made from a certificate only the owner's own words change; the
+ * rest belongs to the certificate.
  */
 export const PATCH = defineRoute({ roles: ROLES, errorMessage: "Failed to save the entry" }, async ({ request, session, params }) => {
   const { entry, owner } = await findOwnEntry(session, params.id);
-  const { value, error } = cleanPortfolioInput(await request.json().catch(() => null));
+  const body = await request.json().catch(() => null);
+  if (entry.certificate) {
+    const { value, error } = cleanPortfolioInput({ ...body, title: entry.title });
+    if (error) throw new APIError(error, 400, "VALIDATION_ERROR");
+    entry.set({ description: value.description });
+    const [filled] = await attachCertificates([entry.toObject()]);
+    if (!filled) throw new APIError("This certificate is no longer valid", 400, "CERTIFICATE_INVALID");
+    await entry.save();
+    return successResponse(200, "Entry saved", { entry: serializePortfolioEntry(filled) });
+  }
+
+  const { value, error } = cleanPortfolioInput(body);
   if (error) throw new APIError(error, 400, "VALIDATION_ERROR");
 
   const media = await resolvePortfolioMedia(owner, value.mediaIds);

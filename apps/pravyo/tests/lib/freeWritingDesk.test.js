@@ -21,7 +21,7 @@ describe("class teacher grade scope", () => {
 });
 
 describe("validateWritingEdit", () => {
-  const article = { title: "Old", content: "Old text", category: "POEM", tags: [] };
+  const article = { title: "Old", content: "Old text", tags: [] };
 
   it("returns the changes for a valid edit", () => {
     const { error, changes } = validateWritingEdit({ title: " New ", content: "New text" }, article);
@@ -29,6 +29,7 @@ describe("validateWritingEdit", () => {
     expect(changes.title).toBe("New");
     expect(changes.content).toBe("New text");
     expect(changes.schoolEditedAt).toBeInstanceOf(Date);
+    expect(changes).not.toHaveProperty("category");
   });
 
   it("refuses an empty title or text", () => {

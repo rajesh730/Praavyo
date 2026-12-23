@@ -1,28 +1,46 @@
 import mongoose from "mongoose";
-import { requireApiSession } from "@/lib/auth/authz";
+import { requireApiSession, sameId } from "@/lib/auth/authz";
 import connectDB from "@/lib/infrastructure/db";
 import { getR2Object, isMissingR2ObjectError } from "@/lib/media/r2Storage";
 import MediaAsset from "@/models/MediaAsset";
 import ParentStudentLink from "@/models/ParentStudentLink";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import Student from "@/models/Student";
+import Teacher from "@/models/Teacher";
 import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
-import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { HIDDEN_FROM_PUBLIC_STATUSES } from "@pravyo/db/studentStatus";
+import { buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity";
+import { isOnPublicProfile } from "@/lib/writing/independentWriting";
+import { canSeePhoto, isPublicPhoto } from "@/lib/students/studentPhotos";
+
+/** A picture in a public portfolio, on a profile that is public too. */
+async function isPublishedInPortfolio(assetId) {
+  const entries = await PortfolioEntry.find({ media: assetId, visibility: "PUBLIC", isDeleted: { $ne: true } })
+    .select("student teacher")
+    .lean();
+  const open = { isDeleted: { $ne: true }, "publicProfile.visibility": "PUBLIC" };
+  const [students, teachers] = ["student", "teacher"].map((role) => entries.map((entry) => entry[role]).filter(Boolean));
+  if (students.length && (await Student.exists({ ...open, _id: { $in: students }, status: { $nin: HIDDEN_FROM_PUBLIC_STATUSES } }))) return true;
+  return Boolean(teachers.length && (await Teacher.exists({ ...open, _id: { $in: teachers } })));
+}
 
 async function canReadPrivate(session, asset) {
   if (!session?.user) return false;
+  if (asset.purpose === "PROFILE_PHOTO") return canSeePhoto(session, asset);
   if (session.user.role === "SUPER_ADMIN") return true;
   if (session.user.role === "SCHOOL_ADMIN") {
     return String(asset.school) === String(session.user.id);
   }
   if (session.user.role === "STUDENT") {
-    const student = await Student.findOne(buildStudentLookupForSession(session))
-      .select("_id school")
+    const student = await Student.findOne(buildOwnRecordsLookupForSession(session))
+      .select("_id school status")
       .lean();
+    // Their own picture always; the school's only while they study there.
+    // sameId is false when either side is empty, so "no school" never matches.
     return Boolean(
       student &&
-        (String(asset.ownerStudent) === String(student._id) ||
-          String(asset.school) === String(student.school))
+        (sameId(asset.ownerStudent, student._id) ||
+          (student.status === "ACTIVE" && sameId(asset.school, student.school)))
     );
   }
   if (session.user.role === "TEACHER") {
@@ -54,7 +72,7 @@ export async function GET(_request, { params }) {
 
     const publiclyPublished = Boolean(
       asset.writing &&
-        (await SchoolMagazineArticle.exists({
+        ((await SchoolMagazineArticle.exists({
           _id: asset.writing,
           isDeleted: { $ne: true },
           $or: [
@@ -65,18 +83,12 @@ export async function GET(_request, { params }) {
             // (Website API writings): its images must load there.
             { status: { $in: ["SUBMITTED", "APPROVED"] }, showOnSchoolWall: { $ne: false } },
           ],
-        }))
+        })) || (await isOnPublicProfile(asset.writing)))
     );
     const permanentlyPublic = asset.visibility === "PUBLIC";
-    const portfolioPublished = Boolean(
-      asset.purpose === "PORTFOLIO_IMAGE" &&
-        (await PortfolioEntry.exists({
-          media: asset._id,
-          visibility: "PUBLIC",
-          isDeleted: { $ne: true },
-        }))
-    );
-    const publicAccess = permanentlyPublic || publiclyPublished || portfolioPublished;
+    const portfolioPublished = asset.purpose === "PORTFOLIO_IMAGE" && (await isPublishedInPortfolio(asset._id));
+    const photoPublished = asset.purpose === "PROFILE_PHOTO" && (await isPublicPhoto(asset));
+    const publicAccess = permanentlyPublic || publiclyPublished || portfolioPublished || photoPublished;
 
     if (!publicAccess) {
       const { session, error } = await requireApiSession();

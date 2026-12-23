@@ -1,8 +1,10 @@
 "use client";
 
+import { useSession } from "next-auth/react";
 import NotificationBell from "@/components/notifications/NotificationBell";
 
 export default function StudentNotificationCenter() {
+  const independent = Boolean(useSession().data?.user?.independent);
   return (
     <NotificationBell
       listUrl="/api/student/notifications"
@@ -10,7 +12,7 @@ export default function StudentNotificationCenter() {
       realtimeChannel="student-notifications"
       limit={15}
       title="Notifications"
-      subtitle="School updates, events & your activity"
+      subtitle={independent ? "Notices, events & your activity" : "School updates, events & your activity"}
       viewAllHref="/student/notices"
       viewAllLabel="See all notifications"
       toastMessageBuilder={(notification) =>
@@ -19,7 +21,9 @@ export default function StudentNotificationCenter() {
           : notification.noticeType === "MAGAZINE"
           ? `Magazine update: ${notification.title}`
           : notification.noticeType === "EVENT"
-          ? `New event notice: ${notification.title}`
+          ? independent ? notification.title : `New event notice: ${notification.title}`
+          : independent
+          ? notification.title
           : `New school notice: ${notification.title}`
       }
     />

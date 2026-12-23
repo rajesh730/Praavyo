@@ -9,6 +9,7 @@ import {
   internalServerError,
 } from "@/lib/infrastructure/apiResponse";
 import { requireApiSession, getSessionSchoolId } from "@/lib/auth/authz";
+import { NO_SCHOOL_STATUSES } from "@pravyo/db/studentStatus";
 
 function sameDay(a, b) {
   if (!a || !b) return false;
@@ -51,7 +52,9 @@ export async function POST(req) {
 
     // Identical error whether not found or DOB mismatch, so the ID can't be
     // probed without also knowing the DOB.
-    if (!student || !sameDay(student.dateOfBirth, dateOfBirth)) {
+    // An independent student joins a school only with the code they hand over,
+    // so a transfer answers as if they were not found.
+    if (!student || NO_SCHOOL_STATUSES.includes(student.status) || !sameDay(student.dateOfBirth, dateOfBirth)) {
       return errorResponse(
         404,
         "No student matches that platform ID and date of birth."

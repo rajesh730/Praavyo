@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect -- this effect starts async round data loading. */
 
+import { participantSchoolName } from "@pravyo/core/independentStudents";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import { Bell as FaBell, CircleCheck as FaCheckCircle, SquarePen as FaEdit, Ellipsis as FaEllipsisH, Play as FaPlay, Plus as FaPlus, Save as FaSave, Search as FaSearch, Trash2 as FaTrash, Trophy as FaTrophy } from "lucide-react";
@@ -181,8 +182,7 @@ export default function RoundsTab({
         const name = isTeamEvent
           ? participant.teamName || ""
           : participant.student?.name || "";
-        const schoolName =
-          participant.school?.schoolName || participant.school?.name || "";
+        const schoolName = participantSchoolName(participant.school);
         return (
           name.toLowerCase().includes(term) ||
           schoolName.toLowerCase().includes(term)
@@ -596,7 +596,7 @@ export default function RoundsTab({
             <ul className="m-0 mt-3 list-none divide-y divide-line rounded-card border border-line p-0">
               {visibleParticipants.map((participant) => {
                 const team = isTeamEvent ? summarizeTeamRoundParticipant(participant) : null;
-                const school = team ? team.schoolName : participant.school?.schoolName || participant.school?.name || "School";
+                const school = team ? team.schoolName : participantSchoolName(participant.school);
                 const key = String(
                   participant._id || participant.student?._id || participant.student || `${participant.school?._id || participant.school}-${participant.student?.name || "student"}`
                 );
@@ -608,6 +608,11 @@ export default function RoundsTab({
                       <p className="break-words text-sm text-muted">
                         {team ? `Captain ${team.captainName}` : participant.student?.grade || "No grade"}, {school}
                       </p>
+                      {participant.student?.parentPhone && (
+                        <p className="break-words text-sm text-muted">
+                          Parent&apos;s phone: <a href={`tel:${participant.student.parentPhone.replace(/[^\d+]/g, "")}`} className="font-semibold text-brand hover:underline">{participant.student.parentPhone}</a>
+                        </p>
+                      )}
                       {team && (
                         <p className="mt-0.5 break-words text-sm text-muted">
                           {team.memberCount} member{team.memberCount === 1 ? "" : "s"}

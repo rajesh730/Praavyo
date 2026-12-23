@@ -36,10 +36,8 @@ export const GET = defineRoute({ roles: ["TEACHER"], errorMessage: "Failed to lo
     articles: articles.map((article) => ({
       id: String(article._id),
       title: article.title,
-      category: article.category,
       content: article.content,
       // The teacher sees the student's photos before selecting the writing.
-      images: article.images || [],
       coverImage: article.coverImage?.url ? article.coverImage : null,
       tags: article.tags || [],
       status: article.status,

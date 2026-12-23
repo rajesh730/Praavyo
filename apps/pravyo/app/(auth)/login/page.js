@@ -10,6 +10,7 @@ import AuthShell, { AuthSessionPanel } from "@/components/auth/AuthShell";
 import Button, { ButtonLink } from "@/components/ui/Button";
 import Input, { PasswordInput } from "@/components/ui/Input";
 import AlertBanner from "@/components/ui/AlertBanner";
+import useHydrated from "@/lib/client/useHydrated";
 import RoleChooser from "./RoleChooser";
 import QrCardScanner from "@/components/parent/QrCardScanner";
 import { readTeacherCard, readTeacherCardToken } from "@/lib/teachers/teacherCard";
@@ -59,6 +60,7 @@ function LoginContent() {
   const passwordRef = useRef(null);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const ready = useHydrated();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const cardAttempted = useRef(false);
@@ -291,7 +293,7 @@ function LoginContent() {
           // Arriving from a scanned card, the password is the only thing left.
           autoFocus={Boolean(searchParams.get("user"))}
         />
-        <Button type="submit" fullWidth disabled={loading}>
+        <Button type="submit" fullWidth disabled={loading || !ready}>
           {loading ? "Signing in..." : "Sign in"}
         </Button>
       </form>

@@ -24,10 +24,11 @@ const RoundParticipantSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    // Empty = an independent student's (no school on Praavyo yet).
     school: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true,
+      default: null,
     },
     teamName: {
       type: String,

@@ -201,7 +201,7 @@ export async function sendPushNotifications(deliveries = []) {
 async function liveAccounts(role, ids) {
   if (!ids.length) return new Map();
   if (role === "STUDENT") {
-    const rows = await Student.find({ _id: { $in: ids }, status: "ACTIVE", isDeleted: { $ne: true } })
+    const rows = await Student.find({ _id: { $in: ids }, status: { $in: ["ACTIVE", "INDEPENDENT"] }, isDeleted: { $ne: true } })
       .select("_id")
       .lean();
     return new Map(rows.map((row) => [String(row._id), null]));
@@ -253,6 +253,12 @@ export async function sendAccountPush(audience = {}, delivery = {}) {
 
     const excluded = new Set((audience.excludeIds || []).map(String));
     const live = await liveAccounts(role, [...new Set(subscriptions.map((row) => String(row.account)))]);
+    // "Every student" means students at a school; independent students are only
+    // told about what they joined.
+    if (role === "STUDENT" && !accountIds) {
+      const independents = await Student.find({ _id: { $in: [...live.keys()] }, status: "INDEPENDENT" }).select("_id").lean();
+      independents.forEach((row) => excluded.add(String(row._id)));
+    }
     const now = Date.now();
     const stale = [];
     const jobs = [];

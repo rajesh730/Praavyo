@@ -19,7 +19,6 @@ import { sortGrades } from "@/lib/academics/schoolGrades";
 import { stripWritingMarkup } from "@/components/writing/WritingContent";
 import {
   serializeWritingImage,
-  serializeWritingImages,
   WritingCover,
   WritingTags,
 } from "@/components/writing/WritingMedia";
@@ -76,11 +75,6 @@ function getPreview(value = "", maxLength = 120) {
 function getReadTime(content = "") {
   const words = String(content || "").trim().split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.ceil(words / 180));
-}
-
-function getCategoryLabel(value) {
-  const label = String(value || "Writing").replaceAll("_", " ").toLowerCase();
-  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 function formatGradeSummary(grades = []) {
@@ -150,7 +144,8 @@ async function getSchoolData(id) {
         )
         .populate("student", "name grade")
         .populate("event", "eventScope publicResultsEnabled resultsPublished")
-        .limit(6)
+        // Above what is shown: results that are not public are left out below.
+        .limit(60)
         .lean(),
       getSchoolHomeMagazines(id),
       Student.countDocuments({
@@ -210,7 +205,7 @@ async function getSchoolHomeMagazines(schoolId) {
     isMagazinePublished: true,
     isDeleted: { $ne: true },
   })
-    .select("title content images coverImage tags magazineIssue")
+    .select("title content coverImage tags magazineIssue")
     .sort({ magazinePublishedAt: 1, updatedAt: 1 })
     .lean();
 
@@ -238,7 +233,6 @@ async function getSchoolHomeMagazines(schoolId) {
             ? firstArticle.content
             : `${firstArticle.title}: ${getPreview(firstArticle.content, 100)}`,
         coverImage: serializeWritingImage(firstArticle.coverImage),
-        images: serializeWritingImages(firstArticle.images),
         tags: firstArticle.tags || [],
         publicDate: issue.homeShownAt || issue.publishedAt || issue.weekStart,
         articleCount: issueArticles.length,
@@ -374,8 +368,8 @@ function WritingCard({ writing }) {
       href={isMagazine ? writing.href || "#writings" : `/writings/${writing._id}`}
       className="card transition-colors hover:border-brand-line hover:bg-surface-2 block min-w-[190px] p-3 text-ink transition-colors hover:border-line"
     >
-      {writing.coverImage?.url || writing.images?.some((image) => image?.url) ? (
-        <WritingCover coverImage={writing.coverImage} images={writing.images} title={writing.title} className="h-28" />
+      {writing.coverImage?.url ? (
+        <WritingCover coverImage={writing.coverImage} title={writing.title} className="h-28" />
       ) : (
       <div className="card surface-brand relative h-28 overflow-hidden">
         <div className="card absolute right-8 top-7 h-14 w-24" />
@@ -387,9 +381,7 @@ function WritingCard({ writing }) {
         <span className="badge badge-success uppercase">
           Published
         </span>
-        <span className="badge badge-brand uppercase">
-          {isMagazine ? "Magazine" : getCategoryLabel(writing.category)}
-        </span>
+        {isMagazine && <span className="badge badge-brand uppercase">Magazine</span>}
       </div>
       <h3 className="mt-2 line-clamp-2 text-sm font-semibold text-ink">
         {writing.title}
@@ -803,9 +795,6 @@ export default async function PublicSchoolPage({ params }) {
                   <FaTrophy className="text-warning" />
                   Achievements
                 </h2>
-                <Link href="/events" className="text-sm font-semibold text-brand-strong">
-                  View all achievements
-                </Link>
               </div>
               {achievements.length === 0 ? (
                 <div className="mt-5">
@@ -818,14 +807,25 @@ export default async function PublicSchoolPage({ params }) {
                   />
                 </div>
               ) : (
-                <div className="mt-5 grid gap-4 md:grid-cols-2">
-                  {achievements.slice(0, 4).map((achievement) => (
-                    <AchievementCard
-                      key={achievement._id}
-                      achievement={achievement}
-                    />
-                  ))}
-                </div>
+                <>
+                  <div className="mt-5 grid gap-4 md:grid-cols-2">
+                    {achievements.slice(0, 4).map((achievement) => (
+                      <AchievementCard key={achievement._id} achievement={achievement} />
+                    ))}
+                  </div>
+                  {achievements.length > 4 && (
+                    <details className="mt-4">
+                      <summary className="cursor-pointer text-sm font-semibold text-brand-strong">
+                        {achievements.length - 4} more achievements
+                      </summary>
+                      <div className="mt-4 grid gap-4 md:grid-cols-2">
+                        {achievements.slice(4).map((achievement) => (
+                          <AchievementCard key={achievement._id} achievement={achievement} />
+                        ))}
+                      </div>
+                    </details>
+                  )}
+                </>
               )}
             </section>
           </main>
@@ -1015,16 +1015,7 @@ export default async function PublicSchoolPage({ params }) {
             {" · "}
             <Link href="/contact" className="font-semibold hover:text-brand-strong">Contact</Link>
           </p>
-          {socialEntries.length > 0 ? (
-            <SocialIconLinks entries={socialEntries} variant="light" />
-          ) : (
-            <div className="flex justify-center gap-4 text-brand-strong">
-              <FaFacebookF />
-              <FaTwitter />
-              <FaInstagram />
-              <FaYoutube />
-            </div>
-          )}
+          {socialEntries.length > 0 && <SocialIconLinks entries={socialEntries} variant="light" />}
         </div>
       </footer>
     </main>

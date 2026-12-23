@@ -4,7 +4,7 @@ import PublicExplorePanel from "@/components/public/PublicExplorePanel";
 import PublicShareButton from "@/components/public/PublicShareButton";
 import SchoolLogoMark from "@/components/public/SchoolLogoMark";
 import WritingContent, { stripWritingMarkup } from "@/components/writing/WritingContent";
-import { WritingCover, WritingGallery, WritingTags } from "@/components/writing/WritingMedia";
+import { WritingCover, WritingTags } from "@/components/writing/WritingMedia";
 import AppDate from "@/components/common/AppDate";
 import {
   getAuthoredSchoolName,
@@ -20,11 +20,6 @@ function getPreview(content = "", maxLength = 96) {
   const text = stripWritingMarkup(content).replace(/\s+/g, " ").trim();
   if (text.length <= maxLength) return text;
   return `${text.slice(0, maxLength).trim()}...`;
-}
-
-function getCategoryLabel(value) {
-  const label = String(value || "Writing").replaceAll("_", " ").toLowerCase();
-  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 export default function PublicWritingReader({
@@ -78,10 +73,7 @@ export default function PublicWritingReader({
             </div>
 
             <div className="mt-5 max-w-4xl">
-              <span className="badge badge-neutral text-xs">
-                {getCategoryLabel(article.category)}
-              </span>
-              <h1 className="mt-4 break-words text-3xl font-semibold leading-tight text-ink md:text-3xl">
+              <h1 className="break-words text-3xl font-semibold leading-tight text-ink md:text-3xl">
                 {article.title}
               </h1>
 
@@ -141,37 +133,11 @@ export default function PublicWritingReader({
               </div>
             </div>
 
-            <WritingCover coverImage={article.coverImage} images={article.images} title={article.title} className="mx-auto mt-5 aspect-[16/9] max-h-[34rem] max-w-4xl" />
+            <WritingCover coverImage={article.coverImage} title={article.title} className="mx-auto mt-5 aspect-[16/9] max-h-[34rem] max-w-4xl" />
             <WritingTags tags={article.tags} className="mx-auto mt-5 max-w-3xl" />
             <WritingContent
               content={article.content}
               className="mx-auto mt-6 max-w-3xl text-lg leading-7 text-ink"
-            />
-            {false && article.images?.length ? (
-              <div className="mx-auto mt-5 grid max-w-4xl gap-4 sm:grid-cols-2">
-                {article.images.map((image, index) => (
-                  <figure key={image.asset || image.url || index}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={image.url}
-                      alt={image.altText || `Story photo ${index + 1}`}
-                      className="w-full rounded-card object-cover"
-                      loading="lazy"
-                    />
-                    {image.caption ? (
-                      <figcaption className="mt-2 text-sm text-muted">
-                        {image.caption}
-                      </figcaption>
-                    ) : null}
-                  </figure>
-                ))}
-              </div>
-            ) : null}
-            <WritingGallery
-              images={article.images}
-              coverImage={article.coverImage}
-              title={article.title}
-              className="mx-auto mt-5 max-w-4xl"
             />
 
             {/* Provenance footer: where + when this piece was written. Links to
@@ -239,10 +205,7 @@ export default function PublicWritingReader({
                     href={`${relatedHrefPrefix}${item.id}`}
                     className="card transition-colors hover:border-brand-line hover:bg-surface-2 p-4 transition-colors hover:bg-surface"
                   >
-                    <span className="text-xs font-semibold text-brand-strong">
-                      {getCategoryLabel(item.category)}
-                    </span>
-                    <h3 className="mt-2 line-clamp-2 text-sm font-semibold text-ink">
+                    <h3 className="line-clamp-2 text-sm font-semibold text-ink">
                       {item.title}
                     </h3>
                     <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted">

@@ -171,11 +171,7 @@ export default function AdminTrainingsManager({ variant = "admin" }) {
       <div className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="min-w-0">
           {desk.organizer ? <h1>Trainings</h1> : <h2 className="text-lg font-semibold text-ink">Trainings</h2>}
-          <p className="mt-0.5 max-w-2xl text-sm text-muted">
-            {desk.organizer
-              ? "Offer a course to schools. Praavyo approves it, schools choose who joins, and you issue the certificates after training."
-              : "Courses Praavyo runs at schools, and approved ones from organisations. Schools register their students or teachers; after training at a school, issue its certificates."}
-          </p>
+          {desk.organizer && <p className="mt-1 text-sm text-muted">Praavyo approves each training before schools see it.</p>}
         </div>
         <button type="button" onClick={() => setForm({ ...EMPTY_FORM })} className="btn btn-primary">
           <Plus aria-hidden /> New training

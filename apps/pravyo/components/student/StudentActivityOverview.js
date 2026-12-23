@@ -4,7 +4,7 @@
 import { readJson } from "@/lib/client/readJson";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BookOpen as FaBookOpen, CalendarDays as FaCalendarAlt, BadgeCheck as FaCertificate, Check as FaCheck, Download as FaDownload, GraduationCap as FaGraduationCap, Earth as FaGlobeAsia, House as FaHome, PenTool as FaPenNib, School as FaSchool, Share2 as FaShareAlt, X as FaTimes, Trophy as FaTrophy, CircleUser as FaUserCircle } from "lucide-react";
+import { CalendarDays as FaCalendarAlt, BadgeCheck as FaCertificate, Check as FaCheck, Download as FaDownload, GraduationCap as FaGraduationCap, Share2 as FaShareAlt, X as FaTimes, Trophy as FaTrophy, CircleUser as FaUserCircle } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import EmptyState from "@/components/shared/EmptyState";
 import LoadingState from "@/components/ui/LoadingState";
@@ -15,13 +15,6 @@ import PdfDownloadLink from "@pravyo/cas/components/report/PdfDownloadLink";
 
 const CELEBRATION_WINDOW_DAYS = 30;
 const CELEBRATION_DISMISS_KEY = "pravyo:celebrated-certificates";
-
-function formatWritingLabel(value) {
-  return String(value || "")
-    .replaceAll("_", " ")
-    .toLowerCase()
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}
 
 function isRecentlyIssued(value) {
   if (!value) return false;
@@ -47,7 +40,7 @@ function CelebrationBanner({ achievement, firstName, onDismiss }) {
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss"
-        className="btn-icon btn-ghost absolute right-3 top-3 flex items-center justify-center transition-colors"
+        className="btn-icon btn-ghost absolute right-3 top-3 z-20 text-white hover:bg-white/15 hover:text-white"
       >
         <FaTimes className="text-xs" />
       </button>
@@ -74,7 +67,7 @@ function CelebrationBanner({ achievement, firstName, onDismiss }) {
             href={achievement.certificateUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn btn-ghost inline-flex items-center justify-center gap-2 transition-colors"
+            className="btn btn-ghost text-white hover:bg-white/15 hover:text-white"
           >
             <FaCertificate /> View
           </Link>
@@ -128,60 +121,7 @@ function SchoolIdentityCard({ student }) {
   );
 }
 
-function PublicProfileCard({ studentId, name }) {
-  const [copied, setCopied] = useState(false);
-  const href = `/students/${studentId}`;
-
-  const copyLink = async () => {
-    try {
-      const url = `${window.location.origin}${href}`;
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch (_error) {
-      /* clipboard unavailable */
-    }
-  };
-
-  return (
-    <section className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-surface-2 text-xl text-brand-strong">
-          <FaUserCircle />
-        </span>
-        <div>
-          <h2 className="font-semibold text-ink">
-            Your public profile is live
-          </h2>
-          <p className="mt-1 text-sm text-muted">
-            Share a verified portfolio of {name ? `${name}'s` : "your"} achievements,
-            certificates, and writing with family and the world.
-          </p>
-        </div>
-      </div>
-      <div className="flex shrink-0 flex-wrap gap-2">
-        {/* Signed-in students stay in the dashboard: My Journey holds the same
-            achievements, certificates and writing as the public profile. */}
-        <Link
-          href="/student/journey"
-          className="btn btn-primary inline-flex items-center justify-center gap-2 transition-colors"
-        >
-          <FaGraduationCap /> View my journey
-        </Link>
-        <button
-          type="button"
-          onClick={copyLink}
-          className="btn btn-secondary inline-flex items-center justify-center gap-2 transition-colors"
-        >
-          {copied ? <FaCheck className="text-success" /> : <FaShareAlt />}
-          {copied ? "Link copied" : "Share"}
-        </button>
-      </div>
-    </section>
-  );
-}
-
-function CertificatesAndAchievements({ achievements }) {
+function CertificatesAndAchievements({ achievements, independent }) {
   return (
     <section className="card p-4">
       <div className="flex items-center gap-3">
@@ -192,9 +132,6 @@ function CertificatesAndAchievements({ achievements }) {
           <h2 className="font-semibold text-ink">
             My Certificates & Achievements
           </h2>
-          <p className="text-sm text-muted">
-            Verified results and issued certificates from your school.
-          </p>
         </div>
       </div>
 
@@ -203,7 +140,7 @@ function CertificatesAndAchievements({ achievements }) {
           <EmptyState
             icon={FaTrophy}
             title="No achievements yet"
-            description="When your school publishes verified results, they will appear here."
+            description={independent ? "When you earn a certificate, it appears here." : "When your school publishes verified results, they will appear here."}
           />
         </div>
       ) : (
@@ -271,147 +208,23 @@ function CertificatesAndAchievements({ achievements }) {
   );
 }
 
-function WritingInsightTile({ icon: Icon, label, value, description }) {
-  return (
-    <div className="card min-w-0 p-4">
-      <div className="flex min-w-0 items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-surface text-brand-strong shadow-card">
-          <Icon />
-        </span>
-        <div className="min-w-0">
-          <p className="text-2xl font-semibold leading-none text-ink">
-            {value || 0}
-          </p>
-          <h3 className="mt-1 break-words font-semibold leading-snug text-ink">
-            {label}
-          </h3>
-          {description && (
-            <p className="mt-1 text-xs font-semibold leading-5 text-muted">
-              {description}
-            </p>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function WritingActivityInsights({ summary }) {
-  const safeSummary = summary || {};
-  const destinations = safeSummary.destinations || {};
-  const status = safeSummary.status || {};
-  const categories = safeSummary.categories || {};
-  const categoryEntries = Object.entries(categories).sort((a, b) => b[1] - a[1]);
-
+  const counts = [
+    ["Approved", summary?.approved],
+    ["Waiting for review", summary?.pendingReview],
+    ["Returned", summary?.rejected],
+  ];
   return (
     <section className="card p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-control bg-surface-2 text-brand-strong">
-            <FaPenNib />
-          </span>
-          <div>
-            <h2 className="font-semibold text-ink">
-              My Writing Activity
-            </h2>
-            <p className="text-sm text-muted">
-              Your writing count by review status and publishing destination.
-            </p>
-          </div>
-        </div>
-        <span className="badge badge-neutral text-xs">
-          {safeSummary.total || 0} total writings
-        </span>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-semibold text-ink">My Writing</h2>
+        <Link href="/student/writing" className="btn btn-secondary btn-sm">Open</Link>
       </div>
-
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <WritingInsightTile
-          icon={FaPenNib}
-          label="Total Writings"
-          value={safeSummary.total}
-          description="All drafts, submissions, and approved pieces."
-        />
-        <WritingInsightTile
-          icon={FaCheck}
-          label="Approved"
-          value={safeSummary.approved}
-          description="Reviewed and accepted by your school."
-        />
-        <WritingInsightTile
-          icon={FaBookOpen}
-          label="Pending Review"
-          value={safeSummary.pendingReview}
-          description="Submitted writings waiting for review."
-        />
-        <WritingInsightTile
-          icon={FaTimes}
-          label="Rejected"
-          value={safeSummary.rejected}
-          description="Returned by the school reviewer."
-        />
-      </div>
-
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <WritingInsightTile
-          icon={FaSchool}
-          label="School Wall"
-          value={destinations.schoolWall}
-          description="Visible in your school's writing feed."
-        />
-        <WritingInsightTile
-          icon={FaHome}
-          label="Featured Homepage"
-          value={destinations.homepage}
-          description="Selected for the main public homepage."
-        />
-        <WritingInsightTile
-          icon={FaBookOpen}
-          label="School Magazine"
-          value={destinations.magazine}
-          description="Published in a magazine issue."
-        />
-        <WritingInsightTile
-          icon={FaGlobeAsia}
-          label="Global Wall"
-          value={destinations.globalWall}
-          description="Visible in the public student writing feed."
-        />
-      </div>
-
-      <div className="mt-5 grid gap-4 lg:grid-cols-2">
-        <div className="card p-4">
-          <h3 className="font-semibold text-ink">Review Status</h3>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {["DRAFT", "SUBMITTED", "APPROVED", "REJECTED"].map((key) => (
-              <span
-                key={key}
-                className="badge badge-neutral text-xs"
-              >
-                {formatWritingLabel(key)}: {status[key] || 0}
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className="card p-4">
-          <h3 className="font-semibold text-ink">Writing Types</h3>
-          {categoryEntries.length === 0 ? (
-            <p className="mt-3 text-xs text-muted">
-              No writing categories yet.
-            </p>
-          ) : (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {categoryEntries.map(([key, count]) => (
-                <span
-                  key={key}
-                  className="badge badge-neutral text-xs"
-                >
-                  {formatWritingLabel(key)}: {count}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+      <dl className="mt-3 grid grid-cols-3 gap-3 text-sm">
+        {counts.map(([label, count]) => (
+          <div key={label}><dt className="text-muted">{label}</dt><dd className="text-xl font-semibold tabular-nums text-ink">{count || 0}</dd></div>
+        ))}
+      </dl>
     </section>
   );
 }
@@ -529,13 +342,9 @@ export default function StudentActivityOverview() {
         />
       )}
 
-      {data?.publicProfileAvailable && data?.student?.id && (
-        <PublicProfileCard studentId={data.student.id} name={firstName} />
-      )}
-
       <WritingActivityInsights summary={data?.writingSummary} />
 
-      <CertificatesAndAchievements achievements={achievements} />
+      <CertificatesAndAchievements achievements={achievements} independent={Boolean(data?.student?.independent)} />
     </div>
   );
 }

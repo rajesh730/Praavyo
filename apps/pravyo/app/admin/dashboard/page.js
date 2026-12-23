@@ -382,11 +382,16 @@ function AdminDashboardContent() {
 
   const deleteSchool = async (school) => {
     try {
-      setConfirmState((current) => (current ? { ...current, busy: true } : current));
+      setConfirmState((current) => (current ? { ...current, busy: true, error: "" } : current));
       setActionFeedback(null);
       const res = await fetch("/api/schools/" + school._id + "/status", { method: "DELETE" });
       const data = await readJson(res);
-      if (!res.ok) throw new Error(data.message || "Failed to delete school");
+      if (!res.ok) {
+        const failure = new Error(data.message || "Failed to delete school");
+        failure.code = data.code;
+        throw failure;
+      }
+      setConfirmState(null);
       setSchools((current) => current.filter((item) => item._id !== school._id));
       setActionFeedback({
         type: "success",
@@ -394,13 +399,13 @@ function AdminDashboardContent() {
         message: (school.schoolName || "School") + " and its setup records were deleted.",
       });
     } catch (error) {
-      setActionFeedback({
-        type: "error",
-        title: "School account was not deleted",
-        message: error.message,
-      });
-    } finally {
-      setConfirmState(null);
+      // Said in the dialog: the page banner is out of sight from the table.
+      setConfirmState((current) => (current ? {
+        ...current,
+        busy: false,
+        error: error.message,
+        blocked: error.code === "SCHOOL_HAS_LINKED_DATA",
+      } : current));
     }
   };
 
@@ -684,10 +689,6 @@ function AdminDashboardContent() {
                   Pending Approvals
                 </h2>
               </div>
-              <p className="max-w-xl text-sm leading-6 text-subtle">
-                Review new school requests before they can manage students,
-                events, notices, and magazine publishing.
-              </p>
             </div>
             {pendingSchools.length === 0 ? (
               <EmptyState
@@ -781,9 +782,6 @@ function AdminDashboardContent() {
                 Registered Schools
               </h2>
             </div>
-            <p className="text-sm text-subtle">
-              Manage access and reset credentials for approved schools.
-            </p>
           </div>
           <div className="mb-4 flex flex-col gap-3 rounded-card border border-line-strong bg-surface p-4 md:flex-row md:items-end">
             <label className="block min-w-0 flex-1">
@@ -888,8 +886,7 @@ function AdminDashboardContent() {
                   <th className="p-3">Phone</th>
                   <th className="p-3">Location</th>
                   <th className="p-3">Status</th>
-                  <th className="p-3">Support</th>
-                  <th className="p-3">Account</th>
+                  <th className="p-3">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -924,46 +921,26 @@ function AdminDashboardContent() {
                             {status}
                           </span>
                         </td>
-                        <td data-label="Support" className="p-3">
-                          <button
-                            onClick={() => requestResetSchoolPassword(school)}
-                            className="btn btn-primary btn-sm flex items-center gap-2 transition-colors"
-                          >
-                            <FaKey />
-                            Reset password
-                          </button>
-                        </td>
                         <td data-cell="actions" className="p-3">
-                          <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap">
-                          <button
-                            onClick={() =>
-                              requestSchoolStatusUpdate(
-                                school,
-                                isActive ? "UNSUBSCRIBED" : "APPROVED"
-                              )
-                            }
-                            className={`btn btn-ghost btn-sm flex items-center gap-2 transition-colors ${
-                              isActive
-                                ? "bg-danger text-ink hover:bg-danger"
-                                : "bg-success text-ink hover:bg-success"
-                            }`}
-                            style={{ color: "#ffffff" }}
-                          >
-                            {isActive ? (
-                              <FaToggleOn style={{ color: "#ffffff" }} />
-                            ) : (
-                              <FaToggleOff style={{ color: "#ffffff" }} />
-                            )}
-                            <span style={{ color: "#ffffff" }}>
+                          <div className="grid w-full grid-cols-2 gap-2 whitespace-nowrap md:w-80">
+                            <button type="button" onClick={() => requestResetSchoolPassword(school)} className="btn btn-secondary btn-sm w-full">
+                              <FaKey />
+                              Reset password
+                            </button>
+                            <button type="button" onClick={() => startEditSchool(school)} className="btn btn-secondary btn-sm w-full">
+                              Edit details
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => requestSchoolStatusUpdate(school, isActive ? "UNSUBSCRIBED" : "APPROVED")}
+                              className={`btn btn-sm w-full ${isActive ? "btn-soft-danger" : "btn-soft"}`}
+                            >
+                              {isActive ? <FaToggleOn /> : <FaToggleOff />}
                               {isActive ? "Deactivate" : "Activate"}
-                            </span>
-                          </button>
-                          <button type="button" onClick={() => startEditSchool(school)} className="btn btn-secondary btn-sm">
-                            Edit details
-                          </button>
-                          <button type="button" onClick={() => requestDeleteSchool(school)} className="btn btn-danger btn-sm">
-                            Delete
-                          </button>
+                            </button>
+                            <button type="button" onClick={() => requestDeleteSchool(school)} className="btn btn-danger btn-sm w-full">
+                              Delete
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -984,7 +961,6 @@ function AdminDashboardContent() {
         <NoticeManager
           scopeMode="platform"
           title="Platform Notice Center"
-          subtitle="Publish platform-wide updates that appear inside school dashboards and notification panels."
         />
       )}
 
@@ -1000,9 +976,6 @@ function AdminDashboardContent() {
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <h1 className="font-semibold text-ink">Platform Events</h1>
-              <p className="mt-1 text-sm text-muted">
-                Manage platform events, school registration, rounds, notices, results, and certificates.
-              </p>
             </div>
             <button
               type="button"
@@ -1125,6 +1098,7 @@ function AdminDashboardContent() {
         confirmLabel={confirmState?.confirmLabel}
         tone={confirmState?.tone}
         busy={Boolean(confirmState?.busy)}
+        confirmDisabled={Boolean(confirmState?.blocked)}
         onClose={() => setConfirmState(null)}
         onConfirm={() => {
           if (confirmState?.type === "school-status") {
@@ -1139,7 +1113,16 @@ function AdminDashboardContent() {
             permanentlyDeleteEvent(confirmState.event._id);
           }
         }}
-      />
+      >
+        {confirmState?.error && (
+          <AlertBanner
+            className="mt-3"
+            type="error"
+            title="School account was not deleted"
+            message={confirmState.error}
+          />
+        )}
+      </ConfirmDialog>
     </DashboardLayout>
   );
 }

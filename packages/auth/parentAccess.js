@@ -149,7 +149,7 @@ export async function getParentChildren(parentId) {
 
   // Resolve every school named by a current enrolment in one query.
   const schoolIds = Array.from(
-    new Set(students.map((s) => String(s.school)).filter(Boolean))
+    new Set(students.filter((s) => s.school).map((s) => String(s.school)))
   );
   const schools = await User.find({ _id: { $in: schoolIds } })
     .select("schoolName name")

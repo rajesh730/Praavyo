@@ -92,7 +92,6 @@ export async function PATCH(request, props) {
           id: String(article._id),
           title: changes.title,
           content: changes.content,
-          category: changes.category,
           tags: changes.tags ?? article.tags ?? [],
           schoolEditedAt: changes.schoolEditedAt,
         },

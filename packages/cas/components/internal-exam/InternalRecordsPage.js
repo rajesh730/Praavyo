@@ -47,10 +47,6 @@ export default function InternalRecordsPage() {
       <PageHeader
         eyebrow={t('Internal Exam', 'आन्तरिक परीक्षा')}
         title={t('Attendance & Activities', 'हाजिरी र क्रियाकलाप')}
-        description={t(
-          'Record each student’s attendance and extra activities for this exam. They print on the exam’s report card.',
-          'यस परीक्षाको लागि प्रत्येक विद्यार्थीको हाजिरी र अतिरिक्त क्रियाकलाप राख्नुहोस्। यी नतिजा पत्रमा छापिन्छन्।',
-        )}
       />
 
       <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label={t('Record type', 'रेकर्ड प्रकार')}>

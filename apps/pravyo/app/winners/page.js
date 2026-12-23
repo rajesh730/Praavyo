@@ -2,6 +2,7 @@ import Link from "next/link";
 import connectDB from "@/lib/infrastructure/db";
 import Achievement from "@/models/Achievement";
 import { getActiveCertificateFilter } from "@/lib/events/certificates";
+import { publicResultIdentity } from "@pravyo/core/independentStudents";
 import { formatPlacement } from "@/lib/shared/displayFormat";
 import PublicExplorePanel from "@/components/public/PublicExplorePanel";
 import PublicSiteNav from "@/components/public/PublicSiteNav";
@@ -42,16 +43,13 @@ async function getWinners() {
     )
     .map((achievement) => ({
     id: String(achievement._id),
-    studentName:
-      achievement.certificateRecipientName ||
-      achievement.student?.name ||
-      "Student",
+    studentName: publicResultIdentity(achievement).name,
     grade: achievement.student?.grade || "",
-    schoolName: achievement.school?.schoolName || "School",
-    schoolHref: achievement.school?._id ? `/schools/${achievement.school._id}` : "/schools",
+    schoolName: publicResultIdentity(achievement).schoolName,
+    schoolHref: achievement.school?._id ? `/schools/${achievement.school._id}` : "",
     eventTitle: achievement.event?.title || achievement.title || "Event",
     eventHref: achievement.event?._id ? `/events/${achievement.event._id}` : "/events",
-    certificateHref: achievement.certificateUrl || "",
+    certificateHref: publicResultIdentity(achievement).certificateUrl,
     placement: achievement.placement,
     date: achievement.awardedAt,
   }));
@@ -74,13 +72,15 @@ function WinnerCard({ winner, featured = false }) {
           <p className="mt-2 text-sm text-muted">
             {winner.eventTitle}
           </p>
-          <Link
-            href={winner.schoolHref}
-            className="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-brand-strong"
-          >
-            <FaSchool />
-            {winner.schoolName}
-          </Link>
+          {winner.schoolHref && (
+            <Link
+              href={winner.schoolHref}
+              className="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-brand-strong"
+            >
+              <FaSchool />
+              {winner.schoolName}
+            </Link>
+          )}
         </div>
       </div>
 
@@ -121,7 +121,7 @@ function WinnerCard({ winner, featured = false }) {
 export default async function WinnersPage() {
   const winners = await getWinners();
   const featured = winners[0] || null;
-  const schools = new Set(winners.map((winner) => winner.schoolName)).size;
+  const schools = new Set(winners.filter((winner) => winner.schoolHref).map((winner) => winner.schoolName)).size;
 
   return (
     <main className="min-h-screen bg-surface text-ink">
@@ -133,9 +133,6 @@ export default async function WinnersPage() {
         <div className="min-w-0 space-y-4">
           <section>
             <h1 className="font-semibold text-ink">Winners</h1>
-            <p className="mt-1 text-sm text-muted">
-              Students who won, with their event, school and certificate.
-            </p>
             {winners.length > 0 && (
               <p className="mt-2 text-sm text-ink">
                 <strong>{winners.length}</strong> {winners.length === 1 ? "award" : "awards"} from <strong>{schools}</strong>{" "}

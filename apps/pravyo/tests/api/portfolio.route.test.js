@@ -7,7 +7,7 @@ jest.mock("@/models/User", () => ({ __esModule: true, default: {} }));
 jest.mock("@pravyo/db/models/PortfolioEntry", () => ({
   __esModule: true,
   PORTFOLIO_KINDS: ["COURSE", "AWARD", "EXPERIENCE", "OTHER"],
-  default: { find: jest.fn(), findOne: jest.fn(), countDocuments: jest.fn(), create: jest.fn() },
+  default: { find: jest.fn(), findOne: jest.fn(), exists: jest.fn(), countDocuments: jest.fn(), create: jest.fn() },
 }));
 
 import { getServerSession } from "next-auth";
@@ -55,7 +55,7 @@ describe("portfolio for a student who left the school (lifelong mode)", () => {
     PortfolioEntry.find.mockReturnValue(chain([]));
     const response = await GET(new Request("http://localhost/api/portfolio"));
     expect(response.status).toBe(200);
-    expect(Student.findOne.mock.calls[0][0].status).toEqual({ $in: ["ACTIVE", "ALUMNI", "GRADUATED", "TRANSFERRED_OUT"] });
+    expect(Student.findOne.mock.calls[0][0].status).toEqual({ $in: ["ACTIVE", "ALUMNI", "GRADUATED", "TRANSFERRED_OUT", "INDEPENDENT"] });
     expect(PortfolioEntry.find).toHaveBeenCalledWith({ student: STUDENT_ID, isDeleted: { $ne: true } });
   });
 
@@ -69,11 +69,11 @@ describe("portfolio for a student who left the school (lifelong mode)", () => {
     expect(body.data.entry.trust).toBe("SELF_ADDED");
   });
 
-  it("stores public visibility only when the owner chooses it", async () => {
+  it("ignores a visibility sent with one entry: the whole portfolio is private or public", async () => {
     PortfolioEntry.countDocuments.mockResolvedValue(0);
     PortfolioEntry.create.mockImplementation(async (doc) => ({ toObject: () => ({ _id: ENTRY_ID, ...doc }) }));
     await POST(json({ kind: "EXPERIENCE", title: "Science teacher", visibility: "PUBLIC" }));
-    expect(PortfolioEntry.create).toHaveBeenCalledWith(expect.objectContaining({ visibility: "PUBLIC" }));
+    expect(PortfolioEntry.create).toHaveBeenCalledWith(expect.objectContaining({ visibility: "PRIVATE" }));
   });
 
   it("refuses an entry past the limit", async () => {

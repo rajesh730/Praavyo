@@ -139,11 +139,6 @@ All its certificates are deleted. Students and parents will no longer see them. 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-ink">Performance programs</h2>
-          <p className="text-sm text-muted">
-            {isSchool
-              ? "Programs without competition, like Dashain or Tihar. Students who perform get a participation certificate."
-              : "Programs your school gave you to run."}
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {years.length > 0 && (
@@ -242,7 +237,6 @@ function CertificatesDialog({ program, onClose }) {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 id="program-certificates-title" className="text-lg font-bold text-ink">{program.title}</h2>
-            <p className="text-sm text-muted">Certificates of every student marked as success.</p>
           </div>
           <button type="button" onClick={onClose} className="btn-icon btn-ghost btn-sm -mr-1 -mt-1" aria-label="Close">
             <X aria-hidden size={18} />
@@ -1236,7 +1230,6 @@ function TeachersPanel({ program, teachers, busy, onSave }) {
   return (
     <div className="p-4">
       <p className="flex items-center gap-2 text-sm font-semibold text-ink"><Users aria-hidden size={16} className="text-brand" /> Teachers in charge</p>
-      <p className="text-sm text-muted">They run this program from their own dashboard: names and marking who performed.</p>
       {program.assignedTeachers.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-2">
           {program.assignedTeachers.map((teacher) => (

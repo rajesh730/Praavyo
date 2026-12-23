@@ -12,6 +12,7 @@ const MAX_BYTES_BY_PURPOSE = {
   PORTFOLIO_IMAGE: 1_500_000,
   GALLERY_IMAGE: 1_200_000,
   ORGANIZER_LOGO: 800_000,
+  PROFILE_PHOTO: 400_000,
 };
 
 export default function ImageUploadField({
