@@ -6,6 +6,9 @@ import RoundParticipant from "@/models/RoundParticipant";
 import EventNotice from "@/models/EventNotice";
 import Event from "@/models/Event";
 import Achievement from "@/models/Achievement";
+import { cleanEventTime, cleanPlace, whenAndWhere, whenOrWhereChanged } from "@/lib/events/eventWhen";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
+import { notifyRoundPlan } from "@/lib/notifications/eventRegistrationNotifications";
 import { getManageableEventOrResponse } from "@/lib/events/eventRoundAccess";
 import { getLatestRound } from "@/lib/events/competitionFlow";
 
@@ -18,9 +21,10 @@ function cleanRoundPayload(body) {
   }
   if (body.date !== undefined) payload.date = body.date || null;
   if (body.startTime !== undefined) {
-    payload.startTime = String(body.startTime).trim();
+    payload.startTime = cleanEventTime(body.startTime);
   }
-  if (body.endTime !== undefined) payload.endTime = String(body.endTime).trim();
+  if (body.endTime !== undefined) payload.endTime = cleanEventTime(body.endTime);
+  if (body.location !== undefined) payload.location = cleanPlace(body.location);
   if (body.submissionDeadline !== undefined) {
     payload.submissionDeadline = body.submissionDeadline || null;
   }
@@ -92,11 +96,19 @@ export async function PATCH(req, props) {
       );
     }
 
+    const planBefore = { date: round.date, startTime: round.startTime, endTime: round.endTime, location: round.location };
     Object.assign(round, payload);
     if (payload.isFinal !== undefined) {
       round.roundType = payload.isFinal ? "FINAL" : "REGULAR";
     }
     await round.save();
+
+    if (whenOrWhereChanged(planBefore, round) && whenAndWhere(round)) {
+      const entries = await RoundParticipant.find({ event: params.id, round: round._id, status: { $ne: "DISQUALIFIED" } })
+        .select("student school")
+        .lean();
+      if (entries.length) runAfterResponse(() => notifyRoundPlan({ event, round, entries }));
+    }
 
     return NextResponse.json({ message: "Round updated", round });
   } catch (error) {

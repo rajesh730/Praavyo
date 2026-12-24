@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { countsInGpa } from '@pravyo/core/casGrading';
 import { EXAMINED_FILTER, studentTakesSubject } from '@pravyo/core/subjectScope';
 import connectDB from '@pravyo/db';
 import Student from '@pravyo/db/models/Student';
@@ -13,7 +14,7 @@ import ensureCasIndexes from '../shared/casIndexes.js';
 import { assert, sameId } from '../http/casAccess.js';
 import { assertProgressAccess } from './casProgressAccess.js';
 import { assertTeacherExamAssignment } from '../exams/casTeacherAssignmentService.js';
-import { sheetInput, sheetQuery, studentProgressQuery, themesQuery } from '../validation/casValidation.js';
+import { notAttemptedInput, sheetInput, sheetQuery, studentProgressQuery, themesQuery } from '../validation/casValidation.js';
 import {
   canReassess, getAcceptedLevel, needsReassessment,
 } from '@pravyo/core/casResults';
@@ -21,6 +22,8 @@ import { validateAssessmentDate, kathmanduToday } from '@pravyo/core/casDates';
 import { loadAcademicYear } from '../shared/casContext.js';
 import { summariseRows } from '../client/sheetTotals.js';
 import { bookThemeMetadata } from './casBookThemes.js';
+import { notAttemptedByStudent, recordNotAttempted } from './casNotAttempted.js';
+import { holdMarks } from './casMarksGate.js';
 import { assessmentColumns } from '../curriculum/casBilingual.js';
 import { usesResultSheet } from './casResultSheet.js';
 
@@ -42,19 +45,45 @@ const reportScope = (actor, year, student) => ({
 });
 
 export const PUBLISHED_LOCK_MESSAGE =
-  'This result is published, so its marks are locked. The school can unpublish the exam in Manage Exams to make changes.';
+  'This result is published, so its marks are locked. The school can correct one student in Published Results, or unpublish the grade.';
 
 /**
  * True when this student's report card for this exam is published. A
  * published card is what the parent reads, so its marks stay fixed until the
- * school unpublishes the whole exam for the grade (Manage Exams), edits, and
- * publishes again. Legacy whole-year cards (no exam) predate exams and do not
- * lock exam marks.
+ * school corrects that one card (casCorrectionService) or unpublishes the whole
+ * grade, edits, and publishes again. Legacy whole-year cards (no exam) predate
+ * exams and do not lock exam marks.
  */
 async function isPublishedForExam(actor, year, student, exam, session = null) {
   return Boolean(await CasReport.exists({
     ...reportScope(actor, year, student), exam, status: 'PUBLISHED',
   }).session(session));
+}
+
+/** Whether a student has any mark in one subject of one exam, whatever the theme. */
+async function hasMarks(subjectScope, session = null) {
+  return Boolean(await CasAssessment.exists({ ...subjectScope, 'attempts.0': { $exists: true } }).session(session));
+}
+
+/** What a book page says about its whole subject: any marks yet, or "Didn't attempt". */
+async function subjectState(subjectScope, session = null) {
+  const missed = await notAttemptedByStudent({ ...subjectScope, students: [subjectScope.student] }, session);
+  return {
+    subjectMarked: await hasMarks(subjectScope, session),
+    notAttempted: Boolean(missed.get(String(subjectScope.student))?.has(String(subjectScope.subject))),
+  };
+}
+
+/** Note on a student's prepared (draft) cards that the marks have moved on. */
+async function touchDraftReports(scope, session) {
+  const drafts = await CasReport.find({ ...scope, status: 'DRAFT' }).select('_id').session(session).lean();
+  if (!drafts.length) return;
+  const lock = await CasReport.updateMany(
+    { ...scope, _id: { $in: drafts.map((report) => report._id) }, status: 'DRAFT' },
+    { $inc: { assessmentRevision: 1 } },
+    { session },
+  );
+  assert(lock.matchedCount === drafts.length, 'A report changed while saving. Reload before saving.', 409);
 }
 
 async function subjectAndOutcomes(actor, { grade, subject }, session = null) {
@@ -72,7 +101,7 @@ function serializeSubject(subject) {
   return {
     id: String(subject._id), code: subject.code,
     titleEn: subject.titleEn, titleNe: subject.titleNe || '',
-    creditHours: subject.creditHours ?? null,
+    creditHours: subject.creditHours ?? null, countsInGpa: countsInGpa(subject),
   };
 }
 
@@ -163,7 +192,7 @@ async function studentAndEnrollment(actor, data, year, session = null, subjectRo
   return { student, enrollment };
 }
 
-function serializeAssessmentRow(outcome, index, record) {
+export function serializeAssessmentRow(outcome, index, record) {
   const attempts = record?.attempts || [];
   const initial = attempts.find((attempt) => attempt.attemptType === 'INITIAL');
   const reassessments = attempts.filter((attempt) => attempt.attemptType === 'REASSESSMENT');
@@ -194,7 +223,7 @@ function themeRemarkText(remarkRecord, rows) {
     .slice(0, 1000);
 }
 
-function serializeSheet({ actor, data, year, subjectRow, allOutcomes, student, enrollment, records, remarkRecord, locked }) {
+function serializeSheet({ actor, data, year, subjectRow, allOutcomes, student, enrollment, records, remarkRecord, locked, state }) {
   const outcomes = allOutcomes.filter((outcome) => themeIdentity(outcome) === data.themeKey);
   const byOutcome = new Map(records.map((record) => [String(record.outcome), record]));
   const rows = outcomes.map((outcome, index) =>
@@ -208,7 +237,7 @@ function serializeSheet({ actor, data, year, subjectRow, allOutcomes, student, e
       id: String(student._id), name: student.name,
       rollNumber: enrollment.rollNumber || student.rollNumber || '',
     },
-    rows, totals: gradeTotals(data.grade, rows), locked, today: kathmanduToday(),
+    rows, totals: gradeTotals(data.grade, rows), locked, ...state, today: kathmanduToday(),
     resultAvailable: usesResultSheet(data.grade),
     canRecord: actor.role === 'SCHOOL_ADMIN' || actor.role === 'TEACHER',
   };
@@ -229,27 +258,24 @@ export async function loadStudentSheet(actor, input) {
   assert(outcomes.length, 'That theme has no learning outcomes', 404);
   assert(await CasThemeExam.exists({ school: actor.school, academicYear: year.id, grade: data.grade, subject: subjectRow._id, themeKey: data.themeKey, exam: exam._id }), 'This theme is not assigned to the selected exam', 409);
   const { student, enrollment } = await studentAndEnrollment(actor, data, year, null, subjectRow);
-  const [records, remarkRecord, locked] = await Promise.all([
-    CasAssessment.find({
-      ...reportScope(actor, year, student._id),
-      grade: data.grade, subject: subjectRow._id,
-      exam: exam._id,
-      outcome: { $in: outcomes.map((outcome) => outcome._id) },
-    }).lean(),
-    CasThemeRemark.findOne({
-      ...reportScope(actor, year, student._id),
-      exam: exam._id, grade: data.grade, subject: subjectRow._id, themeKey: data.themeKey,
-    }).lean(),
+  const subjectScope = {
+    ...reportScope(actor, year, student._id), exam: exam._id, grade: data.grade, subject: subjectRow._id,
+  };
+  const [records, remarkRecord, locked, state] = await Promise.all([
+    CasAssessment.find({ ...subjectScope, outcome: { $in: outcomes.map((outcome) => outcome._id) } }).lean(),
+    CasThemeRemark.findOne({ ...subjectScope, themeKey: data.themeKey }).lean(),
     isPublishedForExam(actor, year, student._id, exam._id),
+    subjectState(subjectScope),
   ]);
-  return serializeSheet({ actor, data, year, subjectRow, allOutcomes, student, enrollment, records, remarkRecord, locked });
+  return serializeSheet({ actor, data, year, subjectRow, allOutcomes, student, enrollment, records, remarkRecord, locked, state });
 }
 
 /**
  * How far each student's marks are entered for one exam in one subject: the
  * learning outcomes of every theme assigned to that exam, and how many of them
  * carry a score. Drives the green / yellow / red marks in the Assessment
- * student list. Returns null when the exam has no outcomes in this subject.
+ * student list, where "Didn't attempt" counts as done. Returns null when the
+ * exam has no outcomes in this subject.
  */
 export async function examMarkProgress(actor, { academicYear, grade, subject, exam }) {
   await connectDB();
@@ -278,9 +304,11 @@ export async function examMarkProgress(actor, { academicYear, grade, subject, ex
     if (!assessed.has(key)) assessed.set(key, new Set());
     assessed.get(key).add(String(record.outcome));
   }
+  const missed = await notAttemptedByStudent({ school: actor.school, academicYear: year.id, exam: examRow._id, grade });
   return {
     total: examOutcomes.length,
     assessedFor: (studentId) => assessed.get(String(studentId))?.size || 0,
+    notAttemptedFor: (studentId) => Boolean(missed.get(String(studentId))?.has(String(subjectRow._id))),
   };
 }
 
@@ -336,18 +364,18 @@ export async function buildStudentSubjectProgress(actor, input) {
 
   // Only the school sees marks as they are entered. Teachers, parents and the
   // student see progress from PUBLISHED results only: the exams whose report
-  // card is published for this student (a published whole-year card counts
-  // for every exam).
+  // card is out for this student. A whole-year card from before exams existed
+  // covers only the marks saved without an exam, never another exam's.
   const publishedOnly = actor.role !== 'SCHOOL_ADMIN';
-  let publishedExams = null;
+  const examFilter = {};
   if (publishedOnly) {
-    const published = await CasReport.find({ ...reportScope(actor, year, student._id), status: 'PUBLISHED' })
-      .select('exam').lean();
-    if (!published.some((report) => !report.exam)) {
-      publishedExams = published.map((report) => report.exam).filter(Boolean);
-    }
+    const cards = await CasReport.find({ ...reportScope(actor, year, student._id), status: 'PUBLISHED' })
+      .select('exam publishedAt').lean();
+    const now = Date.now();
+    examFilter.exam = {
+      $in: cards.filter((card) => !card.publishedAt || card.publishedAt <= now).map((card) => card.exam || null),
+    };
   }
-  const examFilter = publishedExams ? { exam: { $in: publishedExams } } : {};
 
   const records = await CasAssessment.find({
     ...reportScope(actor, year, student._id),
@@ -427,237 +455,318 @@ export async function saveSheet(actor, input) {
   const year = await loadAcademicYear(actor, data.academicYear);
   const exam = await CasExam.findOne({ _id: data.exam, school: actor.school, academicYear: year.id, status: 'ACTIVE' }).lean();
   assert(exam, 'Exam unavailable for this academic year', 404);
+  return mongoose.connection.transaction((session) => savePage(actor, { data, year, exam }, session));
+}
 
-  return mongoose.connection.transaction(async (session) => {
-    const { subjectRow, outcomes: allOutcomes } = await subjectAndOutcomes(actor, data, session);
-    await assertTeacherExamAssignment(actor, {
-      academicYear: year.id, exam: exam._id, grade: data.grade, subject: subjectRow._id,
-    }, session);
-    const outcomes = allOutcomes.filter((outcome) => themeIdentity(outcome) === data.themeKey);
-    assert(outcomes.length, 'That theme has no learning outcomes', 404);
-    assert(await CasThemeExam.exists({ school: actor.school, academicYear: year.id, grade: data.grade, subject: subjectRow._id, themeKey: data.themeKey, exam: exam._id }).session(session), 'This theme is not assigned to the selected exam', 409);
-    const byOutcome = new Map(outcomes.map((outcome) => [String(outcome._id), outcome]));
-    assert(data.rows.every((row) => byOutcome.has(row.outcome.toLowerCase())),
-      'Every learning outcome must belong to the selected grade, subject and theme', 409);
-    const { student, enrollment } = await studentAndEnrollment(actor, data, year, session, subjectRow);
-    const scope = reportScope(actor, year, student._id);
-    assert(!await isPublishedForExam(actor, year, student._id, exam._id, session), PUBLISHED_LOCK_MESSAGE, 409);
-    const draftReports = await CasReport.find({ ...scope, status: 'DRAFT' }).session(session).lean();
+/**
+ * Save one book page inside a transaction. `correcting` is the only way past the
+ * lock on published marks: the school correcting one student's card, which
+ * writes the card and the history in the same transaction.
+ */
+export async function savePage(actor, { data, year, exam, correcting = false }, session) {
+  const { subjectRow, outcomes: allOutcomes } = await subjectAndOutcomes(actor, data, session);
+  await assertTeacherExamAssignment(actor, {
+    academicYear: year.id, exam: exam._id, grade: data.grade, subject: subjectRow._id,
+  }, session);
+  const outcomes = allOutcomes.filter((outcome) => themeIdentity(outcome) === data.themeKey);
+  assert(outcomes.length, 'That theme has no learning outcomes', 404);
+  assert(await CasThemeExam.exists({ school: actor.school, academicYear: year.id, grade: data.grade, subject: subjectRow._id, themeKey: data.themeKey, exam: exam._id }).session(session), 'This theme is not assigned to the selected exam', 409);
+  const byOutcome = new Map(outcomes.map((outcome) => [String(outcome._id), outcome]));
+  assert(data.rows.every((row) => byOutcome.has(row.outcome.toLowerCase())),
+    'Every learning outcome must belong to the selected grade, subject and theme', 409);
+  const { student, enrollment } = await studentAndEnrollment(actor, data, year, session, subjectRow);
+  const scope = reportScope(actor, year, student._id);
+  assert(correcting || !await isPublishedForExam(actor, year, student._id, exam._id, session), PUBLISHED_LOCK_MESSAGE, 409);
+  const recordScope = { ...scope, exam: exam._id, grade: data.grade, subject: subjectRow._id };
+  const records = await CasAssessment.find({
+    ...recordScope, outcome: { $in: outcomes.map((outcome) => outcome._id) },
+  }).session(session).lean();
+  const recordsByOutcome = new Map(records.map((record) => [String(record.outcome), record]));
+  const changes = [];
+  for (const row of data.rows) {
+    const outcome = byOutcome.get(row.outcome.toLowerCase());
+    const existing = recordsByOutcome.get(String(outcome._id));
+    const attempts = existing?.attempts || [];
+    const revision = existing?.revision ?? attempts.length;
+    assert(revision === row.revision,
+      'Someone else updated this page while you were working. Reload before saving.', 409);
 
-    const recordScope = { ...scope, exam: exam._id, grade: data.grade, subject: subjectRow._id };
-    const records = await CasAssessment.find({
-      ...recordScope, outcome: { $in: outcomes.map((outcome) => outcome._id) },
-    }).session(session).lean();
-    const recordsByOutcome = new Map(records.map((record) => [String(record.outcome), record]));
-    const changes = [];
-    for (const row of data.rows) {
-      const outcome = byOutcome.get(row.outcome.toLowerCase());
-      const existing = recordsByOutcome.get(String(outcome._id));
-      const attempts = existing?.attempts || [];
-      const revision = existing?.revision ?? attempts.length;
-      assert(revision === row.revision,
-        'Someone else updated this page while you were working. Reload before saving.', 409);
+    const nextAttempts = attempts.map((attempt) => ({
+      ...attempt,
+      revisions: [...(attempt.revisions || [])],
+    }));
+    const initialIndex = nextAttempts.findIndex((attempt) => attempt.attemptType === 'INITIAL');
+    const reassessmentIndexes = nextAttempts
+      .map((attempt, index) => (attempt.attemptType === 'REASSESSMENT' ? index : null))
+      .filter((index) => index !== null);
+    const latestIndex = reassessmentIndexes.at(-1);
+    const initial = initialIndex >= 0 ? nextAttempts[initialIndex] : null;
+    const latest = latestIndex != null ? nextAttempts[latestIndex] : null;
+    let attemptsChanged = false;
+    const removed = [];
 
-      const nextAttempts = attempts.map((attempt) => ({
-        ...attempt,
-        revisions: [...(attempt.revisions || [])],
-      }));
-      const initialIndex = nextAttempts.findIndex((attempt) => attempt.attemptType === 'INITIAL');
-      const reassessmentIndexes = nextAttempts
-        .map((attempt, index) => (attempt.attemptType === 'REASSESSMENT' ? index : null))
-        .filter((index) => index !== null);
-      const latestIndex = reassessmentIndexes.at(-1);
-      const initial = initialIndex >= 0 ? nextAttempts[initialIndex] : null;
-      const latest = latestIndex != null ? nextAttempts[latestIndex] : null;
-      let attemptsChanged = false;
-      const removed = [];
-
-      // Until the result is published (checked above), a mistaken score can be
-      // corrected or removed. A correction keeps the replaced value in the
-      // attempt's `revisions`; a removal keeps the whole attempt in
-      // `removedAttempts`, so the record stays auditable.
-      if (initial && row.regularLevel === null) {
-        // Clearing the regular score clears the outcome: extra support cannot
-        // stand without a regular assessment.
-        removed.push(...nextAttempts.map((attempt) => removedAttempt(attempt, actor)));
-        nextAttempts.length = 0;
-        attemptsChanged = true;
-      } else if (initial) {
-        const patch = {};
-        if (initial.level !== row.regularLevel) patch.level = row.regularLevel;
-        if (initial.assessmentDate !== row.regularDate) {
-          const date = validateAssessmentDate({ value: row.regularDate, academicYear: year });
-          const nextAfterInitial = nextAttempts.find((attempt, index) => index > initialIndex);
-          assert(!nextAfterInitial || date <= nextAfterInitial.assessmentDate,
-            `The regular assessment date for ${outcome.code} must be on or before the first reassessment.`, 409);
-          patch.assessmentDate = date;
-        }
-        if (Object.keys(patch).length) {
-          nextAttempts[initialIndex] = correctAttempt(initial, patch, actor);
-          attemptsChanged = true;
-        }
-      }
-      if (latest && row.remedialLevel === null && nextAttempts.length) {
-        // Removing the extra-support score removes every reassessment: the
-        // page shows only the latest, and an older one must not reappear.
-        removed.push(...nextAttempts
-          .filter((attempt) => attempt.attemptType === 'REASSESSMENT')
-          .map((attempt) => removedAttempt(attempt, actor)));
-        nextAttempts.splice(0, nextAttempts.length, ...nextAttempts.filter((attempt) => attempt.attemptType !== 'REASSESSMENT'));
-        attemptsChanged = true;
-      }
-      if (nextAttempts.length && row.remedialLevel !== null) {
-        // A corrected regular score of 4 cannot carry extra support.
-        const regularOnly = nextAttempts.filter((attempt) => attempt.attemptType === 'INITIAL');
-        assert(canReassess(regularOnly),
-          `${outcome.code} scored 4, so it has no extra-support assessment. Clear that score first.`, 409);
-      }
-
-      if (!initial && row.regularLevel !== null) {
+    // Until the result is published (checked above), a mistaken score can be
+    // corrected or removed. A correction keeps the replaced value in the
+    // attempt's `revisions`; a removal keeps the whole attempt in
+    // `removedAttempts`, so the record stays auditable.
+    if (initial && row.regularLevel === null) {
+      // Clearing the regular score clears the outcome: extra support cannot
+      // stand without a regular assessment.
+      removed.push(...nextAttempts.map((attempt) => removedAttempt(attempt, actor)));
+      nextAttempts.length = 0;
+      attemptsChanged = true;
+    } else if (initial) {
+      const patch = {};
+      if (initial.level !== row.regularLevel) patch.level = row.regularLevel;
+      if (initial.assessmentDate !== row.regularDate) {
         const date = validateAssessmentDate({ value: row.regularDate, academicYear: year });
-        nextAttempts.push(makeAttempt(actor, 'INITIAL', nextAttempts.length + 1, row.regularLevel, date));
+        const nextAfterInitial = nextAttempts.find((attempt, index) => index > initialIndex);
+        assert(!nextAfterInitial || date <= nextAfterInitial.assessmentDate,
+          `The regular assessment date for ${outcome.code} must be on or before the first reassessment.`, 409);
+        patch.assessmentDate = date;
+      }
+      if (Object.keys(patch).length) {
+        nextAttempts[initialIndex] = correctAttempt(initial, patch, actor);
         attemptsChanged = true;
       }
+    }
+    if (latest && row.remedialLevel === null && nextAttempts.length) {
+      // Removing the extra-support score removes every reassessment: the
+      // page shows only the latest, and an older one must not reappear.
+      removed.push(...nextAttempts
+        .filter((attempt) => attempt.attemptType === 'REASSESSMENT')
+        .map((attempt) => removedAttempt(attempt, actor)));
+      nextAttempts.splice(0, nextAttempts.length, ...nextAttempts.filter((attempt) => attempt.attemptType !== 'REASSESSMENT'));
+      attemptsChanged = true;
+    }
+    if (nextAttempts.length && row.remedialLevel !== null) {
+      // A corrected regular score of 4 cannot carry extra support.
+      const regularOnly = nextAttempts.filter((attempt) => attempt.attemptType === 'INITIAL');
+      assert(canReassess(regularOnly),
+        `${outcome.code} scored 4, so it has no extra-support assessment. Clear that score first.`, 409);
+    }
 
-      if (row.remedialLevel !== null) {
-        const currentLatestIndex = nextAttempts
-          .map((attempt, index) => (attempt.attemptType === 'REASSESSMENT' ? index : null))
-          .filter((index) => index !== null)
-          .at(-1);
-        const currentLatest = currentLatestIndex != null ? nextAttempts[currentLatestIndex] : null;
-        if (currentLatest) {
-          const levelChanged = currentLatest.level !== row.remedialLevel;
-          const dateChanged = currentLatest.assessmentDate !== row.remedialDate;
-          const shouldAppend =
-            levelChanged &&
-            dateChanged &&
-            row.remedialDate > currentLatest.assessmentDate &&
-            canReassess(nextAttempts);
+    if (!initial && row.regularLevel !== null) {
+      const date = validateAssessmentDate({ value: row.regularDate, academicYear: year });
+      nextAttempts.push(makeAttempt(actor, 'INITIAL', nextAttempts.length + 1, row.regularLevel, date));
+      attemptsChanged = true;
+    }
 
-          if (shouldAppend) {
-            const date = validateAssessmentDate({
-              value: row.remedialDate, academicYear: year, previousAttempt: currentLatest,
-            });
-            nextAttempts.push(
-              makeAttempt(actor, 'REASSESSMENT', nextAttempts.length + 1, row.remedialLevel, date),
-            );
-            attemptsChanged = true;
-          } else if (levelChanged || dateChanged) {
-            const historyBeforeLatest = nextAttempts.slice(0, currentLatestIndex);
-            assert(historyBeforeLatest.length > 0, 'Record the regular assessment before extra support');
-            const date = validateAssessmentDate({
-              value: row.remedialDate, academicYear: year, previousAttempt: historyBeforeLatest.at(-1),
-            });
-            nextAttempts[currentLatestIndex] = correctAttempt(
-              currentLatest,
-              { level: row.remedialLevel, assessmentDate: date },
-              actor,
-            );
-            attemptsChanged = true;
-          }
-        } else {
-          assert(nextAttempts.length > 0, 'Record the regular assessment before extra support');
-          assert(canReassess(nextAttempts),
-            `${outcome.code} scored 4 and cannot be reassessed.`, 409);
+    if (row.remedialLevel !== null) {
+      const currentLatestIndex = nextAttempts
+        .map((attempt, index) => (attempt.attemptType === 'REASSESSMENT' ? index : null))
+        .filter((index) => index !== null)
+        .at(-1);
+      const currentLatest = currentLatestIndex != null ? nextAttempts[currentLatestIndex] : null;
+      if (currentLatest) {
+        const levelChanged = currentLatest.level !== row.remedialLevel;
+        const dateChanged = currentLatest.assessmentDate !== row.remedialDate;
+        const shouldAppend =
+          levelChanged &&
+          dateChanged &&
+          row.remedialDate > currentLatest.assessmentDate &&
+          canReassess(nextAttempts);
+
+        if (shouldAppend) {
           const date = validateAssessmentDate({
-            value: row.remedialDate, academicYear: year, previousAttempt: nextAttempts.at(-1),
+            value: row.remedialDate, academicYear: year, previousAttempt: currentLatest,
           });
           nextAttempts.push(
             makeAttempt(actor, 'REASSESSMENT', nextAttempts.length + 1, row.remedialLevel, date),
           );
           attemptsChanged = true;
+        } else if (levelChanged || dateChanged) {
+          const historyBeforeLatest = nextAttempts.slice(0, currentLatestIndex);
+          assert(historyBeforeLatest.length > 0, 'Record the regular assessment before extra support');
+          const date = validateAssessmentDate({
+            value: row.remedialDate, academicYear: year, previousAttempt: historyBeforeLatest.at(-1),
+          });
+          nextAttempts[currentLatestIndex] = correctAttempt(
+            currentLatest,
+            { level: row.remedialLevel, assessmentDate: date },
+            actor,
+          );
+          attemptsChanged = true;
         }
+      } else {
+        assert(nextAttempts.length > 0, 'Record the regular assessment before extra support');
+        assert(canReassess(nextAttempts),
+          `${outcome.code} scored 4 and cannot be reassessed.`, 409);
+        const date = validateAssessmentDate({
+          value: row.remedialDate, academicYear: year, previousAttempt: nextAttempts.at(-1),
+        });
+        nextAttempts.push(
+          makeAttempt(actor, 'REASSESSMENT', nextAttempts.length + 1, row.remedialLevel, date),
+        );
+        attemptsChanged = true;
       }
-      assert(nextAttempts.length <= 20, 'Maximum attempts reached for this outcome', 409);
-      // Remarks are per theme now (below), so only score changes write a row.
-      if (!attemptsChanged) continue;
-      changes.push({ outcome, existing, revision, attempts: nextAttempts, removed });
     }
+    assert(nextAttempts.length <= 20, 'Maximum attempts reached for this outcome', 409);
+    // Remarks are per theme now (below), so only score changes write a row.
+    if (!attemptsChanged) continue;
+    changes.push({ outcome, existing, revision, attempts: nextAttempts, removed });
+  }
 
-    // A write to the same draft document serializes with publication. A plain
-    // read of status would permit a publisher and a sheet save to pass together.
-    if (changes.length && draftReports.length) {
-      const lock = await CasReport.updateMany(
-        { ...scope, _id: { $in: draftReports.map((report) => report._id) }, status: 'DRAFT' },
-        { $inc: { assessmentRevision: 1 } },
-        { session },
-      );
-      assert(lock.matchedCount === draftReports.length, 'A report changed while saving. Reload before saving.', 409);
-    }
+  if (changes.length) {
+    await holdMarks({
+      school: actor.school, academicYear: year.id, grade: data.grade, subject: subjectRow._id, themeKey: data.themeKey, exam: exam._id,
+    }, session);
+    await touchDraftReports(scope, session);
+  }
+  // A mark says the student did attempt the subject.
+  if (changes.some((change) => change.attempts.length)) {
+    await recordNotAttempted(actor, recordScope, false, session);
+  }
 
-    for (const change of changes) {
-      const { outcome, existing, revision, attempts, removed } = change;
-      const acceptedLevel = getAcceptedLevel(attempts);
-      let saved;
-      if (existing) {
-        const revisionScope = existing.revision == null
-          ? { revision: { $exists: false } } : { revision };
-        saved = await CasAssessment.findOneAndUpdate(
-          { ...recordScope, _id: existing._id, ...revisionScope },
-          {
-            $set: {
-              attempts,
-              acceptedLevel,
-              revision: revision + 1,
-            },
-            ...(removed.length ? { $push: { removedAttempts: { $each: removed } } } : {}),
+  for (const change of changes) {
+    const { outcome, existing, revision, attempts, removed } = change;
+    const acceptedLevel = getAcceptedLevel(attempts);
+    let saved;
+    if (existing) {
+      const revisionScope = existing.revision == null
+        ? { revision: { $exists: false } } : { revision };
+      saved = await CasAssessment.findOneAndUpdate(
+        { ...recordScope, _id: existing._id, ...revisionScope },
+        {
+          $set: {
+            attempts,
+            acceptedLevel,
+            revision: revision + 1,
           },
+          ...(removed.length ? { $push: { removedAttempts: { $each: removed } } } : {}),
+        },
+        { returnDocument: 'after', session, runValidators: true },
+      ).lean();
+      assert(saved, 'This result changed while saving. Reload before saving.', 409);
+    } else {
+      const [created] = await CasAssessment.create([{
+        ...recordScope, studentName: student.name,
+        rollNumber: enrollment.rollNumber || student.rollNumber || '',
+        subjectCode: outcome.subjectCode, outcome: outcome._id, outcomeCode: outcome.code,
+        attempts, acceptedLevel, revision: 1,
+      }], { session });
+      saved = created.toObject();
+    }
+    recordsByOutcome.set(String(outcome._id), saved);
+  }
+
+  // The theme's one remark, revision-checked like the score rows.
+  const remarkScope = {
+    ...scope, exam: exam._id, grade: data.grade, subject: subjectRow._id, themeKey: data.themeKey,
+  };
+  let remarkRecord = await CasThemeRemark.findOne(remarkScope).session(session).lean();
+  let remarkSaved = false;
+  if (data.themeRemarks !== undefined) {
+    const currentText = themeRemarkText(remarkRecord, outcomes.map((outcome, index) =>
+      serializeAssessmentRow(outcome, index, recordsByOutcome.get(String(outcome._id)))));
+    if (data.themeRemarks !== currentText) {
+      const remarkRevision = remarkRecord?.revision ?? 0;
+      assert(remarkRevision === data.themeRemarksRevision,
+        'Someone else updated this page while you were working. Reload before saving.', 409);
+      const by = {
+        updatedByModel: actor.role === 'TEACHER' ? 'Teacher' : 'User',
+        updatedBy: actor.id,
+        updatedByName: actor.name || '',
+      };
+      if (remarkRecord) {
+        remarkRecord = await CasThemeRemark.findOneAndUpdate(
+          { _id: remarkRecord._id, revision: remarkRevision },
+          { $set: { remarks: data.themeRemarks, revision: remarkRevision + 1, ...by } },
           { returnDocument: 'after', session, runValidators: true },
         ).lean();
-        assert(saved, 'This result changed while saving. Reload before saving.', 409);
+        assert(remarkRecord, 'This page changed while saving. Reload before saving.', 409);
       } else {
-        const [created] = await CasAssessment.create([{
-          ...recordScope, studentName: student.name,
-          rollNumber: enrollment.rollNumber || student.rollNumber || '',
-          subjectCode: outcome.subjectCode, outcome: outcome._id, outcomeCode: outcome.code,
-          attempts, acceptedLevel, revision: 1,
+        const [created] = await CasThemeRemark.create([{
+          ...remarkScope, remarks: data.themeRemarks, revision: 1, ...by,
         }], { session });
-        saved = created.toObject();
+        remarkRecord = created.toObject();
       }
-      recordsByOutcome.set(String(outcome._id), saved);
+      remarkSaved = true;
     }
+  }
 
-    // The theme's one remark, revision-checked like the score rows.
-    const remarkScope = {
-      ...scope, exam: exam._id, grade: data.grade, subject: subjectRow._id, themeKey: data.themeKey,
-    };
-    let remarkRecord = await CasThemeRemark.findOne(remarkScope).session(session).lean();
-    let remarkSaved = false;
-    if (data.themeRemarks !== undefined) {
-      const currentText = themeRemarkText(remarkRecord, outcomes.map((outcome, index) =>
-        serializeAssessmentRow(outcome, index, recordsByOutcome.get(String(outcome._id)))));
-      if (data.themeRemarks !== currentText) {
-        const remarkRevision = remarkRecord?.revision ?? 0;
-        assert(remarkRevision === data.themeRemarksRevision,
-          'Someone else updated this page while you were working. Reload before saving.', 409);
-        const by = {
-          updatedByModel: actor.role === 'TEACHER' ? 'Teacher' : 'User',
-          updatedBy: actor.id,
-          updatedByName: actor.name || '',
-        };
-        if (remarkRecord) {
-          remarkRecord = await CasThemeRemark.findOneAndUpdate(
-            { _id: remarkRecord._id, revision: remarkRevision },
-            { $set: { remarks: data.themeRemarks, revision: remarkRevision + 1, ...by } },
-            { returnDocument: 'after', session, runValidators: true },
-          ).lean();
-          assert(remarkRecord, 'This page changed while saving. Reload before saving.', 409);
-        } else {
-          const [created] = await CasThemeRemark.create([{
-            ...remarkScope, remarks: data.themeRemarks, revision: 1, ...by,
-          }], { session });
-          remarkRecord = created.toObject();
-        }
-        remarkSaved = true;
+  return {
+    saved: changes.length + (remarkSaved ? 1 : 0),
+    sheet: serializeSheet({
+      actor, data, year, subjectRow, allOutcomes, student, enrollment,
+      records: [...recordsByOutcome.values()], remarkRecord, locked: false,
+      state: await subjectState(recordScope, session),
+    }),
+  };
+}
+
+/**
+ * Turn a subject's marks into "Didn't attempt". Only a correction may, because
+ * there the school has said why; anyone else clears the marks first. What was
+ * entered stays in `removedAttempts`.
+ */
+export async function replaceMarksWithNotAttempted(actor, subjectScope, session) {
+  const { student, ...examScope } = subjectScope;
+  await holdMarks(examScope, session);
+  const marked = await CasAssessment.find({ ...subjectScope, 'attempts.0': { $exists: true } }).session(session).lean();
+  for (const row of marked) {
+    await CasAssessment.updateOne({ _id: row._id }, {
+      $set: { attempts: [], acceptedLevel: null, revision: (row.revision ?? row.attempts.length) + 1 },
+      $push: { removedAttempts: { $each: row.attempts.map((attempt) => removedAttempt(attempt, actor)) } },
+    }, { session, runValidators: true });
+  }
+  await touchDraftReports({ school: examScope.school, academicYear: examScope.academicYear, student }, session);
+  await recordNotAttempted(actor, subjectScope, true, session);
+}
+
+/**
+ * Say that a student didn't attempt one or more subjects of an exam, or take
+ * it back. The subject is then NG: this is the only way that happens, because
+ * a blank only means "not entered yet". Refused where the subject has marks,
+ * so it can never hide one, and once the student's card is published.
+ */
+export async function setNotAttempted(actor, input) {
+  const data = notAttemptedInput.parse(input);
+  await connectDB();
+  await ensureCasIndexes();
+  const year = await loadAcademicYear(actor, data.academicYear);
+  const exam = await CasExam.findOne({ _id: data.exam, school: actor.school, academicYear: year.id, status: 'ACTIVE' }).lean();
+  assert(exam, 'Exam unavailable for this academic year', 404);
+
+  return mongoose.connection.transaction(async (session) => {
+    const scope = reportScope(actor, year, data.student);
+    const subjectScopes = [];
+    for (const subject of new Set(data.subjects.map(String))) {
+      const { subjectRow, outcomes } = await subjectAndOutcomes(actor, { grade: data.grade, subject }, session);
+      await assertTeacherExamAssignment(actor, {
+        academicYear: year.id, exam: exam._id, grade: data.grade, subject: subjectRow._id,
+      }, session);
+      const { student } = await studentAndEnrollment(actor, data, year, session, subjectRow);
+      const subjectScope = { ...scope, exam: exam._id, grade: data.grade, subject: subjectRow._id };
+      if (data.notAttempted) {
+        const themes = await CasThemeExam.find({
+          school: actor.school, academicYear: year.id, grade: data.grade, subject: subjectRow._id, exam: exam._id,
+        }).select('themeKey').session(session).lean();
+        const inExam = new Set(themes.map((row) => row.themeKey));
+        assert(outcomes.some((outcome) => inExam.has(themeIdentity(outcome))),
+          `${subjectRow.titleEn} is not part of this exam`, 409);
+        assert(!await hasMarks(subjectScope, session),
+          `${student.name} already has marks in ${subjectRow.titleEn} for this exam. Clear them first.`, 409);
       }
+      subjectScopes.push(subjectScope);
     }
+    assert(!await isPublishedForExam(actor, year, data.student, exam._id, session), PUBLISHED_LOCK_MESSAGE, 409);
 
+    let changed = 0;
+    for (const subjectScope of subjectScopes) {
+      if (await recordNotAttempted(actor, subjectScope, data.notAttempted, session)) changed += 1;
+    }
+    if (changed) {
+      await holdMarks({
+        school: actor.school, academicYear: year.id, grade: data.grade, exam: exam._id,
+        subject: { $in: subjectScopes.map((subjectScope) => subjectScope.subject) },
+      }, session);
+      await touchDraftReports(scope, session);
+    }
     return {
-      saved: changes.length + (remarkSaved ? 1 : 0),
-      sheet: serializeSheet({
-        actor, data, year, subjectRow, allOutcomes, student, enrollment,
-        records: [...recordsByOutcome.values()], remarkRecord, locked: false,
-      }),
+      exam: data.exam, grade: data.grade, student: data.student,
+      subjects: subjectScopes.map((subjectScope) => String(subjectScope.subject)),
+      notAttempted: data.notAttempted, changed,
     };
   });
 }

@@ -31,6 +31,7 @@ import { TeacherSchools } from "@/components/teacher/profile/TeacherProfilePart"
 import TeacherSectionPage from "@/app/teacher/journey/[section]/page";
 import TeacherSettingsPage from "@/app/teacher/settings/page";
 import { LatestResult } from "@/app/parent/page";
+import { NewestResult } from "@/components/student/StudentResultCard";
 
 const draw = (element, data) => { global.sampleData = data || null; return renderToStaticMarkup(element); };
 const signIn = (extra = {}) => getServerSession.mockResolvedValue({ user: { id: "t1", role: "TEACHER", name: "Ram Rai", ...extra } });
@@ -144,7 +145,27 @@ describe("Teacher", () => {
   });
 });
 
-it("shows a parent the newest result", () => {
-  const html = renderToStaticMarkup(<LatestResult t={(key, params) => (params ? `${key} ${params.percent}` : key)} calendar="AD" result={{ id: "r1", examTitle: "First Term", grade: "Grade 3", year: "2082", achievement: 81, publishedAt: null }} />);
-  for (const text of ["First Term", "home.resultScore 81", "/parent/learning/cas/r1"]) expect(html).toContain(text);
+describe("the newest result on Home, CAS or Internal Exam", () => {
+  const parent = (over) => renderToStaticMarkup(<LatestResult t={(key) => key} calendar="AD" result={{ id: "r1", examTitle: "First Term", grade: "Grade 3", year: "2082", gpa: 3.6, publishedAt: null, ...over }} />);
+  const student = (snapshot, props) => renderToStaticMarkup(<NewestResult
+    reports={[{ _id: "r1", snapshot: { examTitle: "First Term", student: { grade: "Grade 3" }, academicYear: { label: "2083" }, gpa: 3.6, ...snapshot } }]} {...props}
+  />);
+
+  it("shows the exam and the card's GPA", () => {
+    for (const text of ["First Term", "GPA 3.60", "/parent/learning/cas/r1"]) expect(parent()).toContain(text);
+    for (const text of ["First Term", "Grade 3 · 2083 · GPA 3.60", "/student/learning/cas/r1"]) expect(student()).toContain(text);
+  });
+
+  it("leaves the GPA out while a subject is NG", () => {
+    expect(parent({ gpa: null })).not.toContain("GPA");
+    expect(student({ gpa: null })).not.toContain("GPA");
+  });
+
+  it("says when there is no result yet, and doesn't say so when the results couldn't be loaded", () => {
+    expect(student({}, { reports: null })).toContain("Checking for results");
+    expect(student({}, { reports: [] })).toContain("No result published yet");
+    const failed = student({}, { reports: null, failed: true });
+    expect(failed).toContain("Couldn&#x27;t load your result");
+    expect(failed).toContain('href="/student/learning/cas"');
+  });
 });

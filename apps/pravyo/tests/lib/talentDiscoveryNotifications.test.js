@@ -5,13 +5,10 @@ jest.mock("@/models/UserNotification", () => ({
 jest.mock("@/lib/notifications/devicePush", () => ({
   pushUserNotifications: jest.fn(),
 }));
-jest.mock("@pravyo/platform/webPush", () => ({
-  sendAccountPush: jest.fn(),
-}));
+jest.mock("@/lib/infrastructure/realtimeBus", () => ({ publishRealtimeEvent: jest.fn() }));
 
 import UserNotification from "@/models/UserNotification";
 import { pushUserNotifications } from "@/lib/notifications/devicePush";
-import { sendAccountPush } from "@pravyo/platform/webPush";
 import {
   notifyTalentOrganizerOfSchoolDecision,
   notifyTalentOrganizerOfStudentDecision,
@@ -30,9 +27,8 @@ const request = {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  UserNotification.create.mockImplementation(async (row) => ({ _id: `notification-${row.entityId}`, ...row }));
+  UserNotification.create.mockImplementation(async (row) => (Array.isArray(row) ? row : { _id: `notification-${row.entityId}`, ...row }));
   pushUserNotifications.mockResolvedValue({ sent: 1 });
-  sendAccountPush.mockResolvedValue({ sent: 1 });
 });
 
 it("creates a school bell alert and pushes it to the school device", async () => {
@@ -57,28 +53,24 @@ it("pushes the student without exposing identity to the organiser", async () => 
   expect(UserNotification.create.mock.calls[0][0].message).toContain("Football trial");
 });
 
-it("pushes the organiser when the school decides, without student identity", async () => {
+it("puts the school's answer in the organiser's bell, without the student", async () => {
   await notifyTalentOrganizerOfSchoolDecision(request, { approved: true });
 
-  expect(sendAccountPush).toHaveBeenCalledWith(
-    { role: "ORGANIZER", accountIds: ["organizer-1"] },
-    expect.objectContaining({
-      title: "School approved your talent request",
-      href: "/organizer/talent-discovery",
-      body: expect.stringContaining("Football"),
-    })
-  );
-  expect(JSON.stringify(sendAccountPush.mock.calls[0])).not.toContain("student-1");
+  const [row] = UserNotification.create.mock.calls[0][0];
+  expect(row).toMatchObject({ targetRole: "ORGANIZER", recipientUser: "organizer-1", title: "School approved your talent request" });
+  expect(row.message).toContain("Football");
+  expect(JSON.stringify(row)).not.toContain("student-1");
+  expect(pushUserNotifications).toHaveBeenCalledTimes(1);
 });
 
-it("pushes the organiser after the student decides", async () => {
-  await notifyTalentOrganizerOfStudentDecision(request, { accepted: true });
+it("tells the organiser and the school when the student says yes", async () => {
+  await notifyTalentOrganizerOfStudentDecision(request, { accepted: true, organizerName: "Music Club", studentName: "Ram" });
 
-  expect(sendAccountPush).toHaveBeenCalledWith(
-    { role: "ORGANIZER", accountIds: ["organizer-1"] },
-    expect.objectContaining({
-      title: "A student accepted your talent request",
-      href: "/organizer/talent-discovery",
-    })
-  );
+  expect(UserNotification.create.mock.calls[0][0][0]).toMatchObject({ targetRole: "ORGANIZER", title: "A student accepted your talent request" });
+  expect(UserNotification.create.mock.calls[1][0]).toMatchObject({ targetRole: "SCHOOL_ADMIN", school: "school-1", title: "Ram said yes to Music Club" });
+});
+
+it("does not trouble the school when the student says no", async () => {
+  await notifyTalentOrganizerOfStudentDecision(request, { accepted: false });
+  expect(UserNotification.create).toHaveBeenCalledTimes(1);
 });

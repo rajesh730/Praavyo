@@ -48,12 +48,11 @@ it("shows a school's picture to its current students, not to one who left", asyn
   expect(await read({ school: "sch" }, { _id: "s1", school: "sch", status: "TRANSFERRED_OUT" })).toBe(false);
 });
 
-it("opens a picture in a public portfolio only while the profile is public too", async () => {
+it("opens a portfolio picture only while the profile is public", async () => {
   getServerSession.mockResolvedValue(null);
   PortfolioEntry.find.mockReturnValue(rows([{ student: "s2" }]));
   Student.exists.mockResolvedValue(null);
   expect(await read({ ownerStudent: "s2" }, null)).toBe(false);
-  expect(PortfolioEntry.find.mock.calls[0][0]).toMatchObject({ visibility: "PUBLIC" });
   const asked = Student.exists.mock.calls.at(-1)[0];
   expect(asked["publicProfile.visibility"]).toBe("PUBLIC");
   expect(asked.status.$nin).toContain("BLOCKED");

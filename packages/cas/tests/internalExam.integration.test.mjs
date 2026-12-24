@@ -14,7 +14,7 @@ describe('internal exam flow on an isolated MongoDB replica set', {
   let mongo;
   let service;
   let publishedResults;
-  let AcademicYear, Subject, Student, User, InternalExam;
+  let AcademicYear, Subject, Student, User, InternalExam, InternalExamMark;
   const originalUri = process.env.MONGODB_URI;
   const id = () => new mongoose.Types.ObjectId();
 
@@ -35,10 +35,10 @@ describe('internal exam flow on an isolated MongoDB replica set', {
     register('./helpers/service-loader.mjs', import.meta.url);
     service = await import('../lib/internal-exam/internalExamService.js');
     publishedResults = await import('../lib/internal-exam/internalPublishedResults.js');
-    [AcademicYear, Subject, Student, User, InternalExam] = await Promise.all([
+    [AcademicYear, Subject, Student, User, InternalExam, InternalExamMark] = await Promise.all([
       import('@pravyo/db/models/AcademicYear'), import('@pravyo/db/models/cas/CasSubject'),
       import('@pravyo/db/models/Student'), import('@pravyo/db/models/User'),
-      import('@pravyo/db/models/cas/InternalExam'),
+      import('@pravyo/db/models/cas/InternalExam'), import('@pravyo/db/models/cas/InternalExamMark'),
     ]).then((modules) => modules.map((module) => module.default));
     const { default: connectDB } = await import('@pravyo/db');
     await connectDB();
@@ -154,7 +154,8 @@ describe('internal exam flow on an isolated MongoDB replica set', {
     assert.equal(line(resultOf(1), 'Nepali').grade, 'B+');
     assert.equal(line(resultOf(2), 'Mathematics').obtained, 21); // 9 + 12
     assert.equal(line(resultOf(2), 'Mathematics').grade, 'NG');
-    assert.equal(line(resultOf(2), 'Mathematics').gradePoint, 0);
+    assert.equal(line(resultOf(2), 'Mathematics').gradePoint, null, 'NG carries no grade point');
+    assert.equal(resultOf(2).gpa, null, 'no GPA until every subject has a grade');
 
     // A structure that would orphan typed marks is refused.
     await assert.rejects(
@@ -168,7 +169,8 @@ describe('internal exam flow on an isolated MongoDB replica set', {
     assert.equal(cards[0].preview, true);
     assert.equal(cards[0].snapshot.examTitle, 'Second Terminal Examination', 'no report title: the exam name');
     await service.updateExam(actor, { id: exam.id, reportTitle: 'Second Terminal Examination 2083' });
-    assert.equal(cards.find((card) => card._id === String(students[0])).snapshot.overallGrade, top.overallGrade);
+    assert.equal(cards.find((card) => card._id === String(students[0])).snapshot.gpa, top.gpa);
+    assert.equal(Object.hasOwn(cards[0].snapshot, 'overallGrade'), false, 'a GPA is a number; a letter belongs to one subject');
     assert.deepEqual(await service.publishExam(actor, { exam: exam.id }), { published: 3 });
     const published = await service.loadCards(actor, { exam: exam.id });
     const card = published.find((row) => row.snapshot.student.id === String(students[0])).snapshot;
@@ -231,6 +233,84 @@ describe('internal exam flow on an isolated MongoDB replica set', {
     assert.deepEqual([lineOfActivity('Discipline').obtained, lineOfActivity('Discipline').fullMarks], [7, 10]);
     assert.deepEqual([lineOfActivity('Meditation').obtained, lineOfActivity('Meditation').fullMarks], [4.5, 5]);
     assert.equal(lineOfActivity('ECA'), undefined);
+  });
+
+  /** A Grade 1 exam, TH 50 + INT 50, with every mark in: 40 written and 45 internal. */
+  async function enteredExam({ actor, year, subjects, students }) {
+    await service.saveScheme(actor, {
+      revision: 0, default: { totalFullMarks: 100, theoryFullMarks: 50, internalFullMarks: 50, fields: [] }, subjects: [],
+    });
+    const created = await service.createExam(actor, { academicYear: String(year._id), grade: 'Grade 1', name: 'First Terminal Examination', issueDate: '2083/07/15' });
+    const exam = created.exam || created;
+    const save = (student, subject, marks) => service.saveMarks(actor, {
+      exam: exam.id, entries: [{ student: String(student), subject: String(subject._id), ...marks }],
+    });
+    for (const student of students) {
+      for (const subject of subjects.slice(0, 2)) await save(student, subject, { theory: 40, internal: { INT: 45 } });
+    }
+    const lineOf = async (student, title) => (await service.loadSheet(actor, { exam: exam.id }))
+      .students.find((row) => row.id === String(student)).result.subjects.find((line) => line.titleEn === title);
+    return { exam, save, lineOf };
+  }
+
+  it('gives NG for a paper not attempted, keeps its internal grade, and lets a written mark replace it', async () => {
+    const f = await fixture();
+    const [, maths] = f.subjects;
+    const [ram] = f.students;
+    const { exam, save, lineOf } = await enteredExam(f);
+
+    // A blank only means "not entered yet": it stops the publishing.
+    await save(ram, maths, { theory: null });
+    await assert.rejects(service.publishExam(f.actor, { exam: exam.id }), { status: 409, message: /1 mark is still missing\. Enter it, or NG if the student didn't attempt the exam/ });
+
+    await save(ram, maths, { absent: true });
+    let line = await lineOf(ram, 'Mathematics');
+    assert.deepEqual(
+      [line.grade, line.gradePoint, line.obtained, line.theory.grade, line.internal.grade, line.internal.obtained],
+      ['NG', null, null, 'NG', 'A+', 45],
+    );
+
+    // An internal mark typed afterwards doesn't undo it; a written mark does.
+    await save(ram, maths, { internal: { INT: 30 } });
+    line = await lineOf(ram, 'Mathematics');
+    assert.equal(line.notAttempted, true);
+    assert.equal(line.internal.obtained, 30);
+    await save(ram, maths, { theory: 20 });
+    line = await lineOf(ram, 'Mathematics');
+    assert.equal(line.notAttempted, false);
+    assert.equal(line.obtained, 50);
+
+    // Said again, the written mark goes; the history keeps it.
+    await save(ram, maths, { absent: true });
+    const row = await InternalExamMark.findOne({ exam: exam.id, student: ram, subject: maths._id }).lean();
+    assert.equal(row.theory, null);
+    assert.equal(row.total, null);
+    assert.equal(row.revisions.at(-1).theory, 20);
+
+    assert.deepEqual(await service.publishExam(f.actor, { exam: exam.id }), { published: 3 });
+    const cards = await service.loadCards(f.actor, { exam: exam.id });
+    const snapshotOf = (student) => cards.find((card) => card.snapshot.student.id === String(student)).snapshot;
+    assert.equal(snapshotOf(ram).gpa, null);
+    assert.equal(snapshotOf(ram).subjects.find((item) => item.titleEn === 'Nepali').grade, 'A');
+    assert.equal(snapshotOf(f.students[1]).gpa, 3.6);
+  });
+
+  it('asks for the credit hours only some subjects lack, unless the subject is not counted in the GPA', async () => {
+    const f = await fixture();
+    const [nepali, maths] = f.subjects;
+    const { exam, save } = await enteredExam(f);
+    await save(f.students[0], nepali, { theory: 50 });
+    await Subject.updateOne({ _id: maths._id }, { $set: { creditHours: null } });
+    await assert.rejects(service.publishExam(f.actor, { exam: exam.id }), { status: 409, message: /credit hours for Mathematics/ });
+    assert.equal((await InternalExam.findById(exam.id).lean()).publishedAt, null);
+
+    await Subject.updateOne({ _id: maths._id }, { $set: { countsInGpa: false } });
+    await service.publishExam(f.actor, { exam: exam.id });
+    const card = (await service.loadCards(f.actor, { exam: exam.id })).find((row) => row.snapshot.student.id === String(f.students[0]));
+    const mathsLine = card.snapshot.subjects.find((line) => line.titleEn === 'Mathematics');
+    assert.equal(mathsLine.grade, 'A', 'a subject outside the GPA still shows its grade');
+    assert.equal(mathsLine.countsInGpa, false);
+    assert.equal(card.snapshot.gpa, 4, 'only Nepali counts');
   });
 
   it('creates, edits and deletes an exam once for every grade', async () => {

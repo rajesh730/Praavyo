@@ -5,7 +5,7 @@ import User from "@/models/User";
 
 export const dynamic = "force-dynamic";
 
-export const GET = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to search schools" }, async ({ request }) => {
+export const GET = defineRoute({ roles: ["ORGANIZER", "SUPER_ADMIN"], errorMessage: "Failed to search schools" }, async ({ request }) => {
   const params = new URL(request.url).searchParams;
   // `ids`: names for the schools already chosen on a saved offer.
   const ids = String(params.get("ids") || "").split(",").filter((id) => mongoose.isValidObjectId(id)).slice(0, 500);

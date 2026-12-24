@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { countsInGpa } from '@pravyo/core/casGrading';
 import { EXAMINED_FILTER, isInternalExamined } from '@pravyo/core/subjectScope';
 import { LIBRARY_GRADES } from '@pravyo/core/themeLibrary';
 import mongoose from 'mongoose';
@@ -144,6 +145,7 @@ export function serializeSubject(row, outcomes = []) {
     titleNe: row.titleNe || '',
     sequence: row.sequence || 1,
     creditHours: row.creditHours ?? null,
+    countsInGpa: countsInGpa(row),
     taught: row.taught !== false,
     examined: row.examined !== false,
     internalExamined: isInternalExamined(row),

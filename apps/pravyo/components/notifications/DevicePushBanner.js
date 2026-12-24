@@ -58,7 +58,7 @@ function rememberTurnedOff(role, off) {
  * of every role's settings (components/notifications/PermissionsSection.js),
  * with a test button so anyone can check their device really rings.
  */
-export default function DevicePushBanner({ role, variant = "banner" }) {
+export default function DevicePushBanner({ role, variant = "banner", t }) {
   const [state, setState] = useState({ phase: "loading", message: "", busy: false, reason: "" });
   // Nothing renders until the status loads, so reading storage here cannot
   // make the server and browser markup differ.
@@ -158,16 +158,17 @@ export default function DevicePushBanner({ role, variant = "banner" }) {
       ios: "For alerts, tap Share, then Add to Home Screen.",
       on: message,
     }[phase];
+    const text = t && !(phase === "ask" && message) ? t(`alerts.${phase}`) : phase === "ask" && message ? message : line;
     return (
       <div className="mb-4 flex min-h-10 items-center gap-2 rounded-control border border-line bg-surface px-3 py-1 text-sm">
         {phase === "blocked" ? <BellOff size={16} aria-hidden className="shrink-0 text-muted" /> : <BellRing size={16} aria-hidden className="shrink-0 text-brand" />}
-        <p className="min-w-0 flex-1 text-ink">{phase === "ask" && message ? message : line}</p>
+        <p className="min-w-0 flex-1 text-ink">{text}</p>
         {phase === "ask" && (
           <button type="button" onClick={turnOn} disabled={busy} className="btn btn-ghost btn-sm shrink-0 text-brand">
-            {busy ? "Turning on…" : "Turn on"}
+            {t ? t(busy ? "alerts.wait" : "alerts.turnOn") : busy ? "Turning on…" : "Turn on"}
           </button>
         )}
-        <button type="button" onClick={phase === "on" ? () => set({ message: "" }) : dismiss} className="btn-icon btn-ghost btn-sm shrink-0" aria-label="Close">
+        <button type="button" onClick={phase === "on" ? () => set({ message: "" }) : dismiss} className="btn-icon btn-ghost btn-sm shrink-0" aria-label={t ? t("common.close") : "Close"}>
           <X size={16} aria-hidden />
         </button>
       </div>

@@ -7,6 +7,7 @@ import { CalendarDays as FaCalendarAlt, CircleCheck as FaCheckCircle, Circle as 
 import EmptyState from "@/components/shared/EmptyState";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
+import { whenLine } from "@/lib/events/eventWhen";
 import AppDate from "@/components/common/AppDate";
 import { askConfirm } from "@pravyo/ui/dialogs";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
@@ -316,7 +317,7 @@ export default function StudentEventsManager({ independent = false }) {
                     <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
                       <Link href={eventHref} className="flex min-w-0 flex-1 items-center gap-4">
                         <span className="flex h-16 w-20 shrink-0 items-center justify-center rounded-control bg-brand-soft px-2 text-center text-sm font-semibold text-brand-strong">
-                          <AppDate value={event.date} fallback="No date" />
+                          <AppDate value={event.date} fallback="No date" />{whenLine(event)}
                         </span>
                         <span className="min-w-0">
                           <span className="block text-base font-semibold text-ink [overflow-wrap:anywhere]">{event.title}</span>

@@ -25,6 +25,7 @@ import {
 } from "@/lib/events/results";
 import {
   CERTIFICATE_BLOCKED_STATUSES,
+  isUnmarkedRoundEntry,
   normalizeRoundParticipantStatus,
 } from "@/lib/events/competitionFlow";
 
@@ -33,7 +34,10 @@ export const FINAL_STATUS_TO_PLACEMENT = {
   RUNNER_UP: "RUNNER_UP",
   THIRD_PLACE: "THIRD_PLACE",
   FINALIST: "FINALIST",
+  // Chosen in the last round. Earlier rounds never make a finalist: see
+  // finalStatusFor.
   SELECTED: "FINALIST",
+  NOT_SELECTED: "PARTICIPANT",
   DISQUALIFIED: "PARTICIPANT",
 };
 
@@ -43,7 +47,8 @@ export const STATUS_PRIORITY = {
   THIRD_PLACE: 3,
   FINALIST: 4,
   SELECTED: 5,
-  DISQUALIFIED: 6,
+  NOT_SELECTED: 6,
+  DISQUALIFIED: 7,
 };
 
 export function isTeamEvent(event) {
@@ -107,78 +112,6 @@ export async function getTeamRosterContext(eventId) {
   return { studentTeamMap, teamMetaMap };
 }
 
-export async function getParticipationResultEntries(event) {
-  const eventId = event._id || event;
-  const requests = await ParticipationRequest.find({
-    event: eventId,
-    status: { $in: ["APPROVED", "ENROLLED"] },
-  })
-    .populate("student", "name grade")
-    .populate("school", "schoolName")
-    .populate("captainStudent", "name grade")
-    .sort({ requestedAt: 1, createdAt: 1 })
-    .lean();
-
-  if (requests.length === 0) return [];
-
-  if (!isTeamEvent(event)) {
-    return requests
-      .filter((request) => request.student)
-      .map((request) => ({
-        studentId: String(request.student._id || request.student),
-        teamKey: "",
-        teamName: "",
-        captainStudent: null,
-        members: [],
-        student: request.student,
-        school: request.school,
-        highestRoundReached: 0,
-        latestStatus: "PARTICIPANT",
-        finalStatus: "PARTICIPANT",
-        placement: "PARTICIPANT",
-        history: [],
-        latestRoundNumber: 0,
-      }));
-  }
-
-  const groupedTeams = new Map();
-  for (const request of requests) {
-    const schoolId = String(request.school?._id || request.school || "");
-    const teamName = String(request.teamName || "").trim() || "School Team";
-    const teamKey = `${schoolId}::${teamName.toLowerCase() || "default-team"}`;
-    if (!schoolId || !request.student) continue;
-
-    if (!groupedTeams.has(teamKey)) {
-      groupedTeams.set(teamKey, {
-        studentId: "",
-        teamKey,
-        teamName,
-        captainStudent: request.captainStudent || null,
-        members: [],
-        student: null,
-        school: request.school,
-        highestRoundReached: 0,
-        latestStatus: "PARTICIPANT",
-        finalStatus: "PARTICIPANT",
-        placement: "PARTICIPANT",
-        history: [],
-        latestRoundNumber: 0,
-      });
-    }
-
-    const entry = groupedTeams.get(teamKey);
-    const studentId = String(request.student._id || request.student);
-    if (!entry.members.some((member) => String(member._id || member) === studentId)) {
-      entry.members.push(request.student);
-    }
-    if (!entry.captainStudent && request.captainStudent) {
-      entry.captainStudent = request.captainStudent;
-    }
-  }
-
-  return Array.from(groupedTeams.values());
-}
-
 export async function canViewEventResults(session, event) {
   if (canManageEventRounds(session, event)) return true;
 
@@ -224,6 +157,18 @@ export function placementLabel(placement) {
   return String(placement || "").replaceAll("_", " ");
 }
 
+/**
+ * What an entry's certificate says. Only the last round gives a place: a
+ * student who went out earlier took part, and is not a finalist.
+ */
+export function finalStatusFor(entry, finalRound) {
+  const reachedLastRound = Boolean(finalRound) && entry.highestRoundReached === finalRound.roundNumber;
+  const status = reachedLastRound ? entry.finalStatus : entry.statusByRound?.[entry.highestRoundReached] || "";
+  if (status === "DISQUALIFIED") return "DISQUALIFIED";
+  if (!reachedLastRound || ["", "NOT_SELECTED", "NOT_ATTEMPTED"].includes(status)) return "PARTICIPANT";
+  return status;
+}
+
 export async function getRoundResultContext(event) {
   const eventId = event._id || event;
   const rounds = await EventRound.find({ event: eventId })
@@ -231,14 +176,7 @@ export async function getRoundResultContext(event) {
     .lean();
 
   if (rounds.length === 0) {
-    const certificateEntries = await getParticipationResultEntries(event);
-    return {
-      hasRounds: certificateEntries.length > 0,
-      rounds: [],
-      finalRound: null,
-      participants: certificateEntries,
-      certificateEntries,
-    };
+    return { hasRounds: false, rounds: [], finalRound: null, participants: [], certificateEntries: [], notMarkedCount: 0 };
   }
 
   const finalRound =
@@ -279,6 +217,8 @@ export async function getRoundResultContext(event) {
         highestRoundReached: 0,
         latestStatus: "",
         finalStatus: "",
+        statusByRound: {},
+        marked: false,
         history: [],
         latestRoundNumber: 0,
       });
@@ -300,6 +240,12 @@ export async function getRoundResultContext(event) {
       ? getBetterStatus(entry.latestStatus, participantStatus)
       : participantStatus;
 
+    const inRound = entry.statusByRound[participant.roundNumber];
+    entry.statusByRound[participant.roundNumber] = inRound
+      ? getBetterStatus(inRound, participantStatus)
+      : participantStatus;
+    entry.marked = entry.marked || !isUnmarkedRoundEntry(participant);
+
     if (String(participant.round) === String(finalRound?._id)) {
       entry.finalStatus = entry.finalStatus
         ? getBetterStatus(entry.finalStatus, participantStatus)
@@ -316,19 +262,10 @@ export async function getRoundResultContext(event) {
     });
   }
 
-  let certificateEntries = Array.from(participantMap.values())
+  const certificateEntries = Array.from(participantMap.values())
     .filter((entry) => !CERTIFICATE_BLOCKED_STATUSES.includes(entry.latestStatus))
     .map((entry) => {
-      const status =
-        normalizeRoundParticipantStatus(entry.finalStatus) ||
-        normalizeRoundParticipantStatus(entry.latestStatus) ||
-        "NOT_ATTEMPTED";
-      const normalizedStatus =
-        finalRound && entry.highestRoundReached === finalRound.roundNumber
-          ? status
-          : status === "DISQUALIFIED"
-          ? "DISQUALIFIED"
-          : "SELECTED";
+      const normalizedStatus = finalStatusFor(entry, finalRound);
 
       return {
         ...entry,
@@ -339,7 +276,8 @@ export async function getRoundResultContext(event) {
     })
     .sort((a, b) => {
       const statusDelta =
-        (STATUS_PRIORITY[a.finalStatus] || 99) - (STATUS_PRIORITY[b.finalStatus] || 99);
+        (STATUS_PRIORITY[a.finalStatus] || STATUS_PRIORITY.NOT_SELECTED) -
+        (STATUS_PRIORITY[b.finalStatus] || STATUS_PRIORITY.NOT_SELECTED);
       if (statusDelta !== 0) return statusDelta;
       if (b.highestRoundReached !== a.highestRoundReached) {
         return b.highestRoundReached - a.highestRoundReached;
@@ -349,16 +287,14 @@ export async function getRoundResultContext(event) {
       );
     });
 
-  if (certificateEntries.length === 0) {
-    certificateEntries = await getParticipationResultEntries(event);
-  }
-
   return {
     hasRounds: true,
     rounds,
     finalRound,
     participants: Array.from(participantMap.values()),
     certificateEntries,
+    // Nobody has marked them in any round, so they would get no certificate.
+    notMarkedCount: Array.from(participantMap.values()).filter((entry) => !entry.marked).length,
   };
 }
 
@@ -371,7 +307,7 @@ export function mergeAchievements(entries, achievements) {
           )
             .trim()
             .toLowerCase()}`
-        : `STUDENT::${String(achievement.student)}`,
+        : `STUDENT::${String(achievement.student?._id || achievement.student)}`,
       achievement,
     ])
   );

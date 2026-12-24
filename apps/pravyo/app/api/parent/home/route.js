@@ -56,7 +56,7 @@ export async function GET(request) {
             examTitle: report.snapshot?.examTitle || "",
             grade: report.snapshot?.student?.grade || "",
             year: report.snapshot?.academicYear?.label || "",
-            achievement: report.snapshot?.total?.achievement ?? null,
+            gpa: report.snapshot?.gpa ?? null,
             publishedAt: report.publishedAt || null,
           }
         : null,

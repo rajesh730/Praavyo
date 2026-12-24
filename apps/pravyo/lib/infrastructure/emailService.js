@@ -458,3 +458,36 @@ export async function sendRecoveryCodeEmail({ to, name, code, minutes }) {
     ),
   });
 }
+
+/**
+ * Praavyo's answer to an organisation that applied to join. The starting
+ * password is not in the email: Praavyo gives it to them directly.
+ */
+export async function sendOrganizerDecisionEmail({ to, name, organizationName, approved, reason = '' }) {
+  const organisation = escapeEmailText(organizationName || 'Your organisation');
+  return deliver({
+    to,
+    subject: approved ? 'Your organisation can now use Praavyo' : 'About your application to Praavyo',
+    html: wrapEmailBody(
+      approved ? 'Welcome to Praavyo' : 'Your application',
+      approved
+        ? `
+        <p>Hello ${escapeEmailText(name || '')},</p>
+        <p><strong>${organisation}</strong> is approved. Sign in with this email address.</p>
+        <p>Praavyo will give you a starting password. You choose your own the first time you sign in.</p>
+        <p style="text-align:center;">
+          <a class="button" href="${SITE_URL}/login?as=organizer">Sign in</a>
+        </p>
+      `
+        : `
+        <p>Hello ${escapeEmailText(name || '')},</p>
+        <p>We could not approve <strong>${organisation}</strong> this time.</p>
+        <p>Reason: ${escapeEmailText(reason)}</p>
+        <p>You can correct this and apply again.</p>
+        <p style="text-align:center;">
+          <a class="button" href="${SITE_URL}/organizer/apply">Apply again</a>
+        </p>
+      `
+    ),
+  });
+}

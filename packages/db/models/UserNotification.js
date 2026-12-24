@@ -26,7 +26,7 @@ const UserNotificationSchema = new mongoose.Schema(
   {
     targetRole: {
       type: String,
-      enum: ["STUDENT", "SCHOOL_ADMIN", "PARENT", "TEACHER"],
+      enum: ["STUDENT", "SCHOOL_ADMIN", "PARENT", "TEACHER", "ORGANIZER"],
       required: true,
       index: true,
     },
@@ -60,12 +60,13 @@ const UserNotificationSchema = new mongoose.Schema(
       default: null,
       index: true,
     },
-    // Only a student's alert can have no school: they joined Praavyo alone.
+    // Two alerts have no school: a student's who joined Praavyo alone, and an
+    // organisation's (recipientUser is the organisation).
     school: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: function () {
-        return this.targetRole !== "STUDENT";
+        return !["STUDENT", "ORGANIZER"].includes(this.targetRole);
       },
       index: true,
     },

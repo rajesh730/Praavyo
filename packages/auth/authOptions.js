@@ -2,7 +2,8 @@
  * NextAuth configuration — the single source of truth for authentication.
  *
  * This lives in `lib/` rather than in the NextAuth route because ~108 modules
- * import `authOptions`, including `lib/authz.js`. With the config in
+ * import { STARTING_PASSWORD } from "@pravyo/core/startingPassword";
+import `authOptions`, including `lib/authz.js`. With the config in
  * `app/api/auth/[...nextauth]/route.js`, every one of those imports pointed a
  * lower layer at the delivery layer, inverting the dependency rule in
  * `docs/architecture/system-architecture.md`. The route now imports this and does nothing else.
@@ -404,6 +405,10 @@ async function verifyCredentials(credentials) {
       schoolName:
         ["SUPER_ADMIN", "ORGANIZER"].includes(user.role) ? null : user.schoolName || null,
       organizationName: user.organizationName || null,
+      // Typed the shared starting password, or one Praavyo gave them.
+      mustChangePassword:
+        user.role === "ORGANIZER" &&
+        (Boolean(user.mustChangePassword) || credentials.password === STARTING_PASSWORD),
       status: user.status,
       schoolId,
       authVersion: user.authVersion || 0,
@@ -492,6 +497,8 @@ export const authOptions = {
         token.status = user.status;
         token.lifelong = Boolean(user.lifelong);
         token.independent = Boolean(user.independent);
+        if (user.mustChangePassword) token.mustChangePassword = true;
+        else delete token.mustChangePassword;
         token.schoolId = user.schoolId || null;
         token.schoolName = user.schoolName || null;
         token.organizationName = user.organizationName || null;
@@ -660,6 +667,7 @@ export const authOptions = {
         session.user.deviceMode = token.deviceMode || "PERSONAL";
         session.user.lifelong = Boolean(token.lifelong);
         session.user.independent = Boolean(token.independent);
+        if (token.mustChangePassword) session.user.mustChangePassword = true;
         session.user.signedInAt = token.signedInAt || null;
         if (token.error) {
           session.error = token.error;

@@ -1,15 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useRememberedState } from '@pravyo/ui/rememberedState';
 import useIsPhone from '@pravyo/ui/useIsPhone';
 import Link from 'next/link';
-import { ArrowLeft as FaArrowLeft, BookOpen as FaBookOpen, Check as FaCheck, ChevronDown as FaChevronDown, ChevronUp as FaChevronUp, Lock as FaLock, Pen as FaPen, Plus as FaPlus, Send as FaPaperPlane, Star as FaStar, Trash2 as FaTrash, X as FaTimes, Undo2 as FaUndo, Unlock as FaUnlock } from 'lucide-react';
+import { ArrowLeft as FaArrowLeft, BookOpen as FaBookOpen, Check as FaCheck, ChevronDown as FaChevronDown, ChevronUp as FaChevronUp, Lock as FaLock, Pen as FaPen, Plus as FaPlus, Send as FaPaperPlane, Star as FaStar, Trash2 as FaTrash, X as FaTimes, Undo2 as FaUndo } from 'lucide-react';
 import { useCas } from '../layout/CasLayout.js';
-import { casFetch, useCasMutation, useCasQuery } from '../../lib/client/useCas.js';
+import { useCasMutation, useCasQuery } from '../../lib/client/useCas.js';
 import { Alert, Badge, Button, Card, EmptyState, Field, Input, PageHeader, Select, Spinner } from '../ui/Kit.js';
 import IssueDateInput from '../ui/IssueDateInput.js';
-import PublishCheckDialog, { missingWorkLabel } from '../result/PublishCheckDialog.js';
 import { todayBsNumeric } from '@pravyo/core/nepaliDate';
 
 export default function ManageExamsPage() {
@@ -21,7 +20,6 @@ export default function ManageExamsPage() {
   const [examName, setExamName] = useState('');
   const [reportTitle, setReportTitle] = useState('');
   const [issueDate, setIssueDate] = useState(() => todayBsNumeric());
-  const [missingRule, setMissingRule] = useState('ABSENT');
   const [editing, setEditing] = useState(null);
   const [openExamId, setOpenExamId] = useState('');
   const [showCreate, setShowCreate] = useState(false);
@@ -59,48 +57,15 @@ export default function ManageExamsPage() {
   );
   const gradeStudents = publishingQuery.data?.students || 0;
   const publishedCount = (exam) => publishingQuery.data?.exams?.find((row) => row.exam === exam.id)?.published || 0;
-  // { exam, action: 'publish' | 'unpublish' } while a confirmation is open.
-  const [publishing, setPublishing] = useState(null);
-
-  async function changePublishing(publishAnyway = false) {
-    const { exam, action } = publishing;
-    setPublishing(null);
-    const result = await run('/api/cas/results/exam-publishing', {
-      method: 'POST',
-      body: {
-        academicYear: selectedYearId, grade: selectedGrade, exam: exam.id, action,
-        ...(action === 'publish' ? { publishAnyway: Boolean(publishAnyway) } : {}),
-      },
-    });
-    if (result.ok) {
-      const data = result.data || {};
-      if (action === 'unpublish') {
-        setSuccess(t(
-          `${exam.name} unpublished for ${selectedGrade}. ${data.unpublished || 0} report card${data.unpublished === 1 ? ' was' : 's were'} removed and the marks are unlocked for editing.`,
-          `${selectedGrade} को ${exam.name} अप्रकाशित भयो। अङ्क सम्पादनका लागि खुला छन्।`,
-        ));
-      } else {
-        const failed = data.failed?.length || 0;
-        const completed = data.completedMissing || 0;
-        setSuccess(t(
-          `${exam.name} published for ${selectedGrade}: ${data.published || 0} report card${data.published === 1 ? '' : 's'} sent to students and parents. The marks are now locked.${completed ? ` ${completed} missing subject mark${completed === 1 ? ' was' : 's were'} completed by this exam's missing-marks rule.` : ''}${failed ? ` ${failed} could not be published; open Student Result to see why.` : ''}`,
-          `${selectedGrade} को ${exam.name} प्रकाशित भयो। अङ्क अब लक छन्।`,
-        ));
-      }
-      publishingQuery.reload();
-    }
-  }
-
   async function createExam(event) {
     event.preventDefault();
     const result = await run('/api/cas/exams', {
-      method: 'POST', body: { academicYear: selectedYearId, name: examName, reportTitle, issueDate, ...missingRuleBody(missingRule) },
+      method: 'POST', body: { academicYear: selectedYearId, name: examName, reportTitle, issueDate },
     }, { successMessage: t('Exam created', 'परीक्षा सिर्जना भयो') });
     if (result.ok) {
       setExamName('');
       setReportTitle('');
       setIssueDate(todayBsNumeric());
-      setMissingRule('ABSENT');
       setShowCreate(false);
       examsQuery.reload();
     }
@@ -115,7 +80,6 @@ export default function ManageExamsPage() {
         academicYear: editing.academicYear,
         reportTitle: editing.reportTitle,
         issueDate: editing.issueDate,
-        ...missingRuleBody(editing.missingRule),
       },
     }, { successMessage: t('Exam updated', 'परीक्षा अद्यावधिक भयो') });
     if (result.ok) {
@@ -223,27 +187,6 @@ export default function ManageExamsPage() {
         actions={<Link href="/school/cas/curriculum" className="btn btn-secondary max-sm:hidden"><FaArrowLeft aria-hidden />{t('Curriculum', 'पाठ्यक्रम')}</Link>}
       />
 
-      {publishing?.action === 'publish' && (
-        <ExamPublishDialog
-          t={t}
-          exam={publishing.exam}
-          grade={selectedGrade}
-          academicYear={selectedYearId}
-          onCancel={() => setPublishing(null)}
-          onConfirm={changePublishing}
-        />
-      )}
-      {publishing?.action === 'unpublish' && (
-        <ExamUnpublishDialog
-          t={t}
-          exam={publishing.exam}
-          grade={selectedGrade}
-          published={publishedCount(publishing.exam)}
-          onCancel={() => setPublishing(null)}
-          onConfirm={changePublishing}
-        />
-      )}
-
       {(error || examsQuery.error) && <Alert tone="danger">{error || examsQuery.error}</Alert>}
       {success && <Alert tone="success">{success}</Alert>}
       {!selectedYearId && (
@@ -272,7 +215,7 @@ export default function ManageExamsPage() {
         actions={canEdit && <Button onClick={() => { setShowCreate((value) => !value); setEditing(null); }}><FaPlus aria-hidden />{showCreate ? t('Cancel', 'रद्द गर्नुहोस्') : t('Create exam', 'परीक्षा सिर्जना गर्नुहोस्')}</Button>}
       >
         {showCreate && (
-          <form onSubmit={createExam} className="mb-4 grid gap-3 border-b border-line pb-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_10rem_minmax(0,1fr)_auto] xl:items-end">
+          <form onSubmit={createExam} className="mb-4 grid gap-3 border-b border-line pb-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_10rem_auto] xl:items-end">
             <Field label={t('Exam name', 'परीक्षाको नाम')} required>
               <Input autoFocus required minLength={2} maxLength={120} value={examName} placeholder="First Terminal Examination 2083" onChange={(event) => setExamName(event.target.value)} />
             </Field>
@@ -281,9 +224,6 @@ export default function ManageExamsPage() {
             </Field>
             <Field label={t('Issue date (B.S.)', 'जारी मिति (वि.सं.)')} required>
               <IssueDateInput required value={issueDate} onChange={setIssueDate} calendar={actor?.calendar} t={t} />
-            </Field>
-            <Field label={t('If marks are missing at publishing', 'प्रकाशन गर्दा अङ्क छुटेमा')}>
-              <MissingRuleSelect t={t} value={missingRule} onChange={setMissingRule} />
             </Field>
             <Button type="submit" disabled={pending || !selectedYearId}>{t('Save exam', 'परीक्षा सुरक्षित गर्नुहोस्')}</Button>
           </form>
@@ -320,12 +260,11 @@ export default function ManageExamsPage() {
                 <div key={exam.id} className="py-3">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   {isEditing ? (
-                    <form onSubmit={saveExam} className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_10rem_10rem_minmax(0,1fr)_auto] xl:items-end">
+                    <form onSubmit={saveExam} className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_10rem_10rem_auto] xl:items-end">
                       <Field label={t('Exam name', 'परीक्षाको नाम')}><Input autoFocus required minLength={2} maxLength={120} value={editing.name} onChange={(event) => setEditing({ ...editing, name: event.target.value })} /></Field>
                       <Field label={t('Report title', 'नतिजा शीर्षक')}><Input maxLength={120} value={editing.reportTitle} onChange={(event) => setEditing({ ...editing, reportTitle: event.target.value })} /></Field>
                       <Field label={t('Issue date (B.S.)', 'जारी मिति (वि.सं.)')} required><IssueDateInput required value={editing.issueDate} onChange={(issueDate) => setEditing({ ...editing, issueDate })} calendar={actor?.calendar} t={t} /></Field>
                       <Field label={t('Academic year', 'शैक्षिक वर्ष')}><Select value={editing.academicYear} onChange={(event) => setEditing({ ...editing, academicYear: event.target.value })}>{years.map((year) => <option key={year.id} value={year.id}>{year.label}</option>)}</Select></Field>
-                      <Field label={t('If marks are missing at publishing', 'प्रकाशन गर्दा अङ्क छुटेमा')}><MissingRuleSelect t={t} value={editing.missingRule} onChange={(missingRule) => setEditing({ ...editing, missingRule })} /></Field>
                       <div className="mb-3 flex gap-2">
                         <Button type="submit" disabled={pending}><FaCheck aria-hidden />{t('Save', 'सुरक्षित')}</Button>
                         <Button variant="secondary" onClick={() => setEditing(null)}><FaTimes aria-hidden />{t('Cancel', 'रद्द')}</Button>
@@ -379,7 +318,6 @@ export default function ManageExamsPage() {
                               // appears when students joined the grade after publishing.
                               : <Badge tone="warning"><FaLock aria-hidden size={11} className="mr-1 inline" />{t(`Published · ${gradeStudents - published} new student${gradeStudents - published === 1 ? '' : 's'} still to publish`, `प्रकाशित · ${gradeStudents - published} नयाँ विद्यार्थी बाँकी`)}</Badge>
                         )}
-                        <Badge tone="neutral">{missingWorkLabel(t, exam)}</Badge>
                         <Badge tone={assignedGrades.length ? 'success' : 'neutral'}>{assignedGrades.length ? t(`Assigned in ${assignedGrades.length} grades`, `${assignedGrades.length} कक्षामा तोकिएको`) : t('No themes assigned', 'थिम तोकिएको छैन')}</Badge>
                       </div>
                     </div>
@@ -390,18 +328,13 @@ export default function ManageExamsPage() {
                         <FaBookOpen aria-hidden />{t('Themes and teachers', 'थिम र शिक्षक')}
                         {isThemePanelOpen ? <FaChevronUp aria-hidden /> : <FaChevronDown aria-hidden />}
                       </Button>
-                      {canEdit && exam.status !== 'ARCHIVED' && !fullyPublished && (
-                        <Button className="max-sm:order-first max-sm:col-span-2" onClick={() => setPublishing({ exam, action: 'publish' })} disabled={pending || publishingQuery.loading}>
-                          <FaPaperPlane aria-hidden />{published ? t('Publish new students', 'नयाँ विद्यार्थी प्रकाशित') : t('Publish results', 'नतिजा प्रकाशित')}
-                        </Button>
-                      )}
-                      {canEdit && published > 0 && (
-                        <Button variant="secondary" className="max-sm:col-span-2" onClick={() => setPublishing({ exam, action: 'unpublish' })} disabled={pending}>
-                          <FaUnlock aria-hidden />{t('Unpublish', 'अप्रकाशित')}
-                        </Button>
+                      {canEdit && exam.status !== 'ARCHIVED' && (
+                        <Link href={`/school/cas/exams/publish?exam=${exam.id}`} className="btn btn-primary max-sm:order-first max-sm:col-span-2">
+                          <FaPaperPlane aria-hidden />{t('Publish results', 'नतिजा प्रकाशन')}
+                        </Link>
                       )}
                       {canEdit && <>
-                      <Button variant="secondary" onClick={() => { setEditing({ id: exam.id, name: exam.name, reportTitle: exam.reportTitle || exam.name, issueDate: exam.issueDate || '', academicYear: exam.academicYear, missingRule: missingRuleValue(exam) }); setShowCreate(false); }} disabled={pending}><FaPen aria-hidden />{t('Edit', 'सम्पादन')}</Button>
+                      <Button variant="secondary" onClick={() => { setEditing({ id: exam.id, name: exam.name, reportTitle: exam.reportTitle || exam.name, issueDate: exam.issueDate || '', academicYear: exam.academicYear }); setShowCreate(false); }} disabled={pending}><FaPen aria-hidden />{t('Edit', 'सम्पादन')}</Button>
                       {exam.status === 'ARCHIVED' ? (
                         <Button variant="secondary" onClick={() => restoreExam(exam)} disabled={pending}>
                           <FaUndo aria-hidden />{t('Restore', 'पुनः सक्रिय')}
@@ -527,89 +460,5 @@ export default function ManageExamsPage() {
         )}
       </Card>
     </>
-  );
-}
-
-/**
- * Publish one exam for the whole grade, through the shared check: the counts
- * and missing marks are fetched fresh when the dialog opens, so they reflect
- * marks a teacher entered a moment ago.
- */
-function ExamPublishDialog({ t, exam, grade, academicYear, onCancel, onConfirm }) {
-  const [summary, setSummary] = useState(null);
-  const [loadError, setLoadError] = useState('');
-
-  useEffect(() => {
-    const controller = new AbortController();
-    casFetch(`/api/cas/results/exam-publishing?${new URLSearchParams({ academicYear, grade, exam: exam.id })}`, { signal: controller.signal })
-      .then(setSummary)
-      .catch((error) => { if (!controller.signal.aborted) setLoadError(error.message); });
-    return () => controller.abort();
-  }, [academicYear, grade, exam.id]);
-
-  return (
-    <PublishCheckDialog
-      t={t}
-      title={t(`Publish ${exam.name} for ${grade}?`, `${grade} को ${exam.name} प्रकाशित गर्ने?`)}
-      grade={grade}
-      check={summary}
-      loadError={loadError}
-      extraBlocker={summary && !summary.hasThemes ? t(`Add themes to ${exam.name} for ${grade} first (Themes and teachers).`, 'पहिले थिम थप्नुहोस्।') : ''}
-      onCancel={onCancel}
-      onPublish={onConfirm}
-    />
-  );
-}
-
-/** Select value for an exam's missing-marks rule: 'ABSENT' or 'LEVEL:0'…'LEVEL:4'. */
-function missingRuleValue(exam) {
-  return exam?.missingWork === 'DEFAULT_LEVEL' ? `LEVEL:${Number(exam.missingWorkLevel) || 0}` : 'ABSENT';
-}
-
-function missingRuleBody(value) {
-  return value?.startsWith('LEVEL:')
-    ? { missingWork: 'DEFAULT_LEVEL', missingWorkLevel: Number(value.slice(6)) || 0 }
-    : { missingWork: 'ABSENT', missingWorkLevel: 0 };
-}
-
-/** What "Publish anyway" does with marks still missing, chosen per exam. */
-function MissingRuleSelect({ t, value, onChange }) {
-  return (
-    <Select value={value} onChange={(event) => onChange(event.target.value)}>
-      <option value="ABSENT">{t('Mark as "Not attended exam" (left out of GPA)', '"परीक्षामा अनुपस्थित" (GPA मा नगनिने)')}</option>
-      <option value="LEVEL:0">{t('Give 0 marks', '० अङ्क दिने')}</option>
-      {[1, 2, 3, 4].map((level) => (
-        <option key={level} value={`LEVEL:${level}`}>{t(`Give level ${level}`, `स्तर ${level} दिने`)}</option>
-      ))}
-    </Select>
-  );
-}
-
-/** Unpublish deletes the grade's cards for this exam and unlocks the marks. */
-function ExamUnpublishDialog({ t, exam, grade, published, onCancel, onConfirm }) {
-  const [checked, setChecked] = useState(false);
-  return (
-    <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="exam-unpublish-title">
-      <div className="modal-panel">
-        <h2 id="exam-unpublish-title" className="text-lg font-semibold text-ink">
-          {t(`Unpublish ${exam.name} for ${grade}?`, `${grade} को ${exam.name} अप्रकाशित गर्ने?`)}
-        </h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
-          <li>{t(`The ${published} published report card${published === 1 ? '' : 's'} for every student in ${grade} are removed. Students and parents stop seeing them.`, `${grade} का ${published} प्रकाशित नतिजा पत्र हट्छन्।`)}</li>
-          <li>{t('The marks are kept and unlock, so teachers and the school can correct them.', 'अङ्क सुरक्षित रहन्छन् र सच्याउन खुला हुन्छन्।')}</li>
-          <li>{t('When the corrections are done, publish the exam again here.', 'सच्याएपछि यहीँबाट फेरि प्रकाशित गर्नुहोस्।')}</li>
-        </ul>
-        <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-sm text-ink">
-          <input type="checkbox" className="mt-0.5" checked={checked} onChange={(event) => setChecked(event.target.checked)} />
-          {t('I understand students and parents will lose access until it is published again.', 'फेरि प्रकाशित नभएसम्म विद्यार्थी र अभिभावकले हेर्न पाउँदैनन् भन्ने बुझेँ।')}
-        </label>
-        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" onClick={onCancel}>{t('Cancel', 'रद्द गर्नुहोस्')}</Button>
-          <Button variant="danger" disabled={!checked} onClick={onConfirm}>
-            <FaUnlock aria-hidden />{t('Unpublish exam', 'परीक्षा अप्रकाशित गर्नुहोस्')}
-          </Button>
-        </div>
-      </div>
-    </div>
   );
 }

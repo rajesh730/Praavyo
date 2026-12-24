@@ -11,6 +11,8 @@ import { PasswordInput } from '@/components/ui/Input';
 export default function ChangePasswordCard({
   endpoint = '/api/teacher/password',
   note = 'If your school reset your password, the current one is password@123.',
+  // Called once the new password is saved.
+  onChanged = null,
 }) {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -39,6 +41,7 @@ export default function ChangePasswordCard({
       setNewPassword('');
       setConfirmPassword('');
       setMessage({ type: 'success', text: 'Password changed. Use the new one next time you sign in with a password.' });
+      onChanged?.();
     } catch (reason) {
       setMessage({ type: 'error', text: reason.message });
     } finally {

@@ -130,7 +130,9 @@ export function FinalSummaryTable({ result, studentName, t }) {
                 {titleOf(subject, t)}
               </Td>
               <Td label={t('Percentage', 'Percentage')} className="tabular-nums sm:text-center">
-                {subject.achievement === null
+                {subject.notAttempted
+                  ? <span className="text-muted">{t("Didn't attempt", 'परीक्षा नदिएको')}</span>
+                  : subject.achievement === null
                   ? <span className="text-muted">{t('Not assessed', 'Not assessed')}</span>
                   : formatPercent(subject.achievement)}
               </Td>
@@ -141,9 +143,9 @@ export function FinalSummaryTable({ result, studentName, t }) {
                 {formatPoint(subject.gradePoint)}
               </Td>
               <Td label={t('Credit hour', 'Credit hour')} className="tabular-nums sm:text-center">
-                {subject.creditHours ?? (
-                  <Badge tone="warning">{t('Not set', 'Not set')}</Badge>
-                )}
+                {subject.countsInGpa === false
+                  ? <span className="text-muted">{t('Not counted', 'गनिँदैन')}</span>
+                  : subject.creditHours ?? <Badge tone="warning">{t('Not set', 'Not set')}</Badge>}
               </Td>
               <Td label={t('Weighted GP', 'Weighted GP')} className="tabular-nums sm:text-center">
                 {formatPoint(subject.weightedGradePoint)}
@@ -182,9 +184,6 @@ export function FinalSummaryTable({ result, studentName, t }) {
           </p>
           <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">
             {result.gpa === null ? '-' : result.gpa.toFixed(2)}
-            {result.overallGrade && (
-              <span className="ml-3 text-base text-muted">{result.overallGrade}</span>
-            )}
           </p>
         </div>
       </div>

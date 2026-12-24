@@ -15,7 +15,7 @@ const HOME_BY_ROLE = {
   TEACHER: "/teacher/dashboard",
   SCHOOL_ADMIN: "/school/dashboard?tab=notices&section=received",
   SUPER_ADMIN: "/admin/dashboard",
-  ORGANIZER: "/organizer/talent-discovery",
+  ORGANIZER: "/organizer/dashboard",
 };
 
 function configuration() {
@@ -229,6 +229,9 @@ async function liveAccounts(role, ids) {
  *   audience.school     only devices registered at this school
  *   audience.excludeIds never these accounts (e.g. whoever published it)
  *
+ * `delivery` is one message for everyone, or a function of the account id when
+ * each account has its own words or page.
+ *
  * Never throws: an alert failure must not undo the action that caused it.
  */
 export async function sendAccountPush(audience = {}, delivery = {}) {
@@ -272,10 +275,12 @@ export async function sendAccountPush(audience = {}, delivery = {}) {
         stale.push(subscription.endpoint);
         return;
       }
+      const own = typeof delivery === "function" ? delivery(accountId) : delivery;
+      if (!own) return;
       // A school audience shows that school's logo unless the delivery says otherwise.
       jobs.push({
         subscription,
-        delivery: delivery.schoolId === undefined ? { ...delivery, schoolId: audience.school || null } : delivery,
+        delivery: own.schoolId === undefined ? { ...own, schoolId: audience.school || null } : own,
         role,
       });
     });

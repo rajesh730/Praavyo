@@ -1,7 +1,7 @@
 import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
-import { MAX_PORTFOLIO_ENTRIES, portfolioVisibility, resolvePortfolioOwner } from "@/lib/portfolio/portfolio";
+import { MAX_PORTFOLIO_ENTRIES, resolvePortfolioOwner } from "@/lib/portfolio/portfolio";
 import { listOwnCertificates } from "@/lib/portfolio/portfolioCertificates";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ export const GET = defineRoute({ roles: ROLES, errorMessage: "Failed to load you
   });
 });
 
-/** POST — { certificateIds } — add them, as visible as the rest of the portfolio. */
+/** POST — { certificateIds } — add them to the portfolio. */
 export const POST = defineRoute({ roles: ROLES, errorMessage: "Failed to add the certificate" }, async ({ request, session }) => {
   const owner = await resolvePortfolioOwner(session);
   const body = await request.json().catch(() => null);
@@ -38,13 +38,11 @@ export const POST = defineRoute({ roles: ROLES, errorMessage: "Failed to add the
     throw new APIError(`A portfolio holds up to ${MAX_PORTFOLIO_ENTRIES} entries. Remove one to add another.`, 400, "LIMIT_REACHED");
   }
 
-  const visibility = await portfolioVisibility(owner);
   for (const row of fresh) {
     try {
       await PortfolioEntry.create({
         ...owner.filter,
         ownerType: owner.ownerType,
-        visibility,
         certificate: row.id,
         kind: row.kind,
         title: String(row.title).slice(0, 120),

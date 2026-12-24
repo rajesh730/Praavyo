@@ -92,6 +92,44 @@ Handoff: T-002/P0 complete. Future tasks start from current memory and the affec
 - **Not verified:** real email, picture storage, device alerts, and anything on the deployed site. No production data was touched.
 - **Known limits:** undoing a wrong merge is manual, from the `StudentConnection` record. An event joined by both records needs a Super Admin decision.
 
+## T-004 - Correct result cards (results plan, phase 1) - 2026-12-23
+
+Status: verified locally, waiting for the owner's check. Not committed, not released.
+- **Requested by:** owner, 2026-12-23 ("fix them, with your plan"). F-25, F-26, F-27, and the subject register (F-03).
+- **Outcome:** a student who did not attempt an exam gets NG, never a zero or a made-up mark, and only when the school or teacher says "Didn't attempt". In both exams the GPA prints "-" until every counted subject has a grade point. The Average Grade letter is gone. Every subject has credit hours or is marked "Not counted in GPA" before publishing. Families see only published CAS marks. Words: C is ग्राह्य; nothing says "Fail".
+- **CAS:** new collection `CasNotAttempted` (one row per student, exam and subject, with who and when) and `POST /api/cas/not-attempted` plus the teacher route. The button is in the mark book and in the publishing check. The rule that filled missing marks with 0 to 4 is removed; a subject without any mark always stops publishing, and a partly marked one needs the school's confirmation.
+- **Internal exam:** NG is typed, or tapped on a phone, in the written paper. The internal marks keep their own grade. The stored field is still `absent`.
+- **Subjects:** `CasSubject.countsInGpa` (default true) in Manage Subjects; Curriculum shows the same state.
+- **Privacy fix:** `buildStudentSubjectProgress` showed unpublished marks of every exam to a family that had an old whole-year card. It now reads only the exams whose card is out.
+- **Protected:** published cards keep their stored marks and GPA; only the Average Grade letter is no longer drawn. No production data was changed.
+- **Excluded:** publishing overview, reminders, one-student correction and alerts (phase 2); Grade 5 outcomes and local subject (phase 3). The internal exam and CAS stay two separate things.
+- **Checks on 2026-12-23:** 165 CAS tests and 1,495 web tests passed, none skipped; workspace and web lint without errors (one older warning in `app/admin/dashboard/page.js`); structure and tracking checks passed. Before the change, stored results were recalculated read-only with no difference in marks or grades.
+- **Seen on the owner's local server as Green Villege:** mark book, publishing check, Student Result, Published Results, Subjects, Curriculum, internal mark entry on a computer and a phone, internal card, and a parent's Home, Results and Progress. Test entries were removed again.
+- **Not verified:** a teacher's own mark book (the test teacher's grade has no students), a real publish with an NG, print output on paper, and anything on the deployed site.
+- **Before the next publish:** 16 subjects of Tejaswee Pathshala have no credit hours. The school adds them, or chooses "Not counted in GPA", in Subjects.
+- **Next:** phase 2, after the owner's check.
+
+## T-005 - Easier publishing (results plan, phase 2) - 2026-12-24
+
+Status: verified locally, waiting for the owner's check. Not committed, not released.
+- **Requested by:** owner, 2026-12-23 ("not only to one school ... go for phase 2"). F-25, F-26, F-27. Everything here applies to every school; Green Villege is only where it is tested.
+- **Outcome:** one page per exam shows every grade and publishes all the ready ones; a check names the student, subject and teacher of each missing mark and can remind the teacher; a grade's cards go out together or not at all; the school corrects one student's card, with a reason, without taking the others down; each family is alerted once, for CAS and for the internal exam.
+- **Kept:** CAS and the internal exam stay two separate things with a page each. Only the school publishes, unpublishes and corrects. A blank is never NG. No fail or pass. Printed marks of published cards never change except through a correction.
+- **Publish results page:** `/school/cas/exams/publish` and `/school/internal-exam/exams/publish` (`?exam=`), opened from Manage Exams, Student Result and Results. Each grade shows one state (`packages/cas/lib/report/publishStatus.js`) and the one thing to do next. "Publish N ready grades" sends them out one grade after another; a grade that is refused does not stop the others. Read through `GET /api/cas/results/exam-publishing` and `GET /api/cas/internal-exams/publish`.
+- **Check:** lists every missing mark by student and subject, with "Didn't attempt" and Undo beside it. The issue date and credit hours are asked for in the same box.
+- **Remind teacher:** `POST /api/cas/results/remind` and `POST /api/cas/internal-exams/remind` (`apps/pravyo/lib/exams/marksReminder.js`). A teacher hears only about their own subjects, once a day per exam and grade, in the bell and on the device. CAS teachers come from the exam's own list, internal exam teachers from the Teachers page.
+- **All or nothing:** marks, cards and alerts of a grade are saved in one transaction. A mark, an attendance or an activity saved at that moment is refused (`casMarksGate.js`, `holdExam`), so a card never misses it.
+- **One-student correction:** `published-results/correct?report=` in both areas; `POST /api/cas/results/correct` and `POST /api/cas/internal-exams/correct`. School only, with a reason. The card stays published, prints "Corrected" with the date, keeps its printed full marks and credit hours, and every correction is kept in the new collection `ResultCorrection`. Attendance and activities are not part of it: those still need Unpublish.
+- **Alerts:** one per family and student, now for the internal exam too. Publishing the same result again rings nobody; a changed result and a correction reach only that family. An alert never says a mark, a grade or the reason (`packages/cas/lib/report/resultAlerts.js`).
+- **Issue date:** can change after publishing, on the cards that are out as well.
+- **Families' Home:** the newest result shows the exam name and GPA for both exams.
+- **Fixed on the way:** a student who only did not attempt a subject no longer reads "Extra support is needed" on the card; Student Result no longer says "No students" while it loads.
+- **Excluded:** Grade 5 outcomes and local subject (phase 3), whole-year results, teacher and parent messages.
+- **Checks on 2026-12-24:** 215 CAS tests and 1,609 web tests passed, none skipped; both lints without errors (the same older warning); structure and tracking checks passed.
+- **Tried on the owner's local server, in Green Villege:** publishing, unpublishing and correcting in both exams on a computer and a phone, in English and Nepali; Remind teacher up to the teacher typing the marks; the parent's alert, Home and corrected card. All records were compared before and after and are the same. Teachers and families with a real device were left out, so no phone rang.
+- **Not verified:** an alert arriving on a real device, a corrected card on paper, a school with two academic years on this page, and anything on the deployed site. Seen only in tests: one grade refused while others go out, and a first publish with an NG (on screen, an NG reached a published card through a correction).
+- **Next:** phase 3, after the owner's check.
+
 ## Findings and follow-ups
 
 The current whole-project [gaps/backlog](risks-and-backlog.md) distinguishes missing evidence, confirmed documentation drift, and pre-existing work. No new runtime defect is asserted by the tracking tasks. Live settings, current browser journeys, hosted CI, recovery readiness, and costs remain unverified. Historical findings must be rechecked in affected source before becoming current defects.

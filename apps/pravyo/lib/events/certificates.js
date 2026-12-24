@@ -22,6 +22,19 @@ export function isActiveCertificateRecord(achievement) {
 }
 
 /**
+ * May the student and their family see this record yet? Not while the school is
+ * still checking the results, and never once it is revoked. `event` must be
+ * populated with `resultsPublished`.
+ */
+export function isResultOut(achievement) {
+  if (achievement?.certificateRevokedAt) return false;
+  return Boolean(isActiveCertificateRecord(achievement) || !achievement?.event || achievement.event.resultsPublished);
+}
+
+/** Achievements are prizes; taking part only gives a certificate. */
+export const isPrize = (achievement) => (achievement?.placement || "PARTICIPANT") !== "PARTICIPANT";
+
+/**
  * Training statuses the public site shows (/trainings, /trainings/[id]).
  * Shared with the certificate page so the two can never disagree.
  */

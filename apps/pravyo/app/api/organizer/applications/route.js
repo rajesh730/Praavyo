@@ -3,6 +3,8 @@ import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import { applyRateLimit } from "@/lib/auth/rateLimit";
 import TalentOrganizerApplication from "@pravyo/db/models/TalentOrganizerApplication";
 import { resolveTalentCategories } from "@/lib/talent/talentCatalog";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
+import { notifyAdminsOfApplication } from "@/lib/notifications/organizerNotifications";
 import { canonicalDistrict } from "@/lib/location/nepalLocations";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +37,7 @@ export const POST = defineRoute({ roles: null, errorMessage: "Failed to submit o
   if (await TalentOrganizerApplication.exists({ email, status: "PENDING" })) throw new APIError("An application from this email is already under review", 409, "DUPLICATE_APPLICATION");
 
   const row = await TalentOrganizerApplication.create({ organizationName, organizationType, contactName, email, phone, district, purpose, interests, website, evidenceUrl });
+  runAfterResponse(() => notifyAdminsOfApplication({ id: row._id, organizationName, district }));
   return successResponse(201, "Application submitted", { applicationId: String(row._id) });
 });
 

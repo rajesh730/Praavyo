@@ -13,16 +13,17 @@ export const INK = '#1f4e79';
 export const LINE = '#9fb3c8';
 export const SOFT = '#eef3f8';
 
-// The remark printed in the Remarks box, chosen by the Average Grade.
+// The remark printed in the Remarks box, chosen by remarkGradeOf (reportText.js).
 const REMARKS = {
   'A+': ['Outstanding result. Keep it up!', 'उत्कृष्ट नतिजा। यसलाई निरन्तरता दिनुहोस्!'],
   A: ['Excellent result. Keep it up.', 'अति राम्रो नतिजा। यसलाई निरन्तरता दिनुहोस्।'],
   'B+': ['Very good result. Go ahead for better performance.', 'धेरै राम्रो नतिजा। अझ राम्रोका लागि अगाडि बढ्नुहोस्।'],
   B: ['Good result. Go ahead for better performance.', 'राम्रो नतिजा। अझ राम्रोका लागि अगाडि बढ्नुहोस्।'],
   'C+': ['Satisfactory. Work harder for better performance.', 'सन्तोषजनक। अझ राम्रोका लागि थप मेहनत गर्नुहोस्।'],
-  C: ['Acceptable. More effort is needed.', 'स्वीकार्य। थप प्रयास आवश्यक छ।'],
+  C: ['Acceptable. More effort is needed.', 'ग्राह्य। थप प्रयास आवश्यक छ।'],
   D: ['Basic. Needs serious improvement.', 'आधारभूत। धेरै सुधार आवश्यक छ।'],
-  NG: ['Not graded. Needs extra support and a re-exam.', 'अवर्गीकृत। थप सहयोग र पुनः परीक्षा आवश्यक छ।'],
+  NG: ['One or more subjects are not graded. Extra support is needed.', 'एक वा बढी विषय अवर्गीकृत छन्। थप सहयोग आवश्यक छ।'],
+  NOT_ATTEMPTED: ['One or more subjects were not attempted.', 'एक वा बढी विषयको परीक्षा दिइएको छैन।'],
 };
 
 export function remarkFor(grade, lang = 'en') {
@@ -91,7 +92,7 @@ export function SheetTop({ school, examTitle, student, sheetLabel = 'GRADE - SHE
   );
 }
 
-/** The grading scale. `ngPoint` is what NG carries: '0.0' on internal exams, '-' for CAS. */
+/** The grading scale. NG has no grade point; `ngPoint` is '0.0' only on an old card that was issued with it. */
 export function GradingScale({ ngPoint = '-' }) {
   return (
     <section>
@@ -133,10 +134,13 @@ export function RemarksBox({ remark, className = '', grow = true }) {
 }
 
 /** Issue date, then the four signature lines at the foot of the page. */
-export function SheetFoot({ issueDate, classTeacher = '', principal = '', note = null }) {
+export function SheetFoot({ issueDate, correctedOn = '', classTeacher = '', principal = '', note = null }) {
   return (
     <>
-      <p className="cas-avoid-break mt-2 text-[11px]"><span className="font-bold">Issue Date:</span> {issueDate || '-'}</p>
+      <p className="cas-avoid-break mt-2 text-[11px]">
+        <span className="font-bold">Issue Date:</span> {issueDate || '-'}
+        {correctedOn && <span className="ml-6"><span className="font-bold">Corrected:</span> {correctedOn}</span>}
+      </p>
       <footer className="cas-avoid-break cas-a4-foot mt-auto pt-7 text-center text-[10.5px]">
         <div className="grid grid-cols-4 gap-6">
           <Signature label="Exam Coordinator" />

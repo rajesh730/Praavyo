@@ -53,7 +53,6 @@ async function getTeacherProfile(id) {
     PortfolioEntry.find({
       ownerType: "TEACHER",
       teacher: teacher._id,
-      visibility: "PUBLIC",
       isDeleted: { $ne: true },
     })
       .select("student teacher certificate kind customKind title organisation description skills startDate endDate link videoUrl media verification createdAt")

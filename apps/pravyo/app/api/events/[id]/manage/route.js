@@ -9,7 +9,7 @@ import EventSchoolInvitation from "@/models/EventSchoolInvitation";
 import ParticipationRequest from "@/models/ParticipationRequest";
 import { buildParticipationLifecycle } from "@/lib/shared/lifecycle";
 import { getStudentViewerForEvent } from "@/lib/events/eventRoundAccess";
-import { visibleEntries } from "@/lib/events/independentEntry";
+import { visibleEntries, withParentPhones } from "@/lib/events/independentEntry";
 import { INDEPENDENT_STUDENT_LABEL } from "@pravyo/core/independentStudents";
 
 function isTeamEvent(event) {
@@ -131,6 +131,9 @@ export async function GET(req, context) {
       return NextResponse.json({ message: "Forbidden" }, { status: 403 });
     }
 
+    // Praavyo or the organisation running it across schools.
+    const runsAcrossSchools = event.eventScope === "PLATFORM" && ["ORGANIZER", "SUPER_ADMIN"].includes(session.user.role);
+
     // Get all participation requests
     const requestRows = await ParticipationRequest.find({
       event: eventId,
@@ -140,12 +143,14 @@ export async function GET(req, context) {
         ? { school: schoolScopeId }
         : {}),
     })
-      .populate("student", "name email grade")
+      // An organisation never gets a student's own email.
+      .populate("student", runsAcrossSchools ? "name grade" : "name email grade")
       .populate("captainStudent", "name grade")
-      .populate("school", "schoolName name email")
+      .populate("school", `schoolName name email${runsAcrossSchools ? " principalName schoolPhone" : ""}`)
       .populate("approvedBy", "name schoolName email")
       .lean();
-    const requests = visibleEntries(requestRows, { canManage: !isReadOnlyViewer, viewerStudent });
+    const visible = visibleEntries(requestRows, { canManage: !isReadOnlyViewer, viewerStudent });
+    const requests = runsAcrossSchools ? await withParentPhones(visible) : visible;
 
     // Organize requests by status
     const organized = {
@@ -170,10 +175,19 @@ export async function GET(req, context) {
     };
 
     const activeRequests = [...organized.APPROVED, ...organized.ENROLLED];
+    // How many schools take part, without naming them.
+    const schoolCount = (
+      await ParticipationRequest.find({
+        event: eventId,
+        school: { $ne: null },
+        status: { $in: ["APPROVED", "ENROLLED"] },
+      }).distinct("school")
+    ).length;
     const schoolScoped = Boolean(schoolScopeId);
 
     // Calculate capacity info
     const capacityInfo = {
+      schoolCount,
       total: schoolScoped
         ? event.maxParticipantsPerSchool || event.maxParticipants || null
         : event.maxParticipants || null,
@@ -288,7 +302,15 @@ export async function GET(req, context) {
           title: event.title,
           description: event.description,
           date: event.date,
+          startTime: event.startTime || "",
+          endTime: event.endTime || "",
+          location: event.location || "",
+          createdAt: event.createdAt,
+          eventWorkflowStatus: event.eventWorkflowStatus,
+          registrationMode: event.registrationMode,
           registrationDeadline: event.registrationDeadline,
+          registrationClosedAt: event.registrationClosedAt,
+          registrationClosedReason: event.registrationClosedReason,
           createdBy: isIndependentViewer ? { name: event.createdBy?.name || "" } : event.createdBy,
           school: event.school,
           status: event.status,

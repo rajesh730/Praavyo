@@ -173,8 +173,8 @@ function Certificates({ rows }) {
 
 function Portfolio({ student }) {
   if (!student.portfolio.length) {
-    return student.portfolioPrivate
-      ? <Empty><LockKeyhole aria-hidden size={16} className="mr-1.5 inline" />The student keeps their portfolio private.</Empty>
+    return !student.profilePublic
+      ? <Empty><LockKeyhole aria-hidden size={16} className="mr-1.5 inline" />The student keeps their profile private.</Empty>
       : <Empty>Nothing in the portfolio yet.</Empty>;
   }
   return (

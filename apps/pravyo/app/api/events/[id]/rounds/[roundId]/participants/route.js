@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import { requireApiSession } from "@/lib/auth/authz";
 import dbConnect from "@/lib/infrastructure/db";
 import EventRound from "@/models/EventRound";
-import RoundParticipant, {
-} from "@/models/RoundParticipant";
+import RoundParticipant from "@/models/RoundParticipant";
 import { getManageableEventOrResponse } from "@/lib/events/eventRoundAccess";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
+import { notifyNextRound, notifyRoundCorrection } from "@/lib/notifications/eventRegistrationNotifications";
 import {
   getAllowedParticipantStatuses,
   repairLegacyRoundMetadata,
@@ -108,16 +109,26 @@ export async function PATCH(req, props) {
 
     await RoundParticipant.bulkWrite(operations);
 
+    const moved = [];
+    const dropped = [];
+    let nextRound = null;
     for (const update of normalizedUpdates.filter(
       (item) => item.participantId && item.status
     )) {
-      await syncParticipantForward({
+      const change = await syncParticipantForward({
         eventId: params.id,
         currentRound: round,
         participantId: update.participantId,
         status: update.status,
       });
+      if (change?.moved) {
+        moved.push(change.moved);
+        nextRound = change.nextRound;
+      }
+      if (change?.dropped) dropped.push(change.dropped);
     }
+    if (moved.length) runAfterResponse(() => notifyNextRound({ event, round: nextRound, entries: moved }));
+    if (dropped.length) runAfterResponse(() => notifyRoundCorrection({ event, round, entries: dropped }));
 
     return NextResponse.json({ message: "Participant status updated" });
   } catch (error) {

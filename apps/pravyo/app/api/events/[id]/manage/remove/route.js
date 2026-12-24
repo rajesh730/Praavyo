@@ -3,6 +3,8 @@ import { requireApiSession } from "@/lib/auth/authz";
 import dbConnect from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
 import ParticipationRequest from "@/models/ParticipationRequest";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
+import { notifyEventRemoval } from "@/lib/notifications/eventRegistrationNotifications";
 import RoundParticipant from "@/models/RoundParticipant";
 
 function canManageEvent(session, event) {
@@ -59,6 +61,12 @@ export async function PUT(req, props) {
       return NextResponse.json({ message: "Forbidden" }, { status: 403 });
     }
 
+    const removed = await ParticipationRequest.find({
+      event: params.id,
+      student: { $in: studentIds },
+      status: { $in: ["PENDING", "APPROVED", "ENROLLED"] },
+    }).select("student school").lean();
+
     event.participants = (event.participants || [])
       .map((entry) => ({
         ...entry.toObject(),
@@ -89,6 +97,12 @@ export async function PUT(req, props) {
         student: { $in: studentIds },
       }),
     ]);
+
+    if (event.eventScope === "SCHOOL" && removed.length) {
+      runAfterResponse(() =>
+        notifyEventRemoval({ event, schoolId: event.school, studentIds: removed.map((entry) => entry.student) })
+      );
+    }
 
     return NextResponse.json({ message: "Participant removed" });
   } catch (error) {

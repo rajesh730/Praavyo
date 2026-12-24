@@ -2,7 +2,7 @@ import Event from "@/models/Event";
 import EventSchoolInvitation from "@/models/EventSchoolInvitation";
 import User from "@/models/User";
 import UserNotification from "@/models/UserNotification";
-import { sendAccountPush } from "@pravyo/platform/webPush";
+import { notifyOrganizer } from "@/lib/notifications/organizerInbox";
 import { pushUserNotifications } from "@/lib/notifications/devicePush";
 import { findAudienceSchoolIds, schoolMatchesAudience } from "@/lib/schools/schoolAudience";
 
@@ -10,22 +10,15 @@ const OPEN_INVITATION_STATUSES = ["PENDING", "APPROVED", "DISAPPROVED"];
 
 export async function notifyOrganizerEventUpdate(event, { kind = "SCHOOL_APPROVED", schoolName = "A school" } = {}) {
   if (event?.ownerType !== "ORGANIZER") return { sent: 0 };
-  const organizerId = String(event.ownerId || event.createdBy || "");
-  if (!organizerId) return { sent: 0 };
-
   const declined = kind === "SCHOOL_DISAPPROVED";
-  return sendAccountPush(
-    { role: "ORGANIZER", accountIds: [organizerId] },
-    {
-      notificationId: `organizer-event-${kind.toLowerCase()}-${String(event._id)}-${organizerId}-${schoolName}`,
-      title: declined ? `${schoolName} declined your event` : `${schoolName} accepted your event`,
-      body: declined
-        ? "Open your event page to review the school response."
-        : "A school accepted your invitation. Open your event page to see the update.",
-      href: "/organizer/events",
-      schoolId: null,
-    }
-  );
+  return notifyOrganizer({
+    organizerId: event.ownerId || event.createdBy,
+    category: "EVENT",
+    title: declined ? `${schoolName} is not taking part in ${event.title}` : `${schoolName} is taking part in ${event.title}`,
+    message: declined ? "You can see every school's answer on the event page." : "You will hear when its students join.",
+    href: `/organizer/events/${String(event._id)}/manage`,
+    entityId: event,
+  });
 }
 
 // Audience rules live in lib/schoolAudience.js (shared with talent opportunities).
@@ -95,6 +88,8 @@ export async function syncEventSchoolInvitations(eventOrId, options = {}) {
     event: event._id, school: { $in: schoolIds }, status: "WITHDRAWN",
   }).distinct("school");
 
+  const reinvitedIds = new Set((reinvited || []).map(String));
+
   const written = await EventSchoolInvitation.bulkWrite(
     schoolIds.map((schoolId) => ({
       updateOne: {
@@ -137,11 +132,12 @@ export async function syncEventSchoolInvitations(eventOrId, options = {}) {
       category: "EVENT",
       type: "EVENT",
       priority: "ACTION",
-      title: `New platform event: ${event.title || "Event"}`,
-      message: "Your school is invited. Open Platform Events to accept or decline.",
+      title: `New event: ${event.title || "Event"}`,
+      message: "Your school is invited. Open it to accept or decline.",
       href: "/school/dashboard?tab=platform-events",
       entityId: String(event._id),
-      dedupeKey: `event-invitation-${String(event._id)}-school-${schoolId}`,
+      // Invited again after a cancellation is news, not a repeat.
+      dedupeKey: `event-invitation-${String(event._id)}-school-${schoolId}${reinvitedIds.has(schoolId) ? `-${now.getTime()}` : ""}`,
       metadata: { eventId: String(event._id), action: "EVENT_INVITATION" },
     }));
     const writtenNotifications = await UserNotification.bulkWrite(

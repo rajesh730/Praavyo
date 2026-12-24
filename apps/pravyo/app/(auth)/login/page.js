@@ -28,7 +28,7 @@ function destinationForRole(role) {
     TEACHER: "/teacher/dashboard",
     STUDENT: "/student/dashboard",
     PARENT: "/parent",
-    ORGANIZER: "/organizer/talent-discovery",
+    ORGANIZER: "/organizer/dashboard",
   };
   return destinations[role] || "/school/dashboard";
 }

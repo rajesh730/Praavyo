@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import AboutOrganizer from "@/components/organizer/AboutOrganizer";
 import AlertBanner from "@/components/ui/AlertBanner";
 
 export default function SchoolTalentDiscoveryManager() {
@@ -138,7 +139,7 @@ export default function SchoolTalentDiscoveryManager() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="font-semibold text-ink">{opportunity.title}</p>
-                    <p className="text-sm text-muted">{opportunity.organizer} · {opportunity.talent} · {opportunity.opportunityType.replaceAll("_", " ")}</p>
+                    <p className="text-sm text-muted"><AboutOrganizer id={opportunity.organizerId} name={opportunity.organizer} prefix="" /> · {opportunity.talent} · {opportunity.opportunityType.replaceAll("_", " ")}</p>
                     <p className="mt-2 max-w-3xl text-sm text-body">{opportunity.description}</p>
                     <p className="mt-2 text-xs text-muted">
                       {opportunity.registrationDeadline ? "Register by " + new Date(opportunity.registrationDeadline).toLocaleDateString() : "No registration deadline"}
@@ -196,7 +197,7 @@ export default function SchoolTalentDiscoveryManager() {
           <div className="divide-y divide-line">
             {requests.filter((row) => row.status === "PENDING_SCHOOL").map((row) => (
               <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-                <div><p className="font-semibold text-ink">{row.student.name} · {row.item}</p><p className="text-sm text-muted">{row.opportunityTitle}{row.message ? " · " + row.message : ""}</p></div>
+                <div><p className="font-semibold text-ink">{row.student.name} · {row.item}</p><p className="text-sm text-muted"><AboutOrganizer id={row.organizer?.id} name={row.organizer?.name} prefix="From " />: {row.opportunityTitle}{row.message ? " · " + row.message : ""}</p></div>
                 <div className="flex gap-2"><button type="button" className="btn btn-primary btn-sm" onClick={() => decideRequest(row.id, "APPROVE")}>Forward to student</button><button type="button" className="btn btn-secondary btn-sm" onClick={() => decideRequest(row.id, "DECLINE")}>Decline</button></div>
               </div>
             ))}

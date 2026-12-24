@@ -6,7 +6,7 @@ import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import "@/models/Event";
 import "@/models/PerformanceProgram";
 import "@/models/Training";
-import { isActiveCertificateRecord } from "@/lib/events/certificates";
+import { isActiveCertificateRecord, isPrize, isResultOut } from "@/lib/events/certificates";
 import {
   successResponse,
   errorResponse,
@@ -123,9 +123,7 @@ export async function GET() {
       );
 
     // Results still being checked, and revoked certificates, are not shown.
-    const issued = achievementsRaw.filter(
-      (a) => !a.certificateRevokedAt && (isActiveCertificateRecord(a) || !a.event || a.event.resultsPublished)
-    );
+    const issued = achievementsRaw.filter(isResultOut);
     const records = issued.map((a) => {
       const tag = findEnrollmentYear(
         enrollments,
@@ -148,7 +146,7 @@ export async function GET() {
     });
 
     // Achievements are prizes; every certificate, prize or not, is in the other.
-    const achievements = records.filter((row) => (row.placement || "PARTICIPANT") !== "PARTICIPANT");
+    const achievements = records.filter(isPrize);
     const certificates = records.filter((row) => row.certificateUrl);
 
     const writings = writingsRaw.map((w) => {

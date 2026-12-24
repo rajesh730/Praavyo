@@ -12,11 +12,10 @@ import {
   MessageCircle,
   Trophy,
 } from "lucide-react";
+import { useParentApp } from "@/components/parent/ParentAppContext";
 import { useParentNotifications } from "@/components/parent/ParentNotificationContext";
-import {
-  formatRelativeTime,
-  groupNotificationsByTime,
-} from "@/components/notifications/NotificationUi";
+import { groupNotificationsByTime } from "@/components/notifications/NotificationUi";
+import { formatRelativeShort } from "@/lib/parents/parentFormat";
 import styles from "@/components/parent/ParentDesign.module.css";
 
 const TYPE_ICON = {
@@ -29,6 +28,7 @@ const TYPE_ICON = {
 };
 
 function NotificationRow({ notification, pending, onOpen }) {
+  const { t } = useParentApp();
   const Icon = TYPE_ICON[notification.type] || Bell;
   const isRead = notification.status === "READ";
 
@@ -56,12 +56,12 @@ function NotificationRow({ notification, pending, onOpen }) {
             <span className={styles.notificationBody}>{notification.body}</span>
           ) : null}
           <span className={styles.notificationTime}>
-            {formatRelativeTime(notification.createdAt)}
+            {formatRelativeShort(notification.createdAt, t.locale)}
           </span>
         </span>
         {!isRead ? (
           <span className={styles.notificationUnreadDot}>
-            <span className="sr-only">Not read</span>
+            <span className="sr-only">{t("bell.notRead")}</span>
           </span>
         ) : null}
       </button>
@@ -70,6 +70,7 @@ function NotificationRow({ notification, pending, onOpen }) {
 }
 
 export default function ParentNotificationBell() {
+  const { t } = useParentApp();
   const router = useRouter();
   // Saved notification links can point at the public site (a certificate);
   // this keeps them inside the Parent App.
@@ -176,12 +177,12 @@ export default function ParentNotificationBell() {
         onClick={toggle}
         aria-label={
           unreadCount > 0
-            ? `Notifications, ${unreadCount} new`
-            : "Notifications"
+            ? t("bell.new", { count: unreadCount })
+            : t("settings.notifications")
         }
         aria-haspopup="dialog"
         aria-expanded={open}
-        title="Notifications"
+        title={t("settings.notifications")}
       >
         <Bell aria-hidden="true" strokeWidth={open ? 2.3 : 1.8} />
         {unreadCount > 0 ? (
@@ -192,7 +193,7 @@ export default function ParentNotificationBell() {
       </button>
 
       <span className="sr-only" aria-live="polite">
-        {unreadCount > 0 ? `${unreadCount} new notifications` : ""}
+        {unreadCount > 0 ? t("bell.new", { count: unreadCount }) : ""}
       </span>
 
       {open ? (
@@ -200,13 +201,12 @@ export default function ParentNotificationBell() {
           ref={panelRef}
           tabIndex={-1}
           role="dialog"
-          aria-label="Notifications"
+          aria-label={t("settings.notifications")}
           className={styles.notificationPanel}
         >
           <div className={styles.notificationPanelHeader}>
             <div>
-              <h2>Notifications</h2>
-              <p>Messages and notices from your schools</p>
+              <h2>{t("settings.notifications")}</h2>
             </div>
             {hasNotRead ? (
               <button
@@ -215,7 +215,7 @@ export default function ParentNotificationBell() {
                 className={styles.notificationMarkAll}
               >
                 <CheckCheck aria-hidden="true" />
-                Mark all read
+                {t("bell.markAll")}
               </button>
             ) : null}
           </div>
@@ -223,19 +223,19 @@ export default function ParentNotificationBell() {
           <div className={styles.notificationList}>
             {loading && notifications.length === 0 ? (
               <div className={styles.notificationState} role="status">
-                Loading notifications…
+                {t("common.loading")}
               </div>
             ) : error && notifications.length === 0 ? (
               <div className={styles.notificationState} role="alert">
-                <p>Notifications could not be loaded.</p>
+                <p>{t("bell.failed")}</p>
                 <button type="button" onClick={() => void refresh()}>
-                  Try again
+                  {t("common.retry")}
                 </button>
               </div>
             ) : notifications.length === 0 ? (
               <div className={styles.notificationState}>
                 <Bell aria-hidden="true" />
-                <p>You&apos;re all caught up.</p>
+                <p>{t("home.allCaughtUp")}</p>
               </div>
             ) : (
               groups.map((group) => (
@@ -244,7 +244,7 @@ export default function ParentNotificationBell() {
                     id={`notification-${group.key}`}
                     className={styles.notificationGroupTitle}
                   >
-                    {group.label}
+                    {t(`bell.${group.key}`)}
                   </h3>
                   <ul className={styles.notificationRows}>
                     {group.items.map((notification) => (
@@ -269,7 +269,7 @@ export default function ParentNotificationBell() {
               router.push("/parent/notifications");
             }}
           >
-            See all notifications
+            {t("bell.seeAll")}
           </button>
         </div>
       ) : null}

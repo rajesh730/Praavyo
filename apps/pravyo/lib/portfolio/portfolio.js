@@ -141,7 +141,6 @@ export function serializePortfolioEntry(entry) {
         return { id: String(id), url: asset?.url || `/api/media/r2/${id}` };
       })
       : [],
-    visibility: entry.visibility || "PRIVATE",
     trust: portfolioTrust(entry),
     verification: {
       status: verification.status || "NONE",
@@ -200,12 +199,7 @@ export async function resolvePortfolioOwner(session) {
 }
 
 /**
- * A portfolio is private or public as a whole (owner, 2026-12-23): every entry
- * carries the same visibility, and a new one takes that of the others.
+ * Can others see the portfolio? It is part of the profile and has no setting of
+ * its own (owner, 2026-12-23): a public profile shows it, a private one hides it.
  */
-export async function portfolioVisibility(owner) {
-  return (await PortfolioEntry.exists({ ...owner.filter, visibility: "PUBLIC", isDeleted: { $ne: true } })) ? "PUBLIC" : "PRIVATE";
-}
-
-/** Is the profile page the portfolio appears on open to others? */
 export const isProfilePublic = (owner) => (owner.student || owner.teacher)?.publicProfile?.visibility === "PUBLIC";

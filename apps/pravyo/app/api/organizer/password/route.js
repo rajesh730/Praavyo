@@ -2,13 +2,14 @@ import bcrypt from "bcryptjs";
 import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import User from "@/models/User";
+import { DEFAULT_ORGANIZER_PASSWORD } from "@/lib/auth/passwordGenerator";
 
 function isStrongPassword(value) {
   return /^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(String(value || ""));
 }
 
 export const POST = defineRoute(
-  { roles: ["ORGANIZER"], errorMessage: "Failed to change organiser password" },
+  { roles: ["ORGANIZER"], allowStartingPassword: true, errorMessage: "Failed to change organiser password" },
   async ({ request, session }) => {
     const body = await request.json().catch(() => ({}));
     const currentPassword = String(body?.currentPassword || "");
@@ -29,6 +30,10 @@ export const POST = defineRoute(
       );
     }
 
+    if (newPassword === DEFAULT_ORGANIZER_PASSWORD) {
+      throw new APIError("Choose a password other than the starting password", 400, "VALIDATION_ERROR");
+    }
+
     const organizer = await User.findOne({
       _id: session.user.id,
       role: "ORGANIZER",
@@ -43,6 +48,7 @@ export const POST = defineRoute(
     }
 
     organizer.password = await bcrypt.hash(newPassword, 10);
+    organizer.mustChangePassword = undefined;
     organizer.authVersion = (organizer.authVersion || 0) + 1;
     await organizer.save();
 

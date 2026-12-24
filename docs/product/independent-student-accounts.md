@@ -77,6 +77,14 @@ screens that need one are hidden, not locked: Result, Wall & Magazine,
 Feedback and Talent Discovery. They cannot write for a magazine. Everything
 appears once a school connects; **Connect my school** is on Home and in Settings.
 
+**Found by talent (owner, 2026-12-23).** The student picks **My talents** in
+Portfolio. Approved organisers find them by talent and grade only while the
+profile is public. The portfolio has no setting of its own: a public profile
+shows it, a private one hides it. The
+organiser opens the profile or taps **Contact parent**. They have no district,
+so a search by place leaves them out. Connecting to a school ends this: the
+school's Talent Discovery rules then apply, switched off at first.
+
 **Writing (owner, 2026-12-23).** The student posts it directly as **Private** or
 **Public**; nobody checks it first. Public writing is on the public profile, so
 it is read only while that profile is public. It is never on
@@ -232,5 +240,5 @@ Set targets after the first 100. There is no reliable evidence for them yet.
 
 ## Not in this version
 
-Grade 11 and above, team events, trainings, talent discovery, Google sign-in,
+Grade 11 and above, team events, trainings, Google sign-in,
 phone sign-in, payments, and a separate app or student database.

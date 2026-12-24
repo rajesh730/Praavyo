@@ -60,14 +60,11 @@ const assessmentAspect = bookList;
 const assessmentTool = bookList;
 const nullableDayCount = z.union([z.number().int().min(0).max(400), z.null()]).default(null);
 const activityGrade = z.string().trim().max(20).default('');
-// Null leaves a subject out of the GPA rather than weighting it as zero.
+// Null = not filled in yet. A subject the school leaves out of the GPA on
+// purpose says so with `countsInGpa: false`.
 const creditHours = z.union([z.number().min(0).max(40), z.null()]);
 const examName = z.string().trim().min(2).max(120);
 const reportTitleInput = z.string().trim().max(120);
-
-// What "Publish anyway" does with work that was never assessed (see CasExam).
-const missingWork = z.enum(['ABSENT', 'DEFAULT_LEVEL']);
-const missingWorkLevel = z.number().int().min(0).max(4);
 
 export const examCreateInput = z.object({
   academicYear: objectId,
@@ -75,8 +72,6 @@ export const examCreateInput = z.object({
   reportTitle: reportTitleInput.optional(),
   // The date printed on this exam's report cards; nothing else supplies one.
   issueDate: bsDay,
-  missingWork: missingWork.optional(),
-  missingWorkLevel: missingWorkLevel.optional(),
 }).strict();
 
 export const examUpdateInput = z.object({
@@ -85,8 +80,6 @@ export const examUpdateInput = z.object({
   name: examName,
   reportTitle: reportTitleInput.optional(),
   issueDate: bsDay.optional(),
-  missingWork: missingWork.optional(),
-  missingWorkLevel: missingWorkLevel.optional(),
 }).strict();
 
 // How a subject is used — the register is shared by daily teaching and CAS.
@@ -104,6 +97,7 @@ const internalMarks = z
   .nullable();
 
 const subjectUsage = {
+  countsInGpa: z.boolean().optional(),
   taught: z.boolean().optional(),
   examined: z.boolean().optional(),
   internalExamined: z.boolean().optional(),
@@ -334,6 +328,43 @@ export const sheetInput = z
     path: ['rows'],
   });
 
+/**
+ * "Didn't attempt" for one student in one exam: one subject from the book page,
+ * or every subject without marks from the publishing check. False takes it back.
+ */
+export const notAttemptedInput = z
+  .object({
+    academicYear: objectId,
+    exam: objectId,
+    grade,
+    student: objectId,
+    subjects: z.array(objectId).min(1).max(40),
+    notAttempted: z.boolean(),
+  })
+  .strict();
+
+/** Which published card a correction is about. */
+export const correctionQuery = z.object({ report: objectId }).strict();
+
+/** What every correction says: the card, why, and how many corrections of it the screen had seen. */
+export const correctionInput = correctionQuery.extend({
+  reason: z.string().trim().min(3, 'Write the reason for this correction').max(300),
+  corrections: z.number().int().min(0),
+});
+
+/** One CAS card's correction: for each subject new scores by theme page, or "Didn't attempt". */
+export const casCorrectionInput = correctionInput.extend({
+  subjects: z
+    .array(z.object({
+      subject: objectId,
+      notAttempted: z.boolean().default(false),
+      pages: z.array(z.object({ themeKey, rows: sheetInput.shape.rows }).strict()).max(60).default([]),
+    }).strict())
+    .min(1, 'Choose the subject to correct')
+    .max(40)
+    .refine((rows) => new Set(rows.map((row) => row.subject.toLowerCase())).size === rows.length, 'Each subject may appear only once'),
+}).strict();
+
 export const themesQuery = z.object({ grade, subject: objectId }).strict();
 
 export const sheetQuery = themesQuery.extend({
@@ -435,12 +466,16 @@ export const examUnpublishInput = z
   .strict();
 
 /**
- * Manage Exams: each exam's publication status for a grade, or the detailed
- * summary of one exam (`exam` given) shown before publishing it.
+ * How far publishing is:
+ *   - a grade            each exam's publication status, for Manage Exams
+ *   - a grade + an exam  that grade's check before its results go out
+ *   - no grade           every grade of one exam: the exam given, or the
+ *                        year's current one (the Publish results page)
  */
 export const examPublishingQuery = z
-  .object({ academicYear: objectId, grade, exam: objectId.optional() })
-  .strict();
+  .object({ academicYear: objectId.optional(), grade: grade.optional(), exam: objectId.optional() })
+  .strict()
+  .refine((query) => query.academicYear || (query.exam && !query.grade), 'Choose an academic year');
 
 /** Manage Exams: publish or unpublish one exam for a whole grade. */
 export const examPublishingAction = z
@@ -449,7 +484,8 @@ export const examPublishingAction = z
     grade,
     exam: objectId,
     action: z.enum(['publish', 'unpublish']),
-    // Publish although some marks are missing (the exam's missing-work rule fills them).
+    // Publish although some subjects are only partly marked: those count the
+    // marks entered. A subject without any mark is never waved through.
     publishAnyway: z.boolean().default(false),
   })
   .strict();
@@ -458,8 +494,8 @@ export const examPublishingAction = z
  * Snapshot and publish a grade's results in one step — always the WHOLE grade
  * (every section, every student), never a chosen few. `checkOnly` reports what
  * would be published and which marks are missing, without publishing.
- * `publishAnyway` publishes despite missing marks, applying the exam's
- * missing-work rule.
+ * `publishAnyway` accepts subjects that are only partly marked: they count the
+ * marks entered. A subject without any mark always stops the publishing.
  */
 export const gradePublishInput = reportBaseInput
   .omit({ students: true, section: true })
@@ -473,13 +509,6 @@ export const gradePublishInput = reportBaseInput
     ...data,
     examTitle: normalizeExamTitle(data.examTerm, data.examTitle),
   }));
-
-export const publishInput = z
-  .object({
-    reports: z.array(objectId).min(1).max(300),
-    publishDate: day.optional(),
-  })
-  .strict();
 
 const attendanceInput = z
   .object({

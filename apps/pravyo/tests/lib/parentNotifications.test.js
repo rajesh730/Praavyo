@@ -180,3 +180,17 @@ it("never lets an external action URL reach a parent or service worker", () => {
     "/parent/notices/n1"
   );
 });
+
+it("lets one batch carry each child's own words, and skips a target without any", async () => {
+  await createParentNotificationsForTargets({
+    type: "MESSAGE",
+    targets: [
+      { parentId: "parent-2", studentId: "student-1", title: "Student result corrected", body: "Aayush's result is corrected.", entityId: "card-1" },
+      { parentId: "parent-2", studentId: "student-1", entityId: "card-2" },
+    ],
+  });
+
+  const written = UserNotification.bulkWrite.mock.calls[0][0].map((operation) => operation.updateOne.update.$setOnInsert);
+  expect(written).toHaveLength(1);
+  expect(written[0]).toEqual(expect.objectContaining({ title: "Student result corrected", message: "Aayush's result is corrected.", entityId: "card-1" }));
+});

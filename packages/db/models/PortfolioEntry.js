@@ -75,10 +75,7 @@ const PortfolioEntrySchema = new mongoose.Schema(
     link: { type: String, trim: true, maxlength: 300, default: "" },
     videoUrl: { type: String, trim: true, maxlength: 300, default: "" },
     media: [{ type: mongoose.Schema.Types.ObjectId, ref: "MediaAsset" }],
-    // Public exposure is always an explicit choice by the owner. The portfolio
-    // is private or public as a whole, so all entries of one owner match; it is
-    // seen only while the owner's profile is public too.
-    visibility: { type: String, enum: ["PRIVATE", "PUBLIC"], default: "PRIVATE" },
+    // Who sees an entry is decided only by the owner's publicProfile.visibility.
     verification: { type: verificationSchema, default: () => ({}) },
     // Removed by the owner. Kept, not erased, like every record on Praavyo.
     isDeleted: { type: Boolean, default: false },
@@ -89,8 +86,6 @@ const PortfolioEntrySchema = new mongoose.Schema(
 
 PortfolioEntrySchema.index({ student: 1, isDeleted: 1, startDate: -1 });
 PortfolioEntrySchema.index({ teacher: 1, isDeleted: 1, startDate: -1 });
-PortfolioEntrySchema.index({ student: 1, visibility: 1, isDeleted: 1, startDate: -1 });
-PortfolioEntrySchema.index({ teacher: 1, visibility: 1, isDeleted: 1, startDate: -1 });
 PortfolioEntrySchema.index({ "verification.teacher": 1, "verification.status": 1 });
 PortfolioEntrySchema.index(
   { "verification.tokenHash": 1 },

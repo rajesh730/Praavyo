@@ -109,7 +109,7 @@
 .cas-book-recommendation strong { color: var(--color-ink); }
 .cas-book-recommendation-warn { border-color: var(--color-warning-line); background: var(--color-warning-soft); color: var(--color-warning); }
 .cas-book-recommendation-ok { border-color: var(--color-success-line); background: var(--color-success-soft); color: var(--color-success); }
-.cas-book-table { width: 100%; min-width: 1050px; table-layout: fixed; border-collapse: collapse; border: 1px solid var(--color-line-strong); background: var(--color-surface); color: var(--color-ink); font-size: var(--text-sm); line-height: 1.45; }
+.cas-book-table { width: 100%; min-width: var(--cas-book-min, 1050px); table-layout: fixed; border-collapse: collapse; border: 1px solid var(--color-line-strong); background: var(--color-surface); color: var(--color-ink); font-size: var(--text-sm); line-height: 1.45; }
 .cas-book-table th, .cas-book-table td { border: 1px solid var(--color-line); padding: .4rem; vertical-align: top; overflow-wrap: anywhere; }
 .cas-book-table thead th { background: var(--color-surface-2); color: var(--color-muted); text-align: center; white-space: normal; }
 .cas-book-col-serial { width: 3%; } .cas-book-col-outcome { width: 33%; } .cas-book-col-aspect, .cas-book-col-tool { width: 15%; } .cas-book-col-date { width: 12%; } .cas-book-col-mark { width: 5%; } .cas-book-col-actions { width: 7%; }

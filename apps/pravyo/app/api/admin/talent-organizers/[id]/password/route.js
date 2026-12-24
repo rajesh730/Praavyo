@@ -15,7 +15,7 @@ export const POST = defineRoute(
     const password = await bcrypt.hash(DEFAULT_ORGANIZER_PASSWORD, 10);
     const organizer = await User.findOneAndUpdate(
       { _id: params.id, role: "ORGANIZER" },
-      { $set: { password }, $inc: { authVersion: 1 } },
+      { $set: { password, mustChangePassword: true }, $inc: { authVersion: 1 } },
       { new: true, projection: "name email organizationName authVersion" },
     ).lean();
 

@@ -1,3 +1,5 @@
+import { getRegistrationCloseReason } from "@pravyo/core/eventWorkflow";
+import { isTeamEventLike } from "@/lib/events/eventParticipationFormat";
 import connectDB from "@/lib/infrastructure/db";
 import Notice from "@/models/Notice";
 import NoticeReceipt from "@/models/NoticeReceipt";
@@ -8,6 +10,8 @@ import Event from "@/models/Event";
 import Conversation from "@/models/Conversation";
 import "@/models/Student";
 import { buildNoticeQuery } from "@/lib/parents/parentNotices";
+import { PARENT_VISIBLE_WRITING } from "@/lib/parents/childWriting";
+import { isPrize, isResultOut } from "@/lib/events/certificates";
 import { noticeStatus } from "@/lib/parents/parentStatus";
 import { joinedEventIds } from "@/lib/events/eventInvitations";
 import { gradeListContains } from "@/lib/academics/schoolGrades";
@@ -103,15 +107,15 @@ export async function buildParentHome({ parent, student, link, simpleMode = fals
       awardedAt: { $gte: recentSince },
     })
       .sort({ awardedAt: -1 })
-      .limit(5)
-      .select("title placement awardedAt event certificateCode certificateUrl")
-      .populate("event", "title")
+      .limit(20)
+      .select("title placement awardedAt event certificateCode certificateUrl certificateIssuedAt certificateRevokedAt certificateState")
+      .populate("event", "title resultsPublished")
       .lean(),
 
     SchoolMagazineArticle.find({
       authorStudent: student._id,
       isDeleted: { $ne: true },
-      $or: [{ isPublished: true }, { status: "APPROVED" }],
+      ...PARENT_VISIBLE_WRITING,
       publishedAt: { $gte: recentSince },
     })
       .sort({ publishedAt: -1 })
@@ -143,17 +147,19 @@ export async function buildParentHome({ parent, student, link, simpleMode = fals
   );
 
   // Events the child could join or is currently in. Restricted to the child's
-  // school plus platform-wide events their grade is eligible for.
+  // school plus events of others the school takes part in, for their grade.
   const joined = await joinedEventIds(student.school?._id || student.school);
   const events = await Event.find({
     lifecycleStatus: "ACTIVE",
     status: "APPROVED",
-    $or: [{ school: student.school }, { eventScope: "PLATFORM", visibility: "PUBLIC" }, { _id: { $in: joined } }],
+    // Yesterday on, so long-finished events cannot push out the coming ones.
+    date: { $gte: new Date(now.getTime() - 24 * 60 * 60 * 1000) },
+    $or: [{ school: student.school }, { _id: { $in: joined } }],
   })
     .sort({ date: 1 })
     .limit(25)
     .select(
-      "title date eventType eventScope registrationDeadline eligibleGrades school lifecycleStatus"
+      "title date eventType eventScope registrationDeadline registrationClosedAt eventWorkflowStatus resultsPublished participationFormat minTeamSize maxTeamSize eligibleGrades school lifecycleStatus"
     )
     .lean();
 
@@ -171,6 +177,12 @@ export async function buildParentHome({ parent, student, link, simpleMode = fals
         .lean()
     : [];
   const receiptByNotice = new Map(receipts.map((r) => [String(r.notice), r]));
+
+  // The same notice sent again shows once, and not at all after one is read.
+  const sameNotice = (notice) => `${notice.title}|${notice.content}`;
+  const shownNotices = new Set(
+    notices.filter((notice) => receiptByNotice.get(String(notice._id))?.openedAt).map(sameNotice)
+  );
 
   notices.forEach((notice) => {
     const receipt = receiptByNotice.get(String(notice._id));
@@ -211,7 +223,8 @@ export async function buildParentHome({ parent, student, link, simpleMode = fals
       return;
     }
 
-    if (status.key === "NEEDS_ATTENTION") {
+    if (status.key === "NEEDS_ATTENTION" && !shownNotices.has(sameNotice(notice))) {
+      shownNotices.add(sameNotice(notice));
       cards.push({
         id: `notice:${notice._id}`,
         kind: "UNREAD_NOTICE",
@@ -257,7 +270,7 @@ export async function buildParentHome({ parent, student, link, simpleMode = fals
     const deadline = event.registrationDeadline
       ? new Date(event.registrationDeadline)
       : null;
-    const registrationOpen = deadline ? deadline > now : new Date(event.date) > now;
+    const registrationOpen = !getRegistrationCloseReason(event, now) && !isTeamEventLike(event);
 
     if (registrationOpen && !registration) {
       // Only surfaced as an opportunity if this guardian may act on it —
@@ -308,7 +321,7 @@ export async function buildParentHome({ parent, student, link, simpleMode = fals
   });
 
   // --- Achievements (celebratory) -----------------------------------------
-  achievements.forEach((achievement) => {
+  achievements.filter((row) => isPrize(row) && isResultOut(row)).forEach((achievement) => {
     cards.push({
       id: `achievement:${achievement._id}`,
       kind: "ACHIEVEMENT",

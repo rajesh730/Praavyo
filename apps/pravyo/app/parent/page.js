@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, CalendarDays, ClipboardList, GraduationCap, MessageCircle, Presentation, Trophy, BookOpen } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronRight, ClipboardList, GraduationCap, MessageCircle, Presentation, Trophy, BookOpen } from "lucide-react";
 import { useParentApp, useParentResource } from "@/components/parent/ParentAppContext";
 import StatusCard from "@/components/parent/StatusCard";
 import ParentEmptyState from "@/components/parent/ParentEmptyState";
 import ChildAvatar from "@/components/parent/ChildAvatar";
 import JourneyPreview from "@/components/parent/JourneyPreview";
-import { academicYearDisplayLabel } from "@pravyo/core/nepaliDate";
+import { academicYearInCalendar } from "@pravyo/core/nepaliDate";
 import { formatParentDate } from "@/lib/parents/parentFormat";
 import styles from "@/components/parent/ParentDesign.module.css";
 
@@ -22,6 +22,8 @@ export default function ParentHomePage() {
     action={<button type="button" onClick={reload} className={styles.action}>{t("common.retry")}</button>} />;
 
   const { child, cards, latestResult } = data;
+  const notices = cards.filter((card) => card.kind === "UNREAD_NOTICE");
+  const others = cards.filter((card) => card.kind !== "UNREAD_NOTICE");
   return <div className={styles.home}>
     <div className={styles.intro}><h1>{t("home.overview")}</h1></div>
     <section className={styles.identity} aria-label={t("nav.child")}>
@@ -38,21 +40,45 @@ export default function ParentHomePage() {
     <section aria-labelledby="parent-updates">
       <div className={styles.sectionHeading}><h2 id="parent-updates">{t("home.latestUpdates")}</h2></div>
       {cards.length === 0 ? <ParentEmptyState emoji="✓" title={t("home.allCaughtUp")} message={t("home.caughtUpHelp")} /> :
-        <div className={styles.cards}>{cards.map((card) => <HomeCard key={card.id} card={card} t={t} calendar={preferences.calendarPreference} />)}</div>}
+        <div className={styles.cards}>
+          {others.filter(isUrgent).map((card) => <HomeCard key={card.id} card={card} t={t} calendar={preferences.calendarPreference} />)}
+          {notices.length > 0 && <NoticeRows notices={notices} t={t} calendar={preferences.calendarPreference} />}
+          {others.filter((card) => !isUrgent(card)).map((card) => <HomeCard key={card.id} card={card} t={t} calendar={preferences.calendarPreference} />)}
+        </div>}
     </section>
     <ChildTrainings t={t} calendar={preferences.calendarPreference} />
     <JourneyPreview childName={child.name} />
   </div>;
 }
 
+/** What needs an answer today, or a message, stays above the plain notices. */
+const isUrgent = (card) => card.status === "ACTION_REQUIRED" || card.kind === "UNREAD_MESSAGE";
+
+/** New notices, one short line each; the whole line opens the notice. */
+export function NoticeRows({ notices, t, calendar }) {
+  return <section className="card overflow-hidden" aria-label={t("home.newNotice")}>
+    <ul className="divide-y divide-line">{notices.map((notice) => <li key={notice.id}>
+      <Link href={notice.href} className="flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-surface-2">
+        <ClipboardList size={20} aria-hidden="true" className="shrink-0 text-brand" />
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-2 font-semibold text-ink">{notice.title}</span>
+          <span className="block text-xs text-muted">{formatParentDate(notice.occurredAt, { locale: t.locale, calendar, relative: false })}</span>
+        </span>
+        <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-muted" />
+      </Link>
+    </li>)}</ul>
+    <Link href="/parent/notices" className="block border-t border-line px-4 py-3 text-sm font-semibold text-brand hover:bg-surface-2">{t("home.showNotices")}</Link>
+  </section>;
+}
+
 /** The newest report card the school published for this child. */
 export function LatestResult({ result, t, calendar }) {
-  const year = result.year ? academicYearDisplayLabel(result.year, { calendar }) : "";
+  const year = result.year ? academicYearInCalendar(result.year, calendar) : "";
   return <StatusCard status="COMPLETE" icon={GraduationCap} eyebrow={t("home.newestResult")}
     title={result.examTitle || [result.grade, year].filter(Boolean).join(" · ") || t("nav.learning")}
     body={result.examTitle ? [result.grade, year].filter(Boolean).join(" · ") : ""}
-    meta={[result.achievement != null && t("home.resultScore", { percent: result.achievement }),
-      result.publishedAt && formatParentDate(result.publishedAt, { calendar, relative: false })].filter(Boolean).join(" · ")}
+    meta={[typeof result.gpa === "number" && `GPA ${result.gpa.toFixed(2)}`,
+      result.publishedAt && formatParentDate(result.publishedAt, { locale: t.locale, calendar, relative: false })].filter(Boolean).join(" · ")}
     href={`/parent/learning/cas/${result.id}`} cta={t("home.openResult")} />;
 }
 
@@ -67,7 +93,7 @@ function ChildTrainings({ t, calendar }) {
       status={training.stage === "CERTIFIED" ? "COMPLETE" : "INFO"} icon={Presentation}
       eyebrow={t(`trainings.stage.${training.stage}`)} title={training.title}
       body={[t("trainings.by", { host: training.host }), training.duration].filter(Boolean).join(" · ")}
-      meta={training.trainingDate ? formatParentDate(training.trainingDate, { calendar, relative: false }) : ""}
+      meta={training.trainingDate ? formatParentDate(training.trainingDate, { locale: t.locale, calendar, relative: false }) : ""}
       href={training.certificateUrl || undefined} cta={training.certificateUrl ? t("trainings.seeCertificate") : null} />)}</div>
   </section>;
 }
@@ -81,7 +107,7 @@ function HomeCard({ card, t, calendar }) {
   const icons = { ACTION_REQUIRED: ClipboardList, CONSENT_REQUIRED: ClipboardList, UNREAD_NOTICE: ClipboardList,
     LIVE_EVENT: CalendarDays, REGISTRATION_OPEN: CalendarDays, UNREAD_MESSAGE: MessageCircle,
     ACHIEVEMENT: Trophy, NEW_WRITING: BookOpen };
-  const dateOptions = { calendar, relative: false };
+  const dateOptions = { locale: t.locale, calendar, relative: false };
   const meta = card.deadline ? t("notices.deadline", { date: formatParentDate(card.deadline, dateOptions) }) :
     card.occurredAt ? formatParentDate(card.occurredAt, dateOptions) : "";
   const cta = card.kind === "UNREAD_NOTICE" && card.cta ? t("home.readNotice") : card.cta ? t(card.cta) : null;

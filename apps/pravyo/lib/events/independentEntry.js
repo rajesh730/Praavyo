@@ -88,7 +88,7 @@ export async function joinAsIndependent({ event, student }) {
     return refuse(400, full);
   }
   await syncApprovedRequestsToRoundOne({ eventId: event._id, createdBy: event.createdBy });
-  return { status: 200, message: "You are enrolled in this event.", data: { status: "APPROVED" } };
+  return { status: 200, message: "You are enrolled in this event.", data: { status: "APPROVED" }, changed: true };
 }
 
 export async function withdrawIndependent({ event, student }) {
@@ -98,7 +98,7 @@ export async function withdrawIndependent({ event, student }) {
   );
   if (!entry) return refuse(404, "No active request found to withdraw");
   await removeStudentsFromCompetition({ eventId: event._id, studentIds: [student._id] });
-  return { status: 200, message: "You have left this event.", data: { status: "WITHDRAWN" } };
+  return { status: 200, message: "You have left this event.", data: { status: "WITHDRAWN" }, changed: true };
 }
 
 /**

@@ -4,6 +4,7 @@ import {
   gradeFor,
   calculateGpa,
   gradeForGpa,
+  subjectsWithoutCreditHours,
   GRADE_BANDS,
 } from '@pravyo/core/casGrading';
 
@@ -65,16 +66,36 @@ test('the GPA is weighted by credit hours, not a plain mean', () => {
   assert.notEqual(gpa, 3.0);
 });
 
-test('subjects with nothing to grade are excluded from the GPA entirely', () => {
-  const gpa = calculateGpa([
-    { gradePoint: 4.0, creditHours: 4 },
-    { gradePoint: null, creditHours: 8 }, // not assessed
-    { gradePoint: 3.0, creditHours: 0 },  // no credit hours
-    { gradePoint: 2.0, creditHours: null },
-  ]);
-  // Only the first subject counts; averaging a zero in would say something
-  // false about a child who simply has not been assessed yet.
-  assert.equal(gpa, 4.0);
+test('the GPA waits until every counted subject has a grade point', () => {
+  // Owner, 2026-12-23: with an NG, or a subject not graded yet, the GPA prints
+  // "-". Averaging only the other subjects would hide the missing one.
+  const maths = { gradePoint: 4.0, creditHours: 4 };
+  assert.equal(calculateGpa([maths, { gradePoint: null, creditHours: 8 }]), null);
+  assert.equal(calculateGpa([maths, { creditHours: 8 }]), null);
+  assert.equal(calculateGpa([maths, { gradePoint: 2.0, creditHours: 4 }]), 3.0);
+});
+
+test('a subject the school does not count never changes the GPA, even as NG', () => {
+  const maths = { gradePoint: 4.0, creditHours: 4 };
+  assert.equal(calculateGpa([maths, { gradePoint: 2.0, creditHours: 3, countsInGpa: false }]), 4.0);
+  assert.equal(calculateGpa([maths, { gradePoint: null, creditHours: null, countsInGpa: false }]), 4.0);
+});
+
+test('a counted subject without credit hours leaves the GPA open', () => {
+  const maths = { gradePoint: 4.0, creditHours: 4 };
+  const science = { titleEn: 'Science', gradePoint: 2.0, creditHours: null };
+  assert.equal(calculateGpa([maths, science]), null);
+  assert.equal(calculateGpa([maths, { ...science, creditHours: 0 }]), null);
+  // The school is asked about exactly these subjects before publishing.
+  assert.deepEqual(subjectsWithoutCreditHours([maths, science]), [science]);
+  assert.deepEqual(subjectsWithoutCreditHours([maths, { ...science, countsInGpa: false }]), []);
+  // No hours in the whole grade: nothing is asked, unless the grade needs them.
+  assert.deepEqual(subjectsWithoutCreditHours([science]), []);
+  assert.deepEqual(subjectsWithoutCreditHours([science], { required: true }), [science]);
+});
+
+test('C reads ग्राह्य in Nepali, as the books and the grading directive write it', () => {
+  assert.equal(gradeFor(45).remarkNe, 'ग्राह्य');
 });
 
 test('a GPA with nothing gradeable is null, not zero', () => {

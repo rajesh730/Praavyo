@@ -4,7 +4,7 @@ jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
 jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
 jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/lib/admin/activityLog", () => ({ logActivity: jest.fn() }));
-jest.mock("@/models/User", () => ({ __esModule: true, default: { exists: jest.fn() } }));
+jest.mock("@/models/User", () => ({ __esModule: true, default: { exists: jest.fn(), findOne: jest.fn() } }));
 jest.mock("@/models/Parent", () => ({ __esModule: true, default: {} }));
 jest.mock("@/lib/students/studentEnrollment", () => ({ ensureActiveAcademicYear: jest.fn() }));
 jest.mock("@/models/StudentTransfer", () => ({ __esModule: true, default: { findOne: jest.fn(), create: jest.fn() } }));
@@ -17,6 +17,7 @@ jest.mock("@/lib/talent/talentCatalog", () => ({
   resolveTalentCategories: jest.fn(async () => [{ category: "SPORTS", item: "Football" }]),
 }));
 
+import bcrypt from "bcryptjs";
 import { getServerSession } from "next-auth";
 import Student from "@/models/Student";
 import User from "@/models/User";
@@ -88,10 +89,12 @@ describe("an independent student's own settings", () => {
     expect(Student.updateOne.mock.calls[0][1].$set["publicProfile.visibility"]).toBe("PUBLIC");
   });
 
-  it("cannot open themself to organisers", async () => {
+  it("chooses talents, but cannot switch on the school's talent discovery", async () => {
+    StudentTalentProfile.findOne.mockReturnValue(query(null));
+    StudentTalentProfile.findOneAndUpdate.mockReturnValue(query({ student: STUDENT_ID, studentOptIn: false, categories: [{ category: "SPORTS", item: "Football" }] }));
     const res = await saveTalent(send("PATCH", { studentOptIn: true, categories: [{ category: "SPORTS", item: "Football" }] }));
-    expect(res.status).toBe(403);
-    expect(StudentTalentProfile.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(StudentTalentProfile.findOneAndUpdate.mock.calls[0][1].$set).toMatchObject({ studentOptIn: false, categories: [{ category: "SPORTS", item: "Football" }] });
   });
 
   it("a school's student can still do both", async () => {
@@ -107,7 +110,7 @@ describe("the parent's phone of a public profile", () => {
   const open = () => parentContact(new Request("http://localhost/api/test"), { params: Promise.resolve({ id: STUDENT_ID }) });
   const as = (role) => getServerSession.mockResolvedValue(role && { user: { id: SCHOOL, role } });
   beforeEach(() => {
-    User.exists.mockResolvedValue({ _id: SCHOOL });
+    User.findOne.mockReturnValue({ select: () => ({ lean: async () => ({ _id: SCHOOL, password: "" }) }) });
     Student.findOne.mockReturnValue(query(independent({ parentContactNumber: "9800000000", phone: "9811111111" })));
   });
 
@@ -127,8 +130,16 @@ describe("the parent's phone of a public profile", () => {
 
   it("is refused to an organiser who is not approved", async () => {
     as("ORGANIZER");
-    User.exists.mockResolvedValue(null);
+    User.findOne.mockReturnValue({ select: () => ({ lean: async () => null }) });
     expect((await open()).status).toBe(403);
+  });
+
+  it("is refused while the organiser still has the starting password", async () => {
+    as("ORGANIZER");
+    const password = await bcrypt.hash("password@123", 4);
+    User.findOne.mockReturnValue({ select: () => ({ lean: async () => ({ _id: SCHOOL, password }) }) });
+    expect((await open()).status).toBe(403);
+    expect(Student.findOne).not.toHaveBeenCalled();
   });
 
   it("is closed while the profile is private", async () => {

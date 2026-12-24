@@ -201,16 +201,26 @@ export function isRegistrationOpen(event, now = new Date()) {
 
 export function getEventNextActionLabel(event) {
   const workflowStatus = getEventWorkflowStatus(event);
+  if (event?.resultsPublished) return "";
+  // Its day is over and nobody closed it.
+  if (
+    ["OPEN_FOR_REGISTRATION", "REGISTRATION_CLOSED", "ROUND_ACTIVE", "RESULTS_DRAFT"].includes(workflowStatus) &&
+    event?.status === "APPROVED" &&
+    event?.date &&
+    isAfterEndOfDay(event.date)
+  ) {
+    return "Publish the results, or cancel it if it did not happen";
+  }
   const actions = {
     DRAFT: "Publish when setup is complete",
     OPEN_FOR_REGISTRATION: "Review registrations",
     REGISTRATION_CLOSED: "Start or manage rounds",
     ROUND_ACTIVE: "Manage round progress",
     RESULTS_DRAFT: "Review and publish results",
-    RESULTS_PUBLISHED: "Issue certificates or complete event",
-    COMPLETED: "View results and certificates",
+    RESULTS_PUBLISHED: "",
+    COMPLETED: "",
     ARCHIVED: "Restore or keep in history",
     CANCELLED: "Cancelled — restore or delete",
   };
-  return actions[workflowStatus] || "Review event";
+  return actions[workflowStatus] ?? "";
 }

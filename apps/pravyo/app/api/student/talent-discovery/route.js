@@ -29,12 +29,12 @@ export const GET = defineRoute({ roles: ["STUDENT"], errorMessage: "Failed to lo
 
 export const PATCH = defineRoute({ roles: ["STUDENT"], errorMessage: "Failed to save talent settings" }, async ({ request, session }) => {
   const student = await ownStudent(session);
-  if (isIndependentStudentStatus(student.status)) {
-    throw new APIError("Talent discovery opens after your school connects your account.", 403, "SCHOOL_REQUIRED");
-  }
   const body = await request.json().catch(() => null);
   const categories = await resolveTalentCategories(body?.categories);
-  const studentOptIn = body?.studentOptIn === true;
+  // Without a school there is no switch: a public profile decides
+  // (lib/talent/openStudents.js), so connecting to a school later opens nothing.
+  const withoutSchool = isIndependentStudentStatus(student.status);
+  const studentOptIn = !withoutSchool && body?.studentOptIn === true;
   if (studentOptIn && categories.length === 0) {
     throw new APIError("Choose at least one talent before opening opportunities", 400, "VALIDATION_ERROR");
   }
@@ -50,8 +50,9 @@ export const PATCH = defineRoute({ roles: ["STUDENT"], errorMessage: "Failed to 
     { new: true, upsert: true, setDefaultsOnInsert: true }
   ).lean();
 
-  return successResponse(200, studentOptIn ? "You are open to opportunities" : "Talent discovery is off", {
+  return successResponse(200, withoutSchool ? "Your talents are saved" : studentOptIn ? "You are open to opportunities" : "Talent discovery is off", {
     profile: serializeTalentProfile(profile, student),
+    categories: profile?.categories || [],
   });
 });
 

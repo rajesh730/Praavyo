@@ -4,6 +4,7 @@ import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
 import TalentDiscoveryRequest from "@pravyo/db/models/TalentDiscoveryRequest";
 import "@/models/Student";
+import "@/models/User";
 import { notifyTalentOrganizerOfSchoolDecision, notifyTalentStudentOfRequest } from "@/lib/notifications/talentDiscoveryNotifications";
 
 export const dynamic = "force-dynamic";
@@ -11,10 +12,11 @@ export const dynamic = "force-dynamic";
 export const GET = defineRoute({ roles: ["SCHOOL_ADMIN"], errorMessage: "Failed to load talent requests" }, async ({ session }) => {
   const rows = await TalentDiscoveryRequest.find({ school: session.user.id, status: { $in: ["PENDING_SCHOOL", "PENDING_STUDENT", "ACCEPTED", "DECLINED"] } })
     .populate("student", "name grade")
+    .populate("organizer", "organizationName name")
     .sort({ createdAt: -1 })
     .limit(100)
     .lean();
-  return successResponse(200, "School talent requests loaded", { requests: rows.map((row) => ({ id: String(row._id), student: { id: String(row.student?._id || ""), name: row.student?.name || "Student", grade: row.student?.grade || "" }, category: row.category, item: row.item, opportunityTitle: row.opportunityTitle, message: row.message || "", status: row.status, schoolDecision: row.schoolDecision, createdAt: row.createdAt })) });
+  return successResponse(200, "School talent requests loaded", { requests: rows.map((row) => ({ id: String(row._id), student: { id: String(row.student?._id || ""), name: row.student?.name || "Student", grade: row.student?.grade || "" }, organizer: { id: String(row.organizer?._id || ""), name: row.organizer?.organizationName || row.organizer?.name || "An organisation" }, category: row.category, item: row.item, opportunityTitle: row.opportunityTitle, message: row.message || "", status: row.status, schoolDecision: row.schoolDecision, createdAt: row.createdAt })) });
 });
 
 export const PATCH = defineRoute({ roles: ["SCHOOL_ADMIN"], errorMessage: "Failed to decide talent request" }, async ({ request, session }) => {

@@ -1,9 +1,10 @@
 # Current project memory
 
-Last updated: 2026-12-23, task `T-003`. This is the compact whole-project handoff. Detail belongs in the registers and [audit log](audit-log.md), not a growing conversation transcript.
+Last updated: 2026-12-24, task `T-005`. This is the compact whole-project handoff. Detail belongs in the registers and [audit log](audit-log.md), not a growing conversation transcript.
 
 ## Current focus
 
+- T-004, results plan of three phases: phase 1 (correct cards) and phase 2 (T-005: one publishing page per exam, reminders, one-student correction, one alert per family) are built and locally verified, not committed. Phase 3 (Grade 5 outcomes, local subject) starts after the owner has checked phase 2. Rules: [NG and GPA](decisions.md#2026-12-23-ng-and-gpa-in-both-exams), [publishing](decisions.md#2026-12-23-publishing-correcting-and-announcing-results).
 - T-003, independent students: all five parts are built and locally verified, not released. Sign-up is switched off until the owner finishes the launch checklist in the design. Start from [the design](../product/independent-student-accounts.md).
 - The tracker covers 29 product feature areas, six shared/operating areas, 11 integration responsibilities, and public/admin/school/teacher/student/guardian/organiser surfaces.
 - Current [project status](project-status.md): feature source is present/indexed; full current browser/deployed acceptance remains unverified. There is no meaningful completion percentage or launch date in the supplied evidence.

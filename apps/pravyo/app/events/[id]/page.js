@@ -165,14 +165,14 @@ export default async function PublicEventPage({ params }) {
   const organizer = isInternalEvent
     ? event.school?.schoolName || "School"
     : organizerName;
-  const location = event.school?.schoolLocation || "Online Event";
+  const location = event.location || event.school?.schoolLocation || "";
   const sortedAchievements = [...achievements]
     .sort((a, b) => {
       const order = {
         WINNER: 1,
         RUNNER_UP: 2,
-        FINALIST: 3,
-        THIRD_PLACE: 4,
+        THIRD_PLACE: 3,
+        FINALIST: 4,
         SPECIAL_MENTION: 5,
         PARTICIPANT: 6,
       };
@@ -234,7 +234,7 @@ export default async function PublicEventPage({ params }) {
 
             <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-2 xl:grid-cols-4">
               <FactItem icon={FaCalendarAlt} label="Event Date" value={formatEventDate(event.date)} />
-              <FactItem icon={FaMapMarkerAlt} label="Location" value={location} />
+              {location && <FactItem icon={FaMapMarkerAlt} label="Place" value={location} />}
               <FactItem icon={FaRegCalendarAlt} label="Deadline" value={event.registrationDeadline ? formatEventDate(event.registrationDeadline) : "No deadline"} className="hidden sm:block" />
               <FactItem icon={FaUsers} label="Organizer" value={organizer} className="hidden sm:block" />
             </div>

@@ -24,6 +24,30 @@ Status: adopted (owner request).
 - After approval an organisation can change dates and limits of an event, and only the deadline of a training.
 - New fields are additive. Offers that were already published stay published.
 
+## 2026-12-23: NG and GPA in both exams
+
+Status: adopted (owner request).
+
+- CAS (Grades 1-5) and the internal exam (every grade) are two separate things that share the grade bands and the rules below. There is no pass or fail.
+- NG means below 35%, or "Didn't attempt" chosen by the school or the subject teacher. A blank only means "not entered yet" and is never turned into NG, zero or any other mark.
+- NG has no grade point. The GPA is "-" until every counted subject has one. This replaces the internal exam's NG = 0.0 of 2026-11-19.
+- A GPA is a number; a letter belongs to one subject.
+- A counted subject needs credit hours before publishing, or "Not counted in GPA". When a grade has none at all, the internal exam counts every subject equally.
+- Families see marks and progress only of exams whose card is published.
+- Cards published earlier keep their stored marks and GPA.
+- Code: `packages/core/casGrading.js` (`calculateGpa`, `subjectsWithoutCreditHours`), `internalExamResult.js`, and `packages/cas/lib/assessment/casResultSheet.js`.
+
+## 2026-12-23: Publishing, correcting and announcing results
+
+Status: adopted (owner request). For every school, and for CAS and the internal exam alike.
+
+- A grade's cards go out together or not at all. The school publishes from the Publish results page of the exam, never a chosen few students.
+- Published marks are locked, with one exception: the school corrects ONE student's card, with a reason. This narrows the earlier rule that every change needs Unpublish. The other cards stay out, and the old marks stay in the history.
+- A correction changes marks, never what the exam covered: the printed full marks, credit hours and outcomes stay. Attendance, activities, and a card that joins several exams still need Unpublish.
+- Each family hears of a result once. The same result published again rings nobody; a changed or corrected one tells only that family. An alert never carries a mark, a grade or the reason, because it shows on a lock screen.
+- Marks are saved and published in transactions that hold the same rows, so the database must be a replica set.
+- Code: `packages/cas/lib/report/` (`publishStatus.js`, `resultAlerts.js`, `cardCorrections.js`), `packages/cas/lib/internal-exam/internalCorrection.js`, `apps/pravyo/lib/exams/marksReminder.js`.
+
 ## Decision entry template
 
 ```text

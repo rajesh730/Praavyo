@@ -69,10 +69,13 @@ const casSubjectSchema = new mongoose.Schema(
      * hour is 32 working hours.
      *
      * The GPA is weighted by this, so a subject carrying twice the teaching
-     * time counts twice. Null means the subject is excluded from the GPA
-     * rather than silently weighted as zero.
+     * time counts twice. Null means the school has not filled them in yet:
+     * results wait for them instead of quietly leaving the subject out.
      */
     creditHours: { type: Number, default: null, min: 0, max: 40 },
+    // False for an extra subject such as Computer: it shows its grade, but no
+    // credit hours, and it is not part of the GPA.
+    countsInGpa: { type: Boolean, default: true },
 
     /**
      * This collection is the school's single subject register, for daily
@@ -121,9 +124,9 @@ const casSubjectSchema = new mongoose.Schema(
 casSubjectSchema.index({ school: 1, grade: 1, code: 1 }, { unique: true });
 casSubjectSchema.index({ school: 1, grade: 1, status: 1, sequence: 1 });
 
-// A dev server that loaded the model before `internalMarks` existed keeps that
-// copy across hot reloads and silently drops the field; register it afresh.
-if (mongoose.models.CasSubject && !mongoose.models.CasSubject.schema.path('internalMarks')) {
+// A dev server that loaded the model before its newest field existed keeps that
+// copy across hot reloads and rejects the field; register it afresh.
+if (mongoose.models.CasSubject && !mongoose.models.CasSubject.schema.path('countsInGpa')) {
   delete mongoose.models.CasSubject;
 }
 

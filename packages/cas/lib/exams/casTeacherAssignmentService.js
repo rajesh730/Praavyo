@@ -110,6 +110,36 @@ export async function listExamTeacherAssignments(actor, { academicYear, grade })
   };
 }
 
+/**
+ * Who enters each subject's marks in one exam: subject id → `[{ id, name }]`.
+ * Only teachers who still work at the school; a subject belongs to one grade.
+ */
+export async function examTeachersBySubject(actor, { academicYear, exam }) {
+  const [rows, active] = await Promise.all([
+    CasExamTeacherAssignment.find({ school: actor.school, academicYear, exam }).select('subject teacher').sort({ createdAt: 1, _id: 1 }).lean(),
+    teacherIdsAtSchool(actor.school),
+  ]);
+  return teachersBySubject(rows, active);
+}
+
+/** Subject id → its teachers' names, from assignment rows and the ids of who may work here. */
+export async function teachersBySubject(rows, activeIds) {
+  const active = new Set(activeIds.map(String));
+  const working = rows.filter((row) => active.has(String(row.teacher)));
+  if (!working.length) return new Map();
+  const teachers = await Teacher.find({ _id: { $in: working.map((row) => row.teacher) } }).select('name').lean();
+  const nameOf = new Map(teachers.map((teacher) => [String(teacher._id), teacher.name]));
+  const bySubject = new Map();
+  for (const row of working) {
+    const id = String(row.teacher);
+    if (!nameOf.has(id)) continue;
+    const key = String(row.subject);
+    if (!bySubject.has(key)) bySubject.set(key, []);
+    if (!bySubject.get(key).some((teacher) => teacher.id === id)) bySubject.get(key).push({ id, name: nameOf.get(id) });
+  }
+  return bySubject;
+}
+
 /** Replace the teachers assigned to one exam/grade/subject. Admin-only. */
 export async function setExamTeacherAssignments(actor, input) {
   requireSchoolAdmin(actor);

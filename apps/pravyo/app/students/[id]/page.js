@@ -133,7 +133,7 @@ async function getPortfolioData(id) {
       .sort({ publishedAt: -1, updatedAt: -1 })
       .limit(24)
       .lean(),
-    PortfolioEntry.find({ student: id, ownerType: "STUDENT", visibility: "PUBLIC", isDeleted: { $ne: true } })
+    PortfolioEntry.find({ student: id, ownerType: "STUDENT", isDeleted: { $ne: true } })
       .select("student teacher certificate kind customKind title organisation description skills startDate endDate link videoUrl media verification createdAt")
       .populate("media", "_id")
       .sort({ startDate: -1, createdAt: -1 })

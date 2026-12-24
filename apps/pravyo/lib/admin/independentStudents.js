@@ -70,8 +70,8 @@ function serialize(row) {
 }
 
 /**
- * One student's page. What the student keeps private (writing and portfolio
- * set to "Only me") is never sent, only that the portfolio is private.
+ * One student's page. What the student keeps private (writing, and
+ * the portfolio of a private profile) is never sent.
  */
 export async function independentStudentDetails(id) {
   const student = mongoose.isValidObjectId(id) && (await Student.findOne({ _id: id, ...live, status: { $in: LISTED } })
@@ -79,12 +79,12 @@ export async function independentStudentDetails(id) {
     .lean());
   if (!student) throw new APIError("Student not found. A school may have connected this student.", 404, "NOT_FOUND");
   const own = { student: student._id, isDeleted: { $ne: true } };
-  const [entries, certificates, writing, portfolio, hasPrivatePortfolio, signIn] = await Promise.all([
+  const profilePublic = student.publicProfile?.visibility === "PUBLIC";
+  const [entries, certificates, writing, portfolio, signIn] = await Promise.all([
     ParticipationRequest.find({ student: student._id }).select("event status requestedAt").populate("event", "title date").sort({ requestedAt: -1 }).lean(),
     listOwnCertificates({ student: student._id }),
     SchoolMagazineArticle.countDocuments({ authorStudent: student._id, school: null, status: "APPROVED", isDeleted: { $ne: true } }),
-    PortfolioEntry.find({ ...own, visibility: "PUBLIC" }).sort({ startDate: -1, createdAt: -1 }).lean().then(attachCertificates),
-    PortfolioEntry.exists({ ...own, visibility: "PRIVATE" }),
+    profilePublic ? PortfolioEntry.find(own).sort({ startDate: -1, createdAt: -1 }).lean().then(attachCertificates) : [],
     SignInEvent.findOne({ accountId: student._id, success: true }).sort({ createdAt: -1 }).select("createdAt").lean(),
   ]);
   return {
@@ -101,7 +101,6 @@ export async function independentStudentDetails(id) {
     })),
     certificates: certificates.map(({ id: certificateId, title, organisation, date, url }) => ({ id: certificateId, title, organisation, date, url })),
     writingCount: writing,
-    portfolioPrivate: Boolean(hasPrivatePortfolio),
     portfolio: portfolio.map((entry) => ({
       id: String(entry._id),
       kind: portfolioKindLabel(entry),

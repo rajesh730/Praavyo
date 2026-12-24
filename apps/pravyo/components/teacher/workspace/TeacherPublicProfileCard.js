@@ -86,7 +86,7 @@ export default function TeacherPublicProfileCard({ teacher, onSaved }) {
           />
         </div>
         <p className="rounded-control bg-surface-2 px-3 py-2 text-xs font-semibold leading-5 text-muted">
-          Public profiles show your name, this introduction, your Praavyo school history, and your portfolio if you made it public. Email, phone, a private portfolio and private account details stay hidden.
+          Public profiles show your name, this introduction, your Praavyo school history, and your portfolio. Email, phone and private account details stay hidden.
         </p>
         {message.text && (
           <p className={`rounded-control px-3 py-2 text-sm ${message.type === "error" ? "bg-danger-soft text-danger" : "bg-success-soft text-ink"}`} role={message.type === "error" ? "alert" : undefined}>

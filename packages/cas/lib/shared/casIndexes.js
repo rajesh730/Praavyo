@@ -6,7 +6,9 @@ import CasStudentRecord from '@pravyo/db/models/cas/CasStudentRecord';
 import CasExam from '@pravyo/db/models/cas/CasExam';
 import CasThemeExam from '@pravyo/db/models/cas/CasThemeExam';
 import CasThemeRemark from '@pravyo/db/models/cas/CasThemeRemark';
+import CasNotAttempted from '@pravyo/db/models/cas/CasNotAttempted';
 import CasExamTeacherAssignment from '@pravyo/db/models/cas/CasExamTeacherAssignment';
+import ResultCorrection from '@pravyo/db/models/cas/ResultCorrection';
 
 /**
  * Build indexes for the CAS collections only.
@@ -24,7 +26,9 @@ const CAS_MODELS = [
   CasExam,
   CasThemeExam,
   CasThemeRemark,
+  CasNotAttempted,
   CasExamTeacherAssignment,
+  ResultCorrection,
 ];
 
 export default async function ensureCasIndexes() {

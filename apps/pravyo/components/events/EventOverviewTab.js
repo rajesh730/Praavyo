@@ -33,15 +33,12 @@ export default function EventOverviewTab({
   };
   const workflowStatus = getEventWorkflowStatus(event);
   const pendingCount = countRequestUnits(requests.PENDING || []);
-  const registrationCloseReason = getRegistrationCloseReason(event);
-  const registrationClosed = Boolean(registrationCloseReason);
+  const started = ["ROUND_ACTIVE", "RESULTS_DRAFT", "RESULTS_PUBLISHED", "COMPLETED"].includes(workflowStatus);
+  const published = Boolean(event.resultsPublished) || ["RESULTS_PUBLISHED", "COMPLETED"].includes(workflowStatus);
   const timeline = [
-    ["Registration Open", event.createdAt || event.date, !["DRAFT"].includes(workflowStatus)],
-    ["Registration Closed", event.registrationDeadline, !["DRAFT", "OPEN_FOR_REGISTRATION"].includes(workflowStatus)],
-    ["Rounds Running", event.date, ["ROUND_ACTIVE", "RESULTS_DRAFT", "RESULTS_PUBLISHED", "COMPLETED"].includes(workflowStatus)],
-    ["Results Review", null, ["RESULTS_DRAFT", "RESULTS_PUBLISHED", "COMPLETED"].includes(workflowStatus)],
-    ["Results Published", null, ["RESULTS_PUBLISHED", "COMPLETED"].includes(workflowStatus)],
-    ["Completed", null, workflowStatus === "COMPLETED"],
+    ["Joining closed", event.registrationDeadline, Boolean(getRegistrationCloseReason(event)) || started || published],
+    ["Rounds", event.date, workflowStatus === "RESULTS_DRAFT" || published],
+    ["Results published", null, published],
   ];
   const detailItems = [
     ["Organized By", event.school?.schoolName || event.school?.name || event.organizerBrand?.name || "Praavyo", FaSchool],
@@ -71,7 +68,7 @@ export default function EventOverviewTab({
           </div>
 
           <div className="border-t border-line pt-5 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
-            <h3 className="mb-4 font-semibold text-ink">Timeline</h3>
+            <h3 className="mb-4 font-semibold text-ink">Progress</h3>
             <div className="space-y-4">
               {timeline.map(([label, date, complete]) => (
                 <div key={label} className="flex items-start gap-3 text-sm">
@@ -84,22 +81,9 @@ export default function EventOverviewTab({
                     <div className="flex items-center justify-between gap-4">
                       <p className="font-semibold text-ink">{label}</p>
                       <p className="text-xs text-muted">
-                        {date ? <AppDate value={date} /> : complete ? "Done" : "Pending"}
+                        {complete ? "Done" : date ? <AppDate value={date} /> : "Not yet"}
                       </p>
                     </div>
-                    {label === "Registration Closed" && (
-                      <p className="mt-1 text-xs text-muted">
-                        {complete
-                          ? registrationCloseReason === "EVENT_DATE"
-                            ? "Expired after the event date"
-                            : "Closed"
-                          : registrationClosed
-                          ? registrationCloseReason === "EVENT_DATE"
-                            ? "Expired after the event date"
-                            : "Closed"
-                          : "Still accepting entries"}
-                      </p>
-                    )}
                   </div>
                 </div>
               ))}

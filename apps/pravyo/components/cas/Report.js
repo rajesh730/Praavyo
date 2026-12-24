@@ -5,6 +5,7 @@ import ReportCard from '@pravyo/cas/components/report/ReportCard';
 import InternalExamReport from '@pravyo/cas/components/report/InternalExamReport';
 import { downloadSheets } from '@pravyo/cas/lib/client/pdfDownload';
 import { picker } from '@pravyo/cas/components/report/reportText';
+import { translate } from '@/lib/parents/parentI18n';
 import styles from './Report.module.css';
 import A4Viewport from './A4Viewport';
 
@@ -20,8 +21,11 @@ import A4Viewport from './A4Viewport';
  * the formal record; per-outcome levels are a reading aid, and a guardian who
  * wants to know which outcomes are behind a grade can open them.
  */
-export default function Report({ report }) {
-  const [lang, setLang] = useState('en');
+const english = (key, params) => translate('en', key, params);
+
+export default function Report({ report, t = english }) {
+  // Opens in the reader's language; the first button changes it.
+  const [lang, setLang] = useState(t.locale === 'ne' ? 'ne' : 'en');
   const [detail, setDetail] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const sheetRef = useRef(null);
@@ -52,12 +56,12 @@ export default function Report({ report }) {
         </button>
         {!internal && (
           <button type="button" onClick={() => setDetail((v) => !v)}>
-            {detail ? 'Hide outcome details' : 'Show outcome details'}
+            {t(detail ? 'results.hideDetail' : 'results.showDetail')}
           </button>
         )}
-        <button type="button" onClick={() => window.print()}>Print</button>
+        <button type="button" onClick={() => window.print()}>{t('results.print')}</button>
         <button type="button" disabled={downloading} onClick={download}>
-          {downloading ? 'Preparing PDF...' : 'Download PDF'}
+          {t(downloading ? 'results.preparing' : 'results.download')}
         </button>
       </div>
 
@@ -72,15 +76,15 @@ export default function Report({ report }) {
 
       {detail && !internal && (
         <section className={`${styles.report} ${styles['report-details']}`}>
-          <h2>Outcome details</h2>
+          <h2>{t('results.detailTitle')}</h2>
           {(s.subjects || []).map((subject) => (
             <div key={subject.subjectCode}>
               <h3>{pick(subject.titleEn, subject.titleNe)}</h3>
               <table>
                 <thead>
                   <tr>
-                    <th>Learning outcome</th>
-                    <th>Level</th>
+                    <th>{t('results.outcome')}</th>
+                    <th>{t('results.level')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -100,9 +104,7 @@ export default function Report({ report }) {
             </div>
           ))}
           <p className={styles.note}>
-            Levels run from 1 to 4 and are not percentage grades. Achievement counts
-            only what has been assessed; anything not yet assessed is reported
-            separately as coverage rather than scored as zero.
+            {t('results.levelNote')}
           </p>
         </section>
       )}

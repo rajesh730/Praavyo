@@ -217,7 +217,6 @@ it("keeps School Wall and Magazine under one menu item", () => {
 
 it("gives a portfolio link only when it would open", () => {
   const draw = (sharing) => renderToStaticMarkup(<SharePortfolio sharing={{ publicPath: "/students/s1", ...sharing }} />);
-  expect(draw({ visibility: "PRIVATE", profilePublic: true })).toContain("Choose Everyone");
-  expect(draw({ visibility: "PUBLIC", profilePublic: false })).toContain("/student/journey/manage");
-  expect(draw({ visibility: "PUBLIC", profilePublic: true })).toContain("Copy public link");
+  expect(draw({ profilePublic: false })).toContain("/student/journey/manage");
+  expect(draw({ profilePublic: true })).toContain("Copy public link");
 });

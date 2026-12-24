@@ -39,6 +39,8 @@ import { APIError, errorResponse, internalServerError } from "@/lib/infrastructu
  * @param {boolean} [options.connect=true]
  *   Connect to MongoDB before the handler runs. Leave on unless the route
  *   genuinely touches no model.
+ * @param {boolean} [options.allowStartingPassword=false]
+ *   See requireApiSession: only for the route that changes the password.
  * @param {string} [options.errorMessage]
  *   Message for the 500 when something unexpected throws.
  * @param {(ctx: object) => Promise<Response>} handler
@@ -48,6 +50,7 @@ export function defineRoute(options, handler) {
   const {
     roles = null,
     connect = true,
+    allowStartingPassword = false,
     errorMessage = "An unexpected error occurred",
   } = options || {};
 
@@ -58,7 +61,9 @@ export function defineRoute(options, handler) {
       // Gate before connecting: an unauthenticated caller should never cost a
       // database round trip, which on this cluster is ~69ms (§9).
       if (roles !== null) {
-        const { session: resolved, error } = await requireApiSession(roles);
+        const { session: resolved, error } = await (allowStartingPassword
+          ? requireApiSession(roles, { allowStartingPassword })
+          : requireApiSession(roles));
         if (error) return error;
         session = resolved;
       }

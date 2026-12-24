@@ -6,7 +6,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Award, BookOpen, Ellipsis, ExternalLink, Hammer, Lightbulb, Pencil, PencilLine, Plus, Sparkles, Trash2, Trophy } from "lucide-react";
 import Input from "@/components/ui/Input";
 import PublicShareButton from "@/components/public/PublicShareButton";
-import PrivacySwitch from "@/components/ui/PrivacySwitch";
 import AlertBanner from "@/components/ui/AlertBanner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import ImageUploadField from "@/components/media/ImageUploadField";
@@ -15,6 +14,7 @@ import { formatMonthYear } from "@/lib/shared/nepaliDate";
 import { PORTFOLIO_KIND_LABELS, portfolioKindLabel } from "@/lib/portfolio/portfolioKinds";
 import { announcePortfolioChange, PORTFOLIO_CHANGED } from "@/lib/client/usePortfolioCertificates";
 import CertificatePicker from "./CertificatePicker";
+import MyTalents from "./MyTalents";
 import PortfolioVerification from "./PortfolioVerification";
 
 const KIND_OPTIONS = Object.entries(PORTFOLIO_KIND_LABELS);
@@ -55,18 +55,22 @@ async function fetchEntries() {
   return payload.data;
 }
 
-/** The link to send to others, or the one thing still missing before there is one. */
+/** The profile decides who sees the portfolio: its link, or where to make it public. */
 export function SharePortfolio({ sharing, isTeacher = false }) {
-  if (sharing.visibility !== "PUBLIC") return <p className="text-sm text-muted">Choose Everyone to get a link you can share.</p>;
   if (!sharing.profilePublic) {
     return (
       <p className="text-sm text-muted">
-        Your profile is private, so nobody can see this yet. Make it public to get your link.
-        {" "}<Link href={isTeacher ? "/teacher/journey/manage" : "/student/journey/manage"} className="font-semibold text-brand-strong">Manage profile</Link>
+        Your profile is private, so only you see this.{" "}
+        <Link href={isTeacher ? "/teacher/journey/manage" : "/student/journey/manage"} className="font-semibold text-brand-strong">Make it public</Link>
       </p>
     );
   }
-  return <PublicShareButton href={`${sharing.publicPath}#portfolio`} title="My portfolio" label="Copy public link" className="btn btn-primary btn-sm inline-flex items-center gap-2" />;
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <PublicShareButton href={`${sharing.publicPath}#portfolio`} title="My portfolio" label="Copy public link" className="btn btn-primary btn-sm inline-flex items-center gap-2" />
+      <p className="text-sm text-muted">Your profile is public, so everyone can see this.</p>
+    </div>
+  );
 }
 
 /** The trust label every entry carries, so self-added never reads as issued. */
@@ -87,10 +91,10 @@ export function TrustBadge({ entry }) {
  *
  * role: "STUDENT" | "TEACHER" — decides which ways of verifying are offered.
  */
-export default function MyPortfolio({ role = "STUDENT" }) {
+export default function MyPortfolio({ role = "STUDENT", withoutSchool = false }) {
   const { calendar } = useCalendarPreference();
   const [entries, setEntries] = useState(null);
-  const [sharing, setSharing] = useState({ visibility: "PRIVATE", profilePublic: false, publicPath: "" });
+  const [sharing, setSharing] = useState({ profilePublic: false, publicPath: "" });
   const [error, setError] = useState("");
   const [form, setForm] = useState(null); // null = closed; { id?, ...fields }
   const [adding, setAdding] = useState(""); // "" | "choose" | "certificates"
@@ -101,7 +105,7 @@ export default function MyPortfolio({ role = "STUDENT" }) {
 
   const show = (data) => {
     setEntries(data.entries);
-    setSharing({ visibility: data.visibility, profilePublic: data.profilePublic, publicPath: data.publicPath });
+    setSharing({ profilePublic: data.profilePublic, publicPath: data.publicPath });
   };
   const reload = useCallback(
     () =>
@@ -180,21 +184,6 @@ export default function MyPortfolio({ role = "STUDENT" }) {
     }
   };
 
-  const share = async (visibility) => {
-    setBusy(true);
-    setNotice("");
-    try {
-      const response = await fetch("/api/portfolio", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visibility }) });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "This could not be saved.");
-      await reload();
-    } catch (reason) {
-      setError(reason.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const remove = async () => {
     if (!removing) return;
     setBusy(true);
@@ -241,11 +230,9 @@ export default function MyPortfolio({ role = "STUDENT" }) {
         )}
 
         {entries?.length > 0 && !form && !adding && (
-          <div className="space-y-2">
-            <PrivacySwitch label="Who can see my portfolio?" value={sharing.visibility} publicLabel="Everyone" disabled={busy} onChange={share} />
-            <SharePortfolio sharing={sharing} isTeacher={isTeacher} />
-          </div>
+          <SharePortfolio sharing={sharing} isTeacher={isTeacher} />
         )}
+        {withoutSchool && entries && !form && !adding && <MyTalents isPublic={sharing.profilePublic} />}
 
         {adding === "choose" && (
           <div className="space-y-3">

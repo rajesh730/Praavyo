@@ -1,6 +1,5 @@
 import connectDB from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
-import ParticipationRequest from "@/models/ParticipationRequest";
 import {
   successResponse,
   errorResponse,
@@ -8,160 +7,115 @@ import {
   internalServerError,
 } from "@/lib/infrastructure/apiResponse";
 import { requireParentChild } from "@/lib/parents/parentAccess";
-import { gradeListContains } from "@/lib/academics/schoolGrades";
-import { notifyGuardians } from "@/lib/notifications/parentNotifications";
+import { notifyOrganizerOfEntries } from "@/lib/notifications/organizerInbox";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
 import { getRegistrationLockMessage } from "@pravyo/core/eventWorkflow";
+import { joinedEventIds } from "@/lib/events/eventInvitations";
+import { publishEventRealtimeUpdate } from "@/lib/events/eventRealtime";
+import { enterSchoolStudent, leaveSchoolEntry } from "@/lib/events/schoolEntry";
+import { notifyFamilyEntry, notifyFamilyLeft } from "@/lib/notifications/eventRegistrationNotifications";
+import {
+  acquireEventCapacityLock,
+  EventCapacityBusyError,
+  releaseEventCapacityLock,
+} from "@/lib/events/eventCapacityLock";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Register the selected child for an event (§12).
+ * A parent enters their child (§12), or takes them out again.
  *
- * This creates a **PENDING ParticipationRequest** — the same record the school
- * already approves through /api/participation-requests. A parent registration
- * is a request, not an enrolment: capacity checks, grade eligibility overrides
- * and team formation all remain the school's decision, and short-circuiting
- * that would let parents bypass limits the school relies on.
+ * The child goes straight onto the participation list; the school does not
+ * approve it, but can take the child off (owner, 2026-12-23). Grade, last day
+ * and limits are checked here, because nobody checks them afterwards.
  *
- * Requires `canRegisterEvents`, so a guardian the school has restricted to
- * viewing and notices cannot commit the child to anything (§20).
+ * Requires `canRegisterEvents`, so a guardian the school has restricted cannot
+ * commit the child to anything (§20).
  */
-export async function POST(request, { params }) {
+async function changeEntry(request, { params }, change) {
+  let lock = null;
+  let eventId = "";
   try {
     const { id } = await params;
     const body = await request.json().catch(() => ({}));
 
-    const { parent, student, context, error } = await requireParentChild(
-      body.studentId,
-      "canRegisterEvents"
-    );
-    if (error) return error;
+    const access = await requireParentChild(body.studentId, "canRegisterEvents");
+    if (access.error) return access.error;
+    const { student } = access;
+    const schoolId = student.school?._id || student.school;
 
     await connectDB();
 
-    const event = await Event.findOne({
+    // The school's own events, and those of others it decided to take part in.
+    const joined = (await joinedEventIds(schoolId)).map(String);
+    const found = await Event.findOne({
       _id: id,
       status: "APPROVED",
       lifecycleStatus: "ACTIVE",
-      $or: [
-        { school: student.school },
-        { eventScope: "PLATFORM", visibility: "PUBLIC" },
-      ],
-    })
-      .select(
-        "title date registrationDeadline registrationClosedAt registrationClosedReason eligibleGrades school participationFormat eventScope lifecycleStatus status"
-      )
-      .lean();
+      ...(joined.includes(String(id)) ? {} : { eventScope: "SCHOOL", school: schoolId }),
+    }).select("_id").lean();
+    if (!found) return errorResponse(404, "Event not found", "NOT_FOUND");
 
-    if (!event) {
-      return errorResponse(404, "Event not found", "NOT_FOUND");
+    const taken = await acquireEventCapacityLock(id);
+    lock = taken.token;
+    eventId = id;
+    return await change({ ...access, event: taken.event, schoolId });
+  } catch (err) {
+    if (err instanceof EventCapacityBusyError) return errorResponse(409, err.message);
+    // The unique index on (student, event, school) is the last line of defence
+    // against a double tap.
+    if (err?.code === 11000) {
+      return successResponse(200, "Already registered", { status: "APPROVED", alreadyRegistered: true });
     }
+    console.error("/api/parent/events/[id]/register error:", err);
+    return internalServerError("Failed to change the registration");
+  } finally {
+    if (lock) {
+      await releaseEventCapacityLock(eventId, lock).catch((error) =>
+        console.error("Failed to release event capacity lock:", error)
+      );
+    }
+  }
+}
 
-    // The query already enforces APPROVED; keep the domain helper compatible
-    // with lean projections and older records that omit the status field.
-    const lockMessage = getRegistrationLockMessage(
-      { ...event, status: event.status || "APPROVED" },
-      "register"
-    );
+export async function POST(request, props) {
+  return changeEntry(request, props, async ({ parent, student, context, event, schoolId }) => {
+    const lockMessage = getRegistrationLockMessage(event, "register");
     if (lockMessage) return validationError(lockMessage);
 
-    const now = new Date();
-
-    if (!gradeListContains(event.eligibleGrades, student.grade)) {
-      return validationError(
-        `${student.name} is not in an eligible grade for this event`
-      );
-    }
-
-    // Team events are formed by the school, not assembled by parents.
-    if (event.participationFormat === "TEAM") {
-      return validationError(
-        "This is a team event. Please contact the school to enter your child."
-      );
-    }
-
-    const existing = await ParticipationRequest.findOne({
-      student: student._id,
-      event: event._id,
-      school: student.school,
-    }).lean();
-
-    if (existing) {
-      // Idempotent for the states that mean "already in": pressing Register
-      // twice on a slow connection must not error at the parent.
-      if (["PENDING", "APPROVED", "ENROLLED"].includes(existing.status)) {
-        return successResponse(200, "Already registered", {
-          status: existing.status,
-          alreadyRegistered: true,
-          child: { id: context.studentId, name: student.name },
-        });
-      }
-
-      // A withdrawn or rejected request is reopened rather than duplicated —
-      // the unique (student, event, school) index would reject a second row.
-      await ParticipationRequest.updateOne(
-        { _id: existing._id },
-        {
-          $set: {
-            status: "PENDING",
-            requestedAt: now,
-            approvedAt: null,
-            rejectedAt: null,
-            rejectionReason: null,
-            contactPerson: parent.name,
-            contactPhone: parent.phone || "",
-          },
-        }
-      );
-
-      return successResponse(200, "Registration requested", {
-        status: "PENDING",
-        alreadyRegistered: false,
-        child: { id: context.studentId, name: student.name },
-      });
-    }
-
-    await ParticipationRequest.create({
-      student: student._id,
-      event: event._id,
-      school: student.school,
-      status: "PENDING",
-      contactPerson: parent.name,
-      contactPhone: parent.phone || "",
-      notes: `Registered by guardian via Parent App`,
-      requestedAt: now,
+    const result = await enterSchoolStudent({
+      event,
+      student,
+      schoolId,
+      contact: { contactPerson: parent.name, contactPhone: parent.phone || "" },
     });
+    if (result.status !== 200) return errorResponse(result.status, result.message, result.code);
 
-    // Keep the other guardians informed so two do not both register the child
-    // and wonder why one attempt reported "already registered" (§19).
-    await notifyGuardians({
-      studentId: student._id,
-      category: "EVENT",
-      priority: "INFO",
-      title: `${student.name} registered for ${event.title}`,
-      message: `${parent.name} submitted a registration. The school will confirm it.`,
-      href: `/parent/events?event=${event._id}`,
-      metadata: { eventId: String(event._id) },
-      excludeParentId: parent._id,
-    }).catch((err) =>
-      console.error("[parent register] guardian notify failed:", err.message)
-    );
-
-    return successResponse(201, "Registration requested", {
-      status: "PENDING",
-      alreadyRegistered: false,
+    if (result.joined) {
+      publishEventRealtimeUpdate("participation-updated", { event, schoolId, studentId: student._id });
+      runAfterResponse(() => Promise.all([notifyFamilyEntry({ event, student, schoolId, parent }), notifyOrganizerOfEntries({ event })]));
+    }
+    return successResponse(result.joined ? 201 : 200, result.joined ? "Registered" : "Already registered", {
+      status: result.data.status,
+      alreadyRegistered: !result.joined,
       child: { id: context.studentId, name: student.name },
     });
-  } catch (err) {
-    // The unique index on (student, event, school) is the last line of defence
-    // against a double submit racing past the findOne above.
-    if (err?.code === 11000) {
-      return successResponse(200, "Already registered", {
-        status: "PENDING",
-        alreadyRegistered: true,
-      });
+  });
+}
+
+export async function DELETE(request, props) {
+  return changeEntry(request, props, async ({ parent, student, event, schoolId }) => {
+    const lockMessage = getRegistrationLockMessage(event, "cancel the registration");
+    if (lockMessage) return validationError(lockMessage);
+    if (String(event.participationFormat || "").toUpperCase() === "TEAM") {
+      return validationError("This is a team event. Please ask the school to change the team.");
     }
-    console.error("POST /api/parent/events/[id]/register error:", err);
-    return internalServerError("Failed to register");
-  }
+
+    const result = await leaveSchoolEntry({ event, student, schoolId });
+    if (result.status !== 200) return errorResponse(result.status, result.message);
+
+    publishEventRealtimeUpdate("participation-withdrawn", { event, schoolId, studentId: student._id });
+    runAfterResponse(() => Promise.all([notifyFamilyLeft({ event, student, schoolId, parent }), notifyOrganizerOfEntries({ event, left: true })]));
+    return successResponse(200, "Registration cancelled", result.data);
+  });
 }

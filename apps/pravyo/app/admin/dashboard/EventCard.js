@@ -7,6 +7,7 @@ import {
   getEventNextActionLabel,
   getEventWorkflowStatus,
 } from "@pravyo/core/eventWorkflow";
+import { gradeRangeText } from "@/lib/academics/gradeRange";
 import { getEventDeletionPolicy } from "@/lib/events/eventDeletion";
 import AppDate from "@/components/common/AppDate";
 import EventListCard from "@/components/events/EventListCard";
@@ -21,13 +22,6 @@ function getRegisteredCount(event) {
 
 function getSchoolCount(event) {
   return Number(event.schoolCount ?? event.participants?.length ?? 0) || 0;
-}
-
-function formatGradeSummary(grades = []) {
-  const visibleGrades = grades.filter(Boolean);
-  if (visibleGrades.length === 0) return "All grades";
-  if (visibleGrades.length <= 2) return visibleGrades.join(", ");
-  return `${visibleGrades.length} grades`;
 }
 
 export default function EventCard({
@@ -53,7 +47,7 @@ export default function EventCard({
   const registered = getRegisteredCount(event);
   const workflowStatus = getEventWorkflowStatus(event);
   const nextAction = getEventNextActionLabel(event);
-  const gradeSummary = formatGradeSummary(event.eligibleGrades || []);
+  const gradeSummary = gradeRangeText(event.eligibleGrades) || "All grades";
   const gradeTitle =
     event.eligibleGrades?.length > 0 ? event.eligibleGrades.join(", ") : "All grades";
 

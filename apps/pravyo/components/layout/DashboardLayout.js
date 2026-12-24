@@ -14,6 +14,7 @@ import ScreenTabs from '@/components/navigation/ScreenTabs';
 import InstallAppButton from '@pravyo/ui/installApp';
 import SchoolNotificationCenter from '@/components/school/SchoolNotificationCenter';
 import StudentNotificationCenter from '@/components/student/StudentNotificationCenter';
+import OrganizerNotificationCenter from '@/components/organizer/OrganizerNotificationCenter';
 import TeacherNotificationCenter from '@/components/teacher/TeacherNotificationCenter';
 import { getRoleNavigationLinks, getTabLinks, isNavLinkActive } from '@/components/navigation/appNavigation';
 
@@ -23,6 +24,7 @@ const NOTIFICATION_CENTERS = {
   SCHOOL_ADMIN: SchoolNotificationCenter,
   STUDENT: StudentNotificationCenter,
   TEACHER: TeacherNotificationCenter,
+  ORGANIZER: OrganizerNotificationCenter,
 };
 
 /**
@@ -124,7 +126,7 @@ export default function DashboardLayout({ children, isPending = false }) {
             {/* Not on the pages that show the full notifications card. */}
             {DEVICE_PUSH_ROLES.has(role) && hasAlerts &&
               pathname !== '/student/account' && currentTab !== 'settings' &&
-              pathname !== '/teacher/settings' && <DevicePushBanner role={role} />}
+              !['/teacher/settings', '/organizer/settings'].includes(pathname) && <DevicePushBanner role={role} />}
             <ScreenTabs links={navLinks} pathname={pathname} currentTab={currentTab} indicatorsEnabled={hasAlerts} />
             {children}
           </div>

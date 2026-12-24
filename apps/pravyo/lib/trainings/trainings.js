@@ -81,7 +81,7 @@ export function serializeTraining(training, extra = {}) {
     duration: training.duration || "",
     registrationDeadline: training.registrationDeadline || null,
     status: training.status,
-    host: { name: trainingHost(training), logoUrl: training.organizer?.organizationLogoUrl || "", isOrganizer: isOrganizerTraining(training) },
+    host: { id: isOrganizerTraining(training) ? String(training.organizer?._id || "") : "", name: trainingHost(training), logoUrl: training.organizer?.organizationLogoUrl || "", isOrganizer: isOrganizerTraining(training) },
     publishedAt: training.publishedAt || null,
     registrationOpen: registrationOpen(training),
     createdAt: training.createdAt,

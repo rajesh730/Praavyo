@@ -33,6 +33,10 @@ import { resolveOpenToIndependents } from "@/lib/events/independentEntry";
 import { ensureEventNotice } from "@/lib/events/eventNotices";
 import { ensureActiveAcademicYear } from "@/lib/students/studentEnrollment";
 import { activeSchoolTeacherIds } from "@/lib/events/eventManagers";
+import { APIError } from "@/lib/infrastructure/apiResponse";
+import { cleanEventTime, cleanPlace } from "@/lib/events/eventWhen";
+import { audienceChangeProblem, isForSomeSchools } from "@/lib/events/platformAudience";
+import { assertSelectedSchoolsActive, cleanAudienceTargeting } from "@/lib/schools/schoolAudience";
 import { recordActivity, actorFrom } from "@pravyo/db/platformTracking";
 import {
   getRegistrationWorkflowStatus,
@@ -70,6 +74,10 @@ export async function POST(req) {
       eligibleGrades,
       assignedMentors,
       openToIndependents,
+      targeting,
+      location,
+      startTime,
+      endTime,
     } = await req.json();
 
     if (!title || !description || !date) {
@@ -163,7 +171,24 @@ export async function POST(req) {
         : registrationMode === "DIRECT"
         ? "DIRECT"
         : "THROUGH_SCHOOL";
+    const opensToIndependents = resolveOpenToIndependents({
+      requested: openToIndependents === true,
+      eventScope: normalizedScope,
+      participationFormat: resolvedParticipationFormat,
+    });
+    let audience = null;
+    if (!isSchoolOwnedEvent && targeting) {
+      audience = cleanAudienceTargeting(targeting);
+      await assertSelectedSchoolsActive(audience);
+      const problem = await audienceChangeProblem({ _id: null, openToIndependents: opensToIndependents }, audience);
+      if (problem) return NextResponse.json({ message: problem }, { status: 400 });
+    }
+
     const newEvent = await Event.create({
+      location: cleanPlace(location),
+      startTime: cleanEventTime(startTime),
+      endTime: cleanEventTime(endTime),
+      ...(audience ? { targeting: audience } : {}),
       title,
       description,
       date,
@@ -178,11 +203,7 @@ export async function POST(req) {
       visibility: resolvedVisibility,
       registrationMode: resolvedRegistrationMode,
       participationFormat: resolvedParticipationFormat,
-      openToIndependents: resolveOpenToIndependents({
-        requested: openToIndependents === true,
-        eventScope: normalizedScope,
-        participationFormat: resolvedParticipationFormat,
-      }),
+      openToIndependents: opensToIndependents,
       featuredOnLanding: false,
       publicHighlightsEnabled: status === "APPROVED",
       registrationDeadline: registrationDeadline || null,
@@ -265,6 +286,7 @@ export async function POST(req) {
       { status: 201 }
     );
   } catch (error) {
+    if (error instanceof APIError) return NextResponse.json({ message: error.message }, { status: error.status });
     console.error("Create Event Error:", error);
     return NextResponse.json(
       { message: "Internal Server Error" },
@@ -409,19 +431,20 @@ export async function GET(req) {
       });
     }
 
-    // An organisation's event is only for the schools it was approved for: a
+    // An organisation's event, or one Praavyo sent to some schools only: a
     // school sees it once invited, its teachers once the school has joined.
-    if (["SCHOOL_ADMIN", "TEACHER"].includes(session.user.role) && events.some((event) => event.ownerType === "ORGANIZER")) {
+    const needsInvitation = (event) => event.eventScope === "PLATFORM" && isForSomeSchools(event);
+    if (["SCHOOL_ADMIN", "TEACHER"].includes(session.user.role) && events.some(needsInvitation)) {
       const reached = new Set(
         (
           await EventSchoolInvitation.find({
             school: { $in: schoolIdStrings },
-            event: { $in: events.filter((event) => event.ownerType === "ORGANIZER").map((event) => event._id) },
+            event: { $in: events.filter(needsInvitation).map((event) => event._id) },
             status: session.user.role === "TEACHER" ? "APPROVED" : { $ne: "WITHDRAWN" },
           }).distinct("event")
         ).map(String)
       );
-      events = events.filter((event) => event.ownerType !== "ORGANIZER" || reached.has(String(event._id)));
+      events = events.filter((event) => !needsInvitation(event) || reached.has(String(event._id)));
     }
 
     const eventIds = events.map((event) => event._id);

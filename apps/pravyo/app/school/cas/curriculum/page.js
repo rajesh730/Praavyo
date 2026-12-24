@@ -12,6 +12,7 @@ import {
 } from '@pravyo/cas/components/ui/Kit';
 import CurriculumThemeTable from '@pravyo/cas/components/curriculum/CurriculumThemeTable';
 import DefaultThemesPanel from '@pravyo/cas/components/curriculum/DefaultThemesPanel';
+import { subjectsNeedingCreditHours } from '@pravyo/cas/lib/assessment/casResultSheet';
 
 const emptySubject = (grade) => ({ grade, code: '', titleEn: '', titleNe: '', creditHours: '' });
 const emptyTheme = (subject) => ({
@@ -284,19 +285,21 @@ This affects only your school. A theme with recorded scores is archived instead,
                   }
                 />
               </Field>
-              <Field label={t('Credit hours', 'क्रेडिट घण्टा')}>
-                <Input
-                  type="number"
-                  min="0"
-                  max="40"
-                  step="0.5"
-                  value={subjectForm.creditHours ?? ''}
-                  placeholder="4"
-                  onChange={(event) =>
-                    setSubjectForm({ ...subjectForm, creditHours: event.target.value })
-                  }
-                />
-              </Field>
+              {subjectForm.countsInGpa !== false && (
+                <Field label={t('Credit hours', 'क्रेडिट घण्टा')}>
+                  <Input
+                    type="number"
+                    min="0.5"
+                    max="40"
+                    step="0.5"
+                    value={subjectForm.creditHours ?? ''}
+                    placeholder="4"
+                    onChange={(event) =>
+                      setSubjectForm({ ...subjectForm, creditHours: event.target.value })
+                    }
+                  />
+                </Field>
+              )}
             </div>
             <FormActions pending={pending} onCancel={() => setSubjectForm(null)} t={t} />
           </form>
@@ -382,11 +385,13 @@ This affects only your school. A theme with recorded scores is archived instead,
                 <Badge tone="neutral">
                   {subject.outcomes.length} {t('rows', 'पङ्क्ति')}
                 </Badge>
-                <Badge tone={subject.creditHours == null ? 'warning' : 'neutral'}>
-                  {subject.creditHours == null
-                    ? t('No credit hours - left out of GPA', 'क्रेडिट घण्टा छैन - GPA मा गनिँदैन')
-                    : `${subject.creditHours} ${t('credit hours', 'क्रेडिट घण्टा')}`}
-                </Badge>
+                {subject.countsInGpa === false ? (
+                  <Badge tone="neutral">{t('Not counted in GPA', 'GPA मा गनिँदैन')}</Badge>
+                ) : subjectsNeedingCreditHours(subjects, grade).includes(subject) ? (
+                  <Badge tone="warning">{t('Add credit hours', 'क्रेडिट घण्टा भर्नुहोस्')}</Badge>
+                ) : subject.creditHours != null && (
+                  <Badge tone="neutral">{`${subject.creditHours} ${t('credit hours', 'क्रेडिट घण्टा')}`}</Badge>
+                )}
               </div>
             </div>
             {canEdit && (

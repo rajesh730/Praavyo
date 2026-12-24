@@ -8,7 +8,10 @@ import ParticipationRequest from "@/models/ParticipationRequest";
 // lambda loads only its own route's graph. Without this the .populate("event")
 // below throws MissingSchemaError in production only. See MEMORY.md.
 import "@/models/Event";
-import { isActiveCertificateRecord } from "@/lib/events/certificates";
+import { isActiveCertificateRecord, isPrize, isResultOut } from "@/lib/events/certificates";
+import { PARENT_VISIBLE_WRITING } from "@/lib/parents/childWriting";
+import "@/models/PerformanceProgram";
+import "@/models/Training";
 
 /**
  * The child's Journey (§5) — a single continuous timeline across every school
@@ -146,16 +149,20 @@ export async function buildStudentJourney(studentId, options = {}) {
     Achievement.find({ student: student._id })
       .sort({ awardedAt: -1 })
       .select(
-        "title description placement level awardedAt certificateUrl certificateCode certificateIssuedAt certificateState school event isPublic"
+        "title description placement level awardedAt certificateUrl certificateCode certificateIssuedAt certificateRevokedAt certificateState school event program training isPublic"
       )
-      .populate("event", "title date eventScope eventType")
+      .populate([
+        { path: "event", select: "title date eventScope eventType resultsPublished" },
+        { path: "program", select: "title" },
+        { path: "training", select: "title" },
+      ])
       .lean(),
     SchoolMagazineArticle.find({
       authorStudent: student._id,
       isDeleted: { $ne: true },
       // Only work the school has actually published or approved reaches a
       // parent. Drafts and rejected submissions are the child's private work.
-      $or: [{ isPublished: true }, { status: "APPROVED" }],
+      ...PARENT_VISIBLE_WRITING,
     })
       .sort({ publishedAt: -1, updatedAt: -1 })
       // The article body can be long and there is no stored excerpt field, so
@@ -200,6 +207,7 @@ export async function buildStudentJourney(studentId, options = {}) {
       sourceId: String(student._id),
       emoji: index === 0 ? "🏫" : "🔄",
       title: index === 0 ? `Joined ${school.name}` : `Moved to ${school.name}`,
+      titleKey: index === 0 ? "journey.joined" : "journey.transferred",
       description: entry.grade ? `Started ${entry.grade}` : "",
       date: entry.startedAt || null,
       school,
@@ -217,6 +225,7 @@ export async function buildStudentJourney(studentId, options = {}) {
         sourceId: String(student._id),
         emoji: "🎓",
         title: `Graduated from ${school.name}`,
+        titleKey: "journey.graduated",
         description: entry.grade || "",
         date: entry.endedAt,
         school,
@@ -235,7 +244,10 @@ export async function buildStudentJourney(studentId, options = {}) {
   // one. Emitting both separately would show "Best Speaker" twice.
   const eventIdsWithAchievement = new Set();
 
-  achievementsRaw.forEach((a) => {
+  achievementsRaw.filter(isResultOut).forEach((a) => {
+    // Taking part is an event, not an achievement, and keeps its certificate.
+    const prize = isPrize(a);
+    const about = a.event?.title || a.program?.title || a.training?.title || "";
     const date = a.awardedAt || a.event?.date || null;
     const ctx = findEnrollmentContext(enrollments, a.school, date);
     const hasCertificate = isActiveCertificateRecord(a);
@@ -244,13 +256,13 @@ export async function buildStudentJourney(studentId, options = {}) {
 
     entries.push({
       id: `achievement:${a._id}`,
-      type: "ACHIEVEMENT",
+      type: prize ? "ACHIEVEMENT" : "EVENT",
       sourceModel: "Achievement",
       sourceId: String(a._id),
       emoji: PLACEMENT_ICONS[a.placement] || "🏆",
-      title: a.title,
-      description: a.description || "",
-      placement: placementLabel(a.placement),
+      title: prize ? a.title : about || a.title,
+      description: prize ? a.description || "" : "",
+      placement: prize ? placementLabel(a.placement) : "",
       level: a.level,
       eventTitle: a.event?.title || "",
       date,

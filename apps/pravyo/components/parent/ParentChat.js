@@ -30,7 +30,7 @@ import { withDayBreaks } from "@/lib/messaging/messageDays";
  * one — no "new message" step to find.
  */
 export default function ParentChat({ conversationId = null, onLoaded }) {
-  const { t, selectedChildId, selectedChild, parent, refreshBadges } =
+  const { t, selectedChildId, selectedChild, parent, refreshBadges, preferences } =
     useParentApp();
 
   const [state, setState] = useState({
@@ -216,7 +216,7 @@ export default function ParentChat({ conversationId = null, onLoaded }) {
             </p>
           </div>
         ) : (
-          withDayBreaks(state.messages).map((item) =>
+          withDayBreaks(state.messages, { locale: t.locale, calendar: preferences.calendarPreference }).map((item) =>
             item.type === "day" ? (
               <div key={item.key} className="flex items-center gap-3 py-1" role="separator" aria-label={item.label}>
                 <span className="h-px flex-1 bg-line" />

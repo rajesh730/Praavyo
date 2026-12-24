@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import EventEditorForm from "@/components/events/EventEditorForm";
@@ -10,7 +11,16 @@ import SchoolOwnedEventsManager from "@/components/events/SchoolOwnedEventsManag
 // list, same create/edit form, same manage page), plus a School Audience step
 // that decides which schools are invited.
 export default function OrganizerEventsPage() {
-  const [section, setSection] = useState("hosted");
+  return (
+    <Suspense fallback={null}>
+      <OrganizerEvents />
+    </Suspense>
+  );
+}
+
+function OrganizerEvents() {
+  const startNew = useSearchParams().get("new") === "1";
+  const [section, setSection] = useState(startNew ? "create" : "hosted");
   const [refreshKey, setRefreshKey] = useState(0);
   const [notice, setNotice] = useState(null);
 

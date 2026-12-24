@@ -135,7 +135,7 @@ export default function ParentNoticeDetailPage() {
               {text.title}
             </h1>
             <p className="mt-1 text-xs text-muted">
-              {formatParentDate(notice.publishedAt, { calendar, relative: false })}
+              {formatParentDate(notice.publishedAt, { locale: t.locale, calendar, relative: false })}
             </p>
           </div>
         </div>
@@ -174,7 +174,7 @@ export default function ParentNoticeDetailPage() {
           <p className="flex items-center gap-2 rounded-card bg-success-soft px-4 py-3 text-sm font-semibold text-success">
             <FaCheckCircle aria-hidden="true" className="h-4 w-4" />
             {t("notices.acknowledged", {
-              date: formatParentDate(receipt.acknowledgedAt, { calendar }),
+              date: formatParentDate(receipt.acknowledgedAt, { locale: t.locale, calendar }),
             })}
           </p>
         ) : (
@@ -204,7 +204,7 @@ export default function ParentNoticeDetailPage() {
                   receipt.consentDecision === "YES"
                     ? t("notices.yes")
                     : t("notices.no"),
-                date: formatParentDate(receipt.consentDecidedAt, { calendar }),
+                date: formatParentDate(receipt.consentDecidedAt, { locale: t.locale, calendar }),
               })}
             </p>
           ) : canGiveConsent ? (
@@ -255,7 +255,7 @@ export default function ParentNoticeDetailPage() {
                   <span className="flex items-center gap-1.5 text-success">
                     <FaCheckCircle aria-hidden="true" className="h-3.5 w-3.5" />
                     {t("notices.read")}{" "}
-                    {formatParentDate(guardian.openedAt, { calendar })}
+                    {formatParentDate(guardian.openedAt, { locale: t.locale, calendar })}
                   </span>
                 ) : (
                   <span className="flex items-center gap-1.5 text-muted">

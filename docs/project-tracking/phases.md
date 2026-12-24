@@ -22,6 +22,7 @@ The existing product spans 29 feature and six shared/operating areas in [project
 | --- | --- | --- | --- | --- | --- | --- |
 | T-001 | Make project context and task boundaries reusable. | Tracking docs and three documentation entry points; no runtime edits | Coding assistant | No remaining task step; use the process for the next requested task | [Audit entry](audit-log.md#t-001---project-tracking-folder---2026-12-21) | Verified locally; complete |
 | T-002 | Track the whole project and keep the source inventory fresh. | Feature/shared/data/service/test/operations registers, docs and inventory tooling; no product runtime edits | Coding assistant | No remaining task step; keep affected records current with the next request | [Audit entry](audit-log.md#t-002---whole-project-tracking-baseline---2026-12-21) | Verified locally; complete |
+| T-004 | Results that families can trust and schools can publish easily. | Phase 1 correct cards, phase 2 easier publishing, phase 3 Grade 5 outcomes and local subject; CAS and the internal exam stay separate | Coding assistant; owner checks each phase | Owner checks phase 2, then phase 3 | [Audit entry](audit-log.md#t-004---correct-result-cards-results-plan-phase-1---2026-12-23) | Phase 1 and [phase 2](audit-log.md#t-005---easier-publishing-results-plan-phase-2---2026-12-24) verified locally; phase 3 not started |
 
 No additional feature priority is assumed. P1-P4 are a proposed delivery sequence, not approved scope or promised dates. Existing audits and the restructure's pending work are not automatically new tickets.
 

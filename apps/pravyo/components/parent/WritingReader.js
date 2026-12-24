@@ -98,7 +98,7 @@ export default function WritingReader({ writingId, onClose }) {
             </h1>
             <p className="mt-1 text-xs text-muted">
               {formatParentDate(writing.date, {
-                calendar: preferences.calendarPreference,
+                locale: t.locale, calendar: preferences.calendarPreference,
                 relative: false,
               })}
             </p>

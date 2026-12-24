@@ -12,7 +12,7 @@ describe('student book persistence on an isolated MongoDB replica set', {
 }, () => {
   let mongo;
   let service;
-  let Student, AcademicYear, Subject, Outcome, Assessment, Report, Exam, ThemeExam, TeacherAssignment;
+  let Student, AcademicYear, Subject, Outcome, Assessment, Report, Exam, ThemeExam, TeacherAssignment, NotAttempted;
   const originalUri = process.env.MONGODB_URI;
   const id = () => new mongoose.Types.ObjectId();
 
@@ -21,12 +21,12 @@ describe('student book persistence on an isolated MongoDB replica set', {
     process.env.MONGODB_URI = mongo.uri;
     register('./helpers/service-loader.mjs', import.meta.url);
     service = await import('../lib/assessment/casSheetService.js');
-    [Student, AcademicYear, Subject, Outcome, Assessment, Report, Exam, ThemeExam, TeacherAssignment] = await Promise.all([
+    [Student, AcademicYear, Subject, Outcome, Assessment, Report, Exam, ThemeExam, TeacherAssignment, NotAttempted] = await Promise.all([
       import('@pravyo/db/models/Student'), import('@pravyo/db/models/AcademicYear'),
       import('@pravyo/db/models/cas/CasSubject'), import('@pravyo/db/models/cas/CasLearningOutcome'),
       import('@pravyo/db/models/cas/CasAssessment'), import('@pravyo/db/models/cas/CasReport'),
       import('@pravyo/db/models/cas/CasExam'), import('@pravyo/db/models/cas/CasThemeExam'),
-      import('@pravyo/db/models/cas/CasExamTeacherAssignment'),
+      import('@pravyo/db/models/cas/CasExamTeacherAssignment'), import('@pravyo/db/models/cas/CasNotAttempted'),
     ]).then((modules) => modules.map((module) => module.default));
     const { default: connectDB } = await import('@pravyo/db');
     await connectDB();
@@ -43,7 +43,7 @@ describe('student book persistence on an isolated MongoDB replica set', {
     const school = id();
     const actor = { id: String(school), school: String(school), role: 'SCHOOL_ADMIN', name: 'Test school' };
     const year = await AcademicYear.create({ school, year: '2025-26', yearStart: 2025 });
-    const subject = await Subject.create({ school, grade: 'Grade 3', code: 'NEP', titleEn: 'Nepali' });
+    const subject = await Subject.create({ school, grade: 'Grade 3', code: 'NEP', titleEn: 'Nepali', creditHours: 4 });
     const outcomes = await Outcome.create([1, 2].map((sequence) => ({
       school, grade: 'Grade 3', subject: subject._id, subjectCode: 'NEP', code: `N${sequence}`,
       themeNe: 'म र मेरो परिवार', themeEn: 'My family', titleNe: `सिकाइ उपलब्धि ${sequence}`,
@@ -75,6 +75,40 @@ describe('student book persistence on an isolated MongoDB replica set', {
     });
     return { actor, year, exam, subject, outcomes, students, scope, payload };
   }
+
+  const openSchool = (f) => mongoose.connection.db.collection('users').insertOne({
+    _id: new mongoose.Types.ObjectId(f.actor.school), role: 'SCHOOL_ADMIN', schoolName: 'Test school',
+  });
+
+  /** A second subject in the same exam, so a card can hold a marked and an unmarked subject. */
+  async function addEnglish(f, creditHours = 4) {
+    const english = await Subject.create({ school: f.actor.school, grade: 'Grade 3', code: 'ENG', titleEn: 'English', creditHours });
+    const outcome = await Outcome.create({
+      school: f.actor.school, grade: 'Grade 3', subject: english._id, subjectCode: 'ENG', code: 'E1',
+      themeKey: 'eng-1', themeEn: 'Greetings', titleEn: 'Greets people', sequence: 1,
+    });
+    await ThemeExam.create({
+      school: f.actor.school, academicYear: f.year._id, exam: f.exam._id, grade: 'Grade 3', subject: english._id, themeKey: 'eng-1',
+    });
+    const mark = (student, level) => service.saveSheet(f.actor, {
+      ...f.scope, subject: String(english._id), themeKey: 'eng-1', student: String(student),
+      rows: [{ outcome: String(outcome._id), revision: 0, regularLevel: level, regularDate: '2025-05-10', remedialLevel: null, remedialDate: '', remarks: '' }],
+    });
+    return { id: String(english._id), mark };
+  }
+
+  /** The scope Manage Exams publishes: one exam, all of its themes for the grade. */
+  async function publishScope(f) {
+    const themes = await ThemeExam.find({ school: f.actor.school, exam: f.exam._id }).select('_id').lean();
+    return {
+      academicYear: f.scope.academicYear, grade: 'Grade 3', format: 'CLASSIC', examId: f.scope.exam,
+      themeAssignmentIds: themes.map((row) => String(row._id)),
+    };
+  }
+
+  const didNotAttempt = (f, student, subjects, notAttempted = true) => ({
+    academicYear: f.scope.academicYear, exam: f.scope.exam, grade: 'Grade 3', student: String(student), subjects, notAttempted,
+  });
 
   function rowsFrom(sheet) {
     return sheet.rows.map(({ outcome, revision, regularLevel, regularDate, remedialLevel, remedialDate, remarks }) => ({
@@ -328,6 +362,39 @@ describe('student book persistence on an isolated MongoDB replica set', {
     assert.equal((await service.examMarkProgress(teacher, scope)).total, 2);
   });
 
+  it('shows a family only the exams published for the child, even beside an old whole-year card', async () => {
+    const f = await fixture();
+    await service.saveSheet(f.actor, f.payload());
+    const parent = { school: f.actor.school, role: 'PARENT' };
+    const query = {
+      academicYear: f.scope.academicYear, grade: 'Grade 3', subject: f.scope.subject, student: f.scope.student,
+    };
+    const visible = async () => (await service.buildStudentSubjectProgress(parent, query))
+      .themes.flatMap((theme) => theme.rows.map((row) => row.acceptedLevel));
+    const card = (changes) => Report.create({
+      school: f.actor.school, academicYear: f.year._id, student: f.students[0], grade: 'Grade 3',
+      status: 'PUBLISHED', snapshot: {}, publishedAt: new Date(), ...changes,
+    });
+    assert.deepEqual(await visible(), [], 'nothing is published yet');
+
+    // A card from before exams existed covers only the marks saved without an exam.
+    await card({ exam: null, resultKey: 'FIRST' });
+    assert.deepEqual(await visible(), [], 'the unpublished exam stays hidden');
+    await Assessment.create({
+      school: f.actor.school, academicYear: f.year._id, grade: 'Grade 3', student: f.students[0],
+      studentName: 'Synthetic student 1', subject: f.subject._id, subjectCode: 'NEP',
+      outcome: f.outcomes[0]._id, outcomeCode: 'N1', acceptedLevel: 4,
+      attempts: [{ attemptType: 'INITIAL', attemptNumber: 1, level: 4, assessmentDate: '2025-04-20' }],
+    });
+    assert.deepEqual(await visible(), [4, null], 'only the old mark that card covers');
+
+    // A card dated for later is not out yet.
+    const later = await card({ exam: f.exam._id, resultKey: String(f.exam._id), publishedAt: new Date(Date.now() + 86_400_000) });
+    assert.deepEqual(await visible(), [4, null]);
+    await Report.updateOne({ _id: later._id }, { $set: { publishedAt: new Date() } });
+    assert.deepEqual(await visible(), [2, 2], 'published: the exam marks show');
+  });
+
   it('refuses reassessment after a regular 4', async () => {
     const f = await fixture();
     const top = f.payload();
@@ -336,44 +403,32 @@ describe('student book persistence on an isolated MongoDB replica set', {
     assert.equal(await Assessment.countDocuments({ school: f.actor.school }), 0);
   });
 
-  it('previews a result, publishes it only for the whole grade, and completes missing marks only on "Publish anyway"', async () => {
+  it('publishes a grade only when every subject has marks or "Didn’t attempt", which prints NG and leaves the GPA empty', async () => {
     const f = await fixture();
-    await mongoose.connection.db.collection('users').insertOne({
-      _id: new mongoose.Types.ObjectId(f.actor.school), role: 'SCHOOL_ADMIN', schoolName: 'Test school',
-    });
-    // A second subject in the same exam, both weighted, so the GPA can show
-    // that a "Not attended exam" subject is left out of it.
-    await Subject.updateOne({ _id: f.subject._id }, { $set: { creditHours: 4 } });
-    const english = await Subject.create({ school: f.actor.school, grade: 'Grade 3', code: 'ENG', titleEn: 'English', creditHours: 4 });
-    await Outcome.create({
-      school: f.actor.school, grade: 'Grade 3', subject: english._id, subjectCode: 'ENG', code: 'E1',
-      themeKey: 'eng-1', themeEn: 'Greetings', titleEn: 'Greets people', sequence: 1,
-    });
-    await ThemeExam.create({
-      school: f.actor.school, academicYear: f.year._id, exam: f.exam._id, grade: 'Grade 3', subject: english._id, themeKey: 'eng-1',
-    });
-    const themeAssignmentIds = (await ThemeExam.find({ school: f.actor.school, exam: f.exam._id }).select('_id').lean()).map((row) => String(row._id));
+    await openSchool(f);
+    await addEnglish(f);
     // Student 1 is assessed in Nepali only; student 2 in nothing.
     await service.saveSheet(f.actor, f.payload());
     const reports = await import('../lib/report/casReportService.js');
-    const scope = {
-      academicYear: f.scope.academicYear, grade: 'Grade 3', format: 'CLASSIC', examId: f.scope.exam, themeAssignmentIds,
-    };
+    const scope = await publishScope(f);
     const cards = () => reports.loadGradeReportCards(f.actor, scope);
 
     let result = await cards();
     const byId = (id) => result.students.find((student) => student.id === String(id));
-    assert.equal(byId(f.students[0]).status, 'PREVIEW');
-    assert.equal(byId(f.students[0]).report.snapshot.school.name, 'Test school');
     const subjectNamed = (snapshot, title) => snapshot.subjects.find((subject) => subject.titleEn === title);
-    assert.equal(subjectNamed(byId(f.students[0]).report.snapshot, 'Nepali').obtained, 4);
+    const preview = byId(f.students[0]);
+    assert.equal(preview.status, 'PREVIEW');
+    assert.equal(preview.report.snapshot.school.name, 'Test school');
+    assert.equal(subjectNamed(preview.report.snapshot, 'Nepali').obtained, 4);
+    assert.equal(subjectNamed(preview.report.snapshot, 'English').grade, null, 'a blank is not NG');
+    assert.equal(preview.report.snapshot.gpa, null, 'no GPA while a subject has no grade');
     assert.equal(byId(f.students[1]).status, 'NOT_ASSESSED');
     assert.equal(await Report.countDocuments({ school: f.actor.school }), 0, 'a preview saves nothing');
 
     // Publishing is for the whole grade only: no student list is accepted.
     await assert.rejects(reports.publishGradeResults(f.actor, { ...scope, students: [String(f.students[0])] }));
 
-    // The check lists every missing subject mark, student by student.
+    // The check lists every subject without marks, student by student.
     const check = await reports.publishGradeResults(f.actor, { ...scope, checkOnly: true });
     assert.equal(check.total, 2);
     assert.equal(check.toPublish, 2);
@@ -383,31 +438,47 @@ describe('student book persistence on an isolated MongoDB replica set', {
       check.missing.map((row) => `${row.name}:${row.subjectEn}:${row.assessed}/${row.outcomes}`).sort(),
       ['Synthetic student 1:English:0/1', 'Synthetic student 2:English:0/1', 'Synthetic student 2:Nepali:0/2'],
     );
-    assert.deepEqual(check.missingWork, { missingWork: 'ABSENT', missingWorkLevel: 0 });
     assert.equal(check.issueDate, '2082/06/28');
     assert.equal(await Report.countDocuments({ school: f.actor.school }), 0, 'a check saves nothing');
 
-    // With marks missing, publishing is refused until the school chooses "Publish anyway".
-    await assert.rejects(reports.publishGradeResults(f.actor, scope), { status: 409, message: /3 subject marks are missing for 2 students/ });
+    // A blank means "not entered yet", so it can never be waved through.
+    for (const publishAnyway of [false, true]) {
+      await assert.rejects(
+        reports.publishGradeResults(f.actor, { ...scope, publishAnyway }),
+        { status: 409, message: /3 subject marks are missing for 2 students/ },
+      );
+    }
     assert.equal(await Report.countDocuments({ school: f.actor.school }), 0);
 
-    const outcome = await reports.publishGradeResults(f.actor, { ...scope, publishAnyway: true });
-    assert.equal(outcome.published.length, 2, 'every student is published, the unassessed one included');
-    assert.equal(outcome.completedMissing, 3);
+    // The school says who didn't attempt what, straight from the check.
+    for (const student of f.students) {
+      const blank = check.missing.filter((row) => row.student === String(student)).map((row) => row.subject);
+      await service.setNotAttempted(f.actor, didNotAttempt(f, student, blank));
+    }
+    assert.deepEqual((await reports.publishGradeResults(f.actor, { ...scope, checkOnly: true })).missing, []);
+    result = await cards();
+    assert.equal(byId(f.students[1]).status, 'PREVIEW', 'a student who attempted nothing still gets a card');
+    const { format, ...resultScope } = scope;
+    const live = await reports.loadGradeResults(f.actor, resultScope);
+    assert.equal(subjectNamed(live.students.find((row) => row.id === String(f.students[0])).result, 'English').grade, 'NG');
+
+    const outcome = await reports.publishGradeResults(f.actor, scope);
+    assert.equal(outcome.published, 2);
     result = await cards();
     const first = byId(f.students[0]).report.snapshot;
     assert.equal(byId(f.students[0]).status, 'PUBLISHED');
     assert.equal(first.issueDate, '2082/06/28', 'the card prints the exam issue date');
     assert.equal(first.examTitle, 'First Terminal Examination');
-    const nepali = subjectNamed(first, 'Nepali');
-    const absentEnglish = subjectNamed(first, 'English');
-    assert.equal(absentEnglish.absent, true);
-    assert.equal(absentEnglish.remarkEn, 'Not attended exam');
-    assert.equal(absentEnglish.grade, null);
-    assert.equal(absentEnglish.gradePoint, null);
-    assert.equal(first.gpa, nepali.gradePoint, 'a subject not attended is left out of the GPA');
+    const missed = subjectNamed(first, 'English');
+    assert.equal(missed.notAttempted, true);
+    assert.equal(missed.grade, 'NG');
+    assert.equal(missed.gradePoint, null);
+    assert.equal(missed.remarkEn, 'Not graded');
+    assert.equal(subjectNamed(first, 'Nepali').grade, 'C+', 'the other subject keeps its grade');
+    assert.equal(first.gpa, null, 'a GPA needs a grade in every subject');
+    assert.equal(Object.hasOwn(first, 'overallGrade'), false, 'a GPA is a number; a letter belongs to one subject');
     const second = byId(f.students[1]).report.snapshot;
-    assert.ok(second.subjects.every((subject) => subject.absent && subject.remarkEn === 'Not attended exam'));
+    assert.deepEqual(second.subjects.map((subject) => subject.grade), ['NG', 'NG']);
     assert.equal(second.gpa, null);
 
     await assert.rejects(reports.publishGradeResults(f.actor, scope), /already published/);
@@ -422,45 +493,164 @@ describe('student book persistence on an isolated MongoDB replica set', {
     assert.equal(byId(f.students[0]).status, 'PREVIEW', 'an unpublished result is a live preview again');
   });
 
-  it('completes missing marks with the exam default level when the school chose one', async () => {
+  it('asks once about a partly marked subject, then counts only the marks entered', async () => {
     const f = await fixture();
-    await mongoose.connection.db.collection('users').insertOne({
-      _id: new mongoose.Types.ObjectId(f.actor.school), role: 'SCHOOL_ADMIN', schoolName: 'Test school',
-    });
-    const exams = await import('../lib/exams/casExamService.js');
-    await exams.updateExam(f.actor, {
-      exam: f.scope.exam, academicYear: f.scope.academicYear, name: 'First Terminal Examination',
-      missingWork: 'DEFAULT_LEVEL', missingWorkLevel: 0,
-    });
-    const listed = (await exams.listExams(f.actor, { academicYear: f.scope.academicYear })).exams[0];
-    assert.equal(listed.missingWork, 'DEFAULT_LEVEL');
-    assert.equal(listed.missingWorkLevel, 0);
-
+    await openSchool(f);
     // Student 1 complete; student 2 has one of the two outcomes, scored 4.
     await service.saveSheet(f.actor, f.payload());
     const partial = f.payload({ student: String(f.students[1]) });
     partial.rows = [{ ...partial.rows[0], regularLevel: 4 }];
     await service.saveSheet(f.actor, partial);
     const reports = await import('../lib/report/casReportService.js');
-    const scope = { academicYear: f.scope.academicYear, grade: 'Grade 3', format: 'CLASSIC', examId: f.scope.exam };
+    const scope = await publishScope(f);
 
     const check = await reports.publishGradeResults(f.actor, { ...scope, checkOnly: true });
     assert.equal(check.missing.length, 1);
     assert.equal(check.missing[0].assessed, 1);
-    assert.deepEqual(check.missingWork, { missingWork: 'DEFAULT_LEVEL', missingWorkLevel: 0 });
+    await assert.rejects(
+      reports.publishGradeResults(f.actor, scope),
+      { status: 409, message: /partly marked for 1 student/ },
+    );
 
     await reports.publishGradeResults(f.actor, { ...scope, publishAnyway: true });
     const cards = await reports.loadGradeReportCards(f.actor, scope);
     const subject = cards.students.find((student) => student.id === String(f.students[1])).report.snapshot.subjects[0];
-    // 4 + 0 out of 2 × 4: the missing outcome counts, scored 0.
-    assert.equal(subject.assessedCount, 2);
+    // 4 out of 1 × 4: the outcome never assessed is left out, never filled in.
+    assert.equal(subject.assessedCount, 1);
     assert.equal(subject.obtained, 4);
-    assert.equal(subject.fullMarks, 8);
-    assert.equal(subject.achievement, 50);
-    assert.equal(subject.filledByDefault, 1);
-    assert.equal(subject.absent, undefined);
-    const complete = cards.students.find((student) => student.id === String(f.students[0])).report.snapshot.subjects[0];
-    assert.equal(complete.filledByDefault, undefined, 'a complete student is not touched by the rule');
+    assert.equal(subject.fullMarks, 4);
+    assert.equal(subject.achievement, 100);
+  });
+
+  it('asks for missing credit hours before publishing, unless the subject is not counted in the GPA', async () => {
+    const f = await fixture();
+    await openSchool(f);
+    const english = await addEnglish(f, null);
+    for (const student of f.students) {
+      await service.saveSheet(f.actor, f.payload({ student: String(student) }));
+      await english.mark(student, 4);
+    }
+    const reports = await import('../lib/report/casReportService.js');
+    const scope = await publishScope(f);
+
+    const check = await reports.publishGradeResults(f.actor, { ...scope, checkOnly: true });
+    assert.deepEqual(check.missing, []);
+    assert.deepEqual(check.needsCreditHours, [{ id: english.id, titleEn: 'English', titleNe: '' }]);
+    for (const publishAnyway of [false, true]) {
+      await assert.rejects(
+        reports.publishGradeResults(f.actor, { ...scope, publishAnyway }),
+        { status: 409, message: /credit hours for English/ },
+      );
+    }
+    assert.equal(await Report.countDocuments({ school: f.actor.school }), 0);
+
+    await Subject.updateOne({ _id: english.id }, { $set: { countsInGpa: false } });
+    await reports.publishGradeResults(f.actor, scope);
+    const cards = await reports.loadGradeReportCards(f.actor, scope);
+    const { snapshot } = cards.students[0].report;
+    const [nepali, extra] = ['Nepali', 'English'].map((title) => snapshot.subjects.find((subject) => subject.titleEn === title));
+    assert.equal(extra.grade, 'A+', 'a subject outside the GPA still shows its grade');
+    assert.equal(extra.creditHours, null);
+    assert.equal(extra.countsInGpa, false);
+    assert.equal(snapshot.gpa, nepali.gradePoint);
+    assert.equal(snapshot.totalCreditHours, 4);
+  });
+
+  it('takes "Didn’t attempt" only from the school or the subject’s teacher, while there are no marks and no published card', async () => {
+    const f = await fixture();
+    const teacher = { ...f.actor, id: String(id()), role: 'TEACHER', name: 'Subject teacher' };
+    const stranger = { ...f.actor, id: String(id()), role: 'TEACHER' };
+    await TeacherAssignment.create({
+      school: f.actor.school, academicYear: f.year._id, exam: f.exam._id,
+      grade: 'Grade 3', subject: f.subject._id, teacher: teacher.id, assignedBy: f.actor.id,
+    });
+    const say = (actor, notAttempted = true) =>
+      service.setNotAttempted(actor, didNotAttempt(f, f.students[0], [String(f.subject._id)], notAttempted));
+    const page = () => service.loadStudentSheet(teacher, f.scope);
+
+    await assert.rejects(say(stranger), { status: 403 });
+    assert.equal((await page()).notAttempted, false);
+    await say(teacher);
+    assert.equal((await page()).notAttempted, true);
+    const progress = await service.examMarkProgress(teacher, {
+      academicYear: f.scope.academicYear, grade: 'Grade 3', subject: f.scope.subject, exam: f.scope.exam,
+    });
+    assert.equal(progress.notAttemptedFor(f.students[0]), true);
+    assert.equal(progress.notAttemptedFor(f.students[1]), false);
+
+    // Taking it back clears it, and so does a mark entered later.
+    await say(teacher, false);
+    assert.equal((await page()).notAttempted, false);
+    await say(f.actor);
+    const saved = await service.saveSheet(teacher, f.payload());
+    assert.equal(saved.sheet.notAttempted, false);
+    assert.equal(saved.sheet.subjectMarked, true);
+    await assert.rejects(say(teacher), { status: 409, message: /already has marks in Nepali/ });
+
+    // Once the marks are cleared the teacher can say it again.
+    await service.saveSheet(teacher, {
+      ...f.scope,
+      rows: rowsFrom(saved.sheet).map((row) => ({ ...row, regularLevel: null, regularDate: '' })),
+    });
+    assert.equal((await page()).subjectMarked, false);
+    await say(teacher);
+
+    const rows = await NotAttempted.find({ school: f.actor.school }).lean();
+    assert.equal(rows.length, 1, 'one record per student, exam and subject');
+    assert.deepEqual(rows[0].history.map((entry) => entry.active), [true, false, true, false, true]);
+    assert.equal(rows[0].history[0].byName, 'Subject teacher');
+
+    await Report.create({
+      school: f.actor.school, academicYear: f.year._id, student: f.students[0], grade: 'Grade 3',
+      exam: f.exam._id, status: 'PUBLISHED', snapshot: {}, publishedAt: new Date(),
+    });
+    for (const actor of [teacher, f.actor]) {
+      await assert.rejects(say(actor, false), { status: 409, message: /published/ });
+    }
+  });
+
+  it('refuses "Didn’t attempt" for a subject outside the exam, the student or the school', async () => {
+    const f = await fixture();
+    const foreign = await fixture();
+    const say = (actor, student, subject) => service.setNotAttempted(actor, didNotAttempt(f, student, [String(subject)]));
+    await assert.rejects(say(foreign.actor, f.students[0], f.subject._id), { status: 404 });
+    await assert.rejects(say(f.actor, foreign.students[0], f.subject._id), { status: 404 });
+    const outside = await Subject.create({ school: f.actor.school, grade: 'Grade 3', code: 'SCI', titleEn: 'Science' });
+    await assert.rejects(say(f.actor, f.students[0], outside._id), { status: 409, message: /Science is not part of this exam/ });
+    const optional = await addEnglish(f);
+    await Subject.updateOne({ _id: optional.id }, { $set: { kind: 'OPTIONAL', optionalGroup: 'Optional I' } });
+    await assert.rejects(say(f.actor, f.students[0], optional.id), { status: 409, message: /does not take English/ });
+  });
+
+  it('never sends out a prepared card: the cards are made from the marks as they stand', async () => {
+    const f = await fixture();
+    await openSchool(f);
+    const english = await addEnglish(f);
+    await service.saveSheet(f.actor, f.payload());
+    const reports = await import('../lib/report/casReportService.js');
+    const scope = await publishScope(f);
+    const { created: [prepared] } = await reports.generateReports(f.actor, { ...scope, students: [String(f.students[0])] });
+    const gradeOf = (card, title) => card.snapshot.subjects.find((subject) => subject.titleEn === title).grade;
+    assert.equal(gradeOf(prepared, 'English'), null);
+
+    await service.setNotAttempted(f.actor, didNotAttempt(f, f.students[0], [english.id]));
+    await service.setNotAttempted(f.actor, didNotAttempt(f, f.students[1], [english.id, String(f.subject._id)]));
+    await reports.publishGradeResults(f.actor, scope);
+    const cards = await Report.find({ school: f.actor.school }).lean();
+    assert.deepEqual(cards.map((card) => card.status), ['PUBLISHED', 'PUBLISHED'], 'the prepared card is gone');
+    assert.equal(gradeOf(cards.find((card) => String(card.student) === String(f.students[0])), 'English'), 'NG');
+  });
+
+  it('has no rule that invents marks, and still opens an exam saved with one', async () => {
+    const f = await fixture();
+    const exams = await import('../lib/exams/casExamService.js');
+    // Exams made before 2026-12-23 may still carry the old fields.
+    await Exam.collection.updateOne({ _id: f.exam._id }, { $set: { missingWork: 'DEFAULT_LEVEL', missingWorkLevel: 0 } });
+    const settings = { exam: f.scope.exam, academicYear: f.scope.academicYear, name: 'First Terminal Exam' };
+    await assert.rejects(exams.updateExam(f.actor, { ...settings, missingWork: 'DEFAULT_LEVEL', missingWorkLevel: 0 }));
+    const saved = await exams.updateExam(f.actor, settings);
+    assert.equal(saved.name, 'First Terminal Exam');
+    assert.equal(Object.hasOwn(saved, 'missingWork'), false);
   });
 
   it('saves one student attendance and activities, then a whole grade', async () => {
@@ -658,7 +848,10 @@ describe('student book persistence on an isolated MongoDB replica set', {
     await assert.rejects(exams.setCurrentExam(teacher, { exam: f.scope.exam }), { status: 403 });
 
     await exams.setCurrentExam(f.actor, { exam: String(second._id) });
+    const ticks = { school: f.actor.school, exam: second._id };
+    await NotAttempted.create({ ...ticks, academicYear: f.year._id, grade: 'Grade 3', subject: f.subject._id, student: f.students[0], active: true });
     await exams.deleteExam(f.actor, { exam: String(second._id) });
+    assert.equal(await NotAttempted.countDocuments(ticks), 0, 'nothing is left behind by an exam that is gone');
     assert.deepEqual(await current(), [], 'an archived or deleted exam is no longer current');
     await service.saveSheet(f.actor, f.payload());
     await exams.deleteExam(f.actor, { exam: f.scope.exam });

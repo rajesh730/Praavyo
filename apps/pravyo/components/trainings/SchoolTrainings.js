@@ -22,6 +22,7 @@ import { formatDate } from "@/lib/shared/nepaliDate";
 import DatePickerField from "@pravyo/cas/components/ui/DatePickerField";
 import { isoOfDate } from "@pravyo/cas/components/ui/NepaliCalendar";
 import EmptyState from "@/components/shared/EmptyState";
+import AboutOrganizer from "@/components/organizer/AboutOrganizer";
 import AlertBanner from "@/components/ui/AlertBanner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import PeoplePicker, { groupByGrade } from "@/components/trainings/PeoplePicker";
@@ -181,7 +182,7 @@ function TrainingCard({ training, calendar, onRegister, onAttendance }) {
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-control bg-brand-soft text-brand-strong"><Icon aria-hidden /></span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="badge badge-neutral">By {training.host.name}</span>
+              {training.host.id ? <span className="text-sm text-muted"><AboutOrganizer id={training.host.id} name={training.host.name} /></span> : <span className="badge badge-neutral">By {training.host.name}</span>}
               <span className="badge badge-brand">For {forTeachers ? "teachers" : "students"}</span>
               {training.duration && <span className="badge badge-neutral">{training.duration}</span>}
               {!registration && !training.registrationOpen && <span className="badge badge-warning">Registration closed</span>}

@@ -56,8 +56,8 @@ const STUDENT_STATUS_FILTERS = [
   { id: "REGISTERED", label: "Joined" },
 ];
 
-const STATUS_LABELS = { PENDING: "Waiting", APPROVED: "Joined", ENROLLED: "Joined", REJECTED: "Not accepted" };
-const STATUS_TONES = { APPROVED: "badge-success", ENROLLED: "badge-success", REJECTED: "badge-danger" };
+const STATUS_LABELS = { PENDING: "Waiting", APPROVED: "Joined", ENROLLED: "Joined", REJECTED: "Taken off" };
+const STATUS_TONES = { APPROVED: "badge-success", ENROLLED: "badge-success", REJECTED: "badge-neutral" };
 
 const EventParticipationForm = memo(function EventParticipationForm({
   event,
@@ -247,6 +247,7 @@ const EventParticipationForm = memo(function EventParticipationForm({
       .map((r) => [String(r.student._id), r])
   );
 
+  const hasActiveEntries = interestedStudents.some((request) => ["PENDING", "APPROVED", "ENROLLED"].includes(request.status));
   const hasExistingParticipation = interestedStudents.some((request) =>
     ["PENDING", "APPROVED", "ENROLLED", "REJECTED"].includes(request.status)
   );
@@ -515,6 +516,9 @@ const EventParticipationForm = memo(function EventParticipationForm({
           teamName: formData.teamName,
           captainStudentId: formData.captainStudentId,
           studentIds: formData.selectedStudents,
+          knownStudentIds: interestedStudents
+            .filter((entry) => entry.status !== "REJECTED" && entry.student?._id)
+            .map((entry) => String(entry.student._id)),
           teams: isTeamEvent
             ? formData.teams.map((team) => ({
                 teamName: team.teamName,
@@ -807,7 +811,7 @@ const EventParticipationForm = memo(function EventParticipationForm({
           disabled={
             submitting ||
             isEventLocked ||
-            (isTeamEvent ? totalSelectedTeamMembers === 0 || !canSubmitTeamRegistration : formData.selectedStudents.length === 0)
+            (isTeamEvent ? totalSelectedTeamMembers === 0 || !canSubmitTeamRegistration : formData.selectedStudents.length === 0 && !hasActiveEntries)
           }
           className="btn btn-primary max-lg:flex-1"
         >

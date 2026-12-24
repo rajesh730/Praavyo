@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import connectDB from '@pravyo/db';
 import { EXAMINED_FILTER, studentTakesSubject } from '@pravyo/core/subjectScope';
 import Student from '@pravyo/db/models/Student';
@@ -8,14 +9,10 @@ import CasReport from '@pravyo/db/models/cas/CasReport';
 import CasStudentRecord from '@pravyo/db/models/cas/CasStudentRecord';
 import CasThemeExam from '@pravyo/db/models/cas/CasThemeExam';
 import CasExam from '@pravyo/db/models/cas/CasExam';
-import ParentStudentLink from '@pravyo/db/models/ParentStudentLink';
-import UserNotification from '@pravyo/db/models/UserNotification';
-import { notifyGuardians } from '@pravyo/platform/parentNotifications';
-import { sendAccountPush } from '@pravyo/platform/webPush';
 import ensureCasIndexes from '../shared/casIndexes.js';
 import { assert, requireSchoolAdmin } from '../http/casAccess.js';
 import {
-  reportInput, publishInput, gradePublishInput, gradeResultsQuery, reportCardsQuery,
+  reportInput, gradePublishInput, gradeResultsQuery, reportCardsQuery,
   examUnpublishInput,
   examPublishingQuery,
   examPublishingAction,
@@ -23,9 +20,14 @@ import {
 } from '../validation/casValidation.js';
 import { subjectResult, consolidate, getAcceptedLevel } from '@pravyo/core/casResults';
 import {
-  subjectResultSheet, finalResult, usesResultSheet, RESULT_SHEET_UNAVAILABLE,
+  subjectResultSheet, finalResult, subjectsNeedingCreditHours, usesResultSheet, RESULT_SHEET_UNAVAILABLE,
 } from '../assessment/casResultSheet.js';
 import { groupThemes, themeIdentity } from '../assessment/casSheetService.js';
+import { notAttemptedByStudent } from '../assessment/casNotAttempted.js';
+import { holdMarks } from '../assessment/casMarksGate.js';
+import { announceResults, cardsAlertedBefore, putAwayAlerts } from './resultAlerts.js';
+import { gradeLine } from './publishStatus.js';
+import { examTeachersBySubject } from '../exams/casTeacherAssignmentService.js';
 import {
   normalizeAttendance,
   normalizeExtraActivities,
@@ -33,10 +35,10 @@ import {
 import { loadSchool, loadAcademicYear, loadStudents } from '../shared/casContext.js';
 import { sectionsForGrade } from '../assessment/casSections.js';
 import { parseBsNumeric } from '@pravyo/core/nepaliDate';
+import { creditHoursMessage } from '@pravyo/core/casGrading';
 import { DEFAULT_CAS_EXAM_TERM, normalizeExamTitle } from '@pravyo/core/casExamTerms';
 import { assessmentExamFilter, examsThroughSelected, resultScopeKey } from '../exams/casExamScope.js';
 import { loadReportBranding, withBranding } from './casBranding.js';
-import { missingWorkOf } from '../exams/casExamService.js';
 
 /** A BS issue date the school typed, checked to be a real calendar date. */
 function checkedIssueDate(value) {
@@ -63,6 +65,17 @@ async function examReportPresentation(actor, year, exam, fallbackTitle) {
     issueDate: { $nin: ['', null] },
   }).sort({ createdAt: -1, _id: -1 }).select('issueDate').lean();
   return { examTitle: fallbackTitle, issueDate: checkedIssueDate(latest?.issueDate) };
+}
+
+/** A card is never printed without the exam's issue date. */
+function assertIssueDate(presentation, exam) {
+  assert(
+    presentation.issueDate,
+    exam
+      ? `Set the issue date for ${exam.name} in Manage Exams before publishing its report cards.`
+      : 'Set an issue date on an exam in Manage Exams before publishing the whole-year report cards.',
+    409,
+  );
 }
 
 function resultKey(data) {
@@ -221,26 +234,16 @@ async function loadGradeCurriculum(actor, grade, {
   });
 }
 
-/** Remark printed for a subject the student has no assessment in at all. */
-export const NOT_ATTENDED_REMARK = { en: 'Not attended exam', ne: 'परीक्षामा अनुपस्थित' };
-
 /**
  * One student's result from already-loaded curriculum and attempts.
  * Pure over its inputs; saves nothing.
  *
- * `missingPolicy` is the exam's missing-work rule ({ missingWork,
- * missingWorkLevel }, see CasExam). It is passed only when the school chose
- * "Publish anyway" with marks still missing:
- *   DEFAULT_LEVEL — every unassessed outcome is scored missingWorkLevel (0-4);
- *   ABSENT        — a subject with nothing assessed is "Not attended exam":
- *                   no grade, so it is left out of the GPA.
- * Without it, unassessed outcomes are simply left out (the normal rule).
+ * `notAttempted` holds the ids of the subjects the school or teacher marked
+ * "Didn't attempt" for this student: those are NG. Any other subject without
+ * marks stays without a grade, because a blank only means "not entered yet".
+ * An unassessed outcome is left out; nothing is ever filled in for it.
  */
-function computeResult(curriculum, attemptsByOutcome, resultMode = 'EXAM', missingPolicy = null) {
-  const missingLevel = missingPolicy?.missingWork === 'DEFAULT_LEVEL'
-    ? Number(missingPolicy.missingWorkLevel) || 0
-    : null;
-  const markAbsent = missingPolicy?.missingWork === 'ABSENT';
+export function computeResult(curriculum, attemptsByOutcome, resultMode = 'EXAM', notAttempted = null) {
   const perSubject = curriculum.map(({ subject, themes: allThemes }) => {
     const themes = allThemes.filter((theme) => resultMode === 'MERGED'
       ? theme.outcomes.some((o) => (attemptsByOutcome[String(o._id)] || []).length > 0)
@@ -256,34 +259,23 @@ function computeResult(curriculum, attemptsByOutcome, resultMode = 'EXAM', missi
     // grade point from page 6 of the evaluation record.
     const sheet = subjectResultSheet({
       creditHours: subject.creditHours ?? null,
+      countsInGpa: subject.countsInGpa,
+      notAttempted: Boolean(notAttempted?.has(String(subject._id))),
       themes: themes.map((theme) => ({ ...theme, levels: theme.outcomes.map(levelOf) })),
-      missingLevel,
     });
-    // Filled by the default level: the figures come from the filled sheet so
-    // the card's achievement, outcomes and totals all agree with each other.
-    const filled = sheet.filled
-      ? {
-          assessedCount: sheet.assessments,
-          achievement: sheet.percent,
-          averageLevel: sheet.assessments ? Math.round((sheet.obtained / sheet.assessments) * 100) / 100 : null,
-          coverage: 100,
-          fullyAssessed: true,
-          filledByDefault: sheet.filled,
-        }
-      : {};
-    const absent = markAbsent && result.outcomeCount > 0 && result.assessedCount === 0;
 
     return {
+      subjectId: String(subject._id),
       ...result,
-      ...filled,
-      ...(absent ? { absent: true } : {}),
+      ...(sheet.notAttempted ? { notAttempted: true } : {}),
+      ...(sheet.countsInGpa ? {} : { countsInGpa: false }),
       titleEn: subject.titleEn,
       titleNe: subject.titleNe || '',
       creditHours: sheet.creditHours,
       gradePoint: sheet.gradePoint,
       grade: sheet.grade,
-      remarkEn: absent ? NOT_ATTENDED_REMARK.en : sheet.remarkEn,
-      remarkNe: absent ? NOT_ATTENDED_REMARK.ne : sheet.remarkNe,
+      remarkEn: sheet.remarkEn,
+      remarkNe: sheet.remarkNe,
       obtained: sheet.obtained,
       fullMarks: sheet.fullMarks,
       weightedGradePoint: sheet.weightedGradePoint,
@@ -303,22 +295,21 @@ function computeResult(curriculum, attemptsByOutcome, resultMode = 'EXAM', missi
     };
   });
 
-  // Credit-hour weighted, exactly as the book's grade sheet computes it.
-  const summary = finalResult(perSubject);
-
-  return {
-    subjects: perSubject,
-    total: consolidate(perSubject),
-    gpa: summary.gpa,
-    overallGrade: summary.grade,
-    overallRemarkEn: summary.remarkEn,
-    overallRemarkNe: summary.remarkNe,
-    totalCreditHours: summary.totalCreditHours,
-    totalWeightedGradePoints: summary.totalWeightedGradePoints,
-  };
+  return { subjects: perSubject, ...cardTotals(perSubject) };
 }
 
-function attemptsByOutcomeOf(assessments) {
+/** What a card says below its subjects: the totals, and the GPA weighted by credit hours as on the book's grade sheet. */
+export function cardTotals(subjects) {
+  const { gpa, totalCreditHours, totalWeightedGradePoints } = finalResult(subjects);
+  return { total: consolidate(subjects), gpa, totalCreditHours, totalWeightedGradePoints };
+}
+
+/** Whether there is anything to print: marks, or a subject marked "Didn't attempt". */
+function hasResult(result) {
+  return result.total.assessedCount > 0 || result.subjects.some((subject) => subject.notAttempted);
+}
+
+export function attemptsByOutcomeOf(assessments) {
   const grouped = new Map();
   for (const assessment of assessments) {
     const key = String(assessment.outcome);
@@ -348,7 +339,6 @@ export async function buildResult(actor, {
   themeAssignments: suppliedThemeAssignments,
   themeAssignmentIds,
   studentProfile,
-  missingPolicy = null,
 }) {
   requireSchoolAdmin(actor);
   await connectDB();
@@ -364,16 +354,24 @@ export async function buildResult(actor, {
   const curriculum = await loadGradeCurriculum(actor, grade, {
     academicYear, examId, examIds, resultMode, themeAssignments,
   });
-  const assessments = await CasAssessment.find({
-    school: actor.school,
-    academicYear,
-    grade,
-    student,
-    ...(themeAssignments
-      ? selectedThemeAssessmentFilter(themeAssignments, curriculum)
-      : resultAssessmentFilter(data, examIds)),
-  }).lean();
-  return computeResult(curriculumFor(curriculum, profile), attemptsByOutcomeOf(assessments), resultMode, missingPolicy);
+  const [assessments, notAttempted] = await Promise.all([
+    CasAssessment.find({
+      school: actor.school,
+      academicYear,
+      grade,
+      student,
+      ...(themeAssignments
+        ? selectedThemeAssessmentFilter(themeAssignments, curriculum)
+        : resultAssessmentFilter(data, examIds)),
+    }).lean(),
+    notAttemptedByStudent({ school: actor.school, academicYear, exam: examId, grade, students: [student] }),
+  ]);
+  return computeResult(
+    curriculumFor(curriculum, profile),
+    attemptsByOutcomeOf(assessments),
+    resultMode,
+    notAttempted.get(String(student)),
+  );
 }
 
 /**
@@ -402,7 +400,7 @@ export async function loadGradeResults(actor, input) {
     }),
   ]);
   const ids = roster.map((student) => student.id);
-  const [assessments, reports] = await Promise.all([
+  const [assessments, reports, notAttempted] = await Promise.all([
     CasAssessment.find({
       school: actor.school,
       academicYear: year.id,
@@ -421,6 +419,9 @@ export async function loadGradeResults(actor, input) {
     }, data.examTerm, data.examId, data.resultMode, data.includePrevious, data.themeAssignmentIds))
       .select('student status format examTerm publishedAt generatedAt')
       .lean(),
+    notAttemptedByStudent({
+      school: actor.school, academicYear: year.id, exam: data.examId, grade: data.grade, students: ids,
+    }),
   ]);
 
   const assessmentsByStudent = new Map();
@@ -441,12 +442,14 @@ export async function loadGradeResults(actor, input) {
       titleEn: subject.titleEn,
       titleNe: subject.titleNe || '',
       creditHours: subject.creditHours ?? null,
+      countsInGpa: subject.countsInGpa !== false,
     })),
     students: roster.map((student) => {
       const result = computeResult(
         curriculumFor(curriculum, student),
         attemptsByOutcomeOf(assessmentsByStudent.get(student.id) || []),
         data.resultMode,
+        notAttempted.get(student.id),
       );
       const report = reportByStudent.get(student.id);
       return {
@@ -522,9 +525,6 @@ function buildSnapshot({
     subjects: result.subjects,
     total: result.total,
     gpa: result.gpa,
-    overallGrade: result.overallGrade,
-    overallRemarkEn: result.overallRemarkEn,
-    overallRemarkNe: result.overallRemarkNe,
     totalCreditHours: result.totalCreditHours,
     totalWeightedGradePoints: result.totalWeightedGradePoints,
     format,
@@ -540,8 +540,8 @@ function buildSnapshot({
  *
  * A published student gets the stored snapshot — exactly what their parent
  * sees. Everyone else gets a live preview in the chosen format, built the way
- * publishing would build it but never saved. A student with nothing assessed
- * has no card.
+ * publishing would build it but never saved. A student with no marks, and no
+ * subject marked "Didn't attempt", has no card.
  */
 export async function loadGradeReportCards(actor, input) {
   requireSchoolAdmin(actor);
@@ -571,7 +571,7 @@ export async function loadGradeReportCards(actor, input) {
   const students = roster.filter((student) =>
     (!wanted || wanted.has(student.id)) && (!data.section || student.section === data.section));
   const ids = students.map((student) => student.id);
-  const [assessments, reports, records] = await Promise.all([
+  const [assessments, reports, records, notAttempted] = await Promise.all([
     CasAssessment.find({
       school: actor.school,
       academicYear: year.id,
@@ -589,6 +589,9 @@ export async function loadGradeReportCards(actor, input) {
       student: { $in: ids },
     }, data.examTerm, data.examId, data.resultMode, data.includePrevious, data.themeAssignmentIds)).lean(),
     loadResultRecords(actor, year.id, data.grade, ids, data),
+    notAttemptedByStudent({
+      school: actor.school, academicYear: year.id, exam: data.examId, grade: data.grade, students: ids,
+    }),
   ]);
   const byStudent = (rows) => {
     const map = new Map();
@@ -629,8 +632,9 @@ export async function loadGradeReportCards(actor, input) {
         curriculumFor(curriculum, student),
         attemptsByOutcomeOf(assessmentsByStudent.get(student.id) || []),
         data.resultMode,
+        notAttempted.get(student.id),
       );
-      if (result.total.assessedCount === 0) {
+      if (!hasResult(result)) {
         return { ...identity, status: 'NOT_ASSESSED', report: null };
       }
       return {
@@ -706,6 +710,7 @@ export function serializeReport(row) {
     id: String(row._id),
     student: String(row.student),
     grade: row.grade,
+    exam: row.exam ? String(row.exam) : null,
     status: row.status,
     format: row.format || row.snapshot?.format || 'CLASSIC',
     examTerm: row.examTerm || row.snapshot?.examTerm || DEFAULT_CAS_EXAM_TERM,
@@ -717,18 +722,11 @@ export function serializeReport(row) {
   };
 }
 
-/**
- * Create or refresh DRAFT reports for a set of students.
- *
- * `missingPolicy` (the exam's missing-work rule) is given only by "Publish
- * anyway": it completes each result, and then a student with nothing assessed
- * still gets a card (every subject "Not attended exam", or the default level).
- */
-export async function generateReports(actor, input, { missingPolicy = null } = {}) {
+/** Create or refresh DRAFT reports for a set of students. */
+export async function generateReports(actor, input) {
   requireSchoolAdmin(actor);
   const data = reportInput.parse(input);
-  // Every snapshot and publication goes through here, so this one check keeps
-  // a Grade 6-10 result from being generated or reaching a parent.
+  // CAS results stop at Grade 5, so no card is prepared above it either.
   assert(usesResultSheet(data.grade), RESULT_SHEET_UNAVAILABLE, 409);
   await connectDB();
   await ensureCasIndexes();
@@ -744,13 +742,7 @@ export async function generateReports(actor, input, { missingPolicy = null } = {
     : null;
   assert(!data.examId || exam, 'Exam unavailable for this academic year', 404);
   const presentation = await examReportPresentation(actor, year, exam, data.examTitle);
-  assert(
-    presentation.issueDate,
-    exam
-      ? `Set the issue date for ${exam.name} in Manage Exams before publishing its report cards.`
-      : 'Set an issue date on an exam in Manage Exams before publishing the whole-year report cards.',
-    409,
-  );
+  assertIssueDate(presentation, exam);
   const themeAssignments = await resolveThemeAssignments(actor, {
     academicYear: year.id, grade: data.grade, themeAssignmentIds: data.themeAssignmentIds,
   });
@@ -816,10 +808,9 @@ export async function generateReports(actor, input, { missingPolicy = null } = {
       examIds,
       themeAssignments,
       themeAssignmentIds: data.themeAssignmentIds,
-      missingPolicy,
     });
 
-    if (result.total.assessedCount === 0 && !missingPolicy) {
+    if (!hasResult(result)) {
       skipped.push({
         student: studentId,
         name: student.name,
@@ -959,125 +950,93 @@ export async function loadReport(actor, id) {
 }
 
 /**
- * DRAFT -> PUBLISHED, one way.
- *
- * Publishing makes the report visible in the existing Pravyo parent and student
- * dashboards. Nothing is copied to another database — they read this same
- * collection.
+ * What one publishing run is about: the exam and its themes, who is in the
+ * grade and what they are marked on. No mark is read here.
  */
-export async function publishReports(actor, input) {
-  requireSchoolAdmin(actor);
-  const data = publishInput.parse(input);
-  await connectDB();
-
-  const reports = await CasReport.find({
-    _id: { $in: data.reports },
-    school: actor.school,
-  }).lean();
-  assert(reports.length > 0, 'No reports found to publish', 404);
-
-  const publishAt = resolvePublishAt(data.publishDate);
-  const published = [];
-  const failed = [];
-
-  for (const report of reports) {
-    try {
-      if (report.status === 'PUBLISHED') {
-        published.push(serializeReport(report));
-        continue;
-      }
-      assert(
-        (report.assessmentRevision ?? 0) === (report.generatedAssessmentRevision ?? 0),
-        'Assessment results changed after this report was generated. Generate it again before publishing.',
-        409,
-      );
-      const saved = await CasReport.findOneAndUpdate(
-        { _id: report._id, school: actor.school, status: 'DRAFT', ...revisionFilter(report) },
-        {
-          $set: {
-            status: 'PUBLISHED',
-            publishedAt: publishAt,
-            publishedBy: actor.id,
-          },
-        },
-        { returnDocument: 'after' },
-      ).lean();
-      assert(saved, 'This report changed while publishing. Reload and try again.', 409);
-
-      if (isVisibleNow(publishAt)) {
-        await notifyForReport(saved);
-      }
-      published.push(serializeReport(saved));
-    } catch (error) {
-      failed.push({ report: String(report._id), reason: error.message });
-    }
-  }
-
-  return { published, failed };
-}
-
-/**
- * Everything needed to publish one result scope for a WHOLE grade: who is
- * still unpublished, and every subject a student has not been fully assessed
- * in. A subject counts only if this result has outcomes for it.
- */
-async function gradePublishPlan(actor, data) {
+async function loadPublishScope(actor, data) {
   const year = await loadAcademicYear(actor, data.academicYear);
   const exam = data.examId
     ? await CasExam.findOne({ _id: data.examId, school: actor.school, academicYear: year.id, status: { $in: ['ACTIVE', 'ARCHIVED'] }, mergedInto: { $exists: false } }).lean()
     : null;
   assert(!data.examId || exam, 'Exam unavailable for this academic year', 404);
-  const presentation = await examReportPresentation(actor, year, exam, data.examTitle);
-  const themeAssignments = await resolveThemeAssignments(actor, {
-    academicYear: year.id, grade: data.grade, themeAssignmentIds: data.themeAssignmentIds,
-  });
-  const examIds = await resolveExamIds(actor, { ...data, academicYear: year.id });
+  const [themeAssignments, examIds] = await Promise.all([
+    resolveThemeAssignments(actor, { academicYear: year.id, grade: data.grade, themeAssignmentIds: data.themeAssignmentIds }),
+    resolveExamIds(actor, { ...data, academicYear: year.id }),
+  ]);
   const [roster, curriculum] = await Promise.all([
     loadStudents(actor, { grade: data.grade, yearStart: year.yearStart }),
     loadGradeCurriculum(actor, data.grade, {
       academicYear: year.id, examId: data.examId, examIds, resultMode: data.resultMode, themeAssignments,
     }),
   ]);
-  const ids = roster.map((student) => student.id);
-  const [assessments, reports] = await Promise.all([
-    CasAssessment.find({
-      school: actor.school,
-      academicYear: year.id,
-      grade: data.grade,
-      student: { $in: ids },
-      ...(themeAssignments
-        ? selectedThemeAssessmentFilter(themeAssignments, curriculum)
-        : resultAssessmentFilter(data, examIds)),
-    }).select('student outcome attempts').lean(),
-    CasReport.find(withReportTerm({
-      school: actor.school,
-      academicYear: year.id,
-      student: { $in: ids },
-    }, data.examTerm, data.examId, data.resultMode, data.includePrevious, data.themeAssignmentIds))
-      .select('student status').lean(),
-  ]);
+  return { data, year, exam, themeAssignments, examIds, roster, curriculum };
+}
+
+/** This run's cards, prepared or published, for some students. */
+const cardsInScope = (actor, { data, year }, students) => withReportTerm({
+  school: actor.school, academicYear: year.id, student: { $in: students },
+}, data.examTerm, data.examId, data.resultMode, data.includePrevious, data.themeAssignmentIds);
+
+/**
+ * How ready a WHOLE grade is: every student still unpublished with their
+ * result, every subject a student has not been fully assessed in, and every
+ * subject whose credit hours the school has yet to fill in. A subject counts
+ * only if this result has outcomes for it; one marked "Didn't attempt" is
+ * done. A student who takes none of the exam's subjects has no card.
+ * `started` tells whether any of them has a mark at all.
+ *
+ * With a `session` it reads inside a transaction, so its reads take turns.
+ */
+async function gradePublishPlan(actor, scope, session = null) {
+  const { data, year, themeAssignments, examIds, roster, curriculum } = scope;
+  const published = await CasReport.find({ ...cardsInScope(actor, scope, roster.map((student) => student.id)), status: 'PUBLISHED' })
+    .select('student').session(session).lean();
+  const publishedIds = new Set(published.map((row) => String(row.student)));
+  const waiting = roster.filter((student) => !publishedIds.has(student.id));
+  const ids = waiting.map((student) => student.id);
+  const assessments = ids.length ? await CasAssessment.find({
+    school: actor.school,
+    academicYear: year.id,
+    grade: data.grade,
+    student: { $in: ids },
+    ...(themeAssignments
+      ? selectedThemeAssessmentFilter(themeAssignments, curriculum)
+      : resultAssessmentFilter(data, examIds)),
+  }).select('student outcome attempts.attemptNumber attempts.level').session(session).lean() : [];
+  const notAttempted = await notAttemptedByStudent({
+    school: actor.school, academicYear: year.id, exam: data.examId, grade: data.grade, students: ids,
+  }, session);
+
   const assessmentsByStudent = new Map();
   for (const row of assessments) {
     const key = String(row.student);
     if (!assessmentsByStudent.has(key)) assessmentsByStudent.set(key, []);
     assessmentsByStudent.get(key).push(row);
   }
-  const publishedIds = new Set(reports.filter((row) => row.status === 'PUBLISHED').map((row) => String(row.student)));
-  const pending = roster.filter((student) => !publishedIds.has(student.id));
+  const pending = [];
   const missing = [];
-  for (const student of pending) {
+  const inResult = new Map();
+  let started = false;
+  for (const student of waiting) {
     const result = computeResult(
       curriculumFor(curriculum, student),
       attemptsByOutcomeOf(assessmentsByStudent.get(student.id) || []),
       data.resultMode,
+      notAttempted.get(student.id),
     );
-    for (const subject of result.subjects) {
-      if (subject.outcomeCount > 0 && !subject.fullyAssessed) {
+    const subjects = result.subjects.filter((subject) => subject.outcomeCount > 0);
+    if (!subjects.length) continue;
+    pending.push({ student, result });
+    started ||= hasResult(result);
+    for (const subject of subjects) {
+      inResult.set(subject.subjectId, subject);
+      if (!subject.fullyAssessed && !subject.notAttempted) {
         missing.push({
           student: student.id,
           name: student.name,
           rollNumber: student.rollNumber || '',
           section: student.section || '',
+          subject: subject.subjectId,
           subjectEn: subject.titleEn,
           subjectNe: subject.titleNe || '',
           assessed: subject.assessedCount,
@@ -1087,92 +1046,136 @@ async function gradePublishPlan(actor, data) {
     }
   }
   return {
-    exam,
-    total: roster.length,
-    alreadyPublished: roster.length - pending.length,
+    total: publishedIds.size + pending.length,
+    alreadyPublished: publishedIds.size,
     pending,
+    started,
     missing,
-    issueDate: presentation.issueDate || '',
-    policy: missingWorkOf(exam),
+    needsCreditHours: subjectsNeedingCreditHours([...inResult.values()], data.grade)
+      .map((subject) => ({ id: subject.subjectId, titleEn: subject.titleEn, titleNe: subject.titleNe })),
   };
+}
+
+const countOf = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+const studentsIn = (rows) => countOf(new Set(rows.map((row) => row.student)).size, 'student', 'students');
+
+/** Stops a grade that is not ready, with what the school has to do about it. */
+function assertPublishable({ data, exam }, presentation, plan) {
+  assert(plan.total, `No students are enrolled in ${data.grade} for this academic year.`, 409);
+  assert(plan.pending.length, 'Every student in this grade is already published.', 409);
+  assert(!plan.needsCreditHours.length, creditHoursMessage(plan.needsCreditHours), 409);
+  const blank = plan.missing.filter((row) => row.assessed === 0);
+  assert(
+    !blank.length,
+    `${countOf(blank.length, 'subject mark is', 'subject marks are')} missing for ${studentsIn(blank)}. Enter them, or choose "Didn't attempt", before publishing.`,
+    409,
+  );
+  assert(
+    !plan.missing.length || data.publishAnyway,
+    `${countOf(plan.missing.length, 'subject is', 'subjects are')} only partly marked for ${studentsIn(plan.missing)}. Enter the rest, or confirm to publish with the marks entered.`,
+    409,
+  );
+  assertIssueDate(presentation, exam);
 }
 
 /**
  * Publish a result for the WHOLE grade — every section, every student not yet
- * published — never a chosen few. (Used by Student Result and Manage Exams.)
+ * published — never a chosen few.
  *
- * Every student must be assessed in every subject of the result first. With
- * `checkOnly` it only reports the plan and the missing marks. With marks
- * missing it refuses, unless `publishAnyway`: then the exam's missing-work
- * rule (Manage Exams) completes each result — "Not attended exam", or the
- * school's default level.
+ * Every student needs marks, or "Didn't attempt", in every subject of the
+ * result first, and every counted subject needs its credit hours. With
+ * `checkOnly` it only reports the plan and what is missing. A subject that is
+ * only partly marked goes out with the marks entered once the school accepts
+ * that (`publishAnyway`); one without any mark never does.
  *
- * Built from generateReports + publishReports, so the stale-result check, the
- * lock and the guardian notification all still apply. The card's issue date
- * is the exam's.
+ * All the cards go out together or none do, and a mark saved at that moment
+ * waits and is then refused (casMarksGate). A DRAFT card never goes out: the
+ * cards are always made from the marks as they stand.
  */
 export async function publishGradeResults(actor, input) {
   requireSchoolAdmin(actor);
   const data = gradePublishInput.parse(input);
   assert(usesResultSheet(data.grade), RESULT_SHEET_UNAVAILABLE, 409);
   await connectDB();
-  const plan = await gradePublishPlan(actor, data);
-  const missingStudents = new Set(plan.missing.map((row) => row.student)).size;
-  const summary = {
-    examName: plan.exam?.name || '',
-    issueDate: plan.issueDate,
-    total: plan.total,
-    alreadyPublished: plan.alreadyPublished,
-    toPublish: plan.pending.length,
-    missing: plan.missing,
-    missingStudents,
-    missingWork: plan.policy,
-  };
-  if (data.checkOnly) return summary;
+  const scope = await loadPublishScope(actor, data);
+  const { year, exam, themeAssignments, examIds, roster, curriculum } = scope;
+  const presentation = await examReportPresentation(actor, year, exam, data.examTitle);
+  if (data.checkOnly) {
+    const plan = await gradePublishPlan(actor, scope);
+    return {
+      examName: exam?.name || '',
+      issueDate: presentation.issueDate || '',
+      total: plan.total,
+      alreadyPublished: plan.alreadyPublished,
+      toPublish: plan.pending.length,
+      missing: plan.missing,
+      missingStudents: new Set(plan.missing.map((row) => row.student)).size,
+      needsCreditHours: plan.needsCreditHours,
+    };
+  }
 
-  assert(plan.total, `No students are enrolled in ${data.grade} for this academic year.`, 409);
-  assert(plan.pending.length, 'Every student in this grade is already published.', 409);
-  assert(
-    !plan.missing.length || data.publishAnyway,
-    `${plan.missing.length} subject mark${plan.missing.length === 1 ? ' is' : 's are'} missing for ${missingStudents} student${missingStudents === 1 ? '' : 's'}. Enter them, or choose Publish anyway.`,
-    409,
-  );
+  await ensureCasIndexes();
+  const [school, records] = await Promise.all([
+    loadSchool(actor),
+    loadResultRecords(actor, year.id, data.grade, roster.map((student) => student.id), data),
+  ]);
+  const sections = sectionsForGrade(school.gradeSections, data.grade);
+  const selectedThemes = themeAssignments ? selectedThemeScope(themeAssignments, curriculum) : [];
+  const alertKey = data.examId || WHOLE_YEAR_EXAM;
 
-  const missingPolicy = plan.missing.length ? plan.policy : null;
-  const outcome = { published: [], failed: [], skipped: [] };
-  const ids = plan.pending.map((student) => student.id);
-  // generateReports and publishReports take at most 300 students per call.
-  for (let start = 0; start < ids.length; start += 300) {
-    const generated = await generateReports(actor, {
-      academicYear: data.academicYear,
+  const { cards, alerted } = await mongoose.connection.transaction(async (session) => {
+    await holdMarks(themeAssignments
+      ? { _id: { $in: themeAssignments.map((row) => row._id) } }
+      : { school: actor.school, academicYear: year.id, grade: data.grade, ...(examIds.length ? { exam: { $in: examIds } } : {}) }, session);
+    const plan = await gradePublishPlan(actor, scope, session);
+    assertPublishable(scope, presentation, plan);
+
+    const students = plan.pending.map(({ student }) => student.id);
+    const before = await cardsAlertedBefore({ exam: alertKey, students }, session);
+    await CasReport.deleteMany({ ...cardsInScope(actor, scope, students), status: 'DRAFT' }, { session });
+    const now = new Date();
+    const saved = await CasReport.insertMany(plan.pending.map(({ student, result }) => ({
+      ...(before.has(student.id) ? { _id: before.get(student.id).card } : {}),
+      school: actor.school,
+      academicYear: year.id,
       grade: data.grade,
-      students: ids.slice(start, start + 300),
-      format: data.format,
+      student: student.id,
+      exam: data.examId || null,
       examTerm: data.examTerm,
-      examId: data.examId,
+      resultKey: resultKey(data),
       resultMode: data.resultMode,
       includePrevious: data.includePrevious,
-      themeAssignmentIds: data.themeAssignmentIds,
-      examTitle: data.examTitle,
-    }, { missingPolicy });
-    outcome.skipped.push(...generated.skipped);
-    if (generated.created.length) {
-      const published = await publishReports(actor, { reports: generated.created.map((row) => row.id) });
-      outcome.published.push(...published.published);
-      outcome.failed.push(...published.failed);
-    }
-  }
-  return { ...outcome, completedMissing: plan.missing.length, missingWork: missingPolicy };
+      themeAssignments: themeAssignments?.map((row) => row._id) || [],
+      format: data.format,
+      snapshot: buildSnapshot({
+        actor, school, year, grade: data.grade,
+        student: { ...student, section: sections.includes(student.section) ? student.section : '' },
+        result, format: data.format, record: records.get(student.id), issueDate: presentation.issueDate,
+        examTerm: data.examTerm, examTitle: presentation.examTitle, examId: data.examId,
+        resultMode: data.resultMode, includePrevious: data.includePrevious, selectedThemes,
+      }),
+      status: 'PUBLISHED',
+      generatedBy: actor.id,
+      generatedAt: now,
+      publishedBy: actor.id,
+      publishedAt: now,
+    })), { session });
+    return { cards: saved, alerted: before };
+  });
+
+  await announceResults({ cards, alerted });
+  return { published: cards.length };
 }
 
 /**
  * Unpublish a whole exam for a grade: every section, every student, at once.
  *
- * Unpublishing DELETES the report cards (published and any stray drafts) and
- * the notifications that pointed at them. Nothing is kept: the results are
- * still in the assessments, and publishing the exam again from Student Result
- * builds fresh cards. Students' assessments unlock because no published card
- * exists any more.
+ * Unpublishing DELETES the report cards (published and any stray drafts); the
+ * results are still in the assessments, and publishing the exam again builds
+ * fresh cards. Students' assessments unlock because no published card exists
+ * any more. The alerts that opened those cards leave every bell, but remember
+ * what the card said, so publishing the same result again rings nobody
+ * (resultAlerts).
  */
 export async function unpublishExamResults(actor, input) {
   requireSchoolAdmin(actor);
@@ -1190,12 +1193,13 @@ export async function unpublishExamResults(actor, input) {
     grade: data.grade,
     exam: wholeYear ? null : data.exam,
   };
-  const ids = (await CasReport.find(filter).select('_id').lean()).map((row) => row._id);
-  if (!ids.length) return { unpublished: 0 };
-
-  await CasReport.deleteMany({ _id: { $in: ids }, school: actor.school });
-  await UserNotification.deleteMany({ entityId: { $in: ids.map(String) } });
-  return { unpublished: ids.length };
+  return mongoose.connection.transaction(async (session) => {
+    const cards = await CasReport.find(filter).select('snapshot').session(session).lean();
+    if (!cards.length) return { unpublished: 0 };
+    await putAwayAlerts(cards, data.exam, session);
+    await CasReport.deleteMany({ _id: { $in: cards.map((card) => card._id) }, school: actor.school }, { session });
+    return { unpublished: cards.length };
+  });
 }
 
 /**
@@ -1203,14 +1207,12 @@ export async function unpublishExamResults(actor, input) {
  *
  * Publishing from Manage Exams uses exactly the scope Student Result opens
  * with — one exam, all of that exam's themes for the grade, the standard card
- * — and runs through publishGradeResults, so the stale-result check, the lock
- * and the guardian notification all still apply and both screens produce the
- * same card. Unpublishing is the existing whole-exam delete.
+ * — and runs through publishGradeResults, so both screens produce the same
+ * card. Unpublishing is the existing whole-exam delete.
  */
-async function examPublishScope(actor, year, grade, examId, { activeOnly = true } = {}) {
-  const exam = await CasExam.findOne({
-    _id: examId, school: actor.school, academicYear: year.id, mergedInto: { $exists: false },
-    ...(activeOnly ? { status: 'ACTIVE' } : {}),
+async function examPublishScope(actor, year, grade, examOrId) {
+  const exam = examOrId._id ? examOrId : await CasExam.findOne({
+    _id: examOrId, school: actor.school, academicYear: year.id, status: 'ACTIVE', mergedInto: { $exists: false },
   }).lean();
   assert(exam, 'Exam unavailable for this academic year', 404);
   const themeAssignmentIds = (await CasThemeExam.find({
@@ -1231,40 +1233,84 @@ async function examPublishScope(actor, year, grade, examId, { activeOnly = true 
   };
 }
 
-/**
- * One exam's publishing check for a whole grade — the same plan Student
- * Result's "Publish result" shows: how many students go out, how many are
- * already published, and every missing subject mark.
- */
-async function examPublishSummary(actor, year, grade, examId) {
-  const { exam, scope } = await examPublishScope(actor, year, grade, examId);
-  if (!scope.themeAssignmentIds) {
-    return {
-      exam: String(exam._id), name: exam.name, hasThemes: false, issueDate: exam.issueDate || '',
-      total: 0, alreadyPublished: 0, toPublish: 0, missing: [], missingStudents: 0, missingWork: missingWorkOf(exam), scope,
-    };
-  }
-  const check = await publishGradeResults(actor, { ...scope, checkOnly: true });
-  return {
+/** The issue date as printed, or '' while the exam has none that can be read. */
+const issueDateOf = (exam) => parseBsNumeric(exam.issueDate)?.bs || '';
+
+/** Where one grade stands with an exam: its line, the plan behind it, and how many students it has. */
+async function gradeStanding(actor, year, exam, grade, teachers, cards = 0) {
+  const { scope } = await examPublishScope(actor, year, grade, exam);
+  const loaded = scope.themeAssignmentIds ? await loadPublishScope(actor, gradePublishInput.parse(scope)) : null;
+  const plan = loaded
+    ? await gradePublishPlan(actor, loaded)
+    : { alreadyPublished: 0, pending: [], missing: [], needsCreditHours: [], started: false };
+  const roster = loaded ? loaded.roster : await loadStudents(actor, { grade, yearStart: year.yearStart });
+  const line = gradeLine({
+    grade,
     exam: String(exam._id),
+    // Counted from the cards themselves: a student who has since left keeps theirs.
+    published: Math.max(plan.alreadyPublished, cards),
+    pending: plan.pending.length,
+    started: plan.started,
+    missing: plan.missing,
+    needsCreditHours: plan.needsCreditHours,
+    teachers,
+    partly: true,
+  });
+  return { line, plan, students: roster.length };
+}
+
+/** One grade's check before its results go out: its line, and every missing mark. */
+async function gradePublishCheck(actor, year, grade, examId) {
+  const { exam } = await examPublishScope(actor, year, grade, examId);
+  const teachers = await examTeachersBySubject(actor, { academicYear: year.id, exam: exam._id });
+  const { line, plan } = await gradeStanding(actor, year, exam, grade, teachers);
+  return {
+    ...line,
     name: exam.name,
-    hasThemes: true,
-    ...check,
-    issueDate: exam.issueDate || '',
-    scope,
+    hasThemes: line.state !== 'EMPTY',
+    issueDate: issueDateOf(exam),
+    alreadyPublished: line.published,
+    missing: plan.missing,
   };
 }
 
-/** Each exam's publication status for one grade, or one exam's summary. */
+/**
+ * Every grade of one exam, for the Publish results page: the exam given, else
+ * the year's current one, else its newest. The exam decides the academic year.
+ * A grade with no student in it is left out.
+ */
+async function examPublishOverview(actor, data) {
+  const open = { school: actor.school, status: 'ACTIVE', mergedInto: { $exists: false } };
+  const asked = data.exam ? await CasExam.findOne({ ...open, _id: data.exam }).lean() : null;
+  assert(!data.exam || asked, 'Exam unavailable', 404);
+  const year = await loadAcademicYear(actor, String(asked?.academicYear || data.academicYear));
+  const exams = await CasExam.find({ ...open, academicYear: year.id }).sort({ createdAt: 1, _id: 1 }).lean();
+  const exam = asked || exams.find((row) => row.isCurrent) || exams.at(-1);
+  if (!exam) return { exam: null, exams: [], grades: [] };
+
+  const [school, teachers, cards] = await Promise.all([
+    loadSchool(actor),
+    examTeachersBySubject(actor, { academicYear: year.id, exam: exam._id }),
+    CasReport.find({ school: actor.school, academicYear: year.id, exam: exam._id, status: 'PUBLISHED' }).select('grade').lean(),
+  ]);
+  const cardsOf = (grade) => cards.filter((card) => card.grade === grade).length;
+  const grades = await Promise.all(school.grades.filter(usesResultSheet)
+    .map((grade) => gradeStanding(actor, year, exam, grade, teachers, cardsOf(grade))));
+  return {
+    exam: { id: String(exam._id), name: exam.name, issueDate: issueDateOf(exam), academicYear: String(year.id) },
+    exams: exams.map((row) => ({ id: String(row._id), name: row.name })),
+    grades: grades.filter(({ students, line }) => students || line.published).map(({ line }) => line),
+  };
+}
+
+/** Publishing status: every grade of an exam, one grade's check, or a grade's exams (examPublishingQuery). */
 export async function loadExamPublishing(actor, input) {
   requireSchoolAdmin(actor);
   const data = examPublishingQuery.parse(input);
   await connectDB();
+  if (!data.grade) return examPublishOverview(actor, data);
   const year = await loadAcademicYear(actor, data.academicYear);
-  if (data.exam) {
-    const { scope, ...summary } = await examPublishSummary(actor, year, data.grade, data.exam);
-    return summary;
-  }
+  if (data.exam) return gradePublishCheck(actor, year, data.grade, data.exam);
   const [roster, published] = await Promise.all([
     loadStudents(actor, { grade: data.grade, yearStart: year.yearStart }),
     CasReport.find({
@@ -1296,106 +1342,11 @@ export async function changeExamPublishing(actor, input) {
   const year = await loadAcademicYear(actor, data.academicYear);
   const { exam, scope } = await examPublishScope(actor, year, data.grade, data.exam);
   assert(scope.themeAssignmentIds, `Add themes to ${exam.name} for ${data.grade} before publishing.`, 409);
-  // Whole grade, with the same missing-marks rule as Student Result.
-  const outcome = await publishGradeResults(actor, { ...scope, publishAnyway: data.publishAnyway });
-  return {
-    published: outcome.published.length,
-    failed: outcome.failed,
-    skipped: outcome.skipped,
-    completedMissing: outcome.completedMissing,
-    missingWork: outcome.missingWork,
-  };
+  return publishGradeResults(actor, { ...scope, publishAnyway: data.publishAnyway });
 }
 
 function revisionFilter(report) {
   return report.assessmentRevision == null
     ? { assessmentRevision: { $exists: false } }
     : { assessmentRevision: report.assessmentRevision };
-}
-
-function resolvePublishAt(publishDate) {
-  if (!publishDate) return new Date();
-  const date = new Date(`${publishDate}T00:00:00+05:45`);
-  assert(!Number.isNaN(date.getTime()), 'Use a valid publish date', 400);
-  return date;
-}
-
-function isVisibleNow(date) {
-  return date.getTime() <= Date.now();
-}
-
-/**
- * Tell guardians and the student that a report is available.
- *
- * Deliberately says nothing about levels. A push preview shows on a lock
- * screen, and a child's results are not lock-screen material.
- */
-async function notifyForReport(report) {
-  if (report.notifiedAt) return;
-  const name = report.snapshot?.student?.name || 'your child';
-  const grade = report.snapshot?.student?.grade || '';
-  const examTitle = report.snapshot?.examTitle || 'result';
-  const title = 'Student result published';
-  const body = `${name}'s ${grade ? `${grade} ` : ''}${examTitle} is available under Student Result.`;
-
-  try {
-    const links = await ParentStudentLink.find({
-      student: report.student,
-      school: report.school,
-      status: 'ACTIVE',
-      canViewPortfolio: true,
-    })
-      .select('parent')
-      .lean();
-
-    if (links.length > 0) {
-      await notifyGuardians({
-        studentId: report.student,
-        includeParentIds: links.map((l) => l.parent),
-        type: 'RESULT',
-        title,
-        body,
-        actionUrl: `/parent/learning/cas/${report._id}`,
-        entityId: String(report._id),
-        dedupeKey: `cas:${report._id}`,
-      });
-    }
-
-    const studentNotice = await UserNotification.updateOne(
-      {
-        targetRole: 'STUDENT',
-        recipientStudent: report.student,
-        entityId: String(report._id),
-        category: 'RESULT',
-      },
-      {
-        $setOnInsert: {
-          school: report.school,
-          title,
-          message: 'Your result is available under My Result.',
-          href: `/student/learning/cas/${report._id}`,
-          publishedAt: new Date(),
-        },
-      },
-      { upsert: true },
-    );
-    // Ring the student's devices once, when the notification is first created.
-    if (studentNotice.upsertedCount) {
-      await sendAccountPush(
-        { role: 'STUDENT', accountIds: [String(report.student)] },
-        {
-          notificationId: `result-${report._id}`,
-          title: 'Your result is published',
-          body: 'Your result is available under My Result.',
-          href: `/student/learning/cas/${report._id}`,
-        },
-      );
-    }
-
-    await CasReport.updateOne({ _id: report._id }, { $set: { notifiedAt: new Date() } });
-  } catch (error) {
-    // Publication succeeded and must not roll back because a push failed.
-    // Leaving notifiedAt unset lets a later retry deliver it.
-    console.error('[cas] report published but notification failed', error);
-  }
 }

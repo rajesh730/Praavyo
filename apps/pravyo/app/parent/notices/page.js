@@ -148,8 +148,8 @@ function NoticeSection({ title, emoji, notices, calendar, t, simpleMode, action 
                 )}
                 <span className={`mt-1.5 block text-xs ${notice.actionDeadline ? "font-semibold text-danger" : "text-muted"}`}>
                   {notice.actionDeadline
-                    ? t("notices.deadline", { date: formatParentDate(notice.actionDeadline, { calendar }) })
-                    : formatParentDate(notice.publishedAt, { calendar })}
+                    ? t("notices.deadline", { date: formatParentDate(notice.actionDeadline, { locale: t.locale, calendar }) })
+                    : formatParentDate(notice.publishedAt, { locale: t.locale, calendar })}
                 </span>
               </span>
               <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-brand">

@@ -13,6 +13,11 @@ import { getEventDeletionPolicy } from "@/lib/events/eventDeletion";
 import { validateEventDates } from "@pravyo/core/eventDates";
 import { validateEventCapacity } from "@/lib/events/eventCapacity";
 import { normalizeGradeValue } from "@/lib/academics/schoolGrades";
+import { cleanEventTime, cleanPlace, whenOrWhereChanged } from "@/lib/events/eventWhen";
+import { describeEventForFamilies } from "@/lib/events/eventCatalog";
+import { ensureEventNotice } from "@/lib/events/eventNotices";
+import { notifyEventMoved } from "@/lib/notifications/eventRegistrationNotifications";
+import { audienceChangeProblem } from "@/lib/events/platformAudience";
 import { publishEventRealtimeUpdate } from "@/lib/events/eventRealtime";
 import { normalizeEventWorkflowStatus } from "@pravyo/core/eventWorkflow";
 import { canManageEventRecord, requireApiSession } from "@/lib/auth/authz";
@@ -93,6 +98,9 @@ export async function PUT(req, props) {
       assignedMentors,
       targeting,
       openToIndependents,
+      location,
+      startTime,
+      endTime,
     } = await req.json();
 
     await connectDB();
@@ -127,7 +135,13 @@ export async function PUT(req, props) {
       }
     }
 
-    if (date !== undefined || registrationDeadline !== undefined) {
+    // Only dates that change are checked, so an event that has already taken
+    // place can still get, say, its description corrected.
+    const dayOf = (value) => (value ? new Date(value).toISOString().slice(0, 10) : "");
+    const datesChange =
+      (date !== undefined && dayOf(date) !== dayOf(event.date)) ||
+      (registrationDeadline !== undefined && dayOf(registrationDeadline) !== dayOf(event.registrationDeadline));
+    if (datesChange) {
       const dateValidationMessage = validateEventDates({
         date: date ?? event.date,
         registrationDeadline:
@@ -232,6 +246,21 @@ export async function PUT(req, props) {
       );
     }
 
+    let nextTargeting = null;
+    if (targeting && session.user.role === "SUPER_ADMIN" && requestedScope === "PLATFORM") {
+      nextTargeting = cleanAudienceTargeting(targeting);
+      await assertSelectedSchoolsActive(nextTargeting);
+      const problem = await audienceChangeProblem(event, nextTargeting);
+      if (problem) return NextResponse.json({ message: problem }, { status: 409 });
+    }
+
+    const planBefore = { date: event.date, startTime: event.startTime, endTime: event.endTime, location: event.location };
+    const wasCancelled = event.lifecycleStatus === "CANCELLED";
+
+    if (nextTargeting) event.targeting = nextTargeting;
+    if (location !== undefined) event.location = cleanPlace(location);
+    if (startTime !== undefined) event.startTime = cleanEventTime(startTime);
+    if (endTime !== undefined) event.endTime = cleanEventTime(endTime);
     event.title = title ?? event.title;
     event.description = description ?? event.description;
     event.date = date ?? event.date;
@@ -370,6 +399,22 @@ export async function PUT(req, props) {
     // Opened to students without a school just now, or to more grades.
     const openedWider = event.isModified("openToIndependents") || event.isModified("eligibleGrades");
     await event.save();
+    const running = event.status === "APPROVED" && event.lifecycleStatus === "ACTIVE" && !event.resultsPublished;
+    if (running && wasCancelled && event.eventScope === "SCHOOL") {
+      // Families were told it was cancelled, and their names were taken off.
+      runAfterResponse(() =>
+        ensureEventNotice({
+          event,
+          schoolId: event.school,
+          authorId: session.user.id,
+          title: `On again: ${event.title}`,
+          content: `This event is on again. Please join again.\n${describeEventForFamilies(event)}`,
+          announceAgain: true,
+        })
+      );
+    } else if (running && whenOrWhereChanged(planBefore, event)) {
+      runAfterResponse(() => notifyEventMoved({ event, actorId: session.user.id }));
+    }
     if (openedWider) runAfterResponse(() => notifyIndependentsOfOpenEvent(event));
     if (resubmitted) {
       await announceSubmission({ kind: "EVENT", id: event._id, title: event.title, session, request: req });

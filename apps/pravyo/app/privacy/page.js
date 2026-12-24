@@ -87,11 +87,19 @@ export default function PrivacyPolicyPage() {
           A student up to Grade 10 may also join without a school, for
           learning. Their details are used only for learning, events,
           certificates and their portfolio. Their profile starts private, and
-          the student decides if it is public. We ask for a parent&apos;s phone
+          the student decides if it is public. A public profile also
+          shows the portfolio, and approved organisers can find them by the talents
+          they choose. We ask for a parent&apos;s phone
           number. Organisers of an event the student joins, and approved
           organisers who open a public profile, can see that number so they
           can contact the parent. They do not see the student&apos;s own phone
           or email.
+        </p>
+        <p>
+          When a student of a school accepts an invitation from an approved
+          organiser, that organiser sees the student&apos;s name and grade, and
+          the school&apos;s contact. They do not see the family&apos;s phone
+          number.
         </p>
       </InfoSection>
 

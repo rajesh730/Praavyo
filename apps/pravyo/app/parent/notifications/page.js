@@ -46,7 +46,7 @@ export default function ParentNotificationsPage() {
 
   if (loading && notifications.length === 0) {
     return (
-      <div className="space-y-2" aria-busy="true" aria-label="Loading notifications">
+      <div className="space-y-2" aria-busy="true" aria-label={t("common.loading")}>
         {[0, 1, 2].map((index) => (
           <div key={index} className="h-24 animate-pulse rounded-card bg-surface-2" />
         ))}
@@ -72,7 +72,7 @@ export default function ParentNotificationsPage() {
             onClick={() => void markAllRead()}
             className="btn btn-ghost shrink-0 font-semibold"
           >
-            Mark all read
+            {t("bell.markAll")}
           </button>
         ) : null}
       </div>
@@ -82,7 +82,7 @@ export default function ParentNotificationsPage() {
           role="alert"
           className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-danger-line bg-danger-soft p-3 text-sm text-danger"
         >
-          <span>Notifications could not be refreshed.</span>
+          <span>{t("bell.failed")}</span>
           <button
             type="button"
             onClick={() => void refresh()}
@@ -138,13 +138,13 @@ export default function ParentNotificationsPage() {
                       {text.body}
                     </span>
                     <span className="mt-1 block text-2xs text-muted">
-                      {formatRelativeShort(notification.createdAt)}
+                      {formatRelativeShort(notification.createdAt, t.locale)}
                     </span>
                   </span>
 
                   {!isRead ? (
                     <span
-                      aria-label={notification.status === "UNREAD" ? "New" : "Not read"}
+                      aria-label={t("bell.notRead")}
                       className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-brand"
                     />
                   ) : null}

@@ -8,7 +8,7 @@ jest.mock("@/lib/infrastructure/emailService", () => ({ sendPasswordResetEmail: 
 jest.mock("@/models/Student", () => ({ __esModule: true, default: { findOne: jest.fn() } }));
 jest.mock("@/models/ParticipationRequest", () => ({ __esModule: true, default: { find: jest.fn() } }));
 jest.mock("@/models/SchoolMagazineArticle", () => ({ __esModule: true, default: { countDocuments: jest.fn(async () => 2), find: jest.fn() } }));
-jest.mock("@pravyo/db/models/PortfolioEntry", () => ({ __esModule: true, default: { find: jest.fn(), exists: jest.fn() } }));
+jest.mock("@pravyo/db/models/PortfolioEntry", () => ({ __esModule: true, default: { find: jest.fn() } }));
 jest.mock("@pravyo/db/models/SignInEvent", () => ({ __esModule: true, default: { findOne: jest.fn() } }));
 jest.mock("@/lib/portfolio/portfolioCertificates", () => ({
   listOwnCertificates: jest.fn(async () => [{ id: "c1", title: "Quiz – Winner", organisation: "Praavyo", date: null, url: "/certificates/c1" }]),
@@ -39,7 +39,6 @@ beforeEach(() => {
     { _id: "r2", status: "APPROVED", event: null },
   ]));
   PortfolioEntry.find.mockReturnValue(mockRows([]));
-  PortfolioEntry.exists.mockResolvedValue({ _id: "p1" });
   SignInEvent.findOne.mockReturnValue(mockRows({ createdAt: "2026-12-22" }));
 });
 
@@ -54,11 +53,17 @@ it("gives the details, without a password or anything the student keeps private"
   const text = await response.text();
   const { data } = JSON.parse(text);
   expect(response.status).toBe(200);
-  expect(data).toMatchObject({ name: "Sita Rai", parentPhone: "9841000000", writingCount: 2, portfolioPrivate: true, portfolio: [], lastSignInAt: "2026-12-22" });
+  expect(data).toMatchObject({ name: "Sita Rai", parentPhone: "9841000000", writingCount: 2, profilePublic: false, portfolio: [], lastSignInAt: "2026-12-22" });
   expect(data.events).toEqual([{ id: "r1", eventId: "e1", title: "Speech", date: null, status: "APPROVED" }]);
   expect(text).not.toContain("secret-hash");
-  expect(PortfolioEntry.find.mock.calls[0][0].visibility).toBe("PUBLIC");
+  expect(PortfolioEntry.find).not.toHaveBeenCalled();
   expect(SchoolMagazineArticle.countDocuments.mock.calls[0][0]).toMatchObject({ authorStudent: ID, status: "APPROVED" });
+});
+
+it("shows the portfolio of a public profile", async () => {
+  Student.findOne.mockReturnValue(mockRows({ _id: ID, name: "Sita Rai", status: "INDEPENDENT", publicProfile: { visibility: "PUBLIC" } }));
+  PortfolioEntry.find.mockReturnValue(mockRows([{ _id: "p1", kind: "AWARD", title: "Best speaker" }]));
+  expect((await (await open()).json()).data.portfolio).toMatchObject([{ id: "p1", title: "Best speaker" }]);
 });
 
 it("finds only students without a school", async () => {
@@ -83,7 +88,7 @@ it("draws every tab", async () => {
   expect(draw("details")).not.toContain("Student&#x27;s phone");
   expect(draw("events")).toContain("Joined");
   expect(draw("certificates")).toContain('href="/certificates/c1"');
-  expect(draw("portfolio")).toContain("keeps their portfolio private");
+  expect(draw("portfolio")).toContain("keeps their profile private");
   expect(draw("portfolio", { portfolio: [{ id: "p", kind: "Scout camp", title: "Camp 2026", verified: true }] })).toContain("Scout camp");
   expect(draw("details", { status: "BLOCKED", blockReason: "spam" })).toContain("Unblock");
 });

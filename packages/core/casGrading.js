@@ -24,11 +24,11 @@ export const GRADE_BANDS = [
   { min: 70, gradePoint: 3.2, grade: 'B+', remarkEn: 'Very good', remarkNe: 'उत्कृष्ट' },
   { min: 60, gradePoint: 2.8, grade: 'B', remarkEn: 'Good', remarkNe: 'उत्तम' },
   { min: 50, gradePoint: 2.4, grade: 'C+', remarkEn: 'Satisfactory', remarkNe: 'सन्तोषजनक' },
-  { min: 40, gradePoint: 2.0, grade: 'C', remarkEn: 'Acceptable', remarkNe: 'प्राप्य' },
+  { min: 40, gradePoint: 2.0, grade: 'C', remarkEn: 'Acceptable', remarkNe: 'ग्राह्य' },
   { min: 35, gradePoint: 1.6, grade: 'D', remarkEn: 'Basic', remarkNe: 'आधारभूत' },
 ];
 
-/** Below the lowest band. Carries no grade point, so it cannot enter the GPA. */
+/** Below the lowest band, or the exam not attempted. Carries no grade point. */
 export const NOT_GRADED = {
   min: 0,
   gradePoint: null,
@@ -57,36 +57,56 @@ export function gradeFor(achievementPercent) {
   };
 }
 
+const hasHours = (subject) => Number.isFinite(subject?.creditHours) && subject.creditHours > 0;
+
+/** Whether the school counts a subject in the GPA (Manage Subjects). */
+export const countsInGpa = (subject) => subject?.countsInGpa !== false;
+
 /**
- * Credit-hour weighted grade point average.
+ * Counted subjects whose credit hours are still missing. Before publishing,
+ * the school types them or marks the subject "Not counted in GPA".
  *
- * Subjects with no achievement, no credit hours, or an NG grade are left out of
- * both the numerator and the denominator — averaging in a zero for a subject
- * that was never assessed would understate the child.
+ * When no subject at all has credit hours, nothing is asked: the internal exam
+ * then counts every subject equally. `required` asks anyway, for CAS in
+ * Grades 1–5, where the government sets the hours.
+ */
+export function subjectsWithoutCreditHours(subjects, { required = false } = {}) {
+  const counted = (subjects || []).filter(countsInGpa);
+  const without = counted.filter((subject) => !hasHours(subject));
+  return required || without.length < counted.length ? without : [];
+}
+
+/** What the school must do about them first, in the same words for both exams. */
+export const creditHoursMessage = (subjects) => (
+  `Add the credit hours for ${subjects.map((subject) => subject.titleEn).join(', ')} in Subjects, or choose "Not counted in GPA" there, before publishing.`
+);
+
+/**
+ * Credit-hour weighted grade point average, or null ("-") until every counted
+ * subject has a grade point (owner, 2026-12-23). An NG carries no grade point,
+ * so one NG leaves the GPA open; averaging only the other subjects would hide
+ * it. The same rule holds in CAS and in the internal exam.
  *
  * Verified against the book's own example (page 62):
  *   Nepali 5×3.6, English 4×4.0, Mathematics 4×4.0,
  *   Our Surrounding 8×3.2, Local Subject 5×3.2  →  91.6 / 26 = 3.52
  */
 export function calculateGpa(subjects) {
+  const counted = (subjects || []).filter(countsInGpa);
+  if (!counted.length) return null;
+
   let weighted = 0;
   let credits = 0;
-
-  for (const subject of subjects || []) {
-    const gradePoint = subject?.gradePoint;
-    const creditHours = subject?.creditHours;
-    if (gradePoint === null || gradePoint === undefined) continue;
-    if (!Number.isFinite(creditHours) || creditHours <= 0) continue;
-    weighted += gradePoint * creditHours;
-    credits += creditHours;
+  for (const subject of counted) {
+    if (!hasHours(subject) || !Number.isFinite(subject.gradePoint)) return null;
+    weighted += subject.gradePoint * subject.creditHours;
+    credits += subject.creditHours;
   }
-
-  if (credits === 0) return null;
   // Two decimals, matching the printed sheet.
   return Math.round((weighted / credits) * 100) / 100;
 }
 
-/** The overall grade a GPA corresponds to, for the summary line. */
+/** The band a GPA falls in. Only chooses the printed remark; a GPA itself has no letter. */
 export function gradeForGpa(gpa) {
   if (gpa === null || gpa === undefined || !Number.isFinite(gpa)) return null;
   // Bands are stated in percentage terms; a grade point maps back through the

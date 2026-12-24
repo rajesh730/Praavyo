@@ -13,7 +13,13 @@ import SchoolInquiry from "@/models/SchoolInquiry";
 import Conversation from "@/models/Conversation";
 import { getSchoolNotificationPayload } from "@/lib/notifications/schoolNotifications";
 import { getStudentNotificationPayload } from "@/lib/notifications/studentNotifications";
+import { isAfterEndOfDay } from "@pravyo/core/eventDates";
 import { getEventWorkflowStatus } from "@pravyo/core/eventWorkflow";
+import Training from "@/models/Training";
+import TrainingRegistration from "@/models/TrainingRegistration";
+import TalentOpportunity from "@pravyo/db/models/TalentOpportunity";
+import UserNotification from "@/models/UserNotification";
+import TalentOrganizerApplication from "@pravyo/db/models/TalentOrganizerApplication";
 import SchoolPromotion from "@/models/SchoolPromotion";
 import { countPendingReviews } from "@/lib/talent/organizerReviews";
 import { waitingPhotosQuery } from "@/lib/students/studentPhotos";
@@ -66,6 +72,8 @@ async function getSuperAdminIndicators(session) {
     pendingPromotions,
     pendingOffers,
     waitingPhotos,
+    unfinishedEvents,
+    organizerApplications,
   ] = await Promise.all([
     User.countDocuments({ role: "SCHOOL_ADMIN", status: "PENDING" }),
     // Organisation events are decided in Approvals with their other offers.
@@ -76,10 +84,21 @@ async function getSuperAdminIndicators(session) {
     }),
     countPendingReviews(),
     Student.countDocuments(waitingPhotosQuery(session)),
+    // Praavyo's own events whose day is over without results.
+    Event.countDocuments({
+      eventScope: "PLATFORM",
+      ownerType: { $ne: "ORGANIZER" },
+      status: "APPROVED",
+      lifecycleStatus: "ACTIVE",
+      resultsPublished: { $ne: true },
+      date: { $lt: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+    }),
+    TalentOrganizerApplication.countDocuments({ status: "PENDING" }),
   ]);
 
+  addIndicator(indicators, "admin.organizerApplications", organizerApplications);
   addIndicator(indicators, "admin.approvals", pendingSchools + pendingOffers);
-  addIndicator(indicators, "admin.events", pendingEvents);
+  addIndicator(indicators, "admin.events", pendingEvents + unfinishedEvents);
   addIndicator(indicators, "admin.feedback", newFeedback);
   addIndicator(indicators, "admin.spotlight", pendingPromotions);
   addIndicator(indicators, "admin.studentPhotos", waitingPhotos);
@@ -234,7 +253,9 @@ async function getSchoolAdminIndicators(session) {
   // rounds after registration closes, or publish drafted results) — plus any
   // pending registration approvals — not the total number of active events.
   const schoolEventsNeedingAction = activeSchoolEvents.filter((event) =>
-    SCHOOL_EVENT_ACTION_STATUSES.includes(getEventWorkflowStatus(event))
+    SCHOOL_EVENT_ACTION_STATUSES.includes(getEventWorkflowStatus(event)) ||
+    // Its day is over and it was never closed.
+    (event.date && isAfterEndOfDay(event.date))
   ).length;
 
   const schoolEventsTodo = pendingParticipationRequests + schoolEventsNeedingAction;
@@ -404,6 +425,33 @@ async function getStudentIndicators(session) {
   return indicators;
 }
 
+/** What waits for an organisation: its own events, trainings and requests. */
+async function getOrganizerIndicators(session) {
+  const id = session.user.id;
+  const events = { ownerType: "ORGANIZER", ownerId: id, lifecycleStatus: "ACTIVE" };
+  const alerts = { targetRole: "ORGANIZER", recipientUser: id, status: "UNREAD", isDeleted: { $ne: true } };
+  const trainingIds = await Training.find({ ownerType: "ORGANIZER", organizer: id }).distinct("_id");
+  const [results, eventsReturned, attendance, trainingsReturned, opportunitiesReturned, acceptedStudents, joined] = await Promise.all([
+    Event.countDocuments({ ...events, status: "APPROVED", resultsPublished: { $ne: true }, date: { $lt: new Date(Date.now() - 24 * 60 * 60 * 1000) } }),
+    Event.countDocuments({ ...events, status: "REJECTED" }),
+    TrainingRegistration.countDocuments({ training: { $in: trainingIds }, status: "SUBMITTED" }),
+    Training.countDocuments({ ownerType: "ORGANIZER", organizer: id, status: "REJECTED" }),
+    TalentOpportunity.countDocuments({ organizer: id, status: "REJECTED" }),
+    UserNotification.countDocuments({ ...alerts, "metadata.action": "STUDENT_ACCEPTED" }),
+    UserNotification.find({ ...alerts, "metadata.action": "EVENT_ENTRIES_JOINED" }).select("metadata").lean(),
+  ]);
+  const newStudents = joined.reduce((sum, row) => sum + (Number(row.metadata?.count) || 0), 0);
+  const indicators = emptyIndicatorMap();
+  Object.entries({ results, eventsReturned, attendance, trainingsReturned, opportunitiesReturned }).forEach(([key, count]) => addIndicator(indicators, `organizer.${key}`, count));
+  addIndicator(indicators, "organizer.acceptedStudents", acceptedStudents, { tone: "new" });
+  addIndicator(indicators, "organizer.newStudents", newStudents, { tone: "new" });
+  // The menu's one number for each screen.
+  addIndicator(indicators, "organizer.events", results + eventsReturned);
+  addIndicator(indicators, "organizer.trainings", attendance + trainingsReturned);
+  addIndicator(indicators, "organizer.talent", acceptedStudents + opportunitiesReturned);
+  return indicators;
+}
+
 export async function getWorkIndicators(session) {
   if (!session?.user?.role) return emptyIndicatorMap();
 
@@ -417,6 +465,10 @@ export async function getWorkIndicators(session) {
 
   if (session.user.role === "STUDENT") {
     return getStudentIndicators(session);
+  }
+
+  if (session.user.role === "ORGANIZER") {
+    return getOrganizerIndicators(session);
   }
 
   return emptyIndicatorMap();

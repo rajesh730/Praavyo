@@ -3,6 +3,8 @@ import { requireApiSession } from "@/lib/auth/authz";
 import dbConnect from "@/lib/infrastructure/db";
 import EventRound from "@/models/EventRound";
 import { getManageableEventOrResponse } from "@/lib/events/eventRoundAccess";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
+import { notifyNextRound } from "@/lib/notifications/eventRegistrationNotifications";
 import {
   advanceSelectedParticipants,
   repairLegacyRoundMetadata,
@@ -76,6 +78,10 @@ export async function POST(req, props) {
         },
         { status: 400 }
       );
+    }
+
+    if (result.newEntries?.length) {
+      runAfterResponse(() => notifyNextRound({ event, round: result.targetRound, entries: result.newEntries }));
     }
 
     return NextResponse.json({

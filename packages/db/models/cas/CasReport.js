@@ -55,8 +55,6 @@ const casReportSchema = new mongoose.Schema(
     generatedAt: { type: Date, default: Date.now },
     publishedBy: refId('User'),
     publishedAt: { type: Date, default: null },
-    // Set once guardians have been told, so a republish cannot spam them.
-    notifiedAt: { type: Date, default: null },
   },
   casOptions,
 );

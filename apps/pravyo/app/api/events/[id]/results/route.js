@@ -101,8 +101,11 @@ export async function GET(req, props) {
         : filterEntriesForSchool(items, schoolScopeId);
     const scopedCertificateEntries = scope(roundContext.certificateEntries);
     const scopedAchievements = scope(achievements);
+    // Published: show what was really given, not what the rounds would give now.
     const participants =
-      scopedCertificateEntries.length > 0
+      event.resultsPublished && scopedAchievements.length > 0
+        ? achievementsToParticipantEntries(scopedAchievements.filter((item) => !item.parentAchievement))
+        : scopedCertificateEntries.length > 0
         ? mergeAchievements(scopedCertificateEntries, scopedAchievements)
         : achievementsToParticipantEntries(scopedAchievements);
 
@@ -127,7 +130,7 @@ export async function GET(req, props) {
           publishPublicly: Boolean(event.publicResultsEnabled),
           scorecardCriteria: event.scorecardCriteria || [],
           participants,
-          resultSource: roundContext.hasRounds ? "ROUND_HISTORY" : "ROUND_HISTORY",
+          notMarkedCount: schoolScopeId || viewerStudent ? 0 : roundContext.notMarkedCount,
           finalRound: roundContext.finalRound,
           rounds: roundContext.rounds,
           results: scopedAchievements,
@@ -232,6 +235,13 @@ async function upsertResults(req, props) {
         .lean(),
       getRoundResultContext(event),
     ]);
+
+    if (roundContext.certificateEntries.length === 0 && !(event.resultsPublished && !resultsPublished)) {
+      return NextResponse.json(
+        { success: false, message: "Nobody is marked yet. Open Rounds and mark who took part first." },
+        { status: 400 }
+      );
+    }
 
     const previousAuditState = {
       resultsPublished: Boolean(event.resultsPublished),

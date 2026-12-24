@@ -7,7 +7,8 @@ import { requireParentChild } from "@/lib/parents/parentAccess";
 import { joinedEventIds } from "@/lib/events/eventInvitations";
 import { gradeListContains } from "@/lib/academics/schoolGrades";
 import { isEventLive } from "@/lib/parents/parentHome";
-import { isActiveCertificateRecord } from "@/lib/events/certificates";
+import { isActiveCertificateRecord, isResultOut } from "@/lib/events/certificates";
+import { isTeamEventLike } from "@/lib/events/eventParticipationFormat";
 import { getRegistrationCloseReason } from "@pravyo/core/eventWorkflow";
 
 export const dynamic = "force-dynamic";
@@ -36,21 +37,20 @@ export async function GET(request) {
 
     const joined = await joinedEventIds(student.school?._id || student.school);
     const [events, registrations, achievements] = await Promise.all([
-      // The child's own school's events, plus public platform-wide events.
+      // The child's own school's events, and others it takes part in.
       Event.find({
         status: "APPROVED",
         lifecycleStatus: { $in: ["ACTIVE", "COMPLETED"] },
         $or: [
           { school: student.school },
-          { eventScope: "PLATFORM", visibility: "PUBLIC" },
-          // An organisation's event shows once the school takes part.
+          // Praavyo's and organisations' events show once the school takes part.
           { _id: { $in: joined } },
         ],
       })
         .sort({ date: -1 })
         .limit(80)
         .select(
-          "title description date eventType eventScope registrationDeadline registrationClosedAt registrationClosedReason eligibleGrades school lifecycleStatus participationFormat resultsPublished"
+          "title description date startTime endTime location eventWorkflowStatus status minTeamSize maxTeamSize eventType eventScope registrationDeadline registrationClosedAt registrationClosedReason eligibleGrades school lifecycleStatus participationFormat resultsPublished"
         )
         .lean(),
 
@@ -60,7 +60,7 @@ export async function GET(request) {
 
       Achievement.find({ student: student._id, event: { $ne: null } })
         .select(
-          "event title placement certificateUrl certificateCode certificateIssuedAt certificateState"
+          "event title placement certificateUrl certificateCode certificateIssuedAt certificateRevokedAt certificateState"
         )
         .lean(),
     ]);
@@ -79,7 +79,9 @@ export async function GET(request) {
 
     events.forEach((event) => {
       const registration = registrationByEvent.get(String(event._id));
-      const achievement = achievementByEvent.get(String(event._id));
+      // A prize shows only once the school publishes the results.
+      const found = achievementByEvent.get(String(event._id));
+      const achievement = found && isResultOut({ ...found, event }) ? found : null;
       const eligible = gradeListContains(event.eligibleGrades, student.grade);
 
       const card = {
@@ -87,6 +89,9 @@ export async function GET(request) {
         title: event.title,
         description: String(event.description || "").slice(0, 200),
         date: event.date,
+        startTime: event.startTime || "",
+        endTime: event.endTime || "",
+        location: event.location || "",
         eventType: event.eventType,
         scope: event.eventScope,
         registrationDeadline: event.registrationDeadline || null,
@@ -142,16 +147,16 @@ export async function GET(request) {
       if (isActiveRegistration || isPendingRegistration) {
         registered.push({
           ...card,
-          status: isPendingRegistration ? "NEEDS_ATTENTION" : "COMPLETE",
-          // A pending request is with the school, not the parent — say so
-          // rather than leaving them wondering whether they finished.
-          awaitingApproval: isPendingRegistration,
+          status: "COMPLETE",
+          canCancel:
+            Boolean(permissions.canRegisterEvents) && !isTeamEventLike(event) && !getRegistrationCloseReason(event, now),
         });
         return;
       }
 
       const closeReason = getRegistrationCloseReason(event, now);
-      const stillOpen = !closeReason;
+      // Taken off by the school: only the school can put the child back.
+      const stillOpen = !closeReason && registration?.status !== "REJECTED";
 
       if (stillOpen && eligible) {
         const closingSoon =
@@ -163,7 +168,9 @@ export async function GET(request) {
           closingSoon: Boolean(closingSoon),
           // The button is hidden, not merely disabled, for a guardian without
           // registration rights (§20).
-          canRegister: Boolean(permissions.canRegisterEvents),
+          canRegister: Boolean(permissions.canRegisterEvents) && !isTeamEventLike(event),
+          // The school makes the teams.
+          teamEvent: isTeamEventLike(event),
         });
       }
     });

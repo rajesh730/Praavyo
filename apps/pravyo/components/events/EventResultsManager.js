@@ -13,6 +13,8 @@ function formatStatus(value) {
   if (value === "RUNNER_UP") return "1st Runner Up";
   if (value === "THIRD_PLACE") return "2nd Runner Up";
   if (value === "NOT_ATTEMPTED") return "Not Attempted";
+  if (["PARTICIPANT", "NOT_SELECTED"].includes(value)) return "Took part";
+  if (value === "SELECTED") return "Finalist";
   return String(value || "").replaceAll("_", " ");
 }
 
@@ -168,7 +170,10 @@ export default function EventResultsManager({
     const normalizedSearch = searchTerm.trim().toLowerCase();
     return participants.filter((participant) => {
       const status = participant.finalStatus || "";
-      const statusMatches = statusFilter === "ALL" || status === statusFilter;
+      const statusMatches =
+        statusFilter === "ALL" ||
+        status === statusFilter ||
+        (statusFilter === "FINALIST" && status === "SELECTED");
       const participantName = isTeamEvent
         ? participant.teamName || "School Team"
         : participant.student?.name || participant.teamName || "Student";
@@ -312,8 +317,13 @@ export default function EventResultsManager({
     ["RUNNER_UP", "1st Runner Up", resultSummary.runnerUpCount],
     ["THIRD_PLACE", "2nd Runner Up", resultSummary.thirdPlaceCount],
     ["FINALIST", "Finalists", resultSummary.finalistCount],
+    ["PARTICIPANT", "Took part", participants.filter((p) => p.finalStatus === "PARTICIPANT").length],
     ["DISQUALIFIED", "Disqualified", participants.filter((p) => p.finalStatus === "DISQUALIFIED").length],
-  ];
+  ].filter(([value, , count]) => value === "ALL" || count > 0);
+  const notMarkedCount = resultsPublished ? 0 : detail?.notMarkedCount || 0;
+  const notMarkedText = notMarkedCount
+    ? `${notMarkedCount} ${isTeamEvent ? (notMarkedCount === 1 ? "team is" : "teams are") : notMarkedCount === 1 ? "student is" : "students are"} not marked in Rounds, so they get no certificate.`
+    : "";
 
   return (
     <div className="space-y-4">
@@ -382,11 +392,12 @@ export default function EventResultsManager({
               ? "Final results are published. You can view the placements and download your certificate below."
               : "Results have not been published yet. Final placements and certificates will appear here once the organizer publishes them."
             : participants.length === 0
-            ? "No participants are enrolled yet. Register students and run the rounds before reviewing results."
+            ? "Open Rounds and mark who took part. The results appear here."
             : resultsPublished
             ? "Results are published and certificates issued — students and schools can view them. Made a mistake? Use Reopen for Correction to safely edit placements and republish."
             : "Review the placements and certificate records below."}
         </p>
+        {!readOnly && notMarkedText && <p className="mt-2 text-sm font-medium text-warning">{notMarkedText}</p>}
         {message && <div className="mt-4 text-sm font-semibold text-brand-strong">{message}</div>}
         {error && <div className="mt-4 text-sm font-semibold text-warning">{error}</div>}
       </section>
@@ -678,7 +689,7 @@ export default function EventResultsManager({
       <ConfirmDialog
         open={publishOpen}
         title="Publish final results?"
-        message="Placements become final and certificates are issued to every participant. Students and schools can then view, download, and verify them by certificate code. If you spot a mistake later, use Reopen for Correction."
+        message={`${notMarkedText ? `${notMarkedText} ` : ""}Placements become final and everyone who took part gets a certificate. Students and schools can then view, download, and verify them by certificate code. If you spot a mistake later, use Reopen for Correction.`}
         confirmLabel="Publish and issue certificates"
         tone="info"
         busy={saving}

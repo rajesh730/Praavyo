@@ -20,6 +20,7 @@ export default function ParentFeedbackPage() {
       <FeedbackForm
         key={selectedChildId}
         audience="parent"
+        t={t}
         studentId={selectedChildId}
         schoolName={selectedChild?.school?.name || ""}
       />

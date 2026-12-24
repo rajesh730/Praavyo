@@ -158,6 +158,19 @@ test('consolidation weights subjects by how much was assessed', () => {
   assert.equal(total.pendingReassessment, 1);
 });
 
+test('a subject the student did not attempt is not waiting for marks', () => {
+  const nepali = { achievement: 100, outcomeCount: 2, assessedCount: 2, pendingReassessment: 0, fullyAssessed: true };
+  const maths = { achievement: null, outcomeCount: 3, assessedCount: 0, pendingReassessment: 0, fullyAssessed: false };
+  const waiting = consolidate([nepali, maths]);
+  assert.deepEqual([waiting.coverage, waiting.fullyAssessed], [40, false]);
+
+  const decided = consolidate([nepali, { ...maths, notAttempted: true }]);
+  // No percentage then: 100% from Nepali alone would hide the NG on a family's Home.
+  assert.deepEqual([decided.coverage, decided.fullyAssessed, decided.achievement], [100, true, null]);
+  const nothing = consolidate([{ ...maths, notAttempted: true }]);
+  assert.deepEqual([nothing.coverage, nothing.fullyAssessed, nothing.achievement], [100, true, null]);
+});
+
 test('a score of 3 or below may be reassessed, a 4 may not', () => {
   assert.equal(canReassess([]), false);
   for (const level of [1, 2, 3]) assert.equal(canReassess(attempts(level)), true);

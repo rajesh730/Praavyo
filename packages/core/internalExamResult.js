@@ -10,23 +10,21 @@
  *   finalPercent     = finalObtained / (TH full + INT full) × 100
  *
  * TH, INT and the final mark are each graded on their own percentage with the
- * grading scale below. Grades and grade points are never averaged. A subject
+ * bands CAS uses. Grades and grade points are never averaged. A subject
  * from a grade with no structure is one theory mark out of the exam's full
  * marks, exactly as before the split existed.
  *
- * Grading scale (owner, 2026-11-19): the CAS bands from 90% A+ 4.0 down to
- * 35% D 1.6, and below 35% NG with grade point 0.0, which counts in the GPA.
- * Only the bands are shared with CAS; CAS's own NG rule is untouched.
+ * Below 35%, or an exam the student didn't attempt, is NG. NG carries no grade
+ * point, so the GPA stays "-" until every counted subject has one (owner,
+ * 2026-12-23; the same rule as CAS). There is no pass or fail.
  *
  * Dependency-free apart from casGrading, so the server, the mark-entry grid
  * and the report card all use it.
  */
-import { GRADE_BANDS, calculateGpa, gradeFor, gradeForGpa } from './casGrading.js';
+import { GRADE_BANDS, NOT_GRADED, calculateGpa, countsInGpa, gradeFor, subjectsWithoutCreditHours } from './casGrading.js';
 import { entryColumns, hasInternal, legacyStructure, totalFullMarks } from './internalMarkScheme.js';
 
 export const DEFAULT_FULL_MARKS = 100;
-/** NG carries grade point 0.0 on internal exams. */
-export const NG_GRADE_POINT = 0;
 
 const round2 = (value) => Math.round(value * 100) / 100;
 const isMarks = (value) => typeof value === 'number' && Number.isFinite(value);
@@ -39,7 +37,7 @@ export const INTERNAL_GRADE_SCALE = [
     description: band.remarkEn.replace(/\b[a-z]/g, (c) => c.toUpperCase()),
     point: band.gradePoint.toFixed(1),
   })),
-  { range: `Below ${GRADE_BANDS.at(-1).min}`, grade: 'NG', description: 'Not Graded', point: NG_GRADE_POINT.toFixed(1) },
+  { range: `Below ${GRADE_BANDS.at(-1).min}`, grade: 'NG', description: 'Not Graded', point: '-' },
 ];
 
 /** Descriptions printed on the marks scale (owner's 50-mark table, 2026-11-19). */
@@ -49,9 +47,9 @@ const MARK_SCALE_DESCRIPTIONS = {
   'B+': { en: 'Very Good', ne: 'उत्कृष्ट' },
   B: { en: 'Good', ne: 'उत्तम' },
   'C+': { en: 'Satisfactory / Above Average', ne: 'सन्तोषजनक' },
-  C: { en: 'Acceptable / Average', ne: 'प्राप्य' },
+  C: { en: 'Acceptable / Average', ne: 'ग्राह्य' },
   D: { en: 'Basic / Below Average', ne: 'आधारभूत' },
-  NG: { en: 'Fail (Requires grade-increment/re-exam)', ne: 'अवर्गीकृत (ग्रेड वृद्धि/पुनः परीक्षा आवश्यक)' },
+  NG: { en: 'Not Graded (needs grade increment or re-exam)', ne: 'अवर्गीकृत (ग्रेड वृद्धि/पुनः परीक्षा आवश्यक)' },
 };
 
 /**
@@ -80,18 +78,11 @@ export function gradeScaleForMarks(fullMarks = 50, step = 0.5) {
     score: `Below ${fmt(lowOf(lowest))}`,
     percent: `Below ${lowest}%`,
     grade: 'NG',
-    point: NG_GRADE_POINT.toFixed(1),
+    point: '-',
     description: MARK_SCALE_DESCRIPTIONS.NG.en,
     descriptionNe: MARK_SCALE_DESCRIPTIONS.NG.ne,
   });
   return rows;
-}
-
-/** Grade a percentage; NG gets grade point 0.0. Null in, null out. */
-export function gradeOf(percent) {
-  const graded = gradeFor(percent);
-  if (!graded) return null;
-  return { ...graded, gradePoint: graded.grade === 'NG' ? NG_GRADE_POINT : graded.gradePoint };
 }
 
 /** Full marks for one subject of an exam with no marks structure: its override, else the exam default. */
@@ -100,17 +91,21 @@ export function subjectFullMarks(exam, subjectId) {
   return Number(override?.fullMarks) || Number(exam?.fullMarks) || DEFAULT_FULL_MARKS;
 }
 
+/** An exam the student didn't attempt: nothing more to enter, and no marks. */
+const NOT_ATTEMPTED = { entered: true, obtained: null, percent: null, grade: NOT_GRADED.grade, gradePoint: null };
+
 /** One graded part (TH or INT) once its marks are all in. */
 function gradedPart(fullMarks, obtained) {
   if (!isMarks(obtained)) return { fullMarks, entered: false, obtained: null, percent: null, grade: null, gradePoint: null };
   const percent = round2((obtained / fullMarks) * 100);
-  const graded = gradeOf(percent);
+  const graded = gradeFor(percent);
   return { fullMarks, entered: true, obtained: round2(obtained), percent, grade: graded.grade, gradePoint: graded.gradePoint };
 }
 
 /**
  * The entry for a subject, normalised: `{ theory, internal: { key: n }, absent }`.
- * Accepts the old `{ marks }` shape, which is a theory mark.
+ * `absent` is the stored name for "didn't attempt the exam". Accepts the old
+ * `{ marks }` shape, which is a theory mark.
  */
 function normalizeEntry(entry) {
   if (!entry) return { theory: null, internal: {}, absent: false };
@@ -126,8 +121,12 @@ function normalizeEntry(entry) {
  * `subject.structure` is its marks structure (or `subject.fullMarks` for a
  * single theory mark). `entry` is the student's marks, or undefined when
  * nothing is entered. A blank is never read as 0: the line stays unentered
- * until every part is typed. An absent student scores 0, grade ABS.
+ * until every part is typed, or the student is marked "Didn't attempt".
  *
+ * Didn't attempt is about the written paper (or the internal part, in a
+ * subject without one): that paper and the subject are NG with no marks, and
+ * the internal part keeps its own grade. Internal marks may be left blank, but
+ * half-typed ones are still missing.
  */
 export function subjectLine(subject, entry) {
   const structure = subject.structure || legacyStructure(subject.fullMarks);
@@ -154,30 +153,39 @@ export function subjectLine(subject, entry) {
     }
     : null;
 
+  const counted = countsInGpa(subject);
   const base = {
     id: String(subject.id),
     code: subject.code || '',
     titleEn: subject.titleEn || '',
     titleNe: subject.titleNe || '',
-    creditHours: Number.isFinite(subject.creditHours) ? subject.creditHours : null,
+    creditHours: counted && Number.isFinite(subject.creditHours) ? subject.creditHours : null,
+    countsInGpa: counted,
     fullMarks,
     split,
     theory: theoryPart,
     internal: internalPart,
   };
 
-  if (absent) {
-    return { ...base, entered: true, partial: false, absent: true, obtained: 0, percent: 0, grade: 'ABS', gradePoint: NG_GRADE_POINT };
+  if (absent && (!theoryPart || internalEntered || internalColumns.every((column) => !isMarks(valueOf(column))))) {
+    return {
+      ...base,
+      theory: theoryPart && { ...theoryPart, ...NOT_ATTEMPTED },
+      internal: theoryPart ? internalPart : { ...internalPart, ...NOT_ATTEMPTED },
+      ...NOT_ATTEMPTED,
+      partial: false,
+      notAttempted: true,
+    };
   }
   const typed = columns.filter((column) => isMarks(valueOf(column))).length;
   if (!columns.length || typed < columns.length) {
-    return { ...base, entered: false, partial: typed > 0, absent: false, obtained: null, percent: null, grade: null, gradePoint: null };
+    return { ...base, entered: false, partial: typed > 0, notAttempted: absent, obtained: null, percent: null, grade: null, gradePoint: null };
   }
 
   const obtained = round2((theoryPart?.obtained || 0) + (internalPart?.obtained || 0));
   const percent = round2((obtained / fullMarks) * 100);
-  const graded = gradeOf(percent);
-  return { ...base, entered: true, partial: false, absent: false, obtained, percent, grade: graded.grade, gradePoint: graded.gradePoint };
+  const graded = gradeFor(percent);
+  return { ...base, entered: true, partial: false, notAttempted: false, obtained, percent, grade: graded.grade, gradePoint: graded.gradePoint };
 }
 
 /**
@@ -185,29 +193,35 @@ export function subjectLine(subject, entry) {
  *
  * `subjects` are only the subjects this student takes, each with its
  * structure (or `fullMarks`). `marks` maps subject id → entry.
- *
- * GPA is weighted by credit hours like CAS. When the school has set no credit
- * hours at all for the grade, every subject counts equally instead.
  */
 export function internalExamResult({ subjects = [], marks = {} }) {
   const lines = subjects.map((subject) => subjectLine(subject, marks[String(subject.id)]));
+  return { subjects: lines, ...examTotals(lines) };
+}
+
+/**
+ * What a card says below its subjects, from their lines alone.
+ *
+ * GPA is weighted by credit hours like CAS. When the school has set no credit
+ * hours at all for the grade, every subject counts equally instead; when only
+ * some subjects have them, `needsCreditHours` lists the ids of the others.
+ */
+export function examTotals(lines) {
   const complete = lines.length > 0 && lines.every((line) => line.entered);
   const fullMarks = round2(lines.reduce((sum, line) => sum + line.fullMarks, 0));
   const obtained = lines.reduce((sum, line) => sum + (line.obtained || 0), 0);
   const anyCredit = lines.some((line) => line.creditHours > 0);
-  const gpa = complete
-    ? calculateGpa(lines.map((line) => ({ gradePoint: line.gradePoint, creditHours: anyCredit ? line.creditHours : 1 })))
-    : null;
-  const overall = gradeForGpa(gpa);
+  const gpa = complete ? calculateGpa(anyCredit ? lines : lines.map((line) => ({ ...line, creditHours: 1 }))) : null;
+  // A paper with no marks has no percentage, so neither has the whole exam.
+  const marked = complete && lines.every((line) => !line.notAttempted);
 
   return {
-    subjects: lines,
     complete,
     split: lines.some((line) => line.split),
     fullMarks,
     obtained: round2(obtained),
-    percent: complete && fullMarks ? round2((obtained / fullMarks) * 100) : null,
+    percent: marked && fullMarks ? round2((obtained / fullMarks) * 100) : null,
     gpa,
-    overallGrade: overall?.grade || null,
+    needsCreditHours: subjectsWithoutCreditHours(lines).map((line) => line.id),
   };
 }

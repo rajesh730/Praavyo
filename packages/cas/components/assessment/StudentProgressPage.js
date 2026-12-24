@@ -19,6 +19,7 @@ import { sectionsForGrade } from '../../lib/assessment/casSections.js';
 function progressSheet(progress) {
   return subjectResultSheet({
     creditHours: progress.subject.creditHours ?? null,
+    countsInGpa: progress.subject.countsInGpa,
     themes: progress.themes.map((theme) => ({
       ...theme,
       levels: theme.rows.map((row) => row.acceptedLevel),

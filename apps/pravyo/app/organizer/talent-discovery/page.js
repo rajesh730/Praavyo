@@ -11,6 +11,8 @@ import EmptyState from "@/components/shared/EmptyState";
 import DatePickerField from "@pravyo/cas/components/ui/DatePickerField";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
 import AppDate from "@/components/common/AppDate";
+import { organizerSaw } from "@/lib/client/organizerSeen";
+import OpenStudent from "@/components/organizer/OpenStudent";
 import TalentPicker from "@/components/talent/TalentPicker";
 import AudiencePicker, { audienceFields, audiencePayload, audienceProblem } from "@/components/location/AudiencePicker";
 import { DistrictSelect, ProvinceSelect } from "@/components/location/NepalLocationFields";
@@ -44,6 +46,24 @@ function opportunityState(row) {
   if (row.registrationStatus === "EXPIRED") return { label: "Date passed", badge: "badge-neutral" };
   if (row.registrationStatus === "CLOSED") return { label: "Closed", badge: "badge-neutral" };
   return { label: "Open for schools", badge: "badge-success" };
+}
+
+/** After a yes: who the student is, and the school to call about it. */
+function AcceptedStudent({ student, school }) {
+  return (
+    <div className="mt-2 w-full rounded-control bg-success-soft p-3 text-sm text-ink">
+      <p className="font-semibold">{[student.name, student.grade].filter(Boolean).join(", ")}</p>
+      {school?.phone || school?.email ? (
+        <p>
+          Next, call {[school.contactName, school.name].filter(Boolean).join(", ")}:{" "}
+          {school.phone ? <a className="font-semibold underline" href={`tel:${school.phone}`}>{school.phone}</a> : <a className="font-semibold underline" href={`mailto:${school.email}`}>{school.email}</a>}
+        </p>
+      ) : (
+        <p>There is no school to call. Ask Praavyo to connect you.</p>
+      )}
+      {student.portfolioUrl && <a className="btn btn-secondary btn-sm mt-2" href={student.portfolioUrl} target="_blank" rel="noopener noreferrer">See profile</a>}
+    </div>
+  );
 }
 
 const REQUEST_STATE = {
@@ -152,7 +172,10 @@ function FindTalent({ categories, setMessage }) {
   const loadRequests = useCallback(
     () =>
       api("/api/talent-discovery/requests")
-        .then((data) => setRequests(data.requests || []))
+        .then((data) => {
+          setRequests(data.requests || []);
+          if (data.requests?.some((row) => row.student)) organizerSaw(["STUDENT_ACCEPTED"]);
+        })
         .catch((error) => setMessage({ type: "error", message: error.message })),
     [setMessage]
   );
@@ -192,6 +215,7 @@ function FindTalent({ categories, setMessage }) {
   }
 
   const matches = results?.matches || [];
+  const openStudents = results?.openStudents || [];
   return (
     <div className="space-y-4">
       <form onSubmit={runSearch} className="card grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -223,16 +247,17 @@ function FindTalent({ categories, setMessage }) {
             <button type="button" className="btn btn-ghost" onClick={() => { setSearch(EMPTY_SEARCH); setResults(null); }}>Clear</button>
           )}
         </div>
-        <p className="text-sm text-muted sm:col-span-2 lg:col-span-4">Names and contacts stay hidden until the school and student agree.</p>
+        <p className="text-sm text-muted sm:col-span-2 lg:col-span-4">If a student has a school, the name stays hidden until the school and student agree.</p>
       </form>
 
       {results && (
         <section className="card overflow-hidden" aria-label="Search results">
           <h2 className="p-4 pb-2">{results.total || 0} {results.total === 1 ? "student" : "students"} found</h2>
-          {matches.length === 0 ? (
+          {matches.length + openStudents.length === 0 ? (
             <p className="px-4 pb-4 text-sm text-muted">Try fewer filters.</p>
           ) : (
             <ul className="m-0 list-none divide-y divide-line p-0">
+              {openStudents.map((student) => <OpenStudent key={student.id} student={student} />)}
               {matches.map((match) => (
                 <li key={match.id} className="p-4">
                   <p className="font-semibold text-ink">Student, {match.gradeBand || "grade not listed"}</p>
@@ -286,6 +311,7 @@ function FindTalent({ categories, setMessage }) {
                     {request.reviewReason && <p className="text-sm text-ink"><strong>Praavyo says:</strong> {request.reviewReason}</p>}
                   </div>
                   <span className={`badge ${state.badge}`}>{state.label}</span>
+                  {request.student && <AcceptedStudent student={request.student} school={request.school} />}
                 </li>
               );
             })}

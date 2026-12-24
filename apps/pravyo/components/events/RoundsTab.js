@@ -8,10 +8,15 @@ import { Bell as FaBell, CircleCheck as FaCheckCircle, SquarePen as FaEdit, Elli
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Spinner from "@/components/ui/Spinner";
 import AppDate from "@/components/common/AppDate";
+import DatePickerField from "@pravyo/cas/components/ui/DatePickerField";
+import useCalendarPreference from "@/lib/client/useCalendarPreference";
+import { askConfirm } from "@pravyo/ui/dialogs";
+import { eventTimeText } from "@/lib/events/eventWhen";
 import { getEventStartState } from "@/lib/events/eventStartRules";
 
 const NON_FINAL_STATUS_BUTTONS = [
   { value: "SELECTED", label: "Selected" },
+  { value: "NOT_SELECTED", label: "Took part" },
   { value: "DISQUALIFIED", label: "Disqualified" },
   { value: "NOT_ATTEMPTED", label: "Not Attempted" },
 ];
@@ -21,6 +26,7 @@ const FINAL_STATUS_BUTTONS = [
   { value: "RUNNER_UP", label: "1st Runner Up" },
   { value: "THIRD_PLACE", label: "2nd Runner Up" },
   { value: "FINALIST", label: "Finalist" },
+  { value: "NOT_SELECTED", label: "Took part" },
   { value: "DISQUALIFIED", label: "Disqualified" },
   { value: "NOT_ATTEMPTED", label: "Not Attempted" },
 ];
@@ -28,12 +34,31 @@ const FINAL_STATUS_BUTTONS = [
 const EMPTY_ROUND_FORM = {
   title: "",
   isFinal: false,
+  date: "",
+  startTime: "",
+  endTime: "",
+  location: "",
 };
+
+// Everyone starts as Not Attempted; nobody has decided until someone marks them.
+const isUnmarked = (entry) => (entry.status || "NOT_ATTEMPTED") === "NOT_ATTEMPTED" && !entry.updatedBy;
+const entryKey = (entry) => String(entry.teamKey || entry.student?._id || entry.student || entry._id);
+
+/** Entries nobody has marked in any round: they would get no certificate. */
+function countNeverMarked(rounds) {
+  const marked = new Map();
+  rounds.forEach((round) => (round.participants || []).forEach((entry) => {
+    const key = entryKey(entry);
+    marked.set(key, Boolean(marked.get(key)) || !isUnmarked(entry));
+  }));
+  return [...marked.values()].filter((value) => !value).length;
+}
 
 function label(value) {
   if (value === "RUNNER_UP") return "1st Runner Up";
   if (value === "THIRD_PLACE") return "2nd Runner Up";
   if (value === "NOT_ATTEMPTED") return "Not Attempted";
+  if (value === "NOT_SELECTED") return "Took part";
   if (value === "SHORTLIST_PUBLISHED") return "Shortlist Published";
   return String(value || "").replaceAll("_", " ");
 }
@@ -42,6 +67,10 @@ function buildRoundForm(round) {
   return {
     title: round?.title || "",
     isFinal: Boolean(round?.roundType === "FINAL" || round?.isFinal),
+    date: round?.date ? String(round.date).slice(0, 10) : "",
+    startTime: round?.startTime || "",
+    endTime: round?.endTime || "",
+    location: round?.location || "",
   };
 }
 
@@ -66,6 +95,8 @@ export default function RoundsTab({
   event,
   requests = [],
   readOnly = false,
+  // A school taking part in another host's event reads only its own students.
+  ownStudentsOnly = false,
   onCompetitionClosed,
   onEventStarted,
   onAddNotice,
@@ -76,6 +107,7 @@ export default function RoundsTab({
   const competitionLocked = Boolean(
     event?.resultsPublished || event?.lifecycleStatus === "COMPLETED"
   );
+  const { calendar } = useCalendarPreference();
   const [rounds, setRounds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
@@ -97,7 +129,7 @@ export default function RoundsTab({
   const fetchRounds = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch(`/api/events/${eventId}/rounds`, { cache: "no-store" });
+      const res = await fetch(`/api/events/${eventId}/rounds${ownStudentsOnly ? "/school" : ""}`, { cache: "no-store" });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data.message || "Failed to load rounds.");
@@ -114,7 +146,7 @@ export default function RoundsTab({
     } finally {
       setLoading(false);
     }
-  }, [eventId]);
+  }, [eventId, ownStudentsOnly]);
 
   useEffect(() => {
     fetchRounds();
@@ -194,18 +226,6 @@ export default function RoundsTab({
 
   const roundMetrics = useMemo(() => {
     const participants = selectedRound?.participants || [];
-    const completedParticipants = participants.filter((participant) =>
-      [
-        "WINNER",
-        "RUNNER_UP",
-        "THIRD_PLACE",
-        "FINALIST",
-        "SELECTED",
-        "DISQUALIFIED",
-        "NOT_ATTEMPTED",
-      ].includes(participant.status)
-    );
-
     return {
       total: participants.length,
       selected: participants.filter((participant) => participant.status === "SELECTED")
@@ -219,8 +239,7 @@ export default function RoundsTab({
       ).length,
       finalists: participants.filter((participant) => participant.status === "FINALIST")
         .length,
-      completed: completedParticipants.length,
-      pending: Math.max(participants.length - completedParticipants.length, 0),
+      notMarked: participants.filter(isUnmarked).length,
     };
   }, [selectedRound]);
 
@@ -276,6 +295,10 @@ export default function RoundsTab({
       const payload = {
         title: roundForm.title,
         isFinal: Boolean(roundForm.isFinal),
+        date: roundForm.date || null,
+        startTime: roundForm.startTime,
+        endTime: roundForm.endTime,
+        location: roundForm.location,
       };
       const res = await fetch(url, {
         method,
@@ -350,6 +373,28 @@ export default function RoundsTab({
     }
   };
 
+  const markRestAsTookPart = async () => {
+    const participantIds = (selectedRound?.participants || [])
+      .filter(isUnmarked)
+      .flatMap((entry) => (Array.isArray(entry.participantIds) ? entry.participantIds : [entry._id]));
+    if (!participantIds.length || competitionLocked) return;
+    try {
+      setBusyKey("mark-rest");
+      const res = await fetch(`/api/events/${eventId}/rounds/${selectedRound._id}/participants`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ participantIds, status: "NOT_SELECTED" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || "Could not mark them.");
+      await fetchRounds();
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setBusyKey("");
+    }
+  };
+
   const moveSelected = async (target) => {
     if (!selectedRound || competitionLocked) return;
     if (selectedCount === 0) {
@@ -387,6 +432,15 @@ export default function RoundsTab({
 
   const finalizeResults = async () => {
     if (!selectedRound) return;
+    const neverMarked = countNeverMarked(rounds);
+    if (
+      neverMarked > 0 &&
+      !(await askConfirm({
+        title: `${neverMarked} ${isTeamEvent ? (neverMarked === 1 ? "team is" : "teams are") : neverMarked === 1 ? "student is" : "students are"} not marked`,
+        message: "They get no certificate. Mark them in Round 1 if they took part.",
+        confirmLabel: "Finish anyway",
+      }))
+    ) return;
     try {
       setBusyKey(`close-${selectedRound._id}`);
       // Prepare a results draft (certificate previews) instead of publishing
@@ -487,7 +541,7 @@ export default function RoundsTab({
                         {final ? ", final" : `, ${chosen} selected`}
                       </span>
                       <span className="block truncate text-xs text-muted">
-                        <AppDate value={round.date} fallback="No date" />, {label(round.status).toLowerCase()}
+                        {round.date && <><AppDate value={round.date} />{eventTimeText(round) && `, ${eventTimeText(round)}`}, </>}{label(round.status).toLowerCase()}
                       </span>
                     </span>
                   </button>
@@ -508,6 +562,12 @@ export default function RoundsTab({
                   ? `${roundMetrics.winners + roundMetrics.runnerUps + roundMetrics.thirdPlaces + roundMetrics.finalists} of ${roundMetrics.total} given a place`
                   : `${roundMetrics.selected} of ${roundMetrics.total} selected so far`}
               </p>
+              {(selectedRound.date || eventTimeText(selectedRound) || selectedRound.location) && (
+                <p className="mt-0.5 break-words text-sm font-medium text-ink">
+                  {selectedRound.date && <AppDate value={selectedRound.date} />}
+                  {[eventTimeText(selectedRound), selectedRound.location].filter(Boolean).map((part, index) => `${index || selectedRound.date ? ", " : ""}${part}`)}
+                </p>
+              )}
             </div>
             {!readOnly && (
               <div className="relative shrink-0" data-round-action-menu>
@@ -583,6 +643,15 @@ export default function RoundsTab({
             )}
           </div>
 
+          {!readOnly && !competitionLocked && roundMetrics.notMarked > 0 && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-control bg-warning-soft px-3 py-2">
+              <p className="text-sm font-medium text-warning">{roundMetrics.notMarked} not marked yet. Not marked means no certificate.</p>
+              <button type="button" onClick={markRestAsTookPart} disabled={busyKey === "mark-rest"} className="btn btn-secondary btn-sm">
+                {busyKey === "mark-rest" ? "Saving..." : "Mark the rest as Took part"}
+              </button>
+            </div>
+          )}
+
           {visibleParticipants.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted">
               No {isTeamEvent ? "teams" : "students"} to show.
@@ -621,11 +690,11 @@ export default function RoundsTab({
                       )}
                     </div>
                     {readOnly ? (
-                      <span className="badge badge-neutral justify-self-start">{label(participant.status)}</span>
+                      <span className="badge badge-neutral justify-self-start">{isUnmarked(participant) ? "Not decided yet" : label(participant.status)}</span>
                     ) : (
-                      <div className={`grid gap-1.5 ${isFinalRound ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-3"}`} role="group" aria-label={`Result for ${team ? team.teamName : participant.student?.name || "student"}`}>
+                      <div className={`grid gap-1.5 ${isFinalRound ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2 sm:grid-cols-4"}`} role="group" aria-label={`Result for ${team ? team.teamName : participant.student?.name || "student"}`}>
                         {statusButtons.map((button) => {
-                          const on = participant.status === button.value;
+                          const on = participant.status === button.value && !isUnmarked(participant);
                           return (
                             <button
                               key={button.value}
@@ -714,6 +783,22 @@ export default function RoundsTab({
                   }
                   className="input w-full"
                 />
+              </label>
+              <div>
+                <div className="mb-1 text-sm font-medium text-ink">Date (optional)</div>
+                <DatePickerField id="round-date" aria-label="Date of the round" calendar={calendar} value={roundForm.date} onChange={(date) => setRoundForm((current) => ({ ...current, date: date || "" }))} />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {[["startTime", "Starts (optional)"], ["endTime", "Ends (optional)"]].map(([key, name]) => (
+                  <label key={key}>
+                    <div className="mb-1 text-sm font-medium text-ink">{name}</div>
+                    <input type="time" value={roundForm[key]} onChange={(e) => setRoundForm((current) => ({ ...current, [key]: e.target.value }))} className="input w-full" />
+                  </label>
+                ))}
+              </div>
+              <label className="md:col-span-2">
+                <div className="mb-1 text-sm font-medium text-ink">Place (optional)</div>
+                <input value={roundForm.location} maxLength={160} onChange={(e) => setRoundForm((current) => ({ ...current, location: e.target.value }))} className="input w-full" />
               </label>
               <label className="flex min-h-12 cursor-pointer items-center gap-3 text-sm font-medium text-ink md:col-span-2">
                 <input

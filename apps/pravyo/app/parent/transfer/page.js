@@ -280,6 +280,7 @@ function SchoolPicker({ schools, busy, onChoose, t }) {
 const RESULT_TONE = { COMPLETED: "text-success", APPROVED: "text-success", REJECTED: "text-danger", CANCELLED: "text-muted" };
 
 function History({ rows, t }) {
+  const { preferences } = useParentApp();
   return (
     <section className="card p-4">
       <h2 className="mb-2 font-semibold text-ink">{t("transfer.history")}</h2>
@@ -292,7 +293,7 @@ function History({ rows, t }) {
             </span>
             <span className="text-right text-xs">
               <span className={`block font-semibold ${RESULT_TONE[row.status] || "text-muted"}`}>{t(`transfer.status.${row.status}`)}</span>
-              <span className="text-muted">{formatParentDate(row.decidedAt || row.requestedAt)}</span>
+              <span className="text-muted">{formatParentDate(row.decidedAt || row.requestedAt, { locale: t.locale, calendar: preferences.calendarPreference, relative: false })}</span>
             </span>
           </li>
         ))}

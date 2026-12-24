@@ -140,7 +140,11 @@ export function subjectResult({ subjectCode, outcomes, attemptsByOutcome }) {
 /** Consolidated figures across every subject in a report. */
 export function consolidate(subjectResults) {
   const scored = subjectResults.filter((s) => s.achievement !== null);
+  // A subject marked "Didn't attempt" is decided: none of its outcomes wait for a mark.
+  const waited = subjectResults.filter((s) => !s.notAttempted);
+  const decided = scored.length > 0 || waited.length < subjectResults.length;
   const outcomeCount = subjectResults.reduce((t, s) => t + s.outcomeCount, 0);
+  const waitedOutcomes = waited.reduce((t, s) => t + s.outcomeCount, 0);
   const assessedCount = subjectResults.reduce((t, s) => t + s.assessedCount, 0);
 
   return {
@@ -148,9 +152,10 @@ export function consolidate(subjectResults) {
     outcomeCount,
     assessedCount,
     // Weighted by assessed outcomes, so a subject with 20 outcomes does not
-    // count the same as one with 2.
+    // count the same as one with 2. None while a subject was not attempted: the
+    // other subjects' percentage would hide its NG, as with the GPA.
     achievement:
-      assessedCount > 0
+      assessedCount > 0 && waited.length === subjectResults.length
         ? round2(
             subjectResults.reduce(
               (total, s) => total + (s.achievement ?? 0) * s.assessedCount,
@@ -158,12 +163,12 @@ export function consolidate(subjectResults) {
             ) / assessedCount,
           )
         : null,
-    coverage: outcomeCount > 0 ? round2((assessedCount / outcomeCount) * 100) : 0,
+    coverage: waitedOutcomes > 0 ? round2((assessedCount / waitedOutcomes) * 100) : decided ? 100 : 0,
     pendingReassessment: subjectResults.reduce(
       (t, s) => t + s.pendingReassessment,
       0,
     ),
-    fullyAssessed: scored.length > 0 && subjectResults.every((s) => s.fullyAssessed),
+    fullyAssessed: decided && waited.every((s) => s.fullyAssessed),
   };
 }
 

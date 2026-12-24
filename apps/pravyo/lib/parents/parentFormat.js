@@ -10,7 +10,8 @@
  * rather than a second implementation; see formatParentDate's `calendar` arg.
  */
 
-import { formatDate as formatNepaliDate } from "@/lib/shared/nepaliDate";
+import { translate } from "@/lib/parents/parentI18n";
+import { formatDate as formatNepaliDate, toNepaliDigits } from "@/lib/shared/nepaliDate";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -26,12 +27,14 @@ function startOfDay(value) {
  * @param {Date|string} value
  * @param {object} options
  * @param {"AD"|"BS"} options.calendar  Falls back to AD when not supplied.
+ * @param {"en"|"ne"} options.locale  The parent's language.
  * @param {boolean} options.relative    Use "Today"/"Yesterday" wording.
  */
 export function formatParentDate(value, options = {}) {
   if (!value) return "";
 
-  const { calendar = "AD", relative = true } = options;
+  const { calendar = "AD", relative = true, locale = "en" } = options;
+  const language = locale === "ne" ? "ne-NP" : "en-US";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
 
@@ -39,12 +42,12 @@ export function formatParentDate(value, options = {}) {
     const dayDelta = Math.round(
       (startOfDay(date) - startOfDay(new Date())) / MS_PER_DAY
     );
-    if (dayDelta === 0) return "Today";
-    if (dayDelta === -1) return "Yesterday";
-    if (dayDelta === 1) return "Tomorrow";
+    if (dayDelta === 0) return translate(locale, "date.today");
+    if (dayDelta === -1) return translate(locale, "date.yesterday");
+    if (dayDelta === 1) return translate(locale, "date.tomorrow");
     // Inside a week either way, a weekday name is easier to place than a date.
     if (dayDelta > 1 && dayDelta < 7) {
-      return date.toLocaleDateString("en-US", { weekday: "long" });
+      return date.toLocaleDateString(language, { weekday: "long" });
     }
   }
 
@@ -54,7 +57,7 @@ export function formatParentDate(value, options = {}) {
     if (nepali) return nepali;
   }
 
-  return date.toLocaleDateString("en-US", {
+  return date.toLocaleDateString(language, {
     day: "numeric",
     month: "short",
     year:
@@ -78,18 +81,19 @@ export function formatParentTime(value) {
  * Falls through to a date once something is more than a week old, because
  * "63 days ago" is harder to reason about than "12 Jun".
  */
-export function formatRelativeShort(value) {
+export function formatRelativeShort(value, locale = "en") {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
 
+  const ne = locale === "ne";
   const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
-  if (seconds < 60) return "now";
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h`;
-  if (seconds < 604800) return `${Math.floor(seconds / 86400)}d`;
+  if (seconds < 60) return ne ? "अहिले" : "now";
+  if (seconds < 3600) return ne ? `${toNepaliDigits(Math.floor(seconds / 60))} मिनेट` : `${Math.floor(seconds / 60)}m`;
+  if (seconds < 86400) return ne ? `${toNepaliDigits(Math.floor(seconds / 3600))} घण्टा` : `${Math.floor(seconds / 3600)}h`;
+  if (seconds < 604800) return ne ? `${toNepaliDigits(Math.floor(seconds / 86400))} दिन` : `${Math.floor(seconds / 86400)}d`;
 
-  return date.toLocaleDateString("en-US", { day: "numeric", month: "short" });
+  return date.toLocaleDateString(ne ? "ne-NP" : "en-US", { day: "numeric", month: "short" });
 }
 
 /** Bytes → "1.2 MB", for document attachments. */

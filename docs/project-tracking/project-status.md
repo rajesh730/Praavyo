@@ -39,9 +39,9 @@ All rows below are **source present** as indexed from the current tree and exist
 | F-22 | School inquiries and admissions | Public applicants, school | Intake limits, tenant routing, admission state, and recipient notifications |
 | F-23 | Organisers, talent catalogue, opportunities, discovery requests | Organisers, platform admin, schools, students | Approval/ownership, student visibility, and request permissions |
 | F-24 | Training and registration management | Public/eligible registrants, schools, platform admin | Registration/management permissions and notification delivery |
-| F-25 | CAS: curriculum/themes, exams, assignments, marks, progress, reports | Schools, assigned teachers | Grades 1-5 rules, stale-write/refusal cases, calculations, publication snapshots |
-| F-26 | Internal exams: schemes, activities, assignments, marks, publication | Schools, assigned teachers | Grades 1-10 rules, locking, calculations, and published snapshots |
-| F-27 | Published learning records and report printing | Students, linked guardians, permitted school/teacher readers | Published-only access, identity/history checks, and print output |
+| F-25 | CAS: curriculum/themes, exams, assignments, marks, progress, reports | Schools, assigned teachers | Grades 1-5 rules, stale-write/refusal cases, calculations, publication snapshots. NG, GPA and credit-hour rules: T-004, `E-T004-RESULTS`. Publishing, reminders and one-student correction: T-005, `E-T005-PUBLISHING` |
+| F-26 | Internal exams: schemes, activities, assignments, marks, publication | Schools, assigned teachers | Grades 1-10 rules, locking, calculations, and published snapshots. NG and GPA rules: T-004, `E-T004-RESULTS`. Publishing, reminders and one-student correction: T-005, `E-T005-PUBLISHING` |
+| F-27 | Published learning records and report printing | Students, linked guardians, permitted school/teacher readers | Published-only access, identity/history checks, and print output. Unpublished CAS marks hidden from families: T-004, `E-T004-RESULTS`. One alert per family and corrected cards: T-005, `E-T005-PUBLISHING`; no real device or paper seen |
 | F-28 | Platform activity/sign-ins, audit, diagnostics | Platform admin | Privileged gates, filters, Nepal dates, safe details, service diagnostics |
 | F-29 | Feedback, FAQs, contact, privacy, terms | Public, authenticated users, platform admin as applicable | Public/private submission/read permissions and correct published information |
 

@@ -1,3 +1,5 @@
+import { STARTING_PASSWORD } from "@pravyo/core/startingPassword";
+
 /**
  * Generate a strong random password.
  * Format: RandomWord + 4 digits + special char
@@ -50,6 +52,7 @@ export const DEFAULT_STUDENT_PASSWORD = "password@123";
 
 /**
  * Organisers receive one predictable starting password so a super admin can
- * communicate it consistently. They are prompted to replace it from Settings.
+ * communicate it consistently. Nothing opens until they choose their own
+ * (/organizer/new-password).
  */
-export const DEFAULT_ORGANIZER_PASSWORD = "password@123";
+export const DEFAULT_ORGANIZER_PASSWORD = STARTING_PASSWORD;

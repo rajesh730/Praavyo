@@ -53,8 +53,8 @@ export default function InternalGradingScale({ t }) {
       <Card
         title={t('Percentage grading scale', 'प्रतिशत ग्रेडिङ स्केल')}
         description={t(
-          'Current scale, used for any full marks. Theory, internal and the final mark are each graded on their percentage. NG carries grade point 0.0 and counts in the GPA.',
-          'हालको स्केल, जुनसुकै पूर्णाङ्कमा लागू। सैद्धान्तिक, आन्तरिक र अन्तिम अङ्क प्रत्येकको प्रतिशतअनुसार ग्रेड हुन्छ। NG को ग्रेड पोइन्ट ०.० हुन्छ र GPA मा गनिन्छ।',
+          'Current scale, used for any full marks. Theory, internal and the final mark are each graded on their percentage. NG has no grade point: the GPA shows "-" until every subject has a grade.',
+          'हालको स्केल, जुनसुकै पूर्णाङ्कमा लागू। सैद्धान्तिक, आन्तरिक र अन्तिम अङ्क प्रत्येकको प्रतिशतअनुसार ग्रेड हुन्छ। NG को ग्रेड पोइन्ट हुँदैन: सबै विषयको ग्रेड नआएसम्म GPA मा "-" देखिन्छ।',
         )}
       >
         <div className="table-wrap">

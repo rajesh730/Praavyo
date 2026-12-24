@@ -10,7 +10,7 @@ const DASHBOARD_BY_ROLE = {
     TEACHER: '/teacher/dashboard',
     STUDENT: '/student/dashboard',
     PARENT: '/parent',
-    ORGANIZER: '/organizer/talent-discovery',
+    ORGANIZER: '/organizer/dashboard',
 };
 
 // Parent Access Card entry points. A guardian reaches these holding a printed
@@ -23,6 +23,7 @@ const PARENT_PUBLIC_PATHS = new Set([
     '/parent/activate',
 ]);
 const ORGANIZER_PUBLIC_PATHS = new Set(['/organizer/apply']);
+const ORGANIZER_NEW_PASSWORD_PATH = '/organizer/new-password';
 const STUDENT_PUBLIC_PATHS = new Set(['/student/login', '/student/register']);
 
 // `/school` must not catch the public `/schools` pages (nor `/student` the
@@ -99,6 +100,10 @@ export default withAuth(
 
         if (inArea(pathname, '/organizer') && !ORGANIZER_PUBLIC_PATHS.has(pathname) && token?.role !== 'ORGANIZER') {
             return NextResponse.redirect(new URL('/login', req.url));
+        }
+        // Until an organiser has their own password, that is the only page.
+        if (inArea(pathname, '/organizer') && !ORGANIZER_PUBLIC_PATHS.has(pathname) && token?.mustChangePassword && pathname !== ORGANIZER_NEW_PASSWORD_PATH) {
+            return NextResponse.redirect(new URL(ORGANIZER_NEW_PASSWORD_PATH, req.url));
         }
 
         // A teacher who left every school (lifelong mode) reaches only My

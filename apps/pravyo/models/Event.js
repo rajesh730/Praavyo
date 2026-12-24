@@ -51,6 +51,10 @@ const EventSchema = new mongoose.Schema(
       type: Date,
       required: [true, "Please provide a date"],
     },
+    // Where and when families must be there; empty on older events.
+    location: { type: String, default: "", trim: true, maxlength: 160 },
+    startTime: { type: String, default: "", trim: true },
+    endTime: { type: String, default: "", trim: true },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

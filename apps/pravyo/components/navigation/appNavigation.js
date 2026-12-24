@@ -124,9 +124,12 @@ export const STUDENT_NAV_LINKS = [
 ];
 
 export const ORGANIZER_NAV_LINKS = [
+  { name: "Home", href: "/organizer/dashboard", icon: FaHome },
   { name: "Talent & opportunities", href: "/organizer/talent-discovery", icon: FaSearch },
   { name: "Events", href: "/organizer/events", icon: FaCalendarAlt },
   { name: "Trainings", href: "/organizer/trainings", icon: FaGraduationCap },
+  // What schools read about the organisation, and where it is edited.
+  { name: "My Profile", href: "/organizer/profile", icon: UserRound },
   { name: "Settings", href: "/organizer/settings", icon: FaCog },
 ];
 
@@ -183,7 +186,13 @@ const NAV_LAYOUT = {
       ["Help", ["Feedback", "Settings"]],
     ],
   },
-  ORGANIZER: { tabs: [["Events"], ["Trainings"], ["Talent & opportunities", "Talent"], ["Settings"]], groups: [] },
+  ORGANIZER: {
+    tabs: [["Home"], ["Events"], ["Trainings"], ["Talent & opportunities", "Talent"]],
+    groups: [
+      ["Our work", ["Home", "Events", "Trainings", "Talent & opportunities"]],
+      ["Us", ["My Profile", "Settings"]],
+    ],
+  },
 };
 
 /** The links for the phone tab bar, each with a short `tab` label. */
@@ -217,6 +226,7 @@ export const HREF_INDICATOR_KEYS = {
   "/admin/dashboard?tab=approvals": "admin.approvals",
   "/admin/dashboard?tab=events": "admin.events",
   "/admin/feedback": "admin.feedback",
+  "/admin/talent-organizers": "admin.organizerApplications",
   "/admin/independent-students": "admin.independentStudents",
   "/admin/dashboard?tab=spotlight": "admin.spotlight",
   "/school/dashboard?tab=student-transfers": "school.studentTransfers",
@@ -227,6 +237,9 @@ export const HREF_INDICATOR_KEYS = {
   "/school/dashboard?tab=magazine": "school.magazine",
   "/school/dashboard?tab=inquiries": "school.inquiries",
   "/school/messages": "school.parentMessages",
+  "/organizer/events": "organizer.events",
+  "/organizer/trainings": "organizer.trainings",
+  "/organizer/talent-discovery": "organizer.talent",
   "/student/events": "student.events",
   "/student/notices": "student.notices",
   "/student/school-wall": "student.schoolWall",

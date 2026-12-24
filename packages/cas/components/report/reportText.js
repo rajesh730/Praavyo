@@ -1,4 +1,4 @@
-import { GRADE_BANDS } from '@pravyo/core/casGrading';
+import { GRADE_BANDS, NOT_GRADED, countsInGpa, gradeForGpa } from '@pravyo/core/casGrading';
 import { bsAcademicYearLabel } from '@pravyo/core/nepaliDate';
 import { pickBilingual } from '../../lib/curriculum/casBilingual.js';
 
@@ -120,7 +120,24 @@ export function examTitleOf(snapshot) {
   return snapshot?.examTitle || academicYearOf(snapshot);
 }
 
-/** The date a card carries: the school's result date, else when it was published. */
+/**
+ * What chooses the printed remark: NG while a counted subject is NG
+ * (NOT_ATTEMPTED when the student attempted none of those), else the band the
+ * GPA falls in. A card published before 2026-12-23 stored its own letter
+ * (`overallGrade`) and keeps the remark it was issued with.
+ */
+export function remarkGradeOf(snapshot) {
+  if (snapshot?.overallGrade) return snapshot.overallGrade;
+  const notGraded = (snapshot?.subjects || []).filter((subject) => countsInGpa(subject) && subject.grade === NOT_GRADED.grade);
+  if (!notGraded.length) return gradeForGpa(snapshot?.gpa)?.grade || '';
+  return notGraded.every((subject) => subject.notAttempted) ? 'NOT_ATTEMPTED' : NOT_GRADED.grade;
+}
+
+/** A GPA is a number with two decimals; '-' until every counted subject has a grade. */
+export function gpaText(gpa) {
+  return typeof gpa === 'number' ? gpa.toFixed(2) : valueOrDash(gpa);
+}
+
 export function valueOrDash(value) {
   return value == null || value === '' ? '-' : value;
 }

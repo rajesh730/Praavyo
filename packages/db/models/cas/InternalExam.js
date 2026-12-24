@@ -60,6 +60,9 @@ const internalExamSchema = new mongoose.Schema({
   subjectDefaults: { type: Boolean, default: false },
   // Set while results are published; marks are locked until unpublished.
   publishedAt: { type: Date, default: null },
+  // Written by every mark save and by publishing, so the two can never pass
+  // each other: one waits, and starts again on what the other did. Never read.
+  marksRevision: { type: Number, default: 0 },
   publishedBy: refId('User'),
   createdBy: refId('User'),
 }, casOptions);
@@ -70,11 +73,12 @@ internalExamSchema.index(
 );
 internalExamSchema.index({ school: 1, academicYear: 1, grade: 1, term: 1 });
 
-// A dev server that loaded the model before `reportTitle` (or with `term`
-// still required) keeps that stale copy across hot reloads and refuses the
-// new field; drop it so the current schema is registered.
+// A dev server that loaded the model before one of these fields (or with
+// `term` still required) keeps that stale copy across hot reloads and refuses
+// the new field; drop it so the current schema is registered.
 const cached = mongoose.models.InternalExam;
-if (cached && (!cached.schema.path('reportTitle') || !cached.schema.path('subjectDefaults') || cached.schema.path('term')?.isRequired)) {
+const fields = ['reportTitle', 'subjectDefaults', 'marksRevision'];
+if (cached && (fields.some((field) => !cached.schema.path(field)) || cached.schema.path('term')?.isRequired)) {
   delete mongoose.models.InternalExam;
 }
 

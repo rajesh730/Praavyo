@@ -36,6 +36,7 @@ function serialize(row, registrations = []) {
     eventDate: row.eventDate,
     status: row.status,
     registrationStatus: row.status === "CLOSED" ? "CLOSED" : expired ? "EXPIRED" : "OPEN",
+    organizerId: String(row.organizer?._id || ""),
     organizer: row.organizer?.organizationName || row.organizer?.name || "Approved organisation",
     registrations: registrations.map((registration) => ({
       id: idOf(registration._id),

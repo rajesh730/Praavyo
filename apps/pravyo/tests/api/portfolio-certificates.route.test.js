@@ -18,7 +18,7 @@ import User from "@/models/User";
 import Achievement from "@/models/Achievement";
 import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
 import { GET, POST } from "@/app/api/portfolio/certificates/route";
-import { GET as LIST, POST as WRITE, PATCH as SHARE } from "@/app/api/portfolio/route";
+import { GET as LIST, POST as WRITE } from "@/app/api/portfolio/route";
 import { PATCH } from "@/app/api/portfolio/[id]/route";
 import { POST as VERIFY } from "@/app/api/portfolio/[id]/verification/route";
 import { attachCertificates } from "@/lib/portfolio/portfolioCertificates";
@@ -56,13 +56,13 @@ it("lists only the owner's own published certificates, filled in, and marks the 
   ]);
 });
 
-it("adds a certificate once, private, whatever else is sent", async () => {
+it("adds a certificate once, whatever else is sent", async () => {
   const response = await POST(req({ certificateIds: ["c1", "c2"], title: "World champion", visibility: "PUBLIC" }));
   expect(response.status).toBe(201);
   expect(PortfolioEntry.create).toHaveBeenCalledTimes(1);
   const saved = PortfolioEntry.create.mock.calls[0][0];
   expect(saved).toMatchObject({ student: S1, ownerType: "STUDENT", certificate: "c2", title: "Debate – Winner" });
-  expect(saved.visibility).toBe("PRIVATE");
+  expect(saved.visibility).toBeUndefined();
 });
 
 it("refuses a certificate that is not the owner's or not published", async () => {
@@ -111,13 +111,4 @@ it("keeps what the owner wrote for Other, and only for Other", async () => {
   await WRITE(req({ kind: "AWARD", customKind: "Nobel prize", title: "Fair" }));
   expect(PortfolioEntry.create.mock.calls[1][0].customKind).toBe("");
   expect(portfolioKindLabel({ kind: "OTHER" })).toBe("Other");
-});
-
-it("is private or public as a whole, and new entries follow", async () => {
-  expect((await SHARE(req({ visibility: "PUBLIC" }, "PATCH"))).status).toBe(200);
-  expect(PortfolioEntry.updateMany).toHaveBeenCalledWith({ student: S1, isDeleted: { $ne: true } }, { $set: { visibility: "PUBLIC" } });
-  expect((await SHARE(req({ visibility: "FRIENDS" }, "PATCH"))).status).toBe(400);
-  PortfolioEntry.exists.mockResolvedValue({ _id: E1 });
-  await POST(req({ certificateIds: ["c2"] }));
-  expect(PortfolioEntry.create.mock.calls[0][0].visibility).toBe("PUBLIC");
 });

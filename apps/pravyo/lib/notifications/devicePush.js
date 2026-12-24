@@ -54,6 +54,8 @@ export async function pushUserNotifications(docs = []) {
         result = await sendAccountPush({ role: "STUDENT", accountIds: [idOf(row.recipientStudent)] }, delivery);
       } else if (row.targetRole === "SCHOOL_ADMIN" && (row.recipientUser || row.school)) {
         result = await sendAccountPush({ role: "SCHOOL_ADMIN", accountIds: [idOf(row.recipientUser || row.school)] }, delivery);
+      } else if (row.targetRole === "ORGANIZER" && row.recipientUser) {
+        result = await sendAccountPush({ role: "ORGANIZER", accountIds: [idOf(row.recipientUser)] }, delivery);
       } else if (row.targetRole === "TEACHER" && row.recipientTeacher) {
         result = await sendAccountPush({ role: "TEACHER", accountIds: [idOf(row.recipientTeacher)], school: row.school || undefined }, delivery);
       }

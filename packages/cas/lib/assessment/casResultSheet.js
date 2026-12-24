@@ -1,5 +1,5 @@
-import { calculateGpa, gradeFor, gradeForGpa } from '@pravyo/core/casGrading';
-import { isPrimaryLevel } from '@pravyo/core/gradeLevels';
+import { NOT_GRADED, calculateGpa, countsInGpa, subjectsWithoutCreditHours } from '@pravyo/core/casGrading';
+import { gradeRank, isPrimaryLevel } from '@pravyo/core/gradeLevels';
 import { summariseRows } from '../client/sheetTotals.js';
 
 /**
@@ -14,7 +14,9 @@ import { summariseRows } from '../client/sheetTotals.js';
  *
  * Only ASSESSED outcomes count as assessments. An outcome the teacher has not
  * reached yet is left out rather than scored zero, the same rule the book page
- * and `subjectResult` apply.
+ * and `subjectResult` apply. Nothing is ever filled in for a missing mark: a
+ * subject the student didn't attempt is NG only when the school or teacher says
+ * so (owner, 2026-12-23).
  *
  * Pure: no database, no React. The arithmetic itself is `summariseRows`, so a
  * theme's figure here cannot disagree with the footer of its book page.
@@ -49,50 +51,32 @@ export function usesResultSheet(grade) {
   return isPrimaryLevel(grade);
 }
 
+/**
+ * Counted subjects of a CAS result whose credit hours are still missing. From
+ * Grade 1 every one needs them. A pre-primary class may leave all of them out
+ * (its card prints no GPA), but not only some.
+ */
+export function subjectsNeedingCreditHours(subjects, grade) {
+  return subjectsWithoutCreditHours(subjects, { required: gradeRank(grade) >= 1 });
+}
+
 export const RESULT_SHEET_UNAVAILABLE =
   'Result calculation for Grades 6-10 has not been set up yet. Assessment can still be recorded.';
 
 const isUnassessed = (level) => level === null || level === undefined;
 
-/**
- * Totals over accepted levels. Normally an unassessed outcome is left out.
- * With `missingLevel` (0-4) — the exam's missing-work rule applied by "Publish
- * anyway" — each unassessed outcome instead counts as an assessment scored
- * that level: 0 adds 4 to full marks and nothing to marks obtained.
- */
-function totalsFor(levels, missingLevel = null) {
-  const base = summariseRows(
-    levels.map((acceptedLevel, index) => ({ outcome: String(index), acceptedLevel })),
-  );
-  const filled = isUnassessed(missingLevel) ? 0 : levels.length - base.assessedCount;
-  if (!filled) return { ...base, filled: 0 };
-  const assessedCount = base.assessedCount + filled;
-  const obtained = base.obtained + filled * missingLevel;
-  const assessedFullMarks = assessedCount * 4;
-  // Rounded exactly as summariseRows rounds.
-  const percent = Math.round((obtained / assessedFullMarks) * 10000) / 100;
-  const band = gradeFor(percent);
-  return {
-    ...base,
-    assessedCount,
-    assessedFullMarks,
-    obtained,
-    percent,
-    grade: band?.grade || null,
-    gradePoint: band?.gradePoint ?? null,
-    remarkEn: band?.remarkEn || '',
-    remarkNe: band?.remarkNe || '',
-    filled,
-  };
-}
+/** Totals over accepted levels; an unassessed outcome is left out. */
+const totalsFor = (levels) => summariseRows(
+  levels.map((acceptedLevel, index) => ({ outcome: String(index), acceptedLevel })),
+);
 
 function round2(value) {
   return Math.round(value * 100) / 100;
 }
 
 /** One theme row: `levels` are accepted levels in outcome order, null if unassessed. */
-export function themeResult({ levels = [], missingLevel = null, ...theme }) {
-  const totals = totalsFor(levels, missingLevel);
+export function themeResult({ levels = [], ...theme }) {
+  const totals = totalsFor(levels);
   return {
     key: theme.key,
     titleEn: theme.titleEn || '',
@@ -101,66 +85,63 @@ export function themeResult({ levels = [], missingLevel = null, ...theme }) {
     outcomeCount: totals.outcomeCount,
     assessments: totals.assessedCount,
     fullMarks: totals.assessedFullMarks,
-    scores: isUnassessed(missingLevel)
-      ? levels.filter((level) => !isUnassessed(level))
-      : levels.map((level) => (isUnassessed(level) ? missingLevel : level)),
+    scores: levels.filter((level) => !isUnassessed(level)),
     obtained: totals.obtained,
     percent: totals.percent,
     grade: totals.grade,
     gradePoint: totals.gradePoint,
-    filled: totals.filled,
   };
 }
 
 /**
  * One subject section: its theme table and the footer line under it.
- * `missingLevel` scores unassessed outcomes (see totalsFor); omit it for the
- * normal rule of leaving them out.
+ *
+ * `notAttempted` — the school or teacher marked "Didn't attempt": the subject
+ * is NG with no marks. It counts only while nothing is assessed; a mark
+ * entered later wins. `countsInGpa: false` keeps the grade but prints no
+ * credit hours.
  */
-export function subjectResultSheet({ creditHours = null, themes = [], missingLevel = null }) {
-  const rows = themes.map((theme) => themeResult({ ...theme, missingLevel }));
-  const totals = totalsFor(themes.flatMap((theme) => theme.levels || []), missingLevel);
-  const weighted =
-    totals.gradePoint !== null && Number.isFinite(creditHours) && creditHours > 0
-      ? round2(creditHours * totals.gradePoint)
-      : null;
+export function subjectResultSheet({ creditHours = null, themes = [], notAttempted = false, ...subject }) {
+  const totals = totalsFor(themes.flatMap((theme) => theme.levels || []));
+  const missed = Boolean(notAttempted) && totals.outcomeCount > 0 && totals.assessedCount === 0;
+  const { gradePoint, grade, remarkEn, remarkNe } = missed ? NOT_GRADED : totals;
+  const counted = countsInGpa(subject);
+  const hours = counted ? creditHours : null;
   return {
-    themes: rows,
+    themes: themes.map(themeResult),
+    outcomeCount: totals.outcomeCount,
     assessments: totals.assessedCount,
     fullMarks: totals.assessedFullMarks,
     obtained: totals.obtained,
     percent: totals.percent,
-    grade: totals.grade,
-    gradePoint: totals.gradePoint,
-    remarkEn: totals.remarkEn,
-    remarkNe: totals.remarkNe,
-    creditHours,
-    weightedGradePoint: weighted,
-    filled: totals.filled,
+    grade,
+    gradePoint,
+    remarkEn,
+    remarkNe,
+    notAttempted: missed,
+    countsInGpa: counted,
+    creditHours: hours,
+    weightedGradePoint: gradePoint !== null && Number.isFinite(hours) && hours > 0
+      ? round2(hours * gradePoint)
+      : null,
   };
 }
 
 /**
- * The final summary across subjects. A subject with no grade point or no
- * credit hours is left out of both sums, as `calculateGpa` does, so the
- * printed "90.4 / 26" always divides to the printed GPA.
+ * The final summary across subjects: a GPA and nothing else — a GPA is a
+ * number, a letter belongs to one subject. A subject with no themes in this
+ * result is not part of it. The GPA stays null until every counted subject
+ * has a grade point (`calculateGpa`), so the printed "90.4 / 26" always
+ * divides to the printed GPA.
  */
 export function finalResult(subjects = []) {
-  let totalCreditHours = 0;
-  let totalWeightedGradePoints = 0;
-  for (const subject of subjects) {
-    if (subject?.weightedGradePoint === null || subject?.weightedGradePoint === undefined) continue;
-    totalCreditHours += subject.creditHours;
-    totalWeightedGradePoints += subject.creditHours * subject.gradePoint;
-  }
-  const gpa = calculateGpa(subjects);
-  const overall = gradeForGpa(gpa);
+  const counted = subjects.filter((subject) => countsInGpa(subject) && subject.outcomeCount > 0);
+  const gpa = calculateGpa(counted);
   return {
-    totalCreditHours,
-    totalWeightedGradePoints: round2(totalWeightedGradePoints),
+    totalCreditHours: counted.reduce((sum, subject) => sum + (subject.creditHours || 0), 0),
+    totalWeightedGradePoints: gpa === null
+      ? null
+      : round2(counted.reduce((sum, subject) => sum + subject.creditHours * subject.gradePoint, 0)),
     gpa,
-    grade: overall?.grade || null,
-    remarkEn: overall?.remarkEn || '',
-    remarkNe: overall?.remarkNe || '',
   };
 }

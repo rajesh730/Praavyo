@@ -1,4 +1,4 @@
-import { stringsFor, picker, issueDateOf, academicYearOf, examTitleOf, valueOrDash } from './reportText.js';
+import { stringsFor, picker, issueDateOf, academicYearOf, examTitleOf, gpaText, remarkGradeOf, valueOrDash } from './reportText.js';
 import {
   FillerRows, GradingScale, INK, LINE, RemarksBox, SheetFoot, SheetFrame, SheetTop, SOFT, Td, Th, remarkFor,
 } from './gradeSheet.js';
@@ -9,9 +9,9 @@ import {
  * Drawn as the same GRADE-SHEET as the Internal Exam card (gradeSheet.js,
  * owner 2026-11-19: "theme must be same") but with CAS's own figures: for
  * each subject its credit hours, grade point, grade and remark, then the
- * total credit hours, GPA and Average Grade. Outcomes assessed and
- * achievement % are not printed (owner, 2026-11-20); they stay in the
- * snapshot and on the school's screens.
+ * total credit hours and the GPA. A GPA is a number and has no letter (owner,
+ * 2026-12-23). Outcomes assessed and achievement % are not printed (owner,
+ * 2026-11-20); they stay in the snapshot and on the school's screens.
  *
  * School and student details are live (casBranding); the snapshot copy is
  * only a fallback. Hook-free, so the school's print route and the guardian's
@@ -43,7 +43,6 @@ export default function ClassicReport({ report, lang = 'en' }) {
     section: 'studentSection' in live ? live.studentSection : s.student?.section,
     iemis: live.studentIemis ?? s.student?.iemisNumber,
   };
-  const gpa = typeof s.gpa === 'number' ? s.gpa.toFixed(2) : valueOrDash(s.gpa);
 
   return (
     <SheetFrame>
@@ -96,8 +95,7 @@ export default function ClassicReport({ report, lang = 'en' }) {
             <Td left>{t.overall}</Td>
             <Td>{valueOrDash(s.totalCreditHours)}</Td>
             <td colSpan={3} className="border px-2 py-1.5 text-right" style={{ borderColor: LINE }}>
-              GPA: <span className="mr-3 text-[13px]" style={{ color: INK }}>{gpa}</span>
-              Average Grade (AG): <span className="ml-1 text-[13px]" style={{ color: INK }}>{valueOrDash(s.overallGrade)}</span>
+              GPA: <span className="ml-1 text-[13px]" style={{ color: INK }}>{gpaText(s.gpa)}</span>
             </td>
           </tr>
         </tbody>
@@ -106,13 +104,14 @@ export default function ClassicReport({ report, lang = 'en' }) {
       {/* Remarks | grading scale (the scale sits where it does on the Internal Exam card) */}
       <div className="cas-avoid-break mt-3 grid grid-cols-[1.25fr_1fr] gap-3 text-[10px]">
         <div className="flex flex-col pt-[1.1rem]">
-          <RemarksBox remark={remarkFor(s.overallGrade, lang) || pick(s.overallRemarkEn, s.overallRemarkNe)} />
+          <RemarksBox remark={remarkFor(remarkGradeOf(s), lang) || pick(s.overallRemarkEn, s.overallRemarkNe)} />
         </div>
         <GradingScale ngPoint="-" />
       </div>
 
       <SheetFoot
         issueDate={issueDateOf(report)}
+        correctedOn={s.correctedOn}
         classTeacher={live.classTeachers?.[s.student?.grade] || ''}
         principal={live.principalName || s.school?.principalName || ''}
         note={report.status && report.status !== 'PUBLISHED' ? (

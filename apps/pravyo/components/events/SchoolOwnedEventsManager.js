@@ -21,6 +21,8 @@ import {
   getEventNextActionLabel,
   getEventWorkflowStatus,
 } from "@pravyo/core/eventWorkflow";
+import { gradeRangeText } from "@/lib/academics/gradeRange";
+import { whenLine } from "@/lib/events/eventWhen";
 import { getEventDeletionPolicy } from "@/lib/events/eventDeletion";
 import EventFilterBar from "@/components/events/EventFilterBar";
 import EventListCard from "@/components/events/EventListCard";
@@ -51,15 +53,8 @@ function getCapacityTotal(event) {
   return Number(event.capacity ?? event.maxParticipants ?? 0) || 0;
 }
 
-function getEventUnitLabel(event) {
-  return isTeamEventLike(event) ? "Teams" : "Students";
-}
-
-function formatGradeSummary(grades = []) {
-  const visibleGrades = grades.filter(Boolean);
-  if (visibleGrades.length === 0) return "All grades";
-  if (visibleGrades.length <= 2) return visibleGrades.join(", ");
-  return `${visibleGrades.length} grades`;
+function getEventUnitLabel(event, count) {
+  return `${isTeamEventLike(event) ? "team" : "student"}${count === 1 ? "" : "s"}`;
 }
 
 function getCurrentStageLabel(event) {
@@ -74,8 +69,6 @@ const VARIANTS = {
     storagePrefix: "school-events",
     scope: "SCHOOL",
     title: "School Events",
-    description:
-      "Manage school-created events, student registration, rounds, results, and certificates.",
     createLabel: "Create School Event",
     loadingTitle: "Loading school events",
     loadingMessage: "Preparing your school-created events and registration status.",
@@ -87,8 +80,6 @@ const VARIANTS = {
     storagePrefix: "organizer-events",
     scope: "PLATFORM",
     title: "My Events",
-    description:
-      "Manage your events, the schools you reached, student registration, rounds, results, and certificates.",
     createLabel: "Create Event",
     loadingTitle: "Loading your events",
     loadingMessage: "Preparing your events and school responses.",
@@ -404,7 +395,6 @@ export default function SchoolOwnedEventsManager({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="font-semibold text-ink">{config.title}</h1>
-          <p className="mt-1 text-sm text-muted">{config.description}</p>
         </div>
         <button
           type="button"
@@ -496,7 +486,7 @@ export default function SchoolOwnedEventsManager({
                 const registered = getRegisteredCount(event);
                 const capacity = getCapacityTotal(event);
                 const currentStage = getCurrentStageLabel(event);
-                const gradeSummary = formatGradeSummary(event.eligibleGrades || []);
+                const gradeSummary = gradeRangeText(event.eligibleGrades) || "All grades";
                 const gradeTitle =
                   event.eligibleGrades?.length > 0
                     ? event.eligibleGrades.join(", ")
@@ -562,7 +552,7 @@ export default function SchoolOwnedEventsManager({
                           </span>
                         </div>
                         <p className="mt-1 text-sm text-muted">
-                          <AppDate value={event.date} fallback="No date" />, {isTeamEvent ? "teams" : "one by one"},{" "}
+                          <AppDate value={event.date} fallback="No date" />{whenLine(event)}, {isTeamEvent ? "teams" : "one by one"},{" "}
                           <span title={gradeTitle}>{gradeSummary}</span>
                         </p>
                         <p className="mt-1 line-clamp-2 text-sm text-ink">{event.description}</p>
@@ -574,7 +564,7 @@ export default function SchoolOwnedEventsManager({
                           </p>
                         ) : (
                         <p className="mt-2 text-sm text-ink">
-                          <strong>{registered}{capacity ? ` of ${capacity}` : ""}</strong> {getEventUnitLabel(event)} joined
+                          <strong>{registered}{capacity ? ` of ${capacity}` : ""}</strong> {getEventUnitLabel(event, capacity || registered)} joined
                           {isOrganizer && (
                             <>, <strong>{event.schoolCounts?.approved || 0}</strong> schools taking part, {event.schoolCounts?.pending || 0} waiting</>
                           )}
@@ -589,7 +579,7 @@ export default function SchoolOwnedEventsManager({
                                 </li>
                               ))}
                             </ol>
-                            <p className="mt-1 text-sm text-muted">Next: {nextAction}</p>
+                            {nextAction && <p className="mt-1 text-sm text-muted">Next: {nextAction}</p>}
                           </>
                         )}
                       </div>

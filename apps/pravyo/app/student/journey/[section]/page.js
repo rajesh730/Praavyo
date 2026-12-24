@@ -32,7 +32,7 @@ export default async function StudentProfileSectionPage({ params }) {
         <PageHeader title={PROFILE_SECTIONS[section]} />
         {section === "manage" ? (
           <div className="space-y-4"><StudentPhotoEditor /><StudentPublicProfileCard /></div>
-        ) : section === "portfolio" ? <MyPortfolio role="STUDENT" />
+        ) : section === "portfolio" ? <MyPortfolio role="STUDENT" withoutSchool={Boolean(independent)} />
           : section === "talent" ? <StudentTalentDiscoveryCard />
           : <StudentRecords kind={section} independent={Boolean(independent)} lifelong={Boolean(lifelong)} />}
       </div>

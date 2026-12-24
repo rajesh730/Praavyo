@@ -84,6 +84,9 @@ function publishQuietly(parentId, payload) {
  * Callers pass ids obtained from trusted server records. This function still
  * revalidates each active parent/student link and derives school from Student,
  * keeping a caller mistake from crossing family or school boundaries.
+ *
+ * A target may carry its own `title` and `body` (each child's own words);
+ * otherwise the shared ones are used.
  */
 export async function createParentNotificationsForTargets({
   targets = [],
@@ -101,20 +104,16 @@ export async function createParentNotificationsForTargets({
   enforceCategoryPermission = true,
 }) {
   const notificationType = normalizeType(type || category);
-  const cleanTitle = String(title || "").trim().slice(0, 180);
-  const cleanBody = String(body || message || "").trim().slice(0, 1000);
 
-  if (!cleanTitle || !cleanBody || !Array.isArray(targets) || targets.length === 0) {
-    return { sent: 0, notificationIds: [] };
-  }
-
-  const normalizedTargets = targets
+  const normalizedTargets = (Array.isArray(targets) ? targets : [])
     .map((target) => ({
       ...target,
       parentId: String(target?.parentId || "").trim(),
       studentId: String(target?.studentId || "").trim(),
+      title: String(target?.title || title || "").trim().slice(0, 180),
+      body: String(target?.body || body || message || "").trim().slice(0, 1000),
     }))
-    .filter((target) => target.parentId && target.studentId);
+    .filter((target) => target.parentId && target.studentId && target.title && target.body);
 
   if (normalizedTargets.length === 0) {
     return { sent: 0, notificationIds: [] };
@@ -199,9 +198,9 @@ export async function createParentNotificationsForTargets({
         category: notificationType,
         type: notificationType,
         priority,
-        title: cleanTitle,
-        message: cleanBody,
-        body: cleanBody,
+        title: target.title,
+        message: target.body,
+        body: target.body,
         href: targetActionUrl,
         actionUrl: targetActionUrl,
         entityId: targetEntityId,

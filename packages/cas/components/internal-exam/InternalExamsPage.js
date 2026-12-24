@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { CalendarDays, ClipboardList, ListChecks, RefreshCw, Users, Lock as FaLock, Pen as FaPen, Plus as FaPlus, Send as FaPaperPlane, Trash2 as FaTrash, Unlock as FaUnlock, PenLine, Award } from 'lucide-react';
+import { CalendarDays, ClipboardList, ListChecks, RefreshCw, Users, Lock as FaLock, Pen as FaPen, Plus as FaPlus, Send as FaPaperPlane, Trash2 as FaTrash, PenLine, Award } from 'lucide-react';
 import { useCas } from '../layout/CasLayout.js';
 import { useCasMutation } from '../../lib/client/useCas.js';
 import { Alert, Badge, Button, Card, EmptyState, PageHeader, Spinner } from '../ui/Kit.js';
@@ -25,7 +25,7 @@ export default function InternalExamsPage() {
   const { actor, t } = useCas();
   const filters = useInternalExamFilters({ withSection: false });
   const { academicYear, grade, exams, examsQuery } = filters;
-  const { run, pending, error, success, setSuccess } = useCasMutation();
+  const { run, pending, error, success } = useCasMutation();
   // null = closed, 'new' = create form, an exam id = editing that exam.
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_EXAM_FORM);
@@ -75,23 +75,6 @@ export default function InternalExamsPage() {
     if (result.ok) examsQuery.reload();
   }
 
-  // { exam, publish: true | false } while a confirmation is open.
-  const [confirming, setConfirming] = useState(null);
-
-  async function changePublishing() {
-    const { exam, publish } = confirming;
-    setConfirming(null);
-    const result = await run('/api/cas/internal-exams/publish', { method: 'POST', body: { exam: exam.id, publish } });
-    if (result.ok) {
-      setSuccess(publish
-        ? t(`${exam.name} published: ${result.data?.published || 0} report cards sent to students and parents. The marks are now locked.`, `${exam.name} प्रकाशित भयो। अङ्क अब लक छन्।`)
-        : result.data?.followsCurrentStructure === false
-          ? t(`${exam.name} unpublished and fully editable. Some marks do not fit the current assessment structure, so it keeps its published structure until you correct them and choose "Use current structure".`, `${exam.name} अप्रकाशित भयो। केही अङ्क हालको संरचनामा मिल्दैनन्; सच्याएपछि "हालको संरचना प्रयोग" छान्नुहोस्।`)
-          : t(`${exam.name} unpublished. Its report cards were removed, and its marks, attendance, activities and structure are editable again.`, `${exam.name} अप्रकाशित भयो। अङ्क, हाजिरी, क्रियाकलाप र संरचना फेरि सम्पादन गर्न मिल्छ।`));
-      examsQuery.reload();
-    }
-  }
-
   /** An unpublished exam still on its published structure follows the current one again. */
   async function applyCurrentStructure(exam) {
     const result = await run('/api/cas/internal-exams/scheme', { method: 'POST', body: { exam: exam.id } }, {
@@ -114,16 +97,6 @@ export default function InternalExamsPage() {
         ))}
       </div>
       {activeTab === 'exams' && <InternalExamFilterBar filters={filters} t={t} showExam={false} withSection={false} />}
-      {confirming && (
-        <PublishingDialog
-          t={t}
-          exam={confirming.exam}
-          grade={grade}
-          publish={confirming.publish}
-          onCancel={() => setConfirming(null)}
-          onConfirm={changePublishing}
-        />
-      )}
       <Alert tone="danger">{error}</Alert>
       <Alert tone="success">{success}</Alert>
 
@@ -186,15 +159,11 @@ export default function InternalExamsPage() {
                           <Users size={14} aria-hidden /> {t('Teachers', 'शिक्षक')}
                         </Button>
                       )}
-                      {canEdit && (exam.published ? (
-                        <Button variant="secondary" className="btn-sm" disabled={pending} onClick={() => setConfirming({ exam, publish: false })}>
-                          <FaUnlock size={14} aria-hidden /> {t('Unpublish', 'अप्रकाशित')}
-                        </Button>
-                      ) : (
-                        <Button className="btn-sm max-sm:order-first max-sm:col-span-2" disabled={pending} onClick={() => setConfirming({ exam, publish: true })}>
-                          <FaPaperPlane size={14} aria-hidden /> {t('Publish results', 'नतिजा प्रकाशित')}
-                        </Button>
-                      ))}
+                      {canEdit && (
+                        <Link href={`/school/internal-exam/exams/publish?exam=${exam.id}`} className="btn btn-primary btn-sm max-sm:order-first max-sm:col-span-2">
+                          <FaPaperPlane size={14} aria-hidden /> {t('Publish results', 'नतिजा प्रकाशन')}
+                        </Link>
+                      )}
                       {canEdit && !exam.published && (
                         <>
                           {(exam.pinned || exam.oldSplit) && (
@@ -216,48 +185,5 @@ export default function InternalExamsPage() {
         </Card>
       )}
     </>
-  );
-}
-
-/** Publish or unpublish one internal exam, after an explicit tick. */
-function PublishingDialog({ t, exam, grade, publish, onCancel, onConfirm }) {
-  const [checked, setChecked] = useState(false);
-  const points = publish
-    ? [
-      t('Every student’s report card goes to them and their parents straight away.', 'हरेक विद्यार्थीको नतिजा पत्र तुरुन्तै विद्यार्थी र अभिभावकलाई पठाइन्छ।'),
-      t('Every mark must be entered (or the student marked absent) first.', 'पहिले सबै अङ्क प्रविष्ट भएको हुनुपर्छ।'),
-      t('The marks, attendance and activities lock. Nobody can change them until you unpublish here.', 'अङ्क, हाजिरी र क्रियाकलाप लक हुन्छन्।'),
-    ]
-    : [
-      t(`The published report cards for ${grade} are removed. Students and parents stop seeing them.`, `${grade} का प्रकाशित नतिजा पत्र हट्छन्।`),
-      t('The marks are kept and unlock, so teachers and the school can correct them.', 'अङ्क सुरक्षित रहन्छन् र सच्याउन खुला हुन्छन्।'),
-      t('When the corrections are done, publish the exam again here.', 'सच्याएपछि यहीँबाट फेरि प्रकाशित गर्नुहोस्।'),
-    ];
-  return (
-    <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="internal-publishing-title">
-      <div className="modal-panel">
-        <h2 id="internal-publishing-title" className="text-lg font-semibold text-ink">
-          {publish
-            ? t(`Publish ${exam.name} for ${grade}?`, `${grade} को ${exam.name} प्रकाशित गर्ने?`)
-            : t(`Unpublish ${exam.name} for ${grade}?`, `${grade} को ${exam.name} अप्रकाशित गर्ने?`)}
-        </h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
-          {points.map((point) => <li key={point}>{point}</li>)}
-        </ul>
-        <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-sm text-ink">
-          <input type="checkbox" className="mt-0.5" checked={checked} onChange={(event) => setChecked(event.target.checked)} />
-          {publish
-            ? t('I have checked these results on the Results screen and they are correct.', 'मैले नतिजा जाँचेँ र सही छन्।')
-            : t('I understand students and parents will lose access until it is published again.', 'फेरि प्रकाशित नभएसम्म विद्यार्थी र अभिभावकले हेर्न पाउँदैनन् भन्ने बुझेँ।')}
-        </label>
-        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" onClick={onCancel}>{t('Cancel', 'रद्द गर्नुहोस्')}</Button>
-          <Button variant={publish ? 'primary' : 'danger'} disabled={!checked} onClick={onConfirm}>
-            {publish ? <FaPaperPlane aria-hidden /> : <FaUnlock aria-hidden />}
-            {publish ? t('Publish results', 'नतिजा प्रकाशित गर्नुहोस्') : t('Unpublish exam', 'परीक्षा अप्रकाशित गर्नुहोस्')}
-          </Button>
-        </div>
-      </div>
-    </div>
   );
 }

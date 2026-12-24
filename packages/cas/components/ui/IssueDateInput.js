@@ -5,6 +5,19 @@ import { Calendar as FaCalendar } from 'lucide-react';
 import { formatAdDate, formatBsDate, formatBsNumeric, normalizeCalendar, parseBsNumeric } from '@pravyo/core/nepaliDate';
 import NepaliCalendar, { dateOfIso, isoOfDate } from './NepaliCalendar.js';
 
+/** Midday of a stored B.S. date ("2083/09/10"), or null. */
+function dayOf(value) {
+  const parsed = parseBsNumeric(value);
+  return parsed ? new Date(parsed.ad.getFullYear(), parsed.ad.getMonth(), parsed.ad.getDate(), 12) : null;
+}
+
+/** A stored issue date in words, in the viewer's calendar; '' when there is none. */
+export function issueDateWords(value, calendar) {
+  const day = dayOf(value);
+  if (!day) return '';
+  return normalizeCalendar(calendar) === 'BS' ? formatBsDate(day) : formatAdDate(day);
+}
+
 /**
  * A B.S. issue date: typed as YYYY/MM/DD, or picked from the school's
  * calendar (fully Nepali under the BS setting, English under AD). Whichever
@@ -15,8 +28,7 @@ export default function IssueDateInput({ value, onChange, calendar, t, ...rest }
   const system = normalizeCalendar(calendar);
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
-  const parsed = parseBsNumeric(value);
-  const ad = parsed ? new Date(parsed.ad.getFullYear(), parsed.ad.getMonth(), parsed.ad.getDate(), 12) : null;
+  const ad = dayOf(value);
   const selectedIso = ad ? isoOfDate(ad) : '';
 
   useEffect(() => {
@@ -33,29 +45,31 @@ export default function IssueDateInput({ value, onChange, calendar, t, ...rest }
   }, [open]);
 
   // Under the typed numbers, the date in words in the viewer's calendar.
-  const hint = ad ? (system === 'BS' ? formatBsDate(ad) : formatAdDate(ad)) : '';
+  const hint = issueDateWords(value, calendar);
 
   return (
     <span ref={wrapRef} className="relative block">
-      <input
-        className="w-full"
-        style={{ paddingRight: '2.5rem' }}
-        inputMode="numeric"
-        maxLength={10}
-        placeholder="2083/06/08"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        {...rest}
-      />
-      <button
-        type="button"
-        className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-ink"
-        aria-label={t('Choose issue date from calendar', 'क्यालेन्डरबाट जारी मिति छान्नुहोस्')}
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        <FaCalendar aria-hidden className="h-4 w-4" />
-      </button>
+      <span className="relative block">
+        <input
+          className="w-full"
+          style={{ paddingRight: '2.5rem' }}
+          inputMode="numeric"
+          maxLength={10}
+          placeholder="2083/06/08"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          {...rest}
+        />
+        <button
+          type="button"
+          className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-ink"
+          aria-label={t('Choose issue date from calendar', 'क्यालेन्डरबाट जारी मिति छान्नुहोस्')}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <FaCalendar aria-hidden className="h-4 w-4" />
+        </button>
+      </span>
       {hint && <span className="mt-1 block text-xs text-muted" lang={system === 'BS' ? 'ne' : undefined}>{hint}</span>}
 
       {open && (

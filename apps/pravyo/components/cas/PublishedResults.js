@@ -1,6 +1,7 @@
 'use client';
 import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from 'react';
+import { translate } from '@/lib/parents/parentI18n';
 import { useParentApp } from '@/components/parent/ParentAppContext';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import Report from './Report';
@@ -16,8 +17,8 @@ import { StudentLearningSwitch } from './StudentProgress';
  * previews and prints on its own Student Result screen.
  */
 export function ParentResults({ reportId }) {
-  const { selectedChildId } = useParentApp();
-  return <Results key={`${selectedChildId}:${reportId || ''}`} childId={selectedChildId} reportId={reportId} role="parent" />;
+  const { selectedChildId, t, preferences } = useParentApp();
+  return <Results key={`${selectedChildId}:${reportId || ''}`} childId={selectedChildId} reportId={reportId} role="parent" t={t} calendar={preferences.calendarPreference} />;
 }
 export function StudentResults({ reportId }) { return <DashboardLayout><Results role="student" reportId={reportId} /></DashboardLayout>; }
 
@@ -36,7 +37,10 @@ function usePublished(childId, reportId, enabled) {
   return state;
 }
 
-function Results({ role, childId, reportId }) {
+// Students read English; a parent reads the language they chose.
+const english = (key, params) => translate('en', key, params);
+
+function Results({ role, childId, reportId, t = english, calendar }) {
   const ready = role !== 'parent' || Boolean(childId);
   const list = usePublished(childId, null, ready);
   const reports = list.data || [];
@@ -44,30 +48,29 @@ function Results({ role, childId, reportId }) {
   const open = usePublished(childId, openId, ready && Boolean(openId));
 
   if (list.error) return <p role="alert">{list.error}</p>;
-  if (!list.data) return <p role="status">Loading student result…</p>;
+  if (!list.data) return <p role="status">{t('common.loading')}</p>;
 
   return <section className={styles.page}>
     {role === 'parent' ? <LearningSwitch /> : <StudentLearningSwitch />}
     <header className={styles.header}>
-      <h1>Results</h1>
-      <p lang="ne">विद्यार्थी नतिजा</p>
-      {reports.length > 1 && <nav className={styles.years} aria-label="Published results">
+      <h1>{t('progress.results')}</h1>
+      {reports.length > 1 && <nav className={styles.years} aria-label={t('results.published')}>
         {reports.map(report => <a key={report._id} href={`/${role}/learning/cas/${report._id}`}
           aria-current={report._id === openId ? 'page' : undefined}>
           {[
-            report.kind === 'INTERNAL' ? 'Internal exam' : 'CAS',
+            report.kind === 'INTERNAL' ? t('results.internal') : 'CAS',
             report.snapshot?.examTitle || academicYearDisplayLabel(
               report.snapshot?.academicYear?.label,
-              { yearStart: report.snapshot?.academicYear?.yearStart },
+              { yearStart: report.snapshot?.academicYear?.yearStart, calendar },
             ),
             report.snapshot?.student?.grade,
-          ].filter(Boolean).join(' · ') || 'Result'}
+          ].filter(Boolean).join(' · ') || t('results.result')}
         </a>)}
       </nav>}
     </header>
-    {!reports.length && !reportId ? <p className={styles.empty}>No result has been published yet. It will appear here as soon as the school publishes it.</p>
+    {!reports.length && !reportId ? <p className={styles.empty}>{t('results.none')}</p>
       : open.error ? <p role="alert">{open.error}</p>
-      : !open.data ? <p role="status">Loading report card…</p>
-      : <div className={styles.report}><Report report={open.data} /></div>}
+      : !open.data ? <p role="status">{t('common.loading')}</p>
+      : <div className={styles.report}><Report report={open.data} t={t} /></div>}
   </section>;
 }

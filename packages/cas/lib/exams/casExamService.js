@@ -1,6 +1,7 @@
 import connectDB from '@pravyo/db';
 import { EXAMINED_FILTER } from '@pravyo/core/subjectScope';
 import CasExam from '@pravyo/db/models/cas/CasExam';
+import CasNotAttempted from '@pravyo/db/models/cas/CasNotAttempted';
 import CasThemeExam from '@pravyo/db/models/cas/CasThemeExam';
 import CasSubject from '@pravyo/db/models/cas/CasSubject';
 import CasLearningOutcome from '@pravyo/db/models/cas/CasLearningOutcome';
@@ -28,15 +29,7 @@ function serializeExam(exam) {
     status: exam.status,
     isCurrent: Boolean(exam.isCurrent) && exam.status === 'ACTIVE',
     academicYear: String(exam.academicYear),
-    ...missingWorkOf(exam),
   };
-}
-
-/** The exam's rule for marks still missing at "Publish anyway" (see CasExam). */
-export function missingWorkOf(exam) {
-  return exam?.missingWork === 'DEFAULT_LEVEL'
-    ? { missingWork: 'DEFAULT_LEVEL', missingWorkLevel: Number(exam.missingWorkLevel) || 0 }
-    : { missingWork: 'ABSENT', missingWorkLevel: 0 };
 }
 
 /**
@@ -156,7 +149,6 @@ export async function createExam(actor, input) {
     name,
     reportTitle: data.reportTitle || name,
     issueDate: data.issueDate,
-    ...(data.missingWork ? missingWorkOf(data) : {}),
     createdBy: actor.id,
   });
   return serializeExam(exam);
@@ -196,8 +188,6 @@ export async function updateExam(actor, input) {
   if (Object.hasOwn(data, 'reportTitle')) exam.reportTitle = data.reportTitle || name;
   const issueDateChanged = Object.hasOwn(data, 'issueDate') && data.issueDate !== exam.issueDate;
   if (Object.hasOwn(data, 'issueDate')) exam.issueDate = data.issueDate;
-  // Only affects results published from now on; published cards are frozen.
-  if (data.missingWork) Object.assign(exam, missingWorkOf(data));
   await exam.save();
   // The issue date is managed here, not per card: carry a change onto every
   // report card already made for this exam, published ones included, in the
@@ -284,6 +274,7 @@ export async function deleteExam(actor, input) {
   }
   await CasThemeExam.deleteMany({ school: actor.school, exam: exam._id });
   await CasExamTeacherAssignment.deleteMany({ school: actor.school, exam: exam._id });
+  await CasNotAttempted.deleteMany({ school: actor.school, exam: exam._id });
   await CasExam.deleteOne({ _id: exam._id, school: actor.school });
   return { id: String(exam._id), deleted: true };
 }

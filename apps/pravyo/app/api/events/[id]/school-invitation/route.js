@@ -9,6 +9,9 @@ import { isAfterEndOfDay, isBeforeToday } from "@pravyo/core/eventDates";
 import { buildInvitationLifecycle, recordLifecycleAudit } from "@/lib/shared/lifecycle";
 import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
 import { publishEventRealtimeUpdate } from "@/lib/events/eventRealtime";
+import { removeStudentsFromCompetition } from "@/lib/events/competitionFlow";
+import { describeEventForFamilies } from "@/lib/events/eventCatalog";
+import { notifyEventRemoval, registeredStudentIds } from "@/lib/notifications/eventRegistrationNotifications";
 import { ensureEventNotice } from "@/lib/events/eventNotices";
 import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
 import { getRegistrationLockMessage } from "@pravyo/core/eventWorkflow";
@@ -168,7 +171,7 @@ export async function PUT(req, props) {
     }
 
     const event = await Event.findById(params.id).select(
-      "title date registrationDeadline registrationClosedAt registrationClosedReason eligibleGrades eventScope lifecycleStatus status ownerType ownerId createdBy"
+      "title description date startTime endTime location registrationDeadline registrationClosedAt registrationClosedReason eligibleGrades eventScope eventWorkflowStatus resultsPublished lifecycleStatus status ownerType ownerId createdBy"
     );
     if (!event) {
       return NextResponse.json({ message: "Event not found" }, { status: 404 });
@@ -191,24 +194,26 @@ export async function PUT(req, props) {
     }
 
     let withdrawnCount = 0;
+    let withdrawnStudents = [];
     if (action !== "approve") {
       const activeParticipationCount = await ParticipationRequest.countDocuments({
         event: params.id,
         school: session.user.id,
-        status: { $in: ["PENDING", "APPROVED", "ENROLLED", "REJECTED"] },
+        status: { $in: ["PENDING", "APPROVED", "ENROLLED"] },
       });
 
-      if (activeParticipationCount > 0 && (isEventPassed || isRegistrationClosed)) {
+      if (activeParticipationCount > 0 && (isEventPassed || isRegistrationClosed || registrationLockMessage)) {
         return NextResponse.json(
           {
             message:
-              "Registration is closed, so this school team can no longer be withdrawn by changing the school decision.",
+              "Joining is closed and your students are on the list, so your school can no longer leave this event.",
           },
           { status: 400 }
         );
       }
 
       if (activeParticipationCount > 0) {
+        withdrawnStudents = await registeredStudentIds(params.id, session.user.id);
         const result = await ParticipationRequest.deleteMany({
           event: params.id,
           school: session.user.id,
@@ -216,6 +221,7 @@ export async function PUT(req, props) {
         });
         withdrawnCount = result.deletedCount || 0;
 
+        await removeStudentsFromCompetition({ eventId: params.id, studentIds: withdrawnStudents });
         await Event.updateOne(
           { _id: params.id },
           { $pull: { participants: { school: session.user.id } } }
@@ -262,13 +268,19 @@ export async function PUT(req, props) {
           event,
           schoolId: session.user.id,
           authorId: session.user.id,
-          title: `New platform event: ${event.title}`,
-          content:
-            "Your school has approved a platform event. Open Student Events to view the details and follow updates.",
+          // Read by families as much as students: say what it is and when.
+          title: `New event: ${event.title}`,
+          content: describeEventForFamilies(event),
         });
       } catch (noticeError) {
         console.error("Create Platform Event Student Notice Error:", noticeError);
       }
+    }
+
+    if (withdrawnStudents.length) {
+      runAfterResponse(() =>
+        notifyEventRemoval({ event, schoolId: session.user.id, studentIds: withdrawnStudents, schoolLeft: true })
+      );
     }
 
     if (event.ownerType === "ORGANIZER") {

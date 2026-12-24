@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRememberedState } from '@pravyo/ui/rememberedState';
-import { Download as FaDownload, Printer as FaPrint } from 'lucide-react';
+import { Download as FaDownload, Pencil, Printer as FaPrint } from 'lucide-react';
 import StudentSearchBox from '../ui/StudentSearchBox.js';
 import { useCas } from '../layout/CasLayout.js';
 import { useCasQuery } from '../../lib/client/useCas.js';
 import { downloadPdfFromPage } from '../../lib/client/pdfDownload.js';
+import { PUBLISH_KINDS } from '../../lib/client/publishGrades.js';
 import { sectionsForGrade } from '../../lib/assessment/casSections.js';
 import ReportCard from '../report/ReportCard.js';
 import FilterFold from '../ui/FilterFold.js';
@@ -27,7 +29,7 @@ const WHOLE_YEAR = 'WHOLE_YEAR';
  * one at a time.
  */
 export default function PublishedResultsPage() {
-  const { school, years, academicYear, setYearId, lang } = useCas();
+  const { school, years, academicYear, setYearId, lang, t } = useCas();
   const grades = school?.grades || [];
   // Filters are remembered until the page is refreshed.
   const [chosenGrade, setChosenGrade] = useRememberedState('cas-published:grade', '');
@@ -172,6 +174,12 @@ export default function PublishedResultsPage() {
                   <div className="cas-print-hide mx-auto mb-2 flex max-w-[210mm] flex-wrap items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-ink">{studentLabel(report)}</span>
                     <div className="flex flex-wrap gap-2">
+                      {/* A whole-year card has no exam, so no marks of its own to correct. */}
+                      {report.exam && (
+                        <Link href={PUBLISH_KINDS.CAS.screens.correct(report.id)} className="btn btn-secondary inline-flex items-center gap-2 font-semibold">
+                          <Pencil size={14} aria-hidden /> {t('Correct', 'सच्याउनुहोस्')}
+                        </Link>
+                      )}
                       <a href={publishedHref([report], lang, true, format)} target="_blank" rel="noopener noreferrer" className="btn btn-secondary inline-flex items-center gap-2 font-semibold">
                         <FaPrint className="text-xs" /> Print
                       </a>

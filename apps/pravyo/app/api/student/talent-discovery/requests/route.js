@@ -26,15 +26,19 @@ export const PATCH = defineRoute({ roles: ["STUDENT"], errorMessage: "Failed to 
   const requestId = String(body?.requestId || "");
   const decision = String(body?.decision || "").toUpperCase();
   if (!mongoose.Types.ObjectId.isValid(requestId) || !["ACCEPT", "DECLINE"].includes(decision)) throw new APIError("Choose a valid opportunity and decision", 400, "VALIDATION_ERROR");
-  const student = await Student.findOne(buildOwnRecordsLookupForSession(session)).select("_id").lean();
+  const student = await Student.findOne(buildOwnRecordsLookupForSession(session)).select("_id name").lean();
   if (!student) throw new APIError("Student profile not found", 404, "NOT_FOUND");
-  const row = await TalentDiscoveryRequest.findOne({ _id: requestId, student: student._id, status: "PENDING_STUDENT" });
+  const row = await TalentDiscoveryRequest.findOne({ _id: requestId, student: student._id, status: "PENDING_STUDENT" }).populate("organizer", "name organizationName");
   if (!row) throw new APIError("Talent opportunity not found", 404, "NOT_FOUND");
   row.status = decision === "ACCEPT" ? "ACCEPTED" : "DECLINED";
   row.studentDecisionAt = new Date();
   row.acceptedAt = decision === "ACCEPT" ? new Date() : null;
   await row.save();
-  runAfterResponse(() => notifyTalentOrganizerOfStudentDecision(row, { accepted: decision === "ACCEPT" }));
+  runAfterResponse(() => notifyTalentOrganizerOfStudentDecision(row, {
+    accepted: decision === "ACCEPT",
+    organizerName: row.organizer?.organizationName || row.organizer?.name,
+    studentName: student.name,
+  }));
   return successResponse(200, decision === "ACCEPT" ? "Opportunity accepted" : "Opportunity declined", { status: row.status });
 });
 

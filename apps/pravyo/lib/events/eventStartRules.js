@@ -68,9 +68,7 @@ export function getEventStartState(event, requests = [], now = new Date()) {
       ...base,
       canStart: false,
       mode: "AUTO",
-      reason: `This event goes live automatically when registration closes on ${new Date(
-        event.registrationDeadline
-      ).toLocaleDateString()}.`,
+      reason: "You can start the rounds after the last day to join.",
     };
   }
 

@@ -32,7 +32,6 @@ import {
 // it does not decide who may enter an event. See docs/architecture/system-architecture.md §2.
 import {
   applyDefaultTeamNames,
-  capacityViolation,
   countActiveTeams,
   getPlatformInvitationBlocker,
   normalizeParticipationFormat,
@@ -42,7 +41,9 @@ import {
   validateMultiTeamPayload,
   validateTeamSelection,
 } from "@/lib/events/eventParticipation";
-import { newlyRegisteredStudents, notifyEventRegistration, registeredStudentIds } from "@/lib/notifications/eventRegistrationNotifications";
+import { enterSchoolStudent, leaveSchoolEntry, removeFromSchoolList } from "@/lib/events/schoolEntry";
+import { newlyRegisteredStudents, notifyEventRegistration, notifyEventRemoval, notifyFamilyEntry, registeredStudentIds } from "@/lib/notifications/eventRegistrationNotifications";
+import { notifyOrganizerOfEntries } from "@/lib/notifications/organizerInbox";
 import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
 import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
 import { joinAsIndependent, studentsEnteredAlone, withdrawIndependent } from "@/lib/events/independentEntry";
@@ -51,12 +52,28 @@ import { joinAsIndependent, studentsEnteredAlone, withdrawIndependent } from "@/
 // Only students this save added hear about it, never those already in.
 async function tellNewlyRegistered(event, schoolId, before) {
   const studentIds = await newlyRegisteredStudents(event._id, schoolId, before);
-  if (studentIds.length) runAfterResponse(() => notifyEventRegistration({ event, schoolId, studentIds }));
+  if (!studentIds.length) return;
+  runAfterResponse(() => Promise.all([
+    notifyEventRegistration({ event, schoolId, studentIds }),
+    notifyOrganizerOfEntries({ event, count: studentIds.length }),
+  ]));
+}
+
+/** Students this save took off the list hear about it too. */
+async function tellRemoved(event, schoolId, before) {
+  const now = new Set(await registeredStudentIds(event._id, schoolId));
+  const studentIds = before.filter((id) => !now.has(id));
+  if (!studentIds.length) return;
+  runAfterResponse(() => Promise.all([
+    notifyEventRemoval({ event, schoolId, studentIds }),
+    notifyOrganizerOfEntries({ event, count: studentIds.length, left: true }),
+  ]));
 }
 
 function independentAnswer(result, kind, event, student) {
   if (result.status !== 200) return errorResponse(result.status, result.message, result.code);
   publishEventRealtimeUpdate(kind, { event, studentId: student._id });
+  if (result.changed) runAfterResponse(() => notifyOrganizerOfEntries({ event, left: kind === "participation-withdrawn" }));
   return successResponse(200, result.message, result.data);
 }
 
@@ -135,148 +152,24 @@ export async function POST(req, { params }) {
         );
       }
 
-      if (event.eligibleGrades && event.eligibleGrades.length > 0) {
-        if (!gradeListContains(event.eligibleGrades, student.grade)) {
-          return errorResponse(
-            403,
-            `This event is for ${event.eligibleGrades.join(", ")}.`
-          );
-        }
-      }
-
-      if ((await studentsEnteredAlone(eventId, [student._id])).size) {
-        return successResponse(200, "You are already enrolled in this event.", { status: "APPROVED" });
-      }
-
-      const existingRequest = await ParticipationRequest.findOne({
-        student: student._id,
-        event: eventId,
-        school: schoolId,
-      });
-
-      if (
-        existingRequest &&
-        ACTIVE_PARTICIPATION_REQUEST_STATUSES.includes(existingRequest.status)
-      ) {
-        return successResponse(200, "You are already enrolled in this event.", {
-          status: existingRequest.status,
-        });
-      }
-
-      if (event.maxParticipantsPerSchool) {
-        const existingSchoolCount = await ParticipationRequest.countDocuments({
-          event: eventId,
-          school: schoolId,
-          status: { $in: ACTIVE_PARTICIPATION_REQUEST_STATUSES },
-        });
-
-        if (existingSchoolCount >= event.maxParticipantsPerSchool) {
-          return errorResponse(
-            400,
-            `Your school has reached the limit of ${event.maxParticipantsPerSchool} students for this event.`
-          );
-        }
-      }
-
-      if (event.maxParticipants) {
-        const existingGlobalCount = await ParticipationRequest.countDocuments({
-          event: eventId,
-          status: { $in: ACTIVE_PARTICIPATION_REQUEST_STATUSES },
-        });
-
-        if (existingGlobalCount >= event.maxParticipants) {
-          return errorResponse(
-            400,
-            `This event has reached its limit of ${event.maxParticipants} students.`
-          );
-        }
-      }
-
-      const now = new Date();
-      const schoolContactInfo = await resolveSchoolContactInfo(schoolId);
-
-      if (existingRequest) {
-        existingRequest.status = "APPROVED";
-        existingRequest.requestedAt = now;
-        existingRequest.approvedAt = now;
-        existingRequest.approvedBy = null;
-        existingRequest.enrollmentConfirmedAt = now;
-        existingRequest.studentNotifiedAt = now;
-        existingRequest.rejectedAt = null;
-        existingRequest.rejectionReason = null;
-        existingRequest.contactPerson =
-          schoolContactInfo.contactPerson || undefined;
-        existingRequest.contactPhone = schoolContactInfo.contactPhone || undefined;
-        await existingRequest.save();
-      } else {
-        const created = await ParticipationRequest.create({
-          student: student._id,
-          event: eventId,
-          school: schoolId,
-          status: "APPROVED",
-          requestedAt: now,
-          approvedAt: now,
-          enrollmentConfirmedAt: now,
-          studentNotifiedAt: now,
-          contactPerson: schoolContactInfo.contactPerson || undefined,
-          contactPhone: schoolContactInfo.contactPhone || undefined,
-        });
-
-        // Race-safe capacity guard: the pre-checks above can both pass under
-        // concurrent self-registrations, so re-verify *after* the insert (which
-        // now counts this row) and roll back if we slipped over a limit.
-        const [schoolActive, globalActive] = await Promise.all([
-          event.maxParticipantsPerSchool
-            ? ParticipationRequest.countDocuments({
-                event: eventId,
-                school: schoolId,
-                status: { $in: ACTIVE_PARTICIPATION_REQUEST_STATUSES },
-              })
-            : Promise.resolve(0),
-          event.maxParticipants
-            ? ParticipationRequest.countDocuments({
-                event: eventId,
-                status: { $in: ACTIVE_PARTICIPATION_REQUEST_STATUSES },
-              })
-            : Promise.resolve(0),
-        ]);
-
-        const violation = capacityViolation({
-          schoolActive,
-          globalActive,
-          maxPerSchool: event.maxParticipantsPerSchool,
-          maxTotal: event.maxParticipants,
-        });
-
-        if (violation) {
-          await ParticipationRequest.deleteOne({ _id: created._id });
-          return errorResponse(400, violation);
-        }
-      }
-
-      const updatedRequests = await ParticipationRequest.find({
-        event: eventId,
-        school: schoolId,
-        status: { $in: ACTIVE_PARTICIPATION_REQUEST_STATUSES },
-      }).select(
-        "status contactPerson contactPhone teamName captainStudent notes student requestedAt approvedAt enrollmentConfirmedAt"
-      );
-      applySchoolParticipationProjection(event, schoolId, updatedRequests);
-      await event.save();
-      await syncApprovedRequestsToRoundOne({
-        eventId,
+      const result = await enterSchoolStudent({
+        event,
+        student,
+        schoolId,
+        contact: await resolveSchoolContactInfo(schoolId),
         createdBy: session.user.id,
       });
+      if (result.status !== 200) return errorResponse(result.status, result.message, result.code);
+      if (!result.joined) return successResponse(200, "You are already enrolled in this event.", result.data);
 
       publishEventRealtimeUpdate("participation-updated", {
         event,
         schoolId,
         studentId: student._id,
       });
+      runAfterResponse(() => Promise.all([notifyFamilyEntry({ event, student, schoolId }), notifyOrganizerOfEntries({ event })]));
 
-      return successResponse(200, "You are enrolled in this event.", {
-        status: "APPROVED",
-      });
+      return successResponse(200, "You are enrolled in this event.", result.data);
     }
 
     // ==========================================
@@ -352,6 +245,7 @@ export async function POST(req, { params }) {
           return errorResponse(400, replacementResult.error);
         }
         await tellNewlyRegistered(event, schoolId, registeredBefore);
+        await tellRemoved(event, schoolId, registeredBefore);
 
         publishEventRealtimeUpdate("participation-updated", {
           event,
@@ -558,6 +452,7 @@ export async function POST(req, { params }) {
       }
 
       await tellNewlyRegistered(event, schoolId, registeredBefore);
+      await tellRemoved(event, schoolId, registeredBefore);
       publishEventRealtimeUpdate("participation-updated", {
         event,
         schoolId,
@@ -690,11 +585,13 @@ export async function DELETE(req, { params }) {
     if (session.user.role === "SCHOOL_ADMIN") {
       const schoolId = session.user.id;
 
+      const registeredBefore = await registeredStudentIds(eventId, schoolId);
       const result = await ParticipationRequest.deleteMany({
         event: eventId,
         school: schoolId,
         status: { $in: ["PENDING", "APPROVED", "ENROLLED", "REJECTED"] },
       });
+      await removeStudentsFromCompetition({ eventId, studentIds: registeredBefore });
 
       applySchoolParticipationProjection(event, schoolId, []);
       await event.save();
@@ -707,6 +604,8 @@ export async function DELETE(req, { params }) {
         event,
         schoolId,
       });
+
+      await tellRemoved(event, schoolId, registeredBefore);
 
       return successResponse(200, "School participation withdrawn", {
         count: result.deletedCount,
@@ -736,43 +635,16 @@ export async function DELETE(req, { params }) {
       return errorResponse(400, "Student school information not found");
     }
 
-    // Find and withdraw the student's own active request.
-    const request = await ParticipationRequest.findOne({
-      student: student._id,
-      event: eventId,
-      school: schoolId,
-      status: { $in: ["PENDING", "APPROVED", "ENROLLED"] },
-    });
-
-    if (!request) {
-      return errorResponse(404, "No active request found to withdraw");
-    }
-
-    request.status = "WITHDRAWN";
-    request.studentNotifiedAt = new Date();
-    await request.save();
-
-    const remainingActiveRequests = await ParticipationRequest.find({
-      event: eventId,
-      school: schoolId,
-      status: { $in: ACTIVE_PARTICIPATION_REQUEST_STATUSES },
-    })
-      .select("student contactPerson contactPhone expectedStudents notes teamName captainStudent")
-      .lean();
-
-    applySchoolParticipationProjection(event, schoolId, remainingActiveRequests);
-    await event.save();
-
-    await removeStudentsFromCompetition({
-      eventId,
-      studentIds: [student._id],
-    });
+    const left = await leaveSchoolEntry({ event, student, schoolId });
+    if (left.status !== 200) return errorResponse(left.status, "No active request found to withdraw");
 
     publishEventRealtimeUpdate("participation-withdrawn", {
       event,
       schoolId,
       studentId: student._id,
     });
+
+    runAfterResponse(() => notifyOrganizerOfEntries({ event, left: true }));
 
     return successResponse(200, "Participation request withdrawn", {
       status: "WITHDRAWN",
@@ -863,6 +735,7 @@ export async function PUT(req, { params }) {
         return errorResponse(400, replacementResult.error);
       }
       await tellNewlyRegistered(event, schoolId, registeredBefore);
+      await tellRemoved(event, schoolId, registeredBefore);
 
       publishEventRealtimeUpdate("participation-updated", {
         event,
@@ -931,14 +804,31 @@ export async function PUT(req, { params }) {
       r.student.toString()
     );
 
+    // Names a student or parent added after this page was opened are not on the
+    // school's screen: saving must not quietly take them off.
+    const onScreen = Array.isArray(body.knownStudentIds) ? new Set(body.knownStudentIds.map(String)) : null;
+
     // Determine to Add and to Remove
     const enteredAlone = await studentsEnteredAlone(eventId, normalizedStudentIds);
     const toAdd = normalizedStudentIds.filter(
       (id) => !existingStudentIds.includes(id) && !enteredAlone.has(id)
     );
-    const toRemove = existingStudentIds.filter(
-      (id) => !normalizedStudentIds.includes(id)
-    );
+    const toRemove = existingRequests
+      .filter((request) => ACTIVE_PARTICIPATION_REQUEST_STATUSES.includes(request.status))
+      .map((request) => String(request.student))
+      .filter((id) => !normalizedStudentIds.includes(id) && (!onScreen || onScreen.has(id)));
+    const joinedMeanwhile = existingRequests.filter(
+      (request) =>
+        ACTIVE_PARTICIPATION_REQUEST_STATUSES.includes(request.status) &&
+        !normalizedStudentIds.includes(String(request.student)) &&
+        !toRemove.includes(String(request.student))
+    ).length;
+    if (event.maxParticipantsPerSchool && normalizedStudentIds.length + joinedMeanwhile > event.maxParticipantsPerSchool) {
+      return errorResponse(
+        409,
+        `${joinedMeanwhile} more ${joinedMeanwhile === 1 ? "student has" : "students have"} joined meanwhile, so this is over the limit of ${event.maxParticipantsPerSchool}. Open the list again and choose.`
+      );
+    }
 
     if (event.maxParticipants && normalizeParticipationFormat(event) !== "TEAM") {
       const globalActiveCount = await ParticipationRequest.countDocuments({
@@ -968,11 +858,7 @@ export async function PUT(req, { params }) {
 
     // Remove students
     if (toRemove.length > 0) {
-      await ParticipationRequest.deleteMany({
-        event: eventId,
-        school: schoolId,
-        student: { $in: toRemove },
-      });
+      await removeFromSchoolList({ eventId, schoolId, studentIds: toRemove });
     }
 
     // Add new students
@@ -1050,6 +936,7 @@ export async function PUT(req, { params }) {
     });
 
     await tellNewlyRegistered(event, schoolId, registeredBefore);
+    await tellRemoved(event, schoolId, registeredBefore);
     publishEventRealtimeUpdate("participation-updated", {
       event,
       schoolId,

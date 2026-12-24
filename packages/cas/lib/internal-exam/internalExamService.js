@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { z } from 'zod';
 import connectDB from '@pravyo/db';
 import CasSubject from '@pravyo/db/models/cas/CasSubject';
@@ -10,9 +11,11 @@ import Teacher from '@pravyo/db/models/Teacher';
 import TeacherTeachingAssignment from '@pravyo/db/models/TeacherTeachingAssignment';
 import { teacherIdsAtSchool } from '@pravyo/db/teacherMemberships';
 import { INTERNAL_EXAMINED_FILTER, studentTakesSubject } from '@pravyo/core/subjectScope';
+import { countsInGpa, creditHoursMessage } from '@pravyo/core/casGrading';
 import { parseBsNumeric } from '@pravyo/core/nepaliDate';
 import { normalizeAttendance, normalizeExtraActivities } from '@pravyo/core/casSupplementary';
 import InternalActivitySet from '@pravyo/db/models/cas/InternalActivitySet';
+import ResultCorrection from '@pravyo/db/models/cas/ResultCorrection';
 import {
   ACTIVITY_ID_PATTERN, MAX_ACTIVITIES, MAX_ACTIVITY_MARKS, activitiesOf, activityLines, activityProblems, activityValue, activityValues, cleanActivities,
 } from '@pravyo/core/internalActivities';
@@ -27,6 +30,7 @@ import {
   FIELD_ID_PATTERN,
   MAX_FIELDS,
   cleanStructure,
+  entryAfter,
   entryColumns,
   entryConflicts,
   entryFromRow,
@@ -39,6 +43,9 @@ import {
 } from '@pravyo/core/internalMarkScheme';
 import { assert, requireSchoolAdmin } from '../http/casAccess.js';
 import { loadAcademicYear, loadGradeSections, loadSchool, loadStudents } from '../shared/casContext.js';
+import { announceResults, cardsAlertedBefore, putAwayAlerts } from '../report/resultAlerts.js';
+import { gradeLine } from '../report/publishStatus.js';
+import { teachersBySubject } from '../exams/casTeacherAssignmentService.js';
 
 /**
  * Internal (school) exams: the school's own written papers for Grades 1–10.
@@ -104,17 +111,18 @@ const examUpdateInput = z.object({
 // other. null clears a value back to "not entered" (never 0).
 const optionalMark = z.union([marksValue, z.null()]).optional();
 const internalKey = z.string().refine((key) => key === DIRECT_INTERNAL_KEY || FIELD_ID_PATTERN.test(key), 'Unknown internal field');
+export const markEntryInput = z.object({
+  student: objectId,
+  subject: objectId,
+  // `marks` is the one-number cell of a subject with no internal part (= theory).
+  marks: optionalMark,
+  theory: optionalMark,
+  internal: z.record(internalKey, z.union([marksValue, z.null()])).optional(),
+  absent: z.boolean().optional(),
+}).strict();
 const marksInput = z.object({
   exam: objectId,
-  entries: z.array(z.object({
-    student: objectId,
-    subject: objectId,
-    // `marks` is the one-number cell of a subject with no internal part (= theory).
-    marks: optionalMark,
-    theory: optionalMark,
-    internal: z.record(internalKey, z.union([marksValue, z.null()])).optional(),
-    absent: z.boolean().optional(),
-  }).strict()).min(1).max(5000),
+  entries: z.array(markEntryInput).min(1).max(5000),
 }).strict();
 
 const structureMarks = z.number().min(0).max(1000);
@@ -167,14 +175,20 @@ const activitiesInput = z.object({
   }).strict()).max(MAX_ACTIVITIES),
 }).strict();
 
+const publishingQuery = z.object({
+  academicYear: objectId.optional(),
+  exam: objectId.optional(),
+  grade: grade.optional(),
+}).strict().refine((query) => query.exam || (query.academicYear && !query.grade), 'Choose an exam');
+
 let indexes = null;
 function ensureIndexes() {
-  indexes ||= Promise.all([InternalExam, InternalExamMark, InternalExamReport, InternalExamRecord, InternalMarkScheme, InternalActivitySet].map((model) => model.createIndexes()))
+  indexes ||= Promise.all([InternalExam, InternalExamMark, InternalExamReport, InternalExamRecord, InternalMarkScheme, InternalActivitySet, ResultCorrection].map((model) => model.createIndexes()))
     .catch((error) => { indexes = null; throw error; });
   return indexes;
 }
 
-async function ready() {
+export async function ready() {
   await connectDB();
   await ensureIndexes();
 }
@@ -350,7 +364,7 @@ async function loadExam(actor, id) {
 /** The grade's active subjects switched on for the internal exam, in register order. */
 async function gradeSubjects(actor, gradeName) {
   return CasSubject.find({ school: actor.school, grade: gradeName, status: 'ACTIVE', ...INTERNAL_EXAMINED_FILTER })
-    .select('grade code titleEn titleNe sequence creditHours kind sections internalMarks')
+    .select('grade code titleEn titleNe sequence creditHours countsInGpa kind sections internalMarks')
     .sort({ sequence: 1, titleEn: 1 })
     .lean();
 }
@@ -506,7 +520,8 @@ export async function createExam(actor, input) {
 /**
  * Edit a school-wide exam. Name, report title and issue date change on every grade's
  * copy, so they stay one exam; subject full marks belong to this grade's
- * copy only. Refused while any grade's results are published.
+ * copy only. While a grade's results are published only the issue date can
+ * change, and it is carried onto the cards already out, as for CAS.
  */
 export async function updateExam(actor, input) {
   requireSchoolAdmin(actor);
@@ -515,19 +530,23 @@ export async function updateExam(actor, input) {
   const exam = await loadExam(actor, id);
   const group = await examGroup(actor, exam);
   const published = group.filter((row) => row.publishedAt);
-  assert(!published.length, `${exam.name} is shared by every grade. Unpublish its results for ${gradeList(published)} before changing it.`, 409);
+  const changesCards = Boolean(overrides)
+    || Object.entries(shared).some(([key, value]) => key !== 'issueDate' && value !== (exam[key] ?? ''));
+  assert(!published.length || !changesCards, `${exam.name} is shared by every grade. Unpublish its results for ${gradeList(published)} before changing it.`, 409);
   if (shared.name && nameKey(shared.name) !== nameKey(exam.name)) {
     const clash = await InternalExam.exists({ school: actor.school, academicYear: exam.academicYear, name: shared.name }).collation(NAME_COLLATION);
     assert(!clash, `An exam named ${shared.name} already exists in this academic year`, 409);
   }
   if (overrides) await assertSubjectsInGrade(actor, exam.grade, overrides);
 
-  if (Object.keys(shared).length) {
-    await InternalExam.updateMany(
-      { school: actor.school, _id: { $in: group.map((row) => row._id) }, publishedAt: null },
-      { $set: shared },
-      { runValidators: true },
-    );
+  const ids = group.map((row) => row._id);
+  const { issueDate: date, ...rest } = shared;
+  if (Object.keys(rest).length) {
+    await InternalExam.updateMany({ school: actor.school, _id: { $in: ids }, publishedAt: null }, { $set: rest }, { runValidators: true });
+  }
+  if (date !== undefined) {
+    await InternalExam.updateMany({ school: actor.school, _id: { $in: ids } }, { $set: { issueDate: date } }, { runValidators: true });
+    await InternalExamReport.updateMany({ school: actor.school, exam: { $in: ids } }, { $set: { 'snapshot.issueDate': date } });
   }
   if (overrides) {
     await InternalExam.updateOne({ _id: exam._id, school: actor.school }, { $set: { subjectFullMarks: overrides } }, { runValidators: true });
@@ -553,19 +572,31 @@ export async function deleteExam(actor, { id }) {
   return { id: String(exam._id), grades: group.map((row) => row.grade) };
 }
 
+/** Who is in the grade and what they are marked on: everything on a sheet but the marks. */
+async function sheetBase(actor, exam) {
+  const year = await loadAcademicYear(actor, String(exam.academicYear));
+  const [subjects, roster, scheme] = await Promise.all([
+    gradeSubjects(actor, exam.grade),
+    loadStudents(actor, { grade: exam.grade, yearStart: year.yearStart, history: Boolean(exam.publishedAt) }),
+    loadScheme(actor, exam.grade),
+  ]);
+  return { year, subjects, roster, scheme };
+}
+
+const examMarks = (actor, exam, session = null) => InternalExamMark.find({ school: actor.school, exam: exam._id })
+  .select('student subject marks theory internal absent').session(session).lean();
+
 /**
  * Everything the mark-entry grid and the results screen need: subjects with
  * their marks structure, students with the subjects each takes, the marks,
  * and each student's computed result.
  */
-async function buildSheet(actor, exam, { section = '', subjectIds = null } = {}) {
-  const year = await loadAcademicYear(actor, String(exam.academicYear));
-  const [allSubjects, roster, markRows, scheme] = await Promise.all([
-    gradeSubjects(actor, exam.grade),
-    loadStudents(actor, { grade: exam.grade, yearStart: year.yearStart, history: Boolean(exam.publishedAt) }),
-    InternalExamMark.find({ school: actor.school, exam: exam._id }).select('student subject marks theory internal absent').lean(),
-    loadScheme(actor, exam.grade),
-  ]);
+async function buildSheet(actor, exam, options) {
+  const [base, markRows] = await Promise.all([sheetBase(actor, exam), examMarks(actor, exam)]);
+  return sheetOf(base, exam, markRows, options);
+}
+
+function sheetOf({ year, subjects: allSubjects, roster, scheme }, exam, markRows, { section = '', subjectIds = null } = {}) {
   const structures = examStructures(exam, scheme, markRows.length > 0);
   // A teacher's sheet holds only their assigned subjects (marks and results too).
   const subjectRows = subjectIds ? allSubjects.filter((row) => subjectIds.has(String(row._id))) : allSubjects;
@@ -578,6 +609,7 @@ async function buildSheet(actor, exam, { section = '', subjectIds = null } = {})
       titleEn: row.titleEn,
       titleNe: row.titleNe || '',
       creditHours: Number.isFinite(row.creditHours) ? row.creditHours : null,
+      countsInGpa: countsInGpa(row),
       fullMarks: totalFullMarks(structure),
       structure,
       columns: entryColumns(structure),
@@ -623,7 +655,7 @@ export async function loadSheet(actor, { exam: examId, section = '' }) {
     return {
       ...subject,
       canEdit: !exam.publishedAt && (access.editSubjects === null || access.editSubjects.has(subject.id)),
-      // Students taking this subject whose marks are complete (or absent).
+      // Students taking this subject who need nothing more entered.
       entered: lines.filter((line) => line?.entered).length,
       partial: lines.filter((line) => line?.partial).length,
       expected: lines.length,
@@ -650,29 +682,73 @@ const hasTwoDecimals = (value) => Math.abs(Math.round(value * 100) - value * 100
  * Save typed marks. Each entry changes only the parts it sends (theory, an
  * internal field, absent); the server checks every value against the
  * subject's structure and works out the totals itself.
+ *
+ * `absent` is "Didn't attempt" the written paper (or the internal part, in a
+ * subject without one): that paper then has no marks, and a mark typed for it
+ * takes "Didn't attempt" off again. Internal marks stay as they are.
+ *
+ * Each mark is read and written in one transaction, so two people typing
+ * different parts of the same student's marks keep both, and a mark saved
+ * while the results are being published is refused (holdExam).
  */
 export async function saveMarks(actor, input) {
   await ready();
   const data = marksInput.parse(input);
   const exam = await loadExam(actor, data.exam);
-  assert(!exam.publishedAt, 'Results are published. Unpublish them to change marks.', 409);
+  assert(!exam.publishedAt, PUBLISHED_MARKS_MESSAGE, 409);
   const access = await examAccess(actor, exam);
   assert(access.canRead, 'Your school has not assigned you a subject in this exam', 403);
-
   const sheet = await buildSheet(actor, exam);
+
+  return mongoose.connection.transaction(async (session) => {
+    const operations = await markOperations(actor, { exam, sheet, access, entries: data.entries }, session);
+    if (!operations.length) return { saved: 0 };
+    const held = await holdExam(actor, exam, session);
+    assert(held, PUBLISHED_MARKS_MESSAGE, 409);
+    // The exam's first marks: from here on it keeps the default splits they were
+    // checked against (see InternalExam.subjectDefaults).
+    if (!held.markScheme && !held.subjectDefaults
+      && !(await InternalExamMark.exists({ school: actor.school, exam: exam._id }).session(session))) {
+      await InternalExam.updateOne({ _id: exam._id, school: actor.school }, { $set: { subjectDefaults: true } }, { session });
+    }
+    await InternalExamMark.bulkWrite(operations, { ordered: true, session });
+    return { saved: operations.length };
+  });
+}
+
+const PUBLISHED_MARKS_MESSAGE = 'These results are published, so their marks are locked. The school can correct one student in Published Results, or unpublish the grade.';
+
+/**
+ * Hold an unpublished exam's marks while a transaction saves or publishes
+ * them: both write the exam's row, so the database lets only one through at a
+ * time. Null once its results are published.
+ */
+function holdExam(actor, exam, session) {
+  return InternalExam.findOneAndUpdate(
+    { _id: exam._id, school: actor.school, publishedAt: null },
+    { $inc: { marksRevision: 1 } },
+    { session, returnDocument: 'after', timestamps: false },
+  ).lean();
+}
+
+/**
+ * What typed `entries` change: the writes for InternalExamMark, each checked
+ * against the subject's structure and keeping the value it replaces.
+ */
+export async function markOperations(actor, { exam, sheet, access, entries }, session) {
   const students = new Map(sheet.students.map((student) => [student.id, student]));
   const subjects = new Map(sheet.subjects.map((subject) => [subject.id, subject]));
   const existingRows = await InternalExamMark.find({
     school: actor.school,
     exam: exam._id,
-    student: { $in: [...new Set(data.entries.map((entry) => entry.student))] },
-    subject: { $in: [...new Set(data.entries.map((entry) => entry.subject))] },
-  }).select('student subject marks theory internal absent').lean();
+    student: { $in: [...new Set(entries.map((entry) => entry.student))] },
+    subject: { $in: [...new Set(entries.map((entry) => entry.subject))] },
+  }).select('student subject marks theory internal absent enteredBy enteredByRole').session(session).lean();
   const existing = new Map(existingRows.map((row) => [`${row.student}:${row.subject}`, row]));
 
   const operations = [];
   const merged = new Map();
-  for (const entry of data.entries) {
+  for (const entry of entries) {
     const student = students.get(entry.student);
     const subject = subjects.get(entry.subject);
     assert(student, 'A student in this list is not enrolled in this grade');
@@ -685,8 +761,6 @@ export async function saveMarks(actor, input) {
     );
 
     const key = `${entry.student}:${entry.subject}`;
-    const before = merged.get(key) || entryFromRow(existing.get(key)) || { theory: null, internal: {}, absent: false };
-    const next = { theory: before.theory, internal: { ...before.internal }, absent: before.absent };
     const columns = new Map(subject.columns.map((column) => [column.key, column]));
     const check = (column, value) => {
       if (value === null) return;
@@ -695,18 +769,11 @@ export async function saveMarks(actor, input) {
       assert(hasTwoDecimals(value), `${student.name}: ${subject.titleEn} ${column.label} can have at most two decimal places`);
     };
 
-    for (const theory of [entry.marks, entry.theory]) {
-      if (theory === undefined) continue;
-      check(columns.get('TH'), theory);
-      next.theory = theory;
-    }
-    for (const [field, value] of Object.entries(entry.internal || {})) {
-      check(columns.get(field), value);
-      if (value === null) delete next.internal[field];
-      else next.internal[field] = value;
-    }
-    if (entry.absent !== undefined) next.absent = entry.absent;
-    merged.set(key, next);
+    // `marks` is the written mark's name in older clients.
+    const theory = entry.theory === undefined ? entry.marks : entry.theory;
+    check(columns.get('TH'), theory ?? null);
+    for (const [field, value] of Object.entries(entry.internal || {})) check(columns.get(field), value);
+    merged.set(key, entryAfter(subject.columns, merged.get(key) || entryFromRow(existing.get(key)), { ...entry, theory }));
   }
 
   for (const [key, next] of merged) {
@@ -728,7 +795,7 @@ export async function saveMarks(actor, input) {
             school: actor.school,
             theory: next.theory,
             internal: next.internal,
-            total: line.entered && !line.absent ? line.obtained : null,
+            total: line.entered ? line.obtained : null,
             absent: next.absent,
             enteredBy: actor.id,
             enteredByRole: actor.role,
@@ -749,14 +816,7 @@ export async function saveMarks(actor, input) {
     });
   }
 
-  // The exam's first marks: from here on it keeps the default splits they were
-  // checked against (see InternalExam.subjectDefaults).
-  if (operations.length && !exam.markScheme && !exam.subjectDefaults
-    && !(await InternalExamMark.exists({ school: actor.school, exam: exam._id }))) {
-    await InternalExam.updateOne({ _id: exam._id, school: actor.school }, { $set: { subjectDefaults: true } });
-  }
-  if (operations.length) await InternalExamMark.bulkWrite(operations, { ordered: true });
-  return { saved: operations.length };
+  return operations;
 }
 
 /**
@@ -904,9 +964,10 @@ export async function useCurrentScheme(actor, { exam: examId }) {
 }
 
 /** Each student's attendance and extra activities for an exam, by student id. */
-async function recordsFor(actor, exam) {
+async function recordsFor(actor, exam, session = null) {
   const rows = await InternalExamRecord.find({ school: actor.school, exam: exam._id })
     .select('student attendance activityMarks extraActivities revision')
+    .session(session)
     .lean();
   return new Map(rows.map((row) => [String(row.student), row]));
 }
@@ -954,7 +1015,6 @@ function snapshotFor({ school, exam, year, student, record, activities = [] }) {
     obtained: result.obtained,
     percent: result.percent,
     gpa: result.gpa,
-    overallGrade: result.overallGrade,
     attendance: normalizeAttendance(record?.attendance),
     // The school's activities with each mark out of its full marks, frozen
     // with the card. `extraActivities` stays for cards read by older code.
@@ -1031,46 +1091,176 @@ export async function loadCards(actor, { exam: examId, section = '' }) {
   }));
 }
 
+/** Who still lacks which mark: one row per student and subject, naming the parts left blank. */
+function missingMarks(sheet) {
+  const subjects = new Map(sheet.subjects.map((subject) => [subject.id, subject]));
+  return sheet.students.flatMap((student) => student.result.subjects.filter((line) => !line.entered).map((line) => {
+    const { columns } = subjects.get(line.id);
+    const entry = sheet.marks[student.id]?.[line.id];
+    const blank = columns.filter((column) => {
+      if (column.part === 'theory') return !entry?.absent && (entry?.theory ?? null) === null;
+      return (entry?.internal?.[column.key] ?? null) === null;
+    });
+    return {
+      student: student.id,
+      name: student.name,
+      rollNumber: student.rollNumber || '',
+      section: student.section || '',
+      subject: line.id,
+      subjectEn: line.titleEn,
+      subjectNe: line.titleNe,
+      assessed: columns.length - blank.length,
+      outcomes: columns.length,
+      parts: blank.map((column) => column.label),
+      // Only a blank written exam can be answered with "Didn't attempt".
+      examBlank: blank.some((column) => column.part === 'theory'),
+    };
+  }));
+}
+
+/**
+ * How ready one grade's copy of the exam is. A student who takes none of its
+ * subjects has no card. Nothing here is published or saved.
+ */
+function publishPlan(sheet) {
+  const students = sheet.students.filter((student) => student.result.subjects.length);
+  const withoutHours = new Set(students.flatMap((student) => student.result.needsCreditHours));
+  return {
+    students,
+    started: students.some((student) => student.result.subjects.some((line) => line.entered || line.partial)),
+    missing: missingMarks(sheet),
+    needsCreditHours: sheet.subjects.filter((subject) => withoutHours.has(subject.id))
+      .map(({ id, titleEn, titleNe }) => ({ id, titleEn, titleNe })),
+  };
+}
+
+/** Where one grade's copy stands: its line, the plan behind it, and how many students it has. */
+async function gradeStanding(actor, exam, teachers) {
+  const scope = { grade: exam.grade, exam: String(exam._id), teachers };
+  if (exam.publishedAt) {
+    const published = await InternalExamReport.countDocuments({ school: actor.school, exam: exam._id, status: 'PUBLISHED' });
+    return { line: gradeLine({ ...scope, published }), missing: [], students: published };
+  }
+  const [base, marks] = await Promise.all([sheetBase(actor, exam), examMarks(actor, exam)]);
+  const { students, ...plan } = publishPlan(sheetOf(base, exam, marks));
+  return { line: gradeLine({ ...scope, ...plan, pending: students.length }), missing: plan.missing, students: base.roster.length };
+}
+
+/**
+ * How far publishing is, for the Publish results page: every grade of one
+ * exam, or with `grade` that grade's check with every missing mark. Any
+ * grade's copy opens the whole exam; with only a year, its newest exam. A
+ * grade with no student in it is left out.
+ */
+export async function loadPublishing(actor, input) {
+  requireSchoolAdmin(actor);
+  const query = publishingQuery.parse(input);
+  await ready();
+  const asked = query.exam ? await loadExam(actor, query.exam) : null;
+  const year = await loadAcademicYear(actor, String(asked?.academicYear || query.academicYear));
+  const yearExams = () => InternalExam.find({ school: actor.school, academicYear: year.id }).sort({ createdAt: 1, _id: 1 }).lean();
+  let rows = await yearExams();
+  const picked = asked || rows.at(-1);
+  if (!picked) return { exam: null, exams: [], grades: [] };
+
+  const inExam = (row) => nameKey(row.name) === nameKey(picked.name);
+  const copyFor = (gradeName) => rows.find((row) => inExam(row) && nameKey(row.grade) === nameKey(gradeName));
+  const grades = query.grade ? [query.grade] : await schoolGrades(actor);
+  const added = grades.filter((gradeName) => !copyFor(gradeName));
+  if (added.length) {
+    for (const gradeName of added) await syncGradeExams(actor, year, gradeName);
+    rows = await yearExams();
+  }
+  const copies = grades.map(copyFor).filter(Boolean);
+  const [teacherRows, activeIds] = await Promise.all([
+    subjectTeacherRows(actor, { grade: { $in: grades } }).select('teacher subject').lean(),
+    teacherIdsAtSchool(actor.school),
+  ]);
+  const teachers = await teachersBySubject(teacherRows, activeIds);
+  const standings = await Promise.all(copies.map((exam) => gradeStanding(actor, exam, teachers)));
+
+  if (query.grade) {
+    assert(copies.length, 'Exam not found', 404);
+    const [{ line, missing }] = standings;
+    return {
+      ...line,
+      name: copies[0].name,
+      issueDate: copies[0].issueDate || '',
+      alreadyPublished: line.published,
+      missing,
+    };
+  }
+  const names = new Map();
+  for (const row of rows) if (!names.has(nameKey(row.name))) names.set(nameKey(row.name), row);
+  return {
+    exam: { id: String(picked._id), name: picked.name, issueDate: picked.issueDate || '', academicYear: String(year.id) },
+    exams: [...names.values()].map((row) => ({ id: String(inExam(row) ? picked._id : row._id), name: row.name })),
+    grades: standings.filter(({ students, line }) => students || line.published).map(({ line }) => line),
+  };
+}
+
+/**
+ * Publish one grade's results. All its cards go out together or none do, and
+ * a mark saved at that moment waits and is then refused (holdExam).
+ */
 export async function publishExam(actor, { exam: examId }) {
   requireSchoolAdmin(actor);
   await ready();
   const exam = await loadExam(actor, examId);
   assert(!exam.publishedAt, 'These results are already published', 409);
-  const [school, sheet, records, activities] = await Promise.all([loadSchool(actor), buildSheet(actor, exam), recordsFor(actor, exam), schoolActivities(actor)]);
-  assert(sheet.students.length, 'No students are enrolled in this grade');
-  const missing = sheet.students.reduce((sum, student) => sum + student.result.subjects.filter((line) => !line.entered).length, 0);
-  assert(!missing, `${missing} mark${missing === 1 ? ' is' : 's are'} still missing. Enter them, or mark the student absent, before publishing.`, 409);
+  const [school, base, activities] = await Promise.all([loadSchool(actor), sheetBase(actor, exam), schoolActivities(actor)]);
 
-  const now = new Date();
-  await InternalExamReport.deleteMany({ school: actor.school, exam: exam._id });
-  await InternalExamReport.insertMany(sheet.students.map((student) => ({
-    school: actor.school,
-    academicYear: sheet.year.id,
-    exam: exam._id,
-    grade: exam.grade,
-    student: student.id,
-    examTerm: exam.term,
-    snapshot: snapshotFor({ school, exam, year: sheet.year, student, record: records.get(student.id), activities }),
-    publishedBy: actor.id,
-    publishedAt: now,
-  })));
-  await InternalExam.updateOne({ _id: exam._id, school: actor.school }, {
-    $set: {
-      publishedAt: now,
+  const { cards, alerted } = await mongoose.connection.transaction(async (session) => {
+    const held = await holdExam(actor, exam, session);
+    assert(held, 'These results are already published', 409);
+    const sheet = sheetOf(base, held, await examMarks(actor, held, session));
+    assert(sheet.students.length, 'No students are enrolled in this grade', 409);
+    const { students, missing, needsCreditHours } = publishPlan(sheet);
+    assert(students.length, `No subject of ${exam.grade} is in the internal exam. Switch them on in Subjects first.`, 409);
+    assert(!missing.length, `${missing.length} mark${missing.length === 1 ? ' is' : 's are'} still missing. Enter ${missing.length === 1 ? 'it' : 'them'}, or NG if the student didn't attempt the exam, before publishing.`, 409);
+    assert(!needsCreditHours.length, creditHoursMessage(needsCreditHours), 409);
+
+    const records = await recordsFor(actor, held, session);
+    const before = await cardsAlertedBefore({ exam: exam._id, students: students.map((student) => student.id) }, session);
+    const now = new Date();
+    await InternalExamReport.deleteMany({ school: actor.school, exam: exam._id }, { session });
+    const saved = await InternalExamReport.insertMany(students.map((student) => ({
+      ...(before.has(student.id) ? { _id: before.get(student.id).card } : {}),
+      school: actor.school,
+      academicYear: sheet.year.id,
+      exam: exam._id,
+      grade: exam.grade,
+      student: student.id,
+      examTerm: exam.term,
+      snapshot: snapshotFor({ school, exam: held, year: sheet.year, student, record: records.get(student.id), activities }),
+      status: 'PUBLISHED',
       publishedBy: actor.id,
-      // Freeze the structure these results used: later edits to the grade's
-      // structure must not change them, even after an unpublish.
-      markScheme: { subjects: sheet.subjects.map((subject) => ({ subject: subject.id, structure: subject.structure })) },
-    },
+      publishedAt: now,
+    })), { session });
+    await InternalExam.updateOne({ _id: exam._id, school: actor.school }, {
+      $set: {
+        publishedAt: now,
+        publishedBy: actor.id,
+        // Freeze the structure these results used: later edits to the grade's
+        // structure must not change them, even after an unpublish.
+        markScheme: { subjects: sheet.subjects.map((subject) => ({ subject: subject.id, structure: subject.structure })) },
+      },
+    }, { session });
+    return { cards: saved, alerted: before };
   });
-  return { published: sheet.students.length };
+
+  await announceResults({ cards, alerted });
+  return { published: cards.length };
 }
 
+/**
+ * Take one grade's results down: the cards are deleted, and their alerts leave
+ * every bell until the results are published again (resultAlerts).
+ */
 export async function unpublishExam(actor, { exam: examId }) {
   requireSchoolAdmin(actor);
   await ready();
   const exam = await loadExam(actor, examId);
-  const { deletedCount } = await InternalExamReport.deleteMany({ school: actor.school, exam: exam._id });
   // Published before structures existed: keep reading it as one theory mark.
   const pin = exam.markScheme || !exam.publishedAt ? {} : {
     markScheme: {
@@ -1081,7 +1271,13 @@ export async function unpublishExam(actor, { exam: examId }) {
   // so it goes back to the current Assessment structure when its marks fit.
   // When they do not, it keeps its published structure until the school
   // corrects them and chooses "Use current structure" in Manage Exams.
-  await InternalExam.updateOne({ _id: exam._id, school: actor.school }, { $set: { publishedAt: null, publishedBy: null, ...pin } });
+  const unpublished = await mongoose.connection.transaction(async (session) => {
+    const cards = await InternalExamReport.find({ school: actor.school, exam: exam._id }).select('snapshot').session(session).lean();
+    await putAwayAlerts(cards, exam._id, session);
+    await InternalExamReport.deleteMany({ school: actor.school, exam: exam._id }, { session });
+    await InternalExam.updateOne({ _id: exam._id, school: actor.school }, { $set: { publishedAt: null, publishedBy: null, ...pin } }, { session });
+    return cards.length;
+  });
   let follow = !(exam.markScheme || pin.markScheme);
   if (exam.markScheme) {
     // Checked once unpublished: the conflict check reads unpublished exams only.
@@ -1091,7 +1287,7 @@ export async function unpublishExam(actor, { exam: examId }) {
       follow = true;
     }
   }
-  return { unpublished: deletedCount, followsCurrentStructure: follow };
+  return { unpublished, followsCurrentStructure: follow };
 }
 
 /**
@@ -1213,13 +1409,50 @@ export async function saveActivities(actor, input) {
 }
 
 const sortKeys = (object) => Object.fromEntries(Object.entries(object).sort(([a], [b]) => a.localeCompare(b)));
+const PUBLISHED_RECORDS_MESSAGE = 'Results are published. Unpublish them to change attendance or extra activities.';
+
+/** Every checked row is saved or none is, and never while the results go out (holdExam). */
+async function writeRecords(actor, exam, year, changes) {
+  try {
+    await mongoose.connection.transaction(async (session) => {
+      assert(await holdExam(actor, exam, session), PUBLISHED_RECORDS_MESSAGE, 409);
+      for (const { student, record, attendance, activityMarks, keptText } of changes) {
+        const payload = {
+          grade: exam.grade,
+          studentName: student.name,
+          attendance,
+          activityMarks,
+          extraActivities: keptText,
+          recordedBy: actor.id,
+          recordedByName: actor.name || '',
+        };
+        if (record) {
+          const saved = await InternalExamRecord.findOneAndUpdate(
+            { _id: record._id, school: actor.school, revision: record.revision ?? 0 },
+            { $set: payload, $inc: { revision: 1 } },
+            { returnDocument: 'after', runValidators: true, session },
+          ).lean();
+          assert(saved, `${student.name}'s record changed while saving. Reload before saving.`, 409);
+        } else {
+          await InternalExamRecord.create([{
+            ...payload, school: actor.school, academicYear: year.id, exam: exam._id, student: student.id, revision: 1,
+          }], { session });
+        }
+      }
+    });
+  } catch (error) {
+    // Two people saving the same new student at once: the unique index wins.
+    assert(error?.code !== 11000, 'Someone else just saved one of these students. Reload before saving.', 409);
+    throw error;
+  }
+}
 
 export async function saveRecords(actor, input) {
   requireSchoolAdmin(actor);
   await ready();
   const data = recordsInput.parse(input);
   const exam = await loadExam(actor, data.exam);
-  assert(!exam.publishedAt, 'Results are published. Unpublish them to change attendance or extra activities.', 409);
+  assert(!exam.publishedAt, PUBLISHED_RECORDS_MESSAGE, 409);
   const section = data.section || '';
   if (section) {
     const sections = await loadGradeSections(actor, exam.grade);
@@ -1281,40 +1514,7 @@ export async function saveRecords(actor, input) {
     changes.push({ student, record, attendance, activityMarks, keptText });
   }
 
-  for (const { student, record, attendance, activityMarks, keptText } of changes) {
-    const payload = {
-      grade: exam.grade,
-      studentName: student.name,
-      attendance,
-      activityMarks,
-      extraActivities: keptText,
-      recordedBy: actor.id,
-      recordedByName: actor.name || '',
-    };
-    if (record) {
-      const saved = await InternalExamRecord.findOneAndUpdate(
-        { _id: record._id, school: actor.school, revision: record.revision ?? 0 },
-        { $set: payload, $inc: { revision: 1 } },
-        { new: true, runValidators: true },
-      ).lean();
-      assert(saved, `${student.name}'s record changed while saving. Reload before saving.`, 409);
-    } else {
-      try {
-        await InternalExamRecord.create({
-          ...payload,
-          school: actor.school,
-          academicYear: year.id,
-          exam: exam._id,
-          student: student.id,
-          revision: 1,
-        });
-      } catch (error) {
-        // Two people saving the same new student at once: the unique index wins.
-        assert(error?.code !== 11000, `${student.name}'s record was just saved by someone else. Reload before saving.`, 409);
-        throw error;
-      }
-    }
-  }
+  if (changes.length) await writeRecords(actor, exam, year, changes);
 
   const { table } = await buildRecordTable(actor, exam, { section });
   return { saved: changes.length, table };

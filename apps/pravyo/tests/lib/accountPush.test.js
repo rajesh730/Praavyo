@@ -105,3 +105,16 @@ describe("notification picture", () => {
     expect(JSON.parse(webPush.sendNotification.mock.calls[2][1]).icon).toBe("");
   });
 });
+
+it("sends each account its own words and address when the delivery depends on the account", async () => {
+  PushSubscription.find.mockReturnValue(selectedLean([device("s1", "https://push.example/a"), device("s2", "https://push.example/b")]));
+  Student.find.mockReturnValue(selectedLean([{ _id: "s1" }, { _id: "s2" }]));
+
+  const result = await sendAccountPush(
+    { role: "STUDENT", accountIds: ["s1", "s2"] },
+    (accountId) => ({ notificationId: `result-${accountId}`, title: "Your result is published", href: `/student/learning/cas/${accountId}` })
+  );
+
+  expect(result.sent).toBe(2);
+  expect(webPush.sendNotification.mock.calls.map(([, body]) => JSON.parse(body).href)).toEqual(["/student/learning/cas/s1", "/student/learning/cas/s2"]);
+});

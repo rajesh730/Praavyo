@@ -3,7 +3,8 @@ import { casOptions, reqRefId } from './casShared.js';
 
 /**
  * One student's marks in one subject of an internal exam. A missing row means
- * "not entered yet"; `absent` means the student sat out and scores 0.
+ * "not entered yet"; `absent` means the student didn't attempt the exam: the
+ * paper and the subject are NG, and any internal marks are kept.
  *
  * `theory` is the TH mark; `internal` holds each internal assessment field's
  * mark by the field's stable id (or `INT` when the subject has no fields).

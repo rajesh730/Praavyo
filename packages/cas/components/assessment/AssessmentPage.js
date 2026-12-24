@@ -12,8 +12,9 @@ import { sectionsForGrade } from '../../lib/assessment/casSections.js';
 
 /**
  * How much of the chosen exam a student's marks cover in this subject (every
- * theme the exam holds): all outcomes scored, some, or none. The dot keeps it
- * readable where a browser ignores <option> colours (phones, macOS).
+ * theme the exam holds): all outcomes scored, some, or none. NG is done too.
+ * The dot keeps it readable where a browser ignores <option> colours (phones,
+ * macOS).
  */
 const MARK_STATUS = {
   complete: { dot: '🟢', className: 'bg-success-line text-ink', en: 'All marks entered', ne: 'सबै अङ्क भरियो', shortEn: 'Done', shortNe: 'पूरा' },
@@ -24,7 +25,7 @@ const MARK_STATUS = {
 function markStatus(student) {
   const progress = student?.markProgress;
   if (!progress?.total) return null;
-  if (progress.assessed >= progress.total) return 'complete';
+  if (progress.notAttempted || progress.assessed >= progress.total) return 'complete';
   return progress.assessed > 0 ? 'partial' : 'none';
 }
 
@@ -306,7 +307,7 @@ export default function AssessmentPage() {
                         {status ? `${status.dot} ` : ''}
                         {student.rollNumber ? `${student.rollNumber} - ` : ''}
                         {student.name}
-                        {status ? ` (${student.markProgress.assessed}/${student.markProgress.total})` : ''}
+                        {status ? ` (${student.markProgress.notAttempted ? 'NG' : `${student.markProgress.assessed}/${student.markProgress.total}`})` : ''}
                       </option>
                     );
                   })}

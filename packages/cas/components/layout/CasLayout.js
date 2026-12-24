@@ -76,8 +76,9 @@ export default function CasLayout({ children, embedded = false, area = 'cas', au
   // refreshed, so leaving a screen and coming back keeps the same view.
   const [yearByScreen, setYearByScreen] = useRememberedState('cas:year-by-screen', {});
   const yearId = yearByScreen[pathname] || '';
+  // `path` presets another screen's year, for a link that opens it.
   const setYearId = useCallback(
-    (value) => setYearByScreen((current) => ({ ...current, [pathname]: value })),
+    (value, path = pathname) => setYearByScreen((current) => ({ ...current, [path]: value })),
     [pathname, setYearByScreen],
   );
 

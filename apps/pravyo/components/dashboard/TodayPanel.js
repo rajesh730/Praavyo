@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeftRight, Award, BadgeCheck, Bell, BookOpen, CalendarDays, Camera, CheckCircle2, ChevronRight, ClipboardCheck, Feather, GraduationCap, Inbox, Megaphone, MessageSquareText, School, Settings, UserPlus, Users } from "lucide-react";
+import { ArrowLeftRight, Award, BadgeCheck, Bell, BookOpen, Building2, CalendarDays, Camera, CheckCircle2, ChevronRight, ClipboardCheck, Feather, GraduationCap, Inbox, Megaphone, MessageSquareText, Presentation, School, Search, Settings, UserPlus, Users } from "lucide-react";
 import { isOpenWithoutSchool } from "@/lib/navigation/studentAreas";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 
@@ -9,6 +9,7 @@ import useWorkIndicators from "@/lib/client/useWorkIndicators";
 const WAITING = {
   SUPER_ADMIN: [
     ["admin.approvals", ["request to approve", "requests to approve"], "/admin/dashboard?tab=approvals", BadgeCheck],
+    ["admin.organizerApplications", ["organisation wants to join", "organisations want to join"], "/admin/talent-organizers", Building2],
     ["admin.events", ["event needs a decision", "events need a decision"], "/admin/dashboard?tab=events", CalendarDays],
     ["admin.studentPhotos", ["student photo to approve", "student photos to approve"], "/admin/independent-students?tab=photos", Camera],
     ["admin.feedback", ["feedback message to read", "feedback messages to read"], "/admin/feedback", MessageSquareText],
@@ -23,6 +24,15 @@ const WAITING = {
     ["school.schoolEvents", ["school event needs you", "school events need you"], "/school/dashboard?tab=school-events", CalendarDays],
     ["school.platformEvents", ["platform event needs you", "platform events need you"], "/school/dashboard?tab=platform-events", CalendarDays],
     ["school.magazine", ["piece of student writing to review", "pieces of student writing to review"], "/school/dashboard?tab=magazine", Feather],
+  ],
+  ORGANIZER: [
+    ["organizer.results", ["finished event needs its results", "finished events need their results"], "/organizer/events", Award],
+    ["organizer.attendance", ["school's attendance to check", "schools' attendance to check"], "/organizer/trainings", ClipboardCheck],
+    ["organizer.acceptedStudents", ["student said yes to you", "students said yes to you"], "/organizer/talent-discovery", GraduationCap],
+    ["organizer.newStudents", ["new student in your events", "new students in your events"], "/organizer/events", Users],
+    ["organizer.eventsReturned", ["event sent back by Praavyo", "events sent back by Praavyo"], "/organizer/events", CalendarDays],
+    ["organizer.trainingsReturned", ["training sent back by Praavyo", "trainings sent back by Praavyo"], "/organizer/trainings", Presentation],
+    ["organizer.opportunitiesReturned", ["opportunity sent back by Praavyo", "opportunities sent back by Praavyo"], "/organizer/talent-discovery?view=opportunities", Megaphone],
   ],
   STUDENT: [
     ["student.notices", ["new notice", "new notices"], "/student/notices", Bell],
@@ -44,6 +54,12 @@ const QUICK = {
     ["My students", "/teacher/dashboard?tab=students", Users],
     ["Events", "/teacher/dashboard?tab=events", CalendarDays],
     ["School Wall", "/teacher/school-wall", School],
+  ],
+  ORGANIZER: [
+    ["New event", "/organizer/events?new=1", CalendarDays],
+    ["Trainings", "/organizer/trainings", Presentation],
+    ["Find talent", "/organizer/talent-discovery", Search],
+    ["My profile", "/organizer/profile", Building2],
   ],
   STUDENT: [
     ["My result", "/student/learning/cas", GraduationCap],

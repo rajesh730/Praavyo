@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  themeResult, subjectResultSheet, finalResult, usesResultSheet, gradeNumber,
+  themeResult, subjectResultSheet, finalResult, subjectsNeedingCreditHours, usesResultSheet, gradeNumber,
 } from '../lib/assessment/casResultSheet.js';
 
 /**
@@ -120,28 +120,87 @@ test('the final summary divides 90.4 by 26 for a GPA of 3.48', () => {
   assert.equal(summary.gpa, 3.48);
 });
 
-test('unassessed outcomes, themes and subjects are left out rather than scored zero', () => {
+test('unassessed outcomes and themes are left out rather than scored zero', () => {
   const partial = themeResult({ key: 'T', levels: [4, null, 3, null] });
   assert.equal(partial.outcomeCount, 4);
   assert.equal(partial.assessments, 2);
   assert.equal(partial.fullMarks, 8);
   assert.equal(partial.percent, 87.5);
 
+  const sheet = subjectResultSheet({ creditHours: 4, themes: [{ key: 't', levels: [4, null, 3, null] }] });
+  assert.equal(sheet.assessments, 2);
+  assert.equal(sheet.obtained, 7);
+  assert.equal(sheet.percent, 87.5);
+});
+
+const graded = () => subjectResultSheet({ creditHours: 4, themes: [{ key: 'T', levels: [3, 3] }] });
+
+test('a subject with nothing assessed has no grade, and the GPA waits for it', () => {
   const untouched = subjectResultSheet({ creditHours: 5, themes: [{ key: 'T', levels: [null, null] }] });
   assert.equal(untouched.percent, null);
+  assert.equal(untouched.grade, null, 'not entered yet is never NG');
   assert.equal(untouched.weightedGradePoint, null);
+  assert.equal(finalResult([untouched, graded()]).gpa, null);
+  assert.equal(finalResult([untouched]).gpa, null);
+});
 
-  const noCredits = subjectResultSheet({ creditHours: null, themes: [{ key: 'T', levels: [4] }] });
-  assert.equal(noCredits.grade, 'A+');
-  assert.equal(noCredits.weightedGradePoint, null);
+test('an NG leaves the GPA open but its credit hours stay in the total', () => {
+  // 1 of 4 is 25%, below 35%.
+  const low = subjectResultSheet({ creditHours: 5, themes: [{ key: 'T', levels: [1, 1] }] });
+  assert.equal(low.grade, 'NG');
+  assert.equal(low.gradePoint, null);
+  const summary = finalResult([low, graded()]);
+  assert.equal(summary.gpa, null);
+  assert.equal(summary.totalCreditHours, 9);
+  assert.equal(summary.totalWeightedGradePoints, null, 'no half-finished sum is shown');
+});
 
-  const counted = subjectResultSheet({ creditHours: 4, themes: [{ key: 'T', levels: [3, 3] }] });
-  const summary = finalResult([untouched, noCredits, counted]);
+test("a subject the student didn't attempt is NG, with no marks made up", () => {
+  const missed = subjectResultSheet({ creditHours: 5, themes: [{ key: 'T', levels: [null, null] }], notAttempted: true });
+  assert.equal(missed.notAttempted, true);
+  assert.equal(missed.grade, 'NG');
+  assert.equal(missed.gradePoint, null);
+  assert.equal(missed.percent, null);
+  assert.equal(missed.obtained, 0);
+  assert.equal(missed.assessments, 0);
+  assert.equal(missed.remarkEn, 'Not graded');
+  assert.equal(missed.remarkNe, 'अवर्गीकृत');
+  assert.equal(finalResult([missed, graded()]).gpa, null);
+
+  // Marks win: a mark entered later replaces "didn't attempt".
+  const marked = subjectResultSheet({ creditHours: 5, themes: [{ key: 'T', levels: [4, null] }], notAttempted: true });
+  assert.equal(marked.notAttempted, false);
+  assert.equal(marked.grade, 'A+');
+});
+
+test('a subject not counted in the GPA keeps its grade and prints no credit hours', () => {
+  const computer = subjectResultSheet({ creditHours: 3, countsInGpa: false, themes: [{ key: 'T', levels: [4] }] });
+  assert.equal(computer.grade, 'A+');
+  assert.equal(computer.creditHours, null);
+  assert.equal(computer.weightedGradePoint, null);
+  const summary = finalResult([computer, graded()]);
   assert.equal(summary.totalCreditHours, 4);
-  // 3 + 3 of 8 is 75%, B+, 3.2 — and only this subject is counted.
   assert.equal(summary.totalWeightedGradePoints, 12.8);
   assert.equal(summary.gpa, 3.2);
-  assert.equal(finalResult([untouched]).gpa, null);
+});
+
+test('a subject with no themes in this exam does not hold back the GPA', () => {
+  const notInExam = subjectResultSheet({ creditHours: 8, themes: [] });
+  const summary = finalResult([notInExam, graded()]);
+  assert.equal(summary.gpa, 3.2);
+  assert.equal(summary.totalCreditHours, 4);
+});
+
+test('the final result is a number only: a GPA has no letter grade', () => {
+  assert.deepEqual(Object.keys(finalResult([graded()])).sort(), ['gpa', 'totalCreditHours', 'totalWeightedGradePoints']);
+});
+
+test('Grades 1-5 need credit hours in every counted subject; pre-primary may use none at all', () => {
+  const [maths, science] = [{ titleEn: 'Maths', creditHours: 5 }, { titleEn: 'Science', creditHours: null }];
+  assert.deepEqual(subjectsNeedingCreditHours([science], 'Grade 3'), [science]);
+  assert.deepEqual(subjectsNeedingCreditHours([maths, { ...science, countsInGpa: false }], 'Grade 3'), []);
+  assert.deepEqual(subjectsNeedingCreditHours([science], 'UKG'), []);
+  assert.deepEqual(subjectsNeedingCreditHours([maths, science], 'UKG'), [science]);
 });
 
 test('the step-wise result applies to Nursery, LKG, UKG and Grades 1-5 only', () => {
@@ -159,36 +218,3 @@ test('the step-wise result applies to Nursery, LKG, UKG and Grades 1-5 only', ()
   assert.equal(gradeNumber('कक्षा १०'), 10);
 });
 
-// "Publish anyway" with the exam's default level (Manage Exams): each
-// unassessed outcome counts as an assessment scored that level.
-test('without a default level, unassessed outcomes are left out', () => {
-  const sheet = subjectResultSheet({ creditHours: 4, themes: [{ key: 't', levels: [4, null, 3, null] }] });
-  assert.equal(sheet.assessments, 2);
-  assert.equal(sheet.obtained, 7);
-  assert.equal(sheet.percent, 87.5);
-  assert.equal(sheet.filled, 0);
-});
-
-test('a default level of 0 scores each missing outcome 0 out of 4', () => {
-  const sheet = subjectResultSheet({ creditHours: 4, themes: [{ key: 't', levels: [4, null, 3, null] }], missingLevel: 0 });
-  assert.equal(sheet.assessments, 4);
-  assert.equal(sheet.fullMarks, 16);
-  assert.equal(sheet.obtained, 7);
-  assert.equal(sheet.percent, 43.75);
-  assert.equal(sheet.filled, 2);
-  assert.deepEqual(sheet.themes[0].scores, [4, 0, 3, 0]);
-  assert.equal(sheet.weightedGradePoint, Math.round(4 * sheet.gradePoint * 100) / 100);
-});
-
-test('a default level of 1-4 scores each missing outcome that level', () => {
-  const sheet = subjectResultSheet({ creditHours: 4, themes: [{ key: 't', levels: [4, null, 3, null] }], missingLevel: 1 });
-  assert.equal(sheet.obtained, 9);
-  assert.equal(sheet.percent, 56.25);
-  assert.equal(sheet.filled, 2);
-});
-
-test('a default level changes nothing for a fully assessed subject', () => {
-  const plain = subjectResultSheet({ creditHours: 4, themes: [{ key: 't', levels: [4, 3] }] });
-  const filled = subjectResultSheet({ creditHours: 4, themes: [{ key: 't', levels: [4, 3] }], missingLevel: 0 });
-  assert.deepEqual({ ...filled, themes: filled.themes.map(({ filled: f, ...row }) => row) }, { ...plain, themes: plain.themes.map(({ filled: f, ...row }) => row) });
-});

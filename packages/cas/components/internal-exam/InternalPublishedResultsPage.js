@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRememberedState } from '@pravyo/ui/rememberedState';
-import { Download as FaDownload, Printer as FaPrint } from 'lucide-react';
+import { Download as FaDownload, Pencil, Printer as FaPrint } from 'lucide-react';
 import StudentSearchBox from '../ui/StudentSearchBox.js';
 import { useCas } from '../layout/CasLayout.js';
 import { useCasQuery } from '../../lib/client/useCas.js';
 import { downloadPdfFromPage } from '../../lib/client/pdfDownload.js';
+import { PUBLISH_KINDS } from '../../lib/client/publishGrades.js';
 import { sectionsForGrade } from '../../lib/assessment/casSections.js';
 import InternalExamReport from '../report/InternalExamReport.js';
 import A4Viewport from '../report/A4Viewport.js';
@@ -14,9 +16,8 @@ import { PageHeader, Card, Button, EmptyState, Field, Select, Spinner } from '..
 
 /**
  * Internal Exam → Published Results, laid out like CAS's Published Results:
- * only published report cards, drawn directly below the filters, to review
- * and reprint. Unpublished exams never appear here; the Results screen is
- * where cards are checked and published.
+ * only published report cards, drawn directly below the filters, to review,
+ * reprint and correct one by one. Unpublished exams never appear here.
  */
 export default function InternalPublishedResultsPage() {
   const { school, years, academicYear, setYearId, lang, t } = useCas();
@@ -148,7 +149,7 @@ export default function InternalPublishedResultsPage() {
             <Card>
               <EmptyState
                 title={t('No published results match these filters', 'यी फिल्टरमा प्रकाशित नतिजा छैन')}
-                description={t('Try another academic year, grade, section or exam. Results appear here once they are published on the Results screen.', 'अर्को वर्ष, कक्षा, सेक्सन वा परीक्षा छान्नुहोस्। नतिजा स्क्रिनमा प्रकाशित भएपछि यहाँ देखिन्छ।')}
+                description={t('Try another academic year, grade, section or exam.', 'अर्को वर्ष, कक्षा, सेक्सन वा परीक्षा छान्नुहोस्।')}
               />
             </Card>
           ) : (
@@ -161,6 +162,9 @@ export default function InternalPublishedResultsPage() {
                   <div className="cas-print-hide mx-auto mb-2 flex max-w-[210mm] flex-wrap items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-ink">{studentLabel(card)}</span>
                     <div className="flex flex-wrap gap-2">
+                      <Link href={PUBLISH_KINDS.INTERNAL.screens.correct(card.id)} className="btn btn-secondary inline-flex items-center gap-2 font-semibold">
+                        <Pencil size={14} aria-hidden /> {t('Correct', 'सच्याउनुहोस्')}
+                      </Link>
                       <a href={printHref([card], lang, true)} target="_blank" rel="noopener noreferrer" className="btn btn-secondary inline-flex items-center gap-2 font-semibold">
                         <FaPrint className="text-xs" /> {t('Print', 'प्रिन्ट')}
                       </a>

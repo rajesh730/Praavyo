@@ -83,7 +83,7 @@ function JourneyNode({ entry, groupSchool, calendar, t }) {
 
       <div className="card p-3">
         <p className="text-xs font-semibold text-muted">
-          {formatParentDate(entry.date, { calendar, relative: false })}
+          {formatParentDate(entry.date, { locale: t.locale, calendar, relative: false })}
         </p>
 
         <h3
@@ -92,7 +92,7 @@ function JourneyNode({ entry, groupSchool, calendar, t }) {
             simpleMode ? "" : "",
           ].join(" ")}
         >
-          {entry.title}
+          {entry.titleKey ? t(entry.titleKey, { school: entry.school?.name }) : entry.title}
         </h3>
 
         {entry.placement && entry.type === "ACHIEVEMENT" ? (
@@ -104,7 +104,7 @@ function JourneyNode({ entry, groupSchool, calendar, t }) {
 
         {entry.description && !simpleMode ? (
           <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">
-            {entry.description}
+            {entry.titleKey === "journey.joined" || entry.titleKey === "journey.transferred" ? t("journey.startedGrade", { grade: entry.grade }) : entry.description}
           </p>
         ) : null}
 

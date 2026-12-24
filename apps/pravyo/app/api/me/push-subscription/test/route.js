@@ -10,7 +10,7 @@ const HOME = {
   TEACHER: "/teacher/dashboard",
   SCHOOL_ADMIN: "/school/dashboard?tab=notices&section=received",
   SUPER_ADMIN: "/admin/dashboard",
-  ORGANIZER: "/organizer/talent-discovery",
+  ORGANIZER: "/organizer/dashboard",
 };
 
 /**

@@ -9,7 +9,6 @@ import {
   resolvePortfolioOwner,
   serializePortfolioEntry,
   resolvePortfolioMedia,
-  portfolioVisibility,
   isProfilePublic,
 } from "@/lib/portfolio/portfolio";
 import { publicProfilePath } from "@/lib/portfolio/teacherPublicProfile";
@@ -21,9 +20,9 @@ const ROLES = ["STUDENT", "TEACHER"];
 
 /**
  * GET — the signed-in student's or teacher's own portfolio entries, newest
- * first. POST — add one (it starts SELF_ADDED). PATCH { visibility } — make the
- * whole portfolio private or public. Students who left their school
- * (lifelong mode) and teachers with no current school use it too.
+ * first. POST — add one (it starts SELF_ADDED). Others see the portfolio when the
+ * profile is public. Students who left their school (lifelong mode) and teachers
+ * with no current school use it too.
  */
 export const GET = defineRoute({ roles: ROLES, errorMessage: "Failed to load your portfolio" }, async ({ session }) => {
   const owner = await resolvePortfolioOwner(session);
@@ -34,7 +33,6 @@ export const GET = defineRoute({ roles: ROLES, errorMessage: "Failed to load you
     .lean();
   return successResponse(200, "Portfolio loaded", {
     entries: (await attachCertificates(rows)).map(serializePortfolioEntry),
-    visibility: rows.some((row) => row.visibility === "PUBLIC") ? "PUBLIC" : "PRIVATE",
     profilePublic: isProfilePublic(owner),
     publicPath: publicProfilePath(owner.ownerType === "STUDENT" ? "students" : "teachers", owner.filter.student || owner.filter.teacher),
   });
@@ -52,14 +50,6 @@ export const POST = defineRoute({ roles: ROLES, errorMessage: "Failed to add the
 
   const media = await resolvePortfolioMedia(owner, value.mediaIds);
   const { mediaIds: _mediaIds, ...entryValue } = value;
-  const entry = await PortfolioEntry.create({ ...entryValue, visibility: await portfolioVisibility(owner), media, ...owner.filter, ownerType: owner.ownerType });
+  const entry = await PortfolioEntry.create({ ...entryValue, media, ...owner.filter, ownerType: owner.ownerType });
   return successResponse(201, "Added to your portfolio", { entry: serializePortfolioEntry(entry.toObject()) });
-});
-
-export const PATCH = defineRoute({ roles: ROLES, errorMessage: "Failed to change who can see your portfolio" }, async ({ request, session }) => {
-  const owner = await resolvePortfolioOwner(session);
-  const visibility = (await request.json().catch(() => null))?.visibility;
-  if (!["PRIVATE", "PUBLIC"].includes(visibility)) throw new APIError("Choose private or public", 400, "VALIDATION_ERROR");
-  await PortfolioEntry.updateMany({ ...owner.filter, isDeleted: { $ne: true } }, { $set: { visibility } });
-  return successResponse(200, visibility === "PUBLIC" ? "Your portfolio is public" : "Your portfolio is private", { visibility });
 });

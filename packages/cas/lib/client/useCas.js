@@ -59,8 +59,11 @@ export async function casFetch(path, { method = 'GET', body, signal } = {}) {
  * `path` is the only dependency because every parameter a caller varies is
  * already encoded in the query string — so the URL changing IS the signal to
  * refetch, and there is no second list to keep in sync with it.
+ *
+ * `paused` ignores live changes while a screen saves several things in a row;
+ * the screen reloads once itself when it is done.
  */
-export function useCasQuery(path) {
+export function useCasQuery(path, { paused = false } = {}) {
   const [result, setResult] = useState(null);
   // Bumped by reload() to re-run the effect without changing the path.
   const [nonce, setNonce] = useState(0);
@@ -71,7 +74,8 @@ export function useCasQuery(path) {
     setNonce((n) => n + 1);
   }, [path]);
   // School and teacher screens both refresh live when anyone saves marks.
-  useEffect(() => CAS_API_PREFIXES.some((prefix) => path?.startsWith(prefix)) ? subscribeCasChanges(reload) : undefined, [path, reload]);
+  const live = !paused && CAS_API_PREFIXES.some((prefix) => path?.startsWith(prefix));
+  useEffect(() => (live ? subscribeCasChanges(reload) : undefined), [live, reload]);
   const setData = useCallback((data) => {
     setResult((previous) => ({
       path, nonce, error: '',

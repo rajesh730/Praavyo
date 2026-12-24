@@ -69,7 +69,9 @@ function usage(body, sections, grade) {
   const cas = isPrimaryLevel(grade);
   const examined = body.examined !== false;
   const internalExamined = body.internalExamined !== false;
-  return { ...(cas ? { examined } : {}), internalExamined, kind, optionalGroup, sections: chosen };
+  // Left alone when it isn't sent, so an older open page can't change it.
+  const gpa = body.countsInGpa === undefined ? {} : { countsInGpa: body.countsInGpa !== false };
+  return { ...(cas ? { examined } : {}), internalExamined, ...gpa, kind, optionalGroup, sections: chosen };
 }
 
 /**
@@ -96,6 +98,7 @@ function serialize(row, teacherCount, studentCount, marks) {
     titleEn: row.titleEn,
     titleNe: row.titleNe || '',
     creditHours: row.creditHours ?? null,
+    countsInGpa: row.countsInGpa !== false,
     examined: row.examined !== false,
     internalExamined: isInternalExamined(row),
     marks,

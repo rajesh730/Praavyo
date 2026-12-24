@@ -16,6 +16,9 @@ import {
   getOrderedRounds,
   getInitialStatusForRound,
 } from "@/lib/events/competitionFlow";
+import { cleanEventTime, cleanPlace } from "@/lib/events/eventWhen";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
+import { notifyNextRound } from "@/lib/notifications/eventRegistrationNotifications";
 import { visibleEntries, withParentPhones } from "@/lib/events/independentEntry";
 import { canCreateRounds } from "@pravyo/core/eventWorkflow";
 import "@/models/Student";
@@ -27,8 +30,9 @@ function cleanRoundPayload(body) {
     isFinal: Boolean(body.isFinal),
     description: String(body.description || "").trim(),
     date: body.date || null,
-    startTime: String(body.startTime || "").trim(),
-    endTime: String(body.endTime || "").trim(),
+    startTime: cleanEventTime(body.startTime),
+    endTime: cleanEventTime(body.endTime),
+    location: cleanPlace(body.location),
     submissionDeadline: body.submissionDeadline || null,
   };
 }
@@ -121,7 +125,13 @@ export async function GET(req, props) {
 
     return NextResponse.json({
       rounds: await Promise.all(rounds.map(async (round) => {
-        const visible = visibleEntries(participantsByRound.get(String(round._id)) || [], access);
+        const all = participantsByRound.get(String(round._id)) || [];
+        // On an event across schools, a student follows their own school only.
+        const ownSchool = !canManage && event.eventScope === "PLATFORM" && access.viewerStudent?.school;
+        const visible = visibleEntries(
+          ownSchool ? all.filter((row) => String(row.school?._id || row.school || "") === String(ownSchool)) : all,
+          access
+        );
         return { ...round, participants: canManage ? await withParentPhones(visible) : visible };
       })),
     });
@@ -234,6 +244,7 @@ export async function POST(req, props) {
       date: payload.date || null,
       startTime: payload.startTime,
       endTime: payload.endTime,
+      location: payload.location,
       submissionDeadline: payload.submissionDeadline || null,
     });
     await round.save();
@@ -292,8 +303,11 @@ export async function POST(req, props) {
           upsert: true,
         },
       }));
-      await RoundParticipant.bulkWrite(operations);
-
+      const written = await RoundParticipant.bulkWrite(operations);
+      const entries = Object.keys(written?.upsertedIds || {}).map((index) => sourceParticipants[Number(index)]);
+      if (roundNumber > 1 && entries.length) {
+        runAfterResponse(() => notifyNextRound({ event, round, entries }));
+      }
     }
 
     return NextResponse.json(

@@ -5,6 +5,8 @@ import {
   errorResponse,
   internalServerError,
 } from "@/lib/infrastructure/apiResponse";
+import "@/models/MagazineIssue";
+import { PARENT_VISIBLE_WRITING } from "@/lib/parents/childWriting";
 import { requireParentChild } from "@/lib/parents/parentAccess";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +35,7 @@ export async function GET(request, { params }) {
       _id: id,
       authorStudent: student._id,
       isDeleted: { $ne: true },
+      ...PARENT_VISIBLE_WRITING,
     })
       .select(
         "title content coverImage tags school createdAt publishedAt updatedAt status reviewNote reviewedBy isMagazinePublished magazineIssue magazineIssueAssignedAt magazinePublishedAt isGlobalWallPublished"

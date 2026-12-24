@@ -27,6 +27,7 @@ export async function loadOrganizerBrands(events = []) {
     users.map((user) => [
       idOf(user._id),
       {
+        id: idOf(user._id),
         name: user.organizationName || user.name || "Organiser",
         logoUrl: user.organizationLogoUrl || "",
       },
@@ -38,4 +39,23 @@ export async function loadOrganizerBrands(events = []) {
 export function organizerBrandFor(event, brands) {
   if (!isOrganizerEvent(event)) return null;
   return brands.get(idOf(event.ownerId || event.createdBy)) || null;
+}
+
+export const ORGANIZER_CARD_FIELDS =
+  "name email phone province district municipality website organizationName organizationType organizationAbout organizationLogoUrl";
+
+/** What a school needs to judge an organisation: who they are and who to call. */
+export function organizerCard(user) {
+  return {
+    id: idOf(user),
+    name: user?.organizationName || user?.name || "Organisation",
+    type: user?.organizationType || "",
+    logoUrl: user?.organizationLogoUrl || "",
+    about: user?.organizationAbout || "",
+    location: [user?.municipality, user?.district, user?.province].filter(Boolean).join(", "),
+    contactName: user?.name || "",
+    phone: user?.phone || "",
+    email: user?.email || "",
+    website: /^https?:\/\//i.test(user?.website || "") ? user.website : "",
+  };
 }

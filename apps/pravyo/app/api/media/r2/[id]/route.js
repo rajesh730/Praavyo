@@ -13,9 +13,9 @@ import { buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity"
 import { isOnPublicProfile } from "@/lib/writing/independentWriting";
 import { canSeePhoto, isPublicPhoto } from "@/lib/students/studentPhotos";
 
-/** A picture in a public portfolio, on a profile that is public too. */
+/** A picture in the portfolio of a public profile. */
 async function isPublishedInPortfolio(assetId) {
-  const entries = await PortfolioEntry.find({ media: assetId, visibility: "PUBLIC", isDeleted: { $ne: true } })
+  const entries = await PortfolioEntry.find({ media: assetId, isDeleted: { $ne: true } })
     .select("student teacher")
     .lean();
   const open = { isDeleted: { $ne: true }, "publicProfile.visibility": "PUBLIC" };

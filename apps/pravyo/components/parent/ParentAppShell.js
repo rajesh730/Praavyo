@@ -78,7 +78,7 @@ export default function ParentAppShell({ children }) {
               remain under a newly selected child's name while requests load. */}
           <div key={selectedChildId} className={styles.content}>
             {/* Asks to turn on phone notifications (hidden on shared phones). */}
-            <DevicePushBanner role="PARENT" />
+            {pathname !== "/parent/settings" && <DevicePushBanner role="PARENT" t={t} />}
             {children}
           </div>
         </main>

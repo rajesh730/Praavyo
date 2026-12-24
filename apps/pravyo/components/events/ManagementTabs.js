@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { Archive as FaArchive, SquarePen as FaEdit } from "lucide-react";
+import WhoJoined from "./WhoJoined";
 import RoundsTab from "./RoundsTab";
 import EventOverviewTab from "./EventOverviewTab";
 import EventResultsManager from "@/components/events/EventResultsManager";
@@ -63,7 +64,13 @@ export default function ManagementTabs({
       label: "Students",
       count: allRequests.length,
     },
-    canControlEventOperations && {
+    isSuperAdminPlatformManager && {
+      id: "joined",
+      label: "Who joined",
+      count: allRequests.length,
+    },
+    // A school or student in someone else's event follows its own entries.
+    (canControlEventOperations || allRequests.length > 0) && {
       id: "rounds",
       label: "Rounds",
       count: null,
@@ -138,6 +145,10 @@ export default function ManagementTabs({
             />
           )}
 
+          {selectedTab === "joined" && (
+            <WhoJoined eventId={event.id || event._id} entries={allRequests} isOrganizer={currentUserRole === "ORGANIZER"} />
+          )}
+
           {selectedTab === "registrations" && (
             <EventParticipationForm
               event={event}
@@ -150,7 +161,8 @@ export default function ManagementTabs({
             <RoundsTab
               event={event}
               requests={allRequests}
-              readOnly={isReadOnly}
+              readOnly={isReadOnly || !canControlEventOperations}
+              ownStudentsOnly={!isReadOnly && !canControlEventOperations}
               onAddNotice={() =>
                 schoolManagesNoticesCentrally
                   ? router.push(eventNoticesHref)
@@ -197,10 +209,10 @@ export default function ManagementTabs({
       <aside className="card p-4">
         <dl className="m-0 divide-y divide-line">
           {[
-            !independentViewer && ["Schools taking part", capacityInfo.schoolCount || 1],
+            !independentViewer && isPlatformCompetition && capacityInfo.schoolCount > 0 && ["Schools taking part", capacityInfo.schoolCount],
             [event.participationFormat === "TEAM" ? "Teams joined" : "Students joined", capacityInfo.filled || 0],
-            canControlEventOperations && ["Rounds finished", completedRounds],
-            ["Certificates given", certificatesIssued || 0],
+            canControlEventOperations && roundsSummary?.total > 0 && ["Rounds finished", completedRounds],
+            certificatesIssued > 0 && ["Certificates given", certificatesIssued],
           ].filter(Boolean).map(([name, value]) => (
             <div key={name} className="flex items-center justify-between gap-3 py-2 text-sm first:pt-0">
               <dt className="text-muted">{name}</dt>

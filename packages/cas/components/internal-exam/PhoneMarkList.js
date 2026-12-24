@@ -2,13 +2,14 @@
 
 /**
  * Mark entry on a phone: one subject, one student per row, one large box per
- * mark. "Absent" is a button because a phone's number pad cannot type "AB".
+ * mark. NG (didn't attempt the exam) is a button because a phone's number pad
+ * can't type letters; `ngHere` is false in the step that doesn't ask for it.
  *
  * All text and rules stay with InternalMarkEntryPage; this only draws them.
  */
 export default function PhoneMarkList({
   t, subjects, subject, onSubject, columns, rows, readOnly,
-  cellText, isDirty, onType, onKeyDown, onAbsent, status,
+  cellText, isDirty, onType, onKeyDown, ngHere, notAttempted, onNotAttempted, status,
 }) {
   const single = columns.length === 1;
   const takers = rows.filter(({ student }) => student.takes.includes(subject.id));
@@ -46,19 +47,19 @@ export default function PhoneMarkList({
         <ul className="divide-y divide-line">
           {takers.map((row) => {
             const { student } = row;
-            const absent = columns.some((column) => /^(ab|a|absent)$/i.test(cellText(student.id, subject.id, column)));
+            const ng = ngHere && notAttempted(student.id);
             const rowIndex = rows.indexOf(row);
-            const absentButton = !readOnly && (
+            const ngButton = ngHere && !readOnly && (
               <button
                 type="button"
-                aria-pressed={absent}
-                aria-label={absent
-                  ? t(`${student.name} is absent. Tap to enter a mark.`, `${student.name} अनुपस्थित। अङ्क लेख्न थिच्नुहोस्।`)
-                  : t(`Mark ${student.name} absent`, `${student.name} लाई अनुपस्थित राख्नुहोस्`)}
-                onClick={() => onAbsent(student, subject, columns, !absent)}
-                className={`h-12 shrink-0 rounded-control border px-3 text-sm font-semibold ${absent ? 'border-danger bg-danger text-white' : 'border-line-strong bg-surface text-muted'}`}
+                aria-pressed={ng}
+                aria-label={ng
+                  ? t(`${student.name} didn't attempt the exam. Tap to enter a mark.`, `${student.name} ले परीक्षा दिएन। अङ्क लेख्न थिच्नुहोस्।`)
+                  : t(`${student.name} didn't attempt the exam`, `${student.name} ले परीक्षा दिएन`)}
+                onClick={() => onNotAttempted(student, subject, !ng)}
+                className={`h-12 shrink-0 rounded-control border px-3 text-sm font-semibold ${ng ? 'border-danger bg-danger text-white' : 'border-line-strong bg-surface text-muted'}`}
               >
-                {t('Absent', 'अनुपस्थित')}
+                NG
               </button>
             );
             const box = (column) => {
@@ -89,10 +90,11 @@ export default function PhoneMarkList({
                     <span className="block font-medium leading-snug text-ink">{student.name}</span>
                     {!single && status(student)}
                   </span>
-                  {single && !absent && box(columns[0])}
-                  {absent && readOnly ? <span className="text-sm font-semibold text-danger">{t('Absent', 'अनुपस्थित')}</span> : absentButton}
+                  {single && !ng && box(columns[0])}
+                  {ng && <span className="text-sm font-semibold text-danger">{t("Didn't attempt", 'परीक्षा नदिएको')}{readOnly && ' · NG'}</span>}
+                  {ngButton}
                 </div>
-                {!single && !absent && (
+                {!single && !ng && (
                   <div className="mt-2 grid grid-cols-3 gap-2 pl-9">
                     {columns.map((column) => (
                       <label key={column.key} className="flex min-w-0 flex-col justify-end">

@@ -14,6 +14,9 @@
  * `lib/eventParticipationFormat.js`.
  */
 
+import { gradeRangeText } from "@/lib/academics/gradeRange";
+import { cleanPlace, eventTimeText } from "@/lib/events/eventWhen";
+
 /** Stable identity for a team within an event: school + normalized team name. */
 export function buildTeamKey(request) {
   const schoolId = String(request.school?._id || request.school || "");
@@ -89,8 +92,13 @@ export function describeEventForFamilies(event) {
     );
   }
 
+  const time = eventTimeText(event);
+  if (time) parts.push(`Time: ${time}`);
+  const place = cleanPlace(event.location);
+  if (place) parts.push(`Place: ${place}`);
+
   if (Array.isArray(event.eligibleGrades) && event.eligibleGrades.length > 0) {
-    parts.push(`For: ${event.eligibleGrades.join(", ")}`);
+    parts.push(`For: ${gradeRangeText(event.eligibleGrades)}`);
   }
 
   parts.push("Open Events to see the details.");

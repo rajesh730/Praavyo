@@ -25,6 +25,7 @@ jest.mock("@/models/User", () => mockModel());
 jest.mock("@/models/Student", () => mockModel());
 jest.mock("@/models/SchoolConfig", () => mockModel());
 
+import mongoose from "mongoose";
 import { getServerSession } from "next-auth";
 import User from "@/models/User";
 import SchoolConfig from "@/models/SchoolConfig";
@@ -45,7 +46,7 @@ const admin = { id: SCHOOL, role: "SCHOOL_ADMIN", school: SCHOOL };
 
 const chain = (value) => {
   const query = { then: (ok, fail) => Promise.resolve(value).then(ok, fail) };
-  for (const name of ["select", "sort", "collation", "limit", "lean"]) query[name] = () => query;
+  for (const name of ["select", "sort", "collation", "limit", "lean", "session"]) query[name] = () => query;
   return query;
 };
 const mark = (theory, int) => ({ exam: EXAM, student: RAM, subject: MATH, theory, internal: { INT: int }, absent: false });
@@ -68,7 +69,7 @@ beforeEach(() => {
   CasSubject.findOne.mockImplementation(() => chain(subjects[0]));
   CasSubject.findOneAndUpdate.mockImplementation(() => chain(subjects[0]));
   InternalExamMark.find.mockImplementation(() => chain(marks));
-  InternalExamMark.exists.mockImplementation(async () => (marks.length ? { _id: 1 } : null));
+  InternalExamMark.exists.mockImplementation(() => chain(marks.length ? { _id: 1 } : null));
   InternalExamMark.distinct.mockImplementation(async () => (marks.length ? [EXAM] : []));
   InternalMarkScheme.findOne.mockImplementation(() => chain(null));
   InternalMarkScheme.find.mockImplementation(() => chain([]));
@@ -79,7 +80,9 @@ beforeEach(() => {
   Student.aggregate.mockResolvedValue([]);
   jest.spyOn(jest.requireActual("@pravyo/db/models/TeacherTeachingAssignment").default, "aggregate").mockResolvedValue([]);
   jest.spyOn(jest.requireActual("@pravyo/db/models/cas/CasExamTeacherAssignment").default, "deleteMany").mockResolvedValue({});
-  for (const name of ["InternalExamReport", "InternalExamRecord", "InternalActivitySet"]) {
+  // One step, all or nothing: with a real database in packages/cas/tests.
+  jest.spyOn(mongoose.connection, "transaction").mockImplementation((work) => work(null));
+  for (const name of ["InternalExamReport", "InternalExamRecord", "InternalActivitySet", "ResultCorrection"]) {
     jest.spyOn(jest.requireActual(`@pravyo/db/models/cas/${name}`).default, "createIndexes").mockResolvedValue();
   }
 });
@@ -118,6 +121,7 @@ describe("internal exam full marks per subject", () => {
     marks = [mark(40, 20)];
     exam.publishedAt = new Date();
     exam.markScheme = { subjects: [{ subject: MATH, structure: { theoryFullMarks: 50, internalFullMarks: 50, fields: [] } }] };
+    jest.spyOn(InternalExamReport, "find").mockImplementation(() => chain([]));
     jest.spyOn(InternalExamReport, "deleteMany").mockResolvedValue({ deletedCount: 1 });
     await unpublishExam(admin, { exam: EXAM });
     Object.assign(exam, { publishedAt: null, markScheme: null });
@@ -129,7 +133,7 @@ describe("internal exam full marks per subject", () => {
     await expect(save(76)).rejects.toThrow(/cannot be more than 75/);
     expect(InternalExam.updateOne).not.toHaveBeenCalled();
     await save(70);
-    expect(InternalExam.updateOne).toHaveBeenCalledWith(expect.anything(), { $set: { subjectDefaults: true } });
+    expect(InternalExam.updateOne).toHaveBeenCalledWith(expect.anything(), { $set: { subjectDefaults: true } }, expect.anything());
     expect(InternalExamMark.bulkWrite).toHaveBeenCalled();
   });
 });
@@ -151,6 +155,17 @@ describe("Manage Subjects full marks", () => {
     expect(CasSubject.findOneAndUpdate.mock.calls[0][1].$set.internalMarks).toEqual({ theoryFullMarks: 60, internalFullMarks: 40 });
     await patch({});
     expect(CasSubject.findOneAndUpdate.mock.calls[1][1].$set).not.toHaveProperty("internalMarks");
+  });
+
+  it("leaves a subject out of the GPA only when the school says so", async () => {
+    await patch({ creditHours: "", countsInGpa: false });
+    expect(CasSubject.findOneAndUpdate.mock.calls[0][1].$set.countsInGpa).toBe(false);
+    await patch({ creditHours: 4 });
+    expect(CasSubject.findOneAndUpdate.mock.calls[1][1].$set).not.toHaveProperty("countsInGpa");
+
+    subjects[1].countsInGpa = false;
+    const { data } = await (await GET(new Request("http://localhost/api/school/subjects"))).json();
+    expect(data.grades[0].subjects.map((row) => row.countsInGpa)).toEqual([true, false]);
   });
 
   it("refuses full marks below marks already entered", async () => {

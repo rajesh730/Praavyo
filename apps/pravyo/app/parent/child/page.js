@@ -3,13 +3,14 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CircleCheck as FaCheckCircle, ExternalLink as FaExternalLinkAlt, TriangleAlert, Trophy, PenLine, ScrollText, UserRound } from "lucide-react";
+import { CircleCheck as FaCheckCircle, ExternalLink as FaExternalLinkAlt, TriangleAlert, Trophy, PenLine, ScrollText, Sprout, UserRound } from "lucide-react";
 import {
   useParentApp,
   useParentResource,
 } from "@/components/parent/ParentAppContext";
 import ChildAvatar from "@/components/parent/ChildAvatar";
 import ParentEmptyState from "@/components/parent/ParentEmptyState";
+import ChildJourney from "@/components/parent/ChildJourney";
 import WritingReader from "@/components/parent/WritingReader";
 import { formatParentDate } from "@/lib/parents/parentFormat";
 import Glyph from "@/components/ui/Glyph";
@@ -18,7 +19,7 @@ import { academicYearDisplayLabel, academicYearInCalendar } from "@pravyo/core/n
 /**
  * "My Child" — the complete portfolio (§18).
  *
- * Tabbed rather than one long scroll, because the four collections answer
+ * Tabbed rather than one long scroll, because the collections answer
  * different questions and a parent usually arrives wanting one of them.
  *
  * What is deliberately absent: anything internal to the school. No disciplinary
@@ -26,12 +27,13 @@ import { academicYearDisplayLabel, academicYearInCalendar } from "@pravyo/core/n
  * them, and this screen has nowhere to put them (§18).
  */
 
-// Short labels with an icon each, so all four fit a phone in one row.
+// Short labels with an icon each, so all five fit a phone in one row.
 const TABS = [
   { key: "profile", labelKey: "child.profile", icon: UserRound },
-  { key: "achievements", labelKey: "child.achievements", icon: Trophy },
+  { key: "achievements", labelKey: "child.prizes", icon: Trophy },
   { key: "writing", labelKey: "child.writingShort", icon: PenLine },
   { key: "certificates", labelKey: "child.certificates", icon: ScrollText },
+  { key: "journey", labelKey: "child.journey", icon: Sprout },
 ];
 
 // `?tab=certificates` opens that tab directly — where a "certificate is
@@ -100,7 +102,7 @@ function ParentChildPortfolio() {
       </header>
 
       {/* One full-width segmented control: every section visible, no sideways scroll. */}
-      <div role="tablist" aria-label={child.name} className="tabs grid w-full grid-cols-4">
+      <div role="tablist" aria-label={child.name} className="tabs grid w-full grid-cols-5">
         {TABS.map((entry) => {
           const Icon = entry.icon;
           const active = tab === entry.key;
@@ -161,7 +163,7 @@ function ParentChildPortfolio() {
                     ) : null}
                     <p className="mt-1 text-xs text-muted">
                       {formatParentDate(achievement.date, {
-                        calendar,
+                        locale: t.locale, calendar,
                         relative: false,
                       })}
                       {" · "}
@@ -208,7 +210,7 @@ function ParentChildPortfolio() {
                     </p>
                     <p className="mt-1 text-xs text-muted">
                       {formatParentDate(writing.date, {
-                        calendar,
+                        locale: t.locale, calendar,
                         relative: false,
                       })}
                       {" · "}
@@ -219,7 +221,7 @@ function ParentChildPortfolio() {
                         {t("child.teacherReviewed")}
                       </p>
                     ) : null}
-                    <WritingStatus writing={writing} t={t} />
+                    <MagazineBadge writing={writing} t={t} />
                   </div>
                 </div>
 
@@ -265,7 +267,7 @@ function ParentChildPortfolio() {
                     ) : null}
                     <p className="mt-1 text-xs text-muted">
                       {formatParentDate(certificate.issuedAt, {
-                        calendar,
+                        locale: t.locale, calendar,
                         relative: false,
                       })}
                       {" · "}
@@ -308,6 +310,8 @@ function ParentChildPortfolio() {
         )
       ) : null}
 
+      {tab === "journey" ? <ChildJourney /> : null}
+
       {openWritingId ? (
         <WritingReader
           writingId={openWritingId}
@@ -318,21 +322,9 @@ function ParentChildPortfolio() {
   );
 }
 
-function WritingStatus({ writing, t }) {
-  const statusKey = {
-    DRAFT: "child.writingDraft",
-    SUBMITTED: "child.writingSubmitted",
-    APPROVED: "child.writingApproved",
-    REJECTED: "child.writingNeedsRevision",
-  }[writing.status];
-
+function MagazineBadge({ writing, t }) {
   return (
     <div className="mt-2 flex flex-wrap gap-1.5">
-      {statusKey ? (
-        <span className="badge badge-neutral font-semibold">
-          {t(statusKey)}
-        </span>
-      ) : null}
       {writing.magazineSelected ? (
         <span className="badge badge-brand font-semibold">
           {writing.magazinePublished
@@ -392,12 +384,12 @@ function ProfileTab({ child, schoolsAttended, calendar, t }) {
                 </p>
                 <p className="text-xs text-muted">
                   {formatParentDate(entry.startedAt, {
-                    calendar,
+                    locale: t.locale, calendar,
                     relative: false,
                   })}
                   {entry.endedAt
                     ? ` – ${formatParentDate(entry.endedAt, {
-                        calendar,
+                        locale: t.locale, calendar,
                         relative: false,
                       })}`
                     : ` – ${t("common.present")}`}

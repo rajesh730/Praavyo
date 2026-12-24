@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRememberedState } from '@pravyo/ui/rememberedState';
 import Link from 'next/link';
-import { Calculator as FaCalculator, Download as FaDownload, Eye as FaEye, FileText as FaFileAlt, Printer as FaPrint, Search as FaSearch } from 'lucide-react';
+import { Calculator as FaCalculator, Download as FaDownload, Eye as FaEye, FileText as FaFileAlt, Printer as FaPrint, Search as FaSearch, Send as FaPaperPlane } from 'lucide-react';
 import { DEFAULT_CAS_EXAM_TERM } from '@pravyo/core/casExamTerms';
 import { useCas } from '../layout/CasLayout.js';
 import { useCasQuery } from '../../lib/client/useCas.js';
@@ -15,10 +15,12 @@ import useIsPhone from '@pravyo/ui/useIsPhone';
 import FilterFold from '../ui/FilterFold.js';
 import A4Viewport from '../report/A4Viewport.js';
 import ReportCard, { DEFAULT_REPORT_FORMAT } from '../report/ReportCard.js';
+import { gpaText } from '../report/reportText.js';
+import CreditHoursNotice from './CreditHoursNotice.js';
 import {
   FinalSummaryTable, ThemeCalculationTable, FormulaNote,
 } from './ResultTables.js';
-import { RESULT_SHEET_UNAVAILABLE } from '../../lib/assessment/casResultSheet.js';
+import { RESULT_SHEET_UNAVAILABLE, subjectsNeedingCreditHours } from '../../lib/assessment/casResultSheet.js';
 import { sectionsForGrade } from '../../lib/assessment/casSections.js';
 
 const FILTERS = [
@@ -32,9 +34,9 @@ const FILTERS = [
  * Student Result — every student's report card for a grade and academic year.
  *
  * A place to check, print and download cards. Publishing and unpublishing
- * happen only in Manage Exams (owner, 2026-11-20), a whole exam for a whole
- * grade at a time, with the missing-marks check there. Ticking students only
- * chooses what to print or download. Each card offers only what concerns
+ * happen only on Publish results, a whole exam for a whole grade at a time,
+ * with the missing-marks check there. Ticking students only chooses what to
+ * print or download. Each card offers only what concerns
  * that one sheet: its calculation, print and download.
  *
  * Every academic year stays here. Choosing an earlier year shows that year's
@@ -45,7 +47,6 @@ export default function StudentResultPage() {
   const { school, years, academicYear, setYearId, actor, lang, t } = useCas();
   const isPhone = useIsPhone();
   const grades = school?.grades || [];
-  // Publishing happens only in Manage Exams (owner, 2026-11-20).
   const isSchool = actor?.role === 'SCHOOL_ADMIN';
 
   // Filters are remembered until the page is refreshed, so returning to this
@@ -155,10 +156,16 @@ export default function StudentResultPage() {
   const visibleCards = visible.filter((student) => student.report);
   const chosen = visibleCards.filter((student) => selected.has(student.id));
   // Print and download apply to the ticked students, or to everyone in view.
-  // (Publishing is done in Manage Exams, always for the whole grade.)
+  // (Publishing is always for the whole grade, on Publish results.)
   const scope = chosen.length ? chosen : visibleCards;
-  const missingCredits = (students.find((s) => s.report)?.report.snapshot.subjects || [])
-    .filter((subject) => subject.creditHours == null);
+  // What publishing will ask for: only this exam's subjects, on cards that are
+  // not published yet (a published card keeps what it printed).
+  const waiting = new Map(students
+    .filter((student) => student.status === 'PREVIEW')
+    .flatMap((student) => student.report.snapshot.subjects)
+    .filter((subject) => subject.outcomeCount > 0)
+    .map((subject) => [subject.subjectId, subject]));
+  const missingCredits = subjectsNeedingCreditHours([...waiting.values()], grade);
 
   function resetView() {
     setSelected(new Set());
@@ -233,13 +240,10 @@ export default function StudentResultPage() {
     <>
       <PageHeader
         title={t('Student Result', 'विद्यार्थी नतिजा')}
+        actions={isSchool && selectedExam && selectedExam.status !== 'ARCHIVED' && (
+          <Link href={`/school/cas/exams/publish?exam=${selectedExam.id}`} className="btn btn-primary"><FaPaperPlane aria-hidden />{t('Publish results', 'नतिजा प्रकाशन')}</Link>
+        )}
       />
-      {isSchool && (
-        <p className="-mt-2 mb-4 text-sm text-muted">
-          {t('To publish results, open', 'नतिजा प्रकाशन गर्न खोल्नुहोस्:')}{' '}
-          <Link href="/school/cas/exams" className="font-semibold text-brand underline">{t('Manage Exams', 'परीक्षा व्यवस्थापन')}</Link>
-        </p>
-      )}
 
       <FilterFold startOpen summary={[academicYear?.label, grade, section, selectedExam?.name]}>
         <div className="grid grid-cols-2 items-end gap-3 lg:grid-cols-3 xl:grid-cols-7">
@@ -276,7 +280,7 @@ export default function StudentResultPage() {
         </div>
       </FilterFold>
 
-      <FilterFold
+      {(examsQuery.loading || selectedExam) && <FilterFold
         startOpen={!examsQuery.loading && !curriculumQuery.loading && !themeAssignmentIds.length}
         summary={[t(`${themeAssignmentIds.length} of ${themeSelections.length} themes in this result`, `नतिजामा ${themeSelections.length} मध्ये ${themeAssignmentIds.length} थिम`)]}
       >
@@ -364,25 +368,25 @@ export default function StudentResultPage() {
                 </table>
               </div>
             )}
-        {!themeAssignmentIds.length && !examsQuery.loading && (
+        {!themeAssignmentIds.length && themeSelections.length > 0 && (
           <Alert tone="warning">{t('Select at least one theme before preparing a result.', 'नतिजा तयार गर्न कम्तीमा एउटा थिम छान्नुहोस्।')}</Alert>
         )}
-      </FilterFold>
+      </FilterFold>}
 
-      {loadError && <Alert tone="danger">{loadError}</Alert>}
-      {missingCredits.length > 0 && (
-        <Alert tone="warning">
-          {missingCredits.map((subject) => t(subject.titleEn, subject.titleNe)).join(', ')}{' '}
-          {t(
-            'has no credit hours, so it is left out of the GPA. Set credit hours on the subject in Curriculum.',
-            'को क्रेडिट घण्टा छैन, त्यसैले GPA मा गनिँदैन। पाठ्यक्रममा क्रेडिट घण्टा राख्नुहोस्।',
-          )}
-        </Alert>
-      )}
+      <Alert tone="danger">{examsQuery.error || loadError}</Alert>
+      <CreditHoursNotice subjects={missingCredits} t={t} />
 
-      {loading ? (
+      {examsQuery.loading || loading ? (
         <Card><Spinner label={t('Preparing report cards...', 'नतिजा पत्र तयार हुँदै...')} /></Card>
-      ) : data?.resultAvailable === false ? (
+      ) : examsQuery.error || loadError ? null : !selectedExam ? (
+        <Card>
+          <EmptyState
+            icon={FaFileAlt}
+            title={t('No exam yet', 'अझै परीक्षा छैन')}
+            action={isSchool && <Link href="/school/cas/exams" className="btn btn-primary">{t('Manage Exams', 'परीक्षा व्यवस्थापन')}</Link>}
+          />
+        </Card>
+      ) : !cardsPath ? null : data?.resultAvailable === false ? (
         <Card>
           <EmptyState
             icon={FaFileAlt}
@@ -512,7 +516,7 @@ function StudentCard({ student, lang, t, selected, onSelect, showWorking, onTogg
           <p className="truncate font-semibold text-ink">{student.name}</p>
           <p className="text-xs text-muted">
             {t('Roll', 'रोल')} {student.rollNumber || '-'}
-            {report?.snapshot?.gpa != null && <> · GPA {report.snapshot.gpa} ({report.snapshot.overallGrade})</>}
+            {report?.snapshot?.gpa != null && <> · GPA {gpaText(report.snapshot.gpa)}</>}
           </p>
         </div>
         <ResultStatus student={student} t={t} />
@@ -562,7 +566,7 @@ function StudentCard({ student, lang, t, selected, onSelect, showWorking, onTogg
 }
 
 /** The whole worked calculation for one student: each subject, then the GPA. */
-function StudentBreakdown({ snapshot, name, t }) {
+export function StudentBreakdown({ snapshot, name, t }) {
   const subjects = snapshot.subjects || [];
   return (
     <div className="grid gap-4">
@@ -576,6 +580,8 @@ function StudentBreakdown({ snapshot, name, t }) {
             <p className="text-sm text-muted">
               {t('No theme of this subject is assigned to this result.', 'यस नतिजाका लागि यस विषयको कुनै थिम तोकिएको छैन।')}
             </p>
+          ) : subject.notAttempted ? (
+            <p className="text-sm text-muted">{t("Didn't attempt: NG", 'परीक्षा नदिएको: NG')}</p>
           ) : (
             <ThemeCalculationTable sheet={sheetOf(subject)} t={t} />
           )}

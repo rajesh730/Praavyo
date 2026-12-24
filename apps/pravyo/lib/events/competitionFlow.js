@@ -4,6 +4,7 @@ import RoundParticipant from "@/models/RoundParticipant";
 
 export const NON_FINAL_ROUND_STATUSES = [
   "SELECTED",
+  "NOT_SELECTED",
   "DISQUALIFIED",
   "NOT_ATTEMPTED",
 ];
@@ -13,10 +14,12 @@ export const FINAL_ROUND_STATUSES = [
   "RUNNER_UP",
   "THIRD_PLACE",
   "FINALIST",
+  "NOT_SELECTED",
   "DISQUALIFIED",
   "NOT_ATTEMPTED",
 ];
 
+// Registered but never took part: no certificate (owner, 2026-12-23).
 export const CERTIFICATE_BLOCKED_STATUSES = ["NOT_ATTEMPTED"];
 const ROUND_VIEW_STATUS_PRIORITY = {
   WINNER: 1,
@@ -24,9 +27,15 @@ const ROUND_VIEW_STATUS_PRIORITY = {
   THIRD_PLACE: 3,
   FINALIST: 4,
   SELECTED: 5,
-  DISQUALIFIED: 6,
-  NOT_ATTEMPTED: 7,
+  NOT_SELECTED: 6,
+  DISQUALIFIED: 7,
+  NOT_ATTEMPTED: 8,
 };
+
+/** Everyone starts as NOT_ATTEMPTED; until someone marks them, nobody has decided. */
+export function isUnmarkedRoundEntry(entry) {
+  return (normalizeRoundParticipantStatus(entry?.status) || "NOT_ATTEMPTED") === "NOT_ATTEMPTED" && !entry?.updatedBy;
+}
 
 export function normalizeRoundParticipantStatus(value) {
   const normalizedValue = String(value || "").trim().toUpperCase();
@@ -106,6 +115,7 @@ export function buildRoundParticipantEntries({
         captainStudent: participant.captainStudent || null,
         school: participant.school || null,
         status: normalizeRoundParticipantStatus(participant.status) || "NOT_ATTEMPTED",
+        updatedBy: participant.updatedBy || null,
         round: participant.round,
         roundNumber: participant.roundNumber,
         sourceRoundNumber: participant.sourceRoundNumber || null,
@@ -129,6 +139,7 @@ export function buildRoundParticipantEntries({
 
     const entry = teamMap.get(teamKey);
     entry.status = pickPreferredRoundStatus(entry.status, participant.status);
+    entry.updatedBy = entry.updatedBy || participant.updatedBy || null;
     entry.sourceRoundNumber =
       entry.sourceRoundNumber || participant.sourceRoundNumber || null;
     entry.advancedToRoundNumber =
@@ -470,7 +481,7 @@ export async function syncParticipantForward({
   if (!nextRound) return;
 
   if (status === "SELECTED") {
-    await RoundParticipant.updateOne(
+    const placed = await RoundParticipant.updateOne(
       {
         event: eventId,
         round: nextRound._id,
@@ -503,10 +514,10 @@ export async function syncParticipantForward({
         },
       }
     );
-    return;
+    return { moved: placed?.upsertedCount ? { student: participant.student, school: participant.school } : null, nextRound };
   }
 
-  await RoundParticipant.deleteMany({
+  const dropped = await RoundParticipant.deleteMany({
     event: eventId,
     student: participant.student,
     roundNumber: { $gt: round.roundNumber },
@@ -522,6 +533,7 @@ export async function syncParticipantForward({
       },
     }
   );
+  return { dropped: dropped?.deletedCount ? { student: participant.student, school: participant.school } : null };
 }
 
 export async function advanceSelectedParticipants({
@@ -629,5 +641,7 @@ export async function advanceSelectedParticipants({
     existingParticipants: result.matchedCount || 0,
     movedParticipants: selectedParticipants.length,
     movedEntries: movedEntriesCount,
+    // Only those who were not in the target round before.
+    newEntries: Object.keys(result.upsertedIds || {}).map((index) => selectedParticipants[Number(index)]),
   };
 }

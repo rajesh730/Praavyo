@@ -258,7 +258,7 @@ describe("no duplicate entries (§35)", () => {
           placement: "WINNER",
           awardedAt: new Date("2026-06-18"),
           school: GREEN_VILLAGE,
-          event: { _id: DEBATE_EVENT, title: "Inter-School Debate" },
+          event: { _id: DEBATE_EVENT, title: "Inter-School Debate", resultsPublished: true },
         },
       ])
     );

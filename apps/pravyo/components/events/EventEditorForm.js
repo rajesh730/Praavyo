@@ -9,6 +9,8 @@ import { dateOfIso } from "@pravyo/cas/components/ui/NepaliCalendar";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
 import { formatDate } from "@/lib/shared/nepaliDate";
+import { eventTimeText } from "@/lib/events/eventWhen";
+import { gradeRangeText } from "@/lib/academics/gradeRange";
 import { ChoiceList, EventManagersPicker, Field, ReviewCard } from "./EventEditorParts";
 import { buildGradeLabels, normalizeGradeValue, sortGrades } from "@/lib/academics/schoolGrades";
 import { validateEventCapacity } from "@/lib/events/eventCapacity";
@@ -39,6 +41,9 @@ function buildInitialFormData(initialData, ownerMode) {
     date: initialData?.date
       ? new Date(initialData.date).toISOString().split("T")[0]
       : "",
+    startTime: initialData?.startTime || "",
+    endTime: initialData?.endTime || "",
+    location: initialData?.location || "",
     registrationDeadline: initialData?.registrationDeadline
       ? new Date(initialData.registrationDeadline).toISOString().split("T")[0]
       : "",
@@ -224,6 +229,9 @@ export default function EventEditorForm({
     });
   };
 
+  // Praavyo and organisations choose which schools an event is sent to.
+  const sendsToSchools = isOrganizerFlow || (!isSchoolOwnedFlow && (!canChooseScope || formData.eventScope !== "SCHOOL"));
+
   // Only an individual event run across schools can take students who have none.
   const canOpenToIndependents =
     !isSchoolOwnedFlow &&
@@ -246,7 +254,7 @@ export default function EventEditorForm({
         return;
       }
 
-      const audienceMessage = isOrganizerFlow && !approvedOffer ? audienceProblem(formData) : "";
+      const audienceMessage = sendsToSchools && !approvedOffer ? audienceProblem(formData) : "";
       if (audienceMessage) {
         setErrorMessage(audienceMessage);
         setStatus("error");
@@ -314,8 +322,8 @@ export default function EventEditorForm({
         // Organisers run their own events: no school teachers to assign.
         delete payload.assignedMentors;
         delete payload.eventScope;
-        if (!approvedOffer) payload.targeting = audiencePayload(formData);
       }
+      if (sendsToSchools && !approvedOffer) payload.targeting = audiencePayload(formData);
 
       const res = await fetch(url, {
         method,
@@ -346,12 +354,12 @@ export default function EventEditorForm({
   const steps = useMemo(
     () => [
       { id: "basic", label: "Event" },
-      ...(isOrganizerFlow ? [{ id: "schools", label: "Schools" }] : []),
+      ...(sendsToSchools ? [{ id: "schools", label: "Schools" }] : []),
       { id: "audience", label: "Grades" },
       { id: "registration", label: "Joining" },
       { id: "review", label: "Check" },
     ],
-    [isOrganizerFlow]
+    [sendsToSchools]
   );
   const activeStepIndex = steps.findIndex((step) => step.id === activeStep);
   useEffect(() => {
@@ -376,6 +384,8 @@ export default function EventEditorForm({
     if (id === "basic") {
       if (!formData.title.trim()) found.title = "Write the name of the event.";
       if (!formData.date) found.date = "Choose the date of the event.";
+      if (formData.endTime && !formData.startTime) found.startTime = "Choose when it starts.";
+      else if (formData.endTime && formData.endTime <= formData.startTime) found.endTime = "It must end after it starts.";
       if (!formData.description.trim()) found.description = "Write a few words about the event.";
     }
     if (id === "schools" && !approvedOffer) {
@@ -479,6 +489,15 @@ export default function EventEditorForm({
                 }}
               />
             </Field>
+            <Field name="location" label="Place" optional>
+              <input type="text" autoComplete="off" maxLength={160} placeholder="School ground" {...field("location")} />
+            </Field>
+            <Field name="startTime" label="Starts at" optional problem={problems.startTime}>
+              <input type="time" {...field("startTime")} />
+            </Field>
+            <Field name="endTime" label="Ends at" optional problem={problems.endTime}>
+              <input type="time" {...field("endTime")} />
+            </Field>
             {!isSchoolOwnedFlow && (
               <Field name="eventType" label="Kind of event">
                 <select {...field("eventType")}>
@@ -500,7 +519,7 @@ export default function EventEditorForm({
                     }))
                   }
                 >
-                  <option value="PLATFORM">Praavyo (all schools)</option>
+                  <option value="PLATFORM">Praavyo</option>
                   <option value="SCHOOL">One school</option>
                 </select>
               </Field>
@@ -528,7 +547,7 @@ export default function EventEditorForm({
           </div>
         )}
 
-        {activeStep === "schools" && isOrganizerFlow && (
+        {activeStep === "schools" && sendsToSchools && (
           <div className="grid gap-4">
             {approvedOffer ? (
               <p className="text-sm text-ink">
@@ -546,8 +565,8 @@ export default function EventEditorForm({
                   problem={problems.schools}
                 />
                 <p className="text-sm text-muted">
-                  Praavyo checks the event first. Once it is approved, these schools are told and each decides whether to
-                  take part and which students to send.
+                  {isOrganizerFlow ? "Praavyo checks the event first. " : ""}These schools are told, and each decides
+                  whether to take part.
                 </p>
               </>
             )}
@@ -604,7 +623,7 @@ export default function EventEditorForm({
                   value={formData.registrationMode === "DIRECT" ? "DIRECT" : "THROUGH_SCHOOL"}
                   onChange={(value) => set("registrationMode", value)}
                   options={[
-                    ["THROUGH_SCHOOL", "The school", "Teachers or the office add the names"],
+                    ["THROUGH_SCHOOL", "The school", "Teachers or the office add names. Parents can add their own child."],
                     ["DIRECT", "Students themselves", "They tap Enroll; you can still edit the list"],
                   ]}
                 />
@@ -680,15 +699,17 @@ export default function EventEditorForm({
               rows={[
                 ["Name", formData.title],
                 ["Date", showDate(formData.date)],
+                ...(formData.startTime ? [["Time", eventTimeText(formData)]] : []),
+                ...(formData.location.trim() ? [["Place", formData.location.trim()]] : []),
                 ...(isSchoolOwnedFlow ? [] : [["Kind", readable(formData.eventType)]]),
                 ...(canChooseScope && !isSchoolOwnedFlow
-                  ? [["Who runs it", formData.eventScope === "SCHOOL" ? "One school" : "Praavyo (all schools)"]]
+                  ? [["Who runs it", formData.eventScope === "SCHOOL" ? "One school" : "Praavyo"]]
                   : []),
                 ["Taking part", isTeam ? "In teams" : "One by one"],
                 ["About", formData.description],
               ]}
             />
-            {isOrganizerFlow && (
+            {sendsToSchools && (
               <ReviewCard
                 title="Schools"
                 onEdit={() => goTo("schools")}
@@ -698,7 +719,7 @@ export default function EventEditorForm({
             <ReviewCard
               title="Grades"
               onEdit={() => goTo("audience")}
-              rows={[["Can join", formData.eligibleGrades.length ? formData.eligibleGrades.join(", ") : "Every grade"]]}
+              rows={[["Can join", formData.eligibleGrades.length ? gradeRangeText(formData.eligibleGrades) : "Every grade"]]}
             />
             <ReviewCard
               title="Joining"

@@ -55,6 +55,14 @@ describe('curriculum theme management on an isolated MongoDB replica set', {
     return { actor, subject, academicYear };
   }
 
+  it('counts a subject in the GPA until the school says otherwise', async () => {
+    const { actor, subject } = await fixture();
+    const save = async (values) => (await service.updateSubject(actor, { subject: String(subject._id), ...values })).countsInGpa;
+    assert.equal(await save({ creditHours: 4 }), true);
+    assert.equal(await save({ countsInGpa: false }), false);
+    assert.equal(await save({ titleEn: 'English Language' }), false, 'a change that does not mention it leaves it alone');
+  });
+
   it('creates, renames and deletes an unassessed theme with its rows', async () => {
     const f = await fixture();
     const theme = await service.createTheme(f.actor, {

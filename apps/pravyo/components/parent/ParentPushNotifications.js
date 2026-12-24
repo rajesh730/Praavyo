@@ -2,6 +2,7 @@
 
 import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from "react";
+import { useParentApp } from "./ParentAppContext";
 
 function applicationServerKey(value) {
   const padding = "=".repeat((4 - (value.length % 4)) % 4);
@@ -11,6 +12,7 @@ function applicationServerKey(value) {
 }
 
 export default function ParentPushNotifications() {
+  const { t } = useParentApp();
   const [state, setState] = useState({
     loading: true,
     supported: true,
@@ -145,19 +147,13 @@ export default function ParentPushNotifications() {
   const unavailable =
     !state.supported || !state.configured || !state.allowedOnDevice;
   return (
-    <div className="rounded-card bg-surface-2 p-3">
-      <div className="flex min-w-0 flex-col gap-3">
+    <div>
+      <div className="flex min-w-0 items-center gap-3">
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-ink">Phone push notifications</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted">
-            {state.subscribed
-              ? "Enabled. Alerts can appear with your phone's normal notification sound, even when Praavyo is closed."
-              : !state.allowedOnDevice
-                ? "Push alerts are disabled on shared phones to keep family messages private."
-              : unavailable
-                ? "Not available on this device yet. On iPhone, add Praavyo to the Home Screen first."
-                : "Enable alerts for messages, notices, consent requests and events."}
-          </p>
+          <p className="font-semibold text-ink">{t("alerts.title")}</p>
+          {unavailable && !state.loading ? (
+            <p className="mt-0.5 text-xs leading-relaxed text-muted">{t(state.allowedOnDevice ? "alerts.unavailable" : "alerts.shared")}</p>
+          ) : null}
         </div>
         <button
           type="button"
@@ -165,11 +161,11 @@ export default function ParentPushNotifications() {
           disabled={state.loading || unavailable || state.permission === "denied"}
           className="btn btn-secondary shrink-0"
         >
-          {state.loading ? "Checking…" : state.subscribed ? "Turn off" : "Enable"}
+          {t(state.loading ? "alerts.wait" : state.subscribed ? "alerts.turnOff" : "alerts.turnOn")}
         </button>
       </div>
       {state.permission === "denied" ? (
-        <p className="mt-2 text-xs font-medium text-warning">Notifications are blocked in this device’s settings.</p>
+        <p className="mt-2 text-xs font-medium text-warning">{t("alerts.blocked")}</p>
       ) : null}
       {state.error ? <p className="mt-2 break-words text-xs text-danger">{state.error}</p> : null}
     </div>

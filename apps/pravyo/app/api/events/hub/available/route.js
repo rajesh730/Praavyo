@@ -8,6 +8,8 @@ import EventNotice from "@/models/EventNotice";
 import EventSchoolInvitation from "@/models/EventSchoolInvitation";
 import { buildEventPresentationState } from "@/lib/events/eventPresentation";
 import { isTeamEventLike } from "@/lib/events/eventParticipationFormat";
+import { gradeRangeText } from "@/lib/academics/gradeRange";
+import { isAfterEndOfDay } from "@pravyo/core/eventDates";
 import { getEquivalentGradeValues } from "@/lib/academics/schoolGrades";
 import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
 import { entryRequirement, isOpenToIndependents } from "@/lib/events/independentEntry";
@@ -240,7 +242,8 @@ export async function GET(req) {
 
       return {
         ...presentedEvent,
-        canRequest: selfRegistrationAllowed && gradeEligible,
+        // Taken off by the school: only the school can put them back.
+        canRequest: selfRegistrationAllowed && gradeEligible && request?.status !== "REJECTED",
         canWithdraw:
           (selfRegistrationAllowed || independent) &&
           Boolean(activeRequest) &&
@@ -249,16 +252,16 @@ export async function GET(req) {
         isEligible: gradeEligible,
         ineligibilityReason: gradeEligible
           ? null
-          : `This event is for ${event.eligibleGrades.join(", ")}.`,
+          : `This event is for ${gradeRangeText(event.eligibleGrades)}.`,
         registrationSupportMode:
           selfRegistrationAllowed && gradeEligible
             ? "STUDENT_DIRECT"
             : "SCHOOL_MANAGED",
         capacityInfo: getCapacityInfo(event, eventRequests),
         daysUntilDeadline: event.registrationDeadline
-          ? Math.ceil(
-              (event.registrationDeadline - new Date()) / (1000 * 60 * 60 * 24)
-            )
+          ? isAfterEndOfDay(event.registrationDeadline)
+            ? -1
+            : Math.max(0, Math.ceil((event.registrationDeadline - new Date()) / (1000 * 60 * 60 * 24)))
           : null,
         eventStatus: getEventStatus(event, eventRequests),
         latestEventNotice: latestNotice

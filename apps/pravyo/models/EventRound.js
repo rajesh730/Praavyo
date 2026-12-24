@@ -53,6 +53,7 @@ const EventRoundSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    location: { type: String, default: "", trim: true, maxlength: 160 },
     submissionDeadline: {
       type: Date,
       default: null,

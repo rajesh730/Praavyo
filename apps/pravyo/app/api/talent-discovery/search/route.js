@@ -4,6 +4,7 @@ import StudentTalentProfile from "@pravyo/db/models/StudentTalentProfile";
 import Student from "@/models/Student";
 import "@/models/User";
 import { isTalentProfileDiscoverable, talentLabels, talentCategory } from "@/lib/talent/talentDiscovery";
+import { findOpenStudents } from "@/lib/talent/openStudents";
 import { resolveTalentItem } from "@/lib/talent/talentCatalog";
 import { canonicalDistrict, canonicalProvince, provinceOfDistrict } from "@/lib/location/nepalLocations";
 import { findAudienceSchoolIds } from "@/lib/schools/schoolAudience";
@@ -18,7 +19,8 @@ function clean(value, max = 80) {
 }
 
 /**
- * GET ?category&item&province&district&grade: anonymous talent matches.
+ * GET ?category&item&province&district&grade: anonymous talent matches, and
+ * `openStudents`: students without a school who made themselves public.
  * Location and grade narrow the students first (standard names, exact grade:
  * "Grade 1" no longer also finds Grade 10-12), then talent profiles are read,
  * so the result cap never hides a match that fits the filters.
@@ -45,6 +47,9 @@ export const GET = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to 
   }
   const grade = rawGrade ? normalizeGradeValue(rawGrade) : "";
 
+  // They have no school, so no district: a place filter leaves them out.
+  const openStudents = province || district ? [] : await findOpenStudents({ category, item, grade });
+
   const query = {
     $or: [
       { studentOptIn: true },
@@ -60,14 +65,14 @@ export const GET = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to 
       const schoolIds = await findAudienceSchoolIds(
         district ? { reachType: "DISTRICT", district } : { reachType: "PROVINCE", province }
       );
-      if (schoolIds.length === 0) return successResponse(200, "Talent search complete", { total: 0, schools: [], matches: [] });
+      if (schoolIds.length === 0) return successResponse(200, "Talent search complete", { total: openStudents.length, schools: [], matches: [], openStudents });
       studentQuery.school = { $in: schoolIds };
     }
     const students = await Student.find(studentQuery).select("_id grade").lean();
     const studentIds = students
       .filter((student) => !grade || normalizeGradeValue(student.grade) === grade)
       .map((student) => student._id);
-    if (studentIds.length === 0) return successResponse(200, "Talent search complete", { total: 0, schools: [], matches: [] });
+    if (studentIds.length === 0) return successResponse(200, "Talent search complete", { total: openStudents.length, schools: [], matches: [], openStudents });
     query.student = { $in: studentIds };
   }
 
@@ -93,7 +98,8 @@ export const GET = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to 
   }
 
   return successResponse(200, "Talent search complete", {
-    total: matches.length,
+    total: matches.length + openStudents.length,
+    openStudents,
     capped: profiles.length === MAX_RESULTS,
     schools: [...schoolCounts.values()].sort((a, b) => b.count - a.count),
     // These are anonymous match handles, not student IDs. A club can ask for

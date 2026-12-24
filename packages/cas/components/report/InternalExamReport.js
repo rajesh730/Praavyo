@@ -1,5 +1,5 @@
 import { ECA_FIELDS } from '@pravyo/core/casSupplementary';
-import { picker, issueDateOf, examTitleOf, academicYearOf, valueOrDash } from './reportText.js';
+import { picker, issueDateOf, examTitleOf, academicYearOf, gpaText, remarkGradeOf, valueOrDash } from './reportText.js';
 import {
   FillerRows, GradingScale, INK, LINE, RemarksBox, SheetFoot, SheetFrame, SheetTop, SOFT, Td, Th, remarkFor,
 } from './gradeSheet.js';
@@ -11,9 +11,9 @@ import {
  *
  * Grades only, never marks: for each subject its full marks, credit hours,
  * TH grade, INT grade, the final (obtained) grade and its grade point; then
- * the total full marks, the Average Grade (AG) and the GPA. Attendance, extra
- * activities, the grading scale, a remark, the issue date and four
- * signatures follow. Prints on ONE A4 page (checked at 10 subjects and 12
+ * the total full marks and the GPA. A GPA is a number and has no letter
+ * (owner, 2026-12-23). Attendance, extra activities, the grading scale, a
+ * remark, the issue date and four signatures follow. Prints on ONE A4 page (checked at 10 subjects and 12
  * activities).
  *
  * Like the CAS layouts it has no hooks and no 'use client', so the school's
@@ -51,7 +51,8 @@ export default function InternalExamReport({ report, lang = 'en' }) {
   const activityRows = Array.isArray(s.activities)
     ? s.activities.map((line) => ({ id: line.id, name: line.name, value: activityText(line) }))
     : ECA_FIELDS.map((field) => ({ id: field.key, name: field.label, value: s.extraActivities?.[field.key] || '-' }));
-  const gpa = typeof s.gpa === 'number' ? s.gpa.toFixed(2) : valueOrDash(s.gpa);
+  // A card published before 2026-12-23 may carry NG as 0.0; its scale then says the same.
+  const ngPoint = subjects.some((subject) => subject.grade === 'NG' && subject.gradePoint === 0) ? '0.0' : '-';
   const title = examTitleOf(s);
   const year = academicYearOf(s);
 
@@ -95,9 +96,9 @@ export default function InternalExamReport({ report, lang = 'en' }) {
               <Td left>{pick(subject.titleEn, subject.titleNe) || '-'}</Td>
               <Td>{valueOrDash(subject.fullMarks)}</Td>
               <Td>{valueOrDash(subject.creditHours)}</Td>
-              <Td>{partGrade(subject, subject.theory)}</Td>
-              <Td>{partGrade(subject, subject.internal)}</Td>
-              <Td bold>{subject.absent ? 'ABS' : valueOrDash(subject.grade)}</Td>
+              <Td>{valueOrDash(subject.theory?.grade)}</Td>
+              <Td>{valueOrDash(subject.internal?.grade)}</Td>
+              <Td bold>{valueOrDash(subject.grade)}</Td>
               <Td>{subject.gradePoint == null ? '-' : subject.gradePoint.toFixed(1)}</Td>
             </tr>
           ))}
@@ -107,9 +108,9 @@ export default function InternalExamReport({ report, lang = 'en' }) {
             <Td />
             <Td>{valueOrDash(s.fullMarks)}</Td>
             <td colSpan={4} className="border px-2 py-1.5 text-right" style={{ borderColor: LINE }}>
-              Average Grade (AG): <span className="ml-1 text-[13px]" style={{ color: INK }}>{valueOrDash(s.overallGrade)}</span>
+              Grade Point Average (GPA):
             </td>
-            <Td><span className="text-[13px]" style={{ color: INK }}>{gpa}</span></Td>
+            <Td><span className="text-[13px]" style={{ color: INK }}>{gpaText(s.gpa)}</span></Td>
           </tr>
         </tbody>
       </table>
@@ -147,14 +148,14 @@ export default function InternalExamReport({ report, lang = 'en' }) {
         </div>
 
         <div className="flex flex-col gap-2">
-          {/* On internal exams NG carries grade point 0.0. */}
-          <GradingScale ngPoint="0.0" />
-          <RemarksBox remark={remarkFor(s.overallGrade, lang)} />
+          <GradingScale ngPoint={ngPoint} />
+          <RemarksBox remark={remarkFor(remarkGradeOf(s), lang)} />
         </div>
       </div>
 
       <SheetFoot
         issueDate={issueDateOf(report)}
+        correctedOn={s.correctedOn}
         classTeacher={live.classTeachers?.[s.student?.grade] || ''}
         principal={live.principalName || ''}
       />
@@ -166,13 +167,6 @@ export default function InternalExamReport({ report, lang = 'en' }) {
 function activityText(line) {
   if (typeof line.obtained === 'number') return `${line.obtained}/${line.fullMarks}`;
   return line.obtained ? String(line.obtained) : '-';
-}
-
-/** A part's grade (TH or INT): ABS when absent, '-' when the subject has no such part. */
-function partGrade(subject, part) {
-  if (!part) return '-';
-  if (subject.absent) return 'ABS';
-  return valueOrDash(part.grade);
 }
 
 function LabelRow({ label, value }) {

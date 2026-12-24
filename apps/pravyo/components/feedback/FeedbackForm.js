@@ -5,14 +5,12 @@ import { useEffect, useState } from "react";
 import { Send as FaPaperPlane, Star as FaStar } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
+import { translate } from "@/lib/parents/parentI18n";
 import AppDate from "@/components/common/AppDate";
 
-const TYPE_OPTIONS = [
-  ["GENERAL", "General"],
-  ["BUG", "Problem / Bug"],
-  ["SUGGESTION", "Suggestion"],
-  ["EXPERIENCE", "Experience"],
-];
+const TYPES = ["GENERAL", "BUG", "SUGGESTION", "EXPERIENCE"];
+// Everyone else reads English; a parent passes the language they chose.
+const english = (key, params) => translate("en", key, params);
 
 const initialForm = {
   type: "GENERAL",
@@ -43,7 +41,7 @@ const COPY = {
   },
 };
 
-export default function FeedbackForm({ audience = "school", studentId = "", schoolName = "" }) {
+export default function FeedbackForm({ audience = "school", studentId = "", schoolName = "", t = english }) {
   const copy = COPY[audience] || COPY.school;
   const [form, setForm] = useState(initialForm);
   const [feedback, setFeedback] = useState([]);
@@ -105,9 +103,9 @@ export default function FeedbackForm({ audience = "school", studentId = "", scho
 
   return (
     <div className="space-y-4">
-      {error && <AlertBanner type="error" title="Feedback failed" message={error} />}
+      {error && <AlertBanner type="error" title={t("feedback.failed")} message={error} />}
       {success && (
-        <AlertBanner type="success" title="Feedback sent" message={success} />
+        <AlertBanner type="success" title={t("feedback.sent")} message={t.locale === "ne" ? "" : success} />
       )}
 
       <form
@@ -116,23 +114,23 @@ export default function FeedbackForm({ audience = "school", studentId = "", scho
       >
         <div className="mb-5">
           <h2 className="font-semibold text-ink">
-            {audience !== "school" && schoolName ? `Feedback to ${schoolName}` : copy.title}
+            {audience !== "school" && schoolName ? t("feedback.to", { school: schoolName }) : copy.title}
           </h2>
         </div>
 
         <div className="grid gap-4 md:grid-cols-[1fr_180px]">
           <label className="block">
             <span className="mb-2 block text-xs font-semibold text-muted">
-              Feedback type
+              {t("feedback.type")}
             </span>
             <select
               value={form.type}
               onChange={(event) => update("type", event.target.value)}
               className="input w-full"
             >
-              {TYPE_OPTIONS.map(([value, label]) => (
+              {TYPES.map((value) => (
                 <option key={value} value={value}>
-                  {label}
+                  {t(`feedback.${value}`)}
                 </option>
               ))}
             </select>
@@ -140,17 +138,17 @@ export default function FeedbackForm({ audience = "school", studentId = "", scho
 
           <label className="block">
             <span className="mb-2 block text-xs font-semibold text-muted">
-              Rating
+              {t("feedback.rating")}
             </span>
             <select
               value={form.rating}
               onChange={(event) => update("rating", event.target.value)}
               className="input w-full"
             >
-              <option value="">No rating</option>
+              <option value="">{t("feedback.noRating")}</option>
               {[5, 4, 3, 2, 1].map((rating) => (
                 <option key={rating} value={rating}>
-                  {rating} star{rating > 1 ? "s" : ""}
+                  {rating === 1 && t.locale !== "ne" ? "1 star" : t("feedback.stars", { count: rating })}
                 </option>
               ))}
             </select>
@@ -159,24 +157,24 @@ export default function FeedbackForm({ audience = "school", studentId = "", scho
 
         <label className="mt-4 block">
           <span className="mb-2 block text-xs font-semibold text-muted">
-            Title
+            {t("feedback.titleField")}
           </span>
           <input
             value={form.title}
             onChange={(event) => update("title", event.target.value)}
-            placeholder="Short feedback title"
+            placeholder={t("feedback.titleHint")}
             className="input w-full"
           />
         </label>
 
         <label className="mt-4 block">
           <span className="mb-2 block text-xs font-semibold text-muted">
-            Message
+            {t("feedback.message")}
           </span>
           <textarea
             value={form.message}
             onChange={(event) => update("message", event.target.value)}
-            placeholder="Write your feedback..."
+            placeholder={t("feedback.messageHint")}
             className="input w-full"
           />
         </label>
@@ -190,22 +188,21 @@ export default function FeedbackForm({ audience = "school", studentId = "", scho
           >
             <FaPaperPlane style={{ color: "#ffffff" }} />
             <span style={{ color: "#ffffff" }}>
-              {saving ? "Sending..." : "Send feedback"}
+              {t(saving ? "feedback.sending" : "feedback.send")}
             </span>
           </button>
         </div>
       </form>
 
       <section className="card p-3">
-        <h2 className="font-semibold text-ink">My Feedback</h2>
+        <h2 className="font-semibold text-ink">{t("feedback.mine")}</h2>
         {loading ? (
           <LoadingState
-            title="Loading feedback"
-            message="Preparing your previous feedback."
+            title={t("common.loading")}
           />
         ) : feedback.length === 0 ? (
           <p className="mt-3 text-sm text-muted">
-            No feedback sent yet.
+            {t("feedback.none")}
           </p>
         ) : (
           <div className="mt-4 space-y-3">
@@ -217,14 +214,14 @@ export default function FeedbackForm({ audience = "school", studentId = "", scho
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-semibold text-ink">{item.title}</h3>
                   <span className="badge badge-brand text-xs">
-                    {item.status}
+                    {t(`feedback.status.${item.status}`)}
                   </span>
                 </div>
                 <p className="mt-2 text-sm leading-6 text-muted">
                   {item.message}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted">
-                  <span>{item.type}</span>
+                  <span>{t(`feedback.${item.type}`)}</span>
                   {item.rating && (
                     <span className="inline-flex items-center gap-1">
                       <FaStar className="text-warning" />

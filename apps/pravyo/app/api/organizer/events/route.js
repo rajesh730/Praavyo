@@ -10,6 +10,7 @@ import { resolveOpenToIndependents } from "@/lib/events/independentEntry";
 import { validateEventDates } from "@pravyo/core/eventDates";
 import { normalizeGradeValue } from "@/lib/academics/schoolGrades";
 import { publishEventRealtimeUpdate } from "@/lib/events/eventRealtime";
+import { cleanEventTime, cleanPlace } from "@/lib/events/eventWhen";
 import { announceSubmission, assertActiveOrganizer } from "@/lib/talent/organizerReviews";
 import { canReopenRegistration, getRegistrationCloseReason, getRegistrationWorkflowStatus } from "@pravyo/core/eventWorkflow";
 import { assertSelectedSchoolsActive, cleanAudienceTargeting } from "@/lib/schools/schoolAudience";
@@ -32,6 +33,9 @@ function serializeEvent(event, counts = {}, entries = { students: 0, teams: 0 })
     title: event.title,
     description: event.description,
     date: event.date,
+    startTime: event.startTime || "",
+    endTime: event.endTime || "",
+    location: event.location || "",
     registrationDeadline: event.registrationDeadline,
     registrationClosedAt: event.registrationClosedAt,
     registrationClosedReason: event.registrationClosedReason || "",
@@ -133,6 +137,9 @@ export const POST = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to
     title,
     description,
     date,
+    startTime: cleanEventTime(body.startTime),
+    endTime: cleanEventTime(body.endTime),
+    location: cleanPlace(body.location),
     registrationDeadline,
     createdBy: session.user.id,
     ownerId: session.user.id,

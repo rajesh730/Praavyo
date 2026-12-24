@@ -69,11 +69,11 @@ describe("portfolio for a student who left the school (lifelong mode)", () => {
     expect(body.data.entry.trust).toBe("SELF_ADDED");
   });
 
-  it("ignores a visibility sent with one entry: the whole portfolio is private or public", async () => {
+  it("has no visibility of its own: the profile decides", async () => {
     PortfolioEntry.countDocuments.mockResolvedValue(0);
     PortfolioEntry.create.mockImplementation(async (doc) => ({ toObject: () => ({ _id: ENTRY_ID, ...doc }) }));
     await POST(json({ kind: "EXPERIENCE", title: "Science teacher", visibility: "PUBLIC" }));
-    expect(PortfolioEntry.create).toHaveBeenCalledWith(expect.objectContaining({ visibility: "PRIVATE" }));
+    expect(PortfolioEntry.create.mock.calls.at(-1)[0]).not.toHaveProperty("visibility");
   });
 
   it("refuses an entry past the limit", async () => {

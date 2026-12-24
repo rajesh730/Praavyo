@@ -63,7 +63,7 @@ export async function findPublishedReports(student, { reportId = null, limit = 1
     // The list view needs only enough to render a link, so the full
     // per-outcome detail is not shipped to the browser until a report is opened.
     : { 'snapshot.academicYear.label': 1, 'snapshot.examTitle': 1, 'snapshot.student.name': 1,
-        'snapshot.student.grade': 1, 'snapshot.total.achievement': 1, examTerm: 1, format: 1, publishedAt: 1 };
+        'snapshot.student.grade': 1, 'snapshot.gpa': 1, examTerm: 1, format: 1, publishedAt: 1 };
   const found = await Promise.all(sources.map(async ({ kind, collection }) => {
     const list = await mongoose.connection.db.collection(collection).find(filter, { projection })
       .sort({ publishedAt: -1 }).limit(limit).toArray();

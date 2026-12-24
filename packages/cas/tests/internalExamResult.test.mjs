@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { INTERNAL_GRADE_SCALE, gradeOf, gradeScaleForMarks, internalExamResult, subjectFullMarks } from '@pravyo/core/internalExamResult';
+import { gradeFor } from '@pravyo/core/casGrading';
+import { INTERNAL_GRADE_SCALE, examTotals, gradeScaleForMarks, internalExamResult, subjectFullMarks } from '@pravyo/core/internalExamResult';
 import { entryColumns, entryConflicts, entryFromRow, structureProblems } from '@pravyo/core/internalMarkScheme';
 
 const subject = (id, fullMarks = 100, creditHours = null) => ({
@@ -27,19 +28,23 @@ test('totals, percentage and grades across subjects', () => {
   assert.equal(result.obtained, 125);
   assert.equal(result.fullMarks, 300);
   assert.equal(result.percent, 41.67);
-  // No credit hours set: every subject weighs the same (1.6, 1.6, 1.2).
-  assert.equal(result.gpa, 1.47);
+  // English is 33%, NG: the GPA waits (owner, 2026-12-23).
+  assert.equal(result.subjects[2].grade, 'NG');
+  assert.equal(result.gpa, null);
+
+  // No credit hours set anywhere: every subject weighs the same (2.4, 2.0, 2.0).
+  const graded = internalExamResult({
+    subjects: [subject('math'), subject('science'), subject('english')],
+    marks: { math: { theory: 25, internal: { INT: 25 } }, science: { theory: 21, internal: { INT: 21 } }, english: { theory: 20, internal: { INT: 20 } } },
+  });
+  assert.equal(graded.gpa, 2.13);
 });
 
-test('a missing mark leaves the result incomplete and absence is recorded', () => {
+test('a missing mark leaves the result incomplete', () => {
   const missing = internalExamResult({ subjects: [subject('math'), subject('science')], marks: { math: { theory: 30, internal: { INT: 30 } } } });
   assert.equal(missing.complete, false);
   assert.equal(missing.percent, null);
   assert.equal(missing.gpa, null);
-
-  const absent = internalExamResult({ subjects: [subject('math'), subject('science')], marks: { math: { theory: 30, internal: { INT: 30 } }, science: { absent: true } } });
-  assert.equal(absent.complete, true);
-  assert.equal(absent.subjects[1].grade, 'ABS');
 });
 
 test('uses per-subject full marks', () => {
@@ -115,22 +120,107 @@ test('a blank field is not zero: the subject stays unentered and ungraded', () =
   assert.equal(zero.subjects[0].obtained, 78);
 });
 
-test('new scale: below 35% is NG with grade point 0.0, and it counts in the GPA', () => {
-  assert.equal(gradeOf(34.99).grade, 'NG');
-  assert.equal(gradeOf(34.99).gradePoint, 0);
-  assert.equal(gradeOf(35).grade, 'D');
-  assert.equal(gradeOf(90).gradePoint, 4);
+test('below 35% is NG with no grade point, so the GPA stays open', () => {
+  assert.equal(gradeFor(34.99).grade, 'NG');
+  assert.equal(gradeFor(35).grade, 'D');
   // 44.5/50 = 89% → A; 17.5/50 = 35% → D (the owner's out-of-50 table).
-  assert.equal(gradeOf((44.5 / 50) * 100).grade, 'A');
-  assert.equal(gradeOf((17.5 / 50) * 100).grade, 'D');
+  assert.equal(gradeFor((44.5 / 50) * 100).grade, 'A');
+  assert.equal(gradeFor((17.5 / 50) * 100).grade, 'D');
   const result = internalExamResult({
     subjects: [subject('math'), subject('science')],
     marks: { math: { theory: 50, internal: { INT: 50 } }, science: { theory: 5, internal: { INT: 5 } } },
   });
   assert.equal(result.subjects[1].grade, 'NG');
-  assert.equal(result.gpa, 2); // (4.0 + 0.0) / 2
-  assert.equal(INTERNAL_GRADE_SCALE.at(-1).point, '0.0');
+  assert.equal(result.subjects[1].gradePoint, null);
+  assert.equal(result.complete, true, 'NG is a result, not a missing mark');
+  assert.equal(result.gpa, null);
+  assert.equal(INTERNAL_GRADE_SCALE.at(-1).point, '-');
   assert.equal(INTERNAL_GRADE_SCALE[1].range, '80 – 89');
+});
+
+// ── Didn't attempt (owner, 2026-12-23): NG, never a zero ────────────────────
+const FIVE = [10, 10, 10, 10, 10];
+const science = () => structured('science', 50, 50, fields(...FIVE), 4);
+const lineOf = (subjectRow, entry) => internalExamResult({ subjects: [subjectRow], marks: { [subjectRow.id]: entry } }).subjects[0];
+
+test("a student who didn't attempt the written paper is NG, and the internal grade stays", () => {
+  const line = lineOf(science(), { internal: internalOf(10, 9, 9, 10, 10), absent: true });
+  assert.equal(line.notAttempted, true);
+  assert.equal(line.entered, true, 'nothing more to enter');
+  assert.deepEqual([line.theory.grade, line.theory.obtained], ['NG', null]);
+  assert.deepEqual([line.internal.grade, line.internal.obtained], ['A+', 48]);
+  assert.deepEqual([line.grade, line.gradePoint, line.obtained, line.percent], ['NG', null, null, null]);
+});
+
+test("one paper not attempted leaves the GPA and the overall percentage open", () => {
+  const math = structured('math', 50, 50, [], 4);
+  const result = internalExamResult({
+    subjects: [math, science()],
+    marks: { math: { theory: 45, internal: { INT: 45 } }, science: { internal: internalOf(...FIVE), absent: true } },
+  });
+  assert.equal(result.complete, true);
+  assert.equal(result.gpa, null);
+  assert.equal(result.percent, null);
+});
+
+test("didn't attempt with no internal marks is complete; half-typed internal marks are still missing", () => {
+  const nothing = lineOf(science(), { absent: true });
+  assert.equal(nothing.entered, true);
+  assert.equal(nothing.grade, 'NG');
+  assert.equal(nothing.internal.grade, null, 'no internal marks, so no internal grade is claimed');
+
+  const half = lineOf(science(), { internal: internalOf(10, 9), absent: true });
+  assert.equal(half.entered, false);
+  assert.equal(half.partial, true);
+  assert.equal(half.notAttempted, true);
+  assert.equal(half.grade, null);
+});
+
+test("in a subject with no written paper, didn't attempt means the internal part", () => {
+  const craft = lineOf(structured('craft', 0, 50, [], 2), { absent: true });
+  assert.equal(craft.entered, true);
+  assert.equal(craft.theory, null);
+  assert.equal(craft.internal.grade, 'NG');
+  assert.equal(craft.grade, 'NG');
+});
+
+// ── Credit hours ────────────────────────────────────────────────────────────
+test('a subject not counted in the GPA keeps its grade and shows no credit hours', () => {
+  const computer = { ...structured('computer', 50, 50, [], 3), countsInGpa: false };
+  const result = internalExamResult({
+    subjects: [structured('math', 50, 50, [], 4), computer],
+    marks: { math: { theory: 45, internal: { INT: 45 } }, computer: { theory: 5, internal: { INT: 5 } } },
+  });
+  assert.equal(result.subjects[1].grade, 'NG');
+  assert.equal(result.subjects[1].creditHours, null);
+  assert.equal(result.subjects[1].countsInGpa, false);
+  assert.equal(result.gpa, 4);
+  assert.deepEqual(result.needsCreditHours, []);
+});
+
+test('names the subjects whose credit hours are missing while others have them', () => {
+  const marks = { math: { theory: 45, internal: { INT: 45 } }, science: { theory: 45, internal: { INT: 45 } } };
+  const some = internalExamResult({ subjects: [structured('math', 50, 50, [], 4), structured('science', 50, 50)], marks });
+  assert.deepEqual(some.needsCreditHours, ['science']);
+  assert.equal(some.gpa, null);
+
+  // No hours in the whole grade: every subject counts equally, nothing is asked.
+  const none = internalExamResult({ subjects: [structured('math', 50, 50), structured('science', 50, 50)], marks });
+  assert.deepEqual(none.needsCreditHours, []);
+  assert.equal(none.gpa, 4);
+});
+
+test('the result carries no letter for the GPA', () => {
+  assert.equal('overallGrade' in internalExamResult({ subjects: [subject('math')], marks: {} }), false);
+});
+
+test('a corrected card adds up from its subject lines alone, like a new one', () => {
+  for (const math of [{ theory: 40, internal: { INT: 45 } }, { absent: true, internal: { INT: 45 } }, { theory: 40 }]) {
+    const { subjects, ...totals } = internalExamResult({
+      subjects: [subject('math', 100, 4), subject('science', 100, 5)], marks: { math, science: { theory: 25, internal: { INT: 25 } } },
+    });
+    assert.deepEqual(examTotals(subjects), totals);
+  }
 });
 
 test('theory and internal contribute to one subject grade', () => {
@@ -169,12 +259,16 @@ test('the 50-mark scale matches the owner table and the percentage grades', () =
     '45.0 – 50.0', '40.0 – 44.5', '35.0 – 39.5', '30.0 – 34.5', '25.0 – 29.5', '20.0 – 24.5', '17.5 – 19.5', 'Below 17.5',
   ]);
   assert.deepEqual(scale.map((row) => row.grade), ['A+', 'A', 'B+', 'B', 'C+', 'C', 'D', 'NG']);
-  assert.deepEqual(scale.map((row) => row.point), ['4.0', '3.6', '3.2', '2.8', '2.4', '2.0', '1.6', '0.0']);
+  assert.deepEqual(scale.map((row) => row.point), ['4.0', '3.6', '3.2', '2.8', '2.4', '2.0', '1.6', '-']);
   assert.equal(scale[0].percent, '90% – 100%');
   assert.equal(scale[6].percent, '35% – 39%');
   assert.equal(scale[7].percent, 'Below 35%');
+  // There is no pass or fail in the grading system (owner, 2026-12-23).
+  assert.ok(scale.every((row) => !/fail|pass/i.test(row.description)));
+  assert.match(scale[7].description, /^Not Graded/);
+  assert.equal(scale[5].descriptionNe, 'ग्राह्य');
   // Every boundary score grades the same way as its percentage.
-  assert.equal(gradeOf((44.5 / 50) * 100).grade, 'A');
-  assert.equal(gradeOf((17.5 / 50) * 100).grade, 'D');
-  assert.equal(gradeOf((17 / 50) * 100).grade, 'NG');
+  assert.equal(gradeFor((44.5 / 50) * 100).grade, 'A');
+  assert.equal(gradeFor((17.5 / 50) * 100).grade, 'D');
+  assert.equal(gradeFor((17 / 50) * 100).grade, 'NG');
 });

@@ -26,8 +26,9 @@ export default function TalentOrganizersPage() {
   const [district, setDistrict] = useState("All Districts");
   const [editForm, setEditForm] = useState({});
   const [editingId, setEditingId] = useState("");
-  const [reviewingId, setReviewingId] = useState("");
-  const [reviewPassword, setReviewPassword] = useState("");
+  const [reviewing, setReviewing] = useState({ id: "", decision: "" });
+  // The starting password when approving, the reason when declining.
+  const [reviewText, setReviewText] = useState("");
   const [busyId, setBusyId] = useState("");
   const [message, setMessage] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -75,6 +76,11 @@ export default function TalentOrganizersPage() {
     });
   }, [district, province, rows, search]);
 
+  const startReview = (id, decision) => {
+    setReviewing({ id, decision });
+    setReviewText("");
+  };
+
   const reviewApplication = async (id, decision) => {
     setBusyId(id);
     setMessage(null);
@@ -82,13 +88,12 @@ export default function TalentOrganizersPage() {
       const response = await fetch(`/api/admin/talent-organizer-applications/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ decision, password: reviewPassword }),
+        body: JSON.stringify(decision === "APPROVE" ? { decision, password: reviewText } : { decision, note: reviewText }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message || "Could not review application.");
       setMessage({ type: "success", message: payload.message || "Application reviewed." });
-      setReviewingId("");
-      setReviewPassword("");
+      startReview("", "");
       await load();
     } catch (error) {
       setMessage({ type: "error", message: error.message });
@@ -141,7 +146,7 @@ export default function TalentOrganizersPage() {
       const response = await fetch(`/api/admin/talent-organizers/${row.id}/password`, { method: "POST" });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message || "Could not reset organiser password.");
-      setMessage({ type: "success", message: `${row.organizationName || "Organiser"}'s password is now password@123.` });
+      setMessage({ type: "success", message: `${row.organizationName || "Organiser"}'s password is now password@123. They choose their own when they sign in.` });
     } catch (error) {
       setMessage({ type: "error", message: error.message });
     } finally {
@@ -199,6 +204,51 @@ export default function TalentOrganizersPage() {
 
         {message && <AlertBanner type={message.type} message={message.message} />}
 
+        {applications.length > 0 && (
+          <section className="card overflow-hidden" aria-labelledby="organiser-applications">
+            <h2 id="organiser-applications" className="border-b border-line p-4 font-semibold text-ink">Want to join <span className="badge badge-warning align-middle">{applications.length}</span></h2>
+            <div className="divide-y divide-line">
+              {applications.map((application) => {
+                const busy = busyId === application.id;
+                return (
+                  <article key={application.id} className="space-y-3 p-4">
+                    <div>
+                      <p className="font-semibold text-ink">{application.organizationName} <span className="font-normal text-muted">({application.organizationType})</span></p>
+                      <p className="break-words text-sm text-muted">{[application.contactName, application.phone, application.email, application.district].filter(Boolean).join(", ")}</p>
+                      <p className="mt-1 text-sm text-body">{application.purpose}</p>
+                      <p className="mt-1 text-xs text-muted">Interests: {application.interests.map((item) => item.item).join(", ")}</p>
+                      {[["Website", application.website], ["Evidence", application.evidenceUrl]].filter(([, url]) => /^https?:\/\//i.test(url || "")).map(([label, url]) => (
+                        <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="mr-3 text-sm font-semibold text-brand-strong underline">{label}</a>
+                      ))}
+                    </div>
+                    {reviewing.id === application.id ? (
+                      <form className="max-w-md space-y-2" onSubmit={(event) => { event.preventDefault(); reviewApplication(application.id, reviewing.decision); }}>
+                        <label className="block">
+                          <span className="label">{reviewing.decision === "APPROVE" ? "Starting password" : "Why not? They get this by email."}</span>
+                          {reviewing.decision === "APPROVE" ? (
+                            <input className="input w-full" autoComplete="off" value={reviewText} onChange={(event) => setReviewText(event.target.value)} placeholder="Blank = password@123" />
+                          ) : (
+                            <textarea className="input w-full" rows={2} maxLength={500} required minLength={3} value={reviewText} onChange={(event) => setReviewText(event.target.value)} />
+                          )}
+                        </label>
+                        <div className="flex gap-2">
+                          <button type="submit" disabled={busy} className={`btn btn-sm ${reviewing.decision === "APPROVE" ? "btn-primary" : "btn-danger"}`}>{busy ? "Saving..." : reviewing.decision === "APPROVE" ? "Approve" : "Decline"}</button>
+                          <button type="button" disabled={busy} className="btn btn-ghost btn-sm" onClick={() => startReview("", "")}>Back</button>
+                        </div>
+                      </form>
+                    ) : (
+                      <div className="flex gap-2">
+                        <button type="button" className="btn btn-primary btn-sm" onClick={() => startReview(application.id, "APPROVE")}>Approve</button>
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => startReview(application.id, "DECLINE")}>Decline</button>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
         <section className="card overflow-hidden">
           <div className="flex flex-col gap-3 border-b border-line p-4 lg:flex-row lg:items-end">
             <label className="block min-w-0 flex-1"><span className="mb-1.5 block text-2xs font-semibold text-muted">Search organiser</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search organisation, contact, email, phone, status, or location..." className="input w-full" /></label>
@@ -224,11 +274,6 @@ export default function TalentOrganizersPage() {
         </section>
 
         {editingId && <section className="card p-5"><h2 className="font-semibold text-ink">Edit organiser details</h2><p className="mt-1 text-sm text-muted">Company phone is required before saving or activating an organiser.</p><form onSubmit={(event) => saveEdit(event, rows.find((row) => row.id === editingId))} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{[["name", "Contact name", true], ["organizationName", "Organisation name", true], ["organizationType", "Type", false], ["phone", "Company phone", true], ["province", "Province", false], ["district", "District", false], ["municipality", "Municipality", false], ["website", "Website", false]].map(([key, label, required]) => <label key={key} className="text-sm font-semibold text-ink">{label}<input className="input mt-1 w-full" type={key === "website" ? "url" : "text"} value={editForm[key] || ""} onChange={(event) => setEditForm((current) => ({ ...current, [key]: event.target.value }))} required={required} /></label>)}<div className="flex items-end gap-2 sm:col-span-2 lg:col-span-4"><button type="submit" className="btn btn-primary" disabled={busyId === editingId}>{busyId === editingId ? "Saving..." : "Save details"}</button><button type="button" className="btn btn-secondary" onClick={() => setEditingId("")}>Cancel</button></div></form></section>}
-
-        <section className="card overflow-hidden">
-          <div className="border-b border-line p-4"><h2 className="font-semibold text-ink">Pending organiser applications</h2><p className="mt-1 text-sm text-muted">Review the organisation details before creating an approved account. Website and registration evidence are optional.</p></div>
-          {applications.length === 0 ? <p className="p-4 text-sm text-muted">No pending applications.</p> : <div className="divide-y divide-line">{applications.map((application) => <div key={application.id} className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between"><div><p className="font-semibold text-ink">{application.organizationName} <span className="font-normal text-muted">({application.organizationType})</span></p><p className="text-sm text-muted">{application.contactName} · {application.email} · {application.phone} · {application.district}</p><p className="mt-1 text-sm text-body">{application.purpose}</p><p className="mt-1 text-xs text-muted">Interests: {application.interests.map((item) => item.item).join(", ")}</p></div>{reviewingId === application.id ? <div className="flex flex-wrap items-end gap-2"><label className="text-sm font-semibold text-ink">Temporary password<input className="input mt-1 w-56" type="password" value={reviewPassword} onChange={(event) => setReviewPassword(event.target.value)} placeholder="Blank = password@123" /></label><button type="button" className="btn btn-primary btn-sm" disabled={busyId === application.id} onClick={() => reviewApplication(application.id, "APPROVE")}>Approve</button><button type="button" className="btn btn-secondary btn-sm" disabled={busyId === application.id} onClick={() => reviewApplication(application.id, "DECLINE")}>Decline</button></div> : <button type="button" className="btn btn-secondary btn-sm self-start" onClick={() => setReviewingId(application.id)}>Review application</button>}</div>)}</div>}
-        </section>
 
         <AddedTalentsPanel />
       </main>

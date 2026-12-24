@@ -1,9 +1,11 @@
+import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import { APIError, successResponse } from "@/lib/infrastructure/apiResponse";
 import { applyRateLimit } from "@/lib/auth/rateLimit";
 import Student from "@/models/Student";
 import User from "@/models/User";
+import { DEFAULT_ORGANIZER_PASSWORD } from "@/lib/auth/passwordGenerator";
 import { parentPhoneOf } from "@/lib/students/independentStudents";
 
 export const dynamic = "force-dynamic";
@@ -15,8 +17,13 @@ export const dynamic = "force-dynamic";
  */
 export const GET = defineRoute({ roles: ["ORGANIZER", "SUPER_ADMIN"], errorMessage: "Failed to load the phone number" }, async ({ params, session }) => {
   const { id: userId, role } = session.user;
-  if (role === "ORGANIZER" && !(await User.exists({ _id: userId, role: "ORGANIZER", status: { $in: ["APPROVED", "SUBSCRIBED"] } }))) {
-    throw new APIError("Your organiser account is not approved.", 403, "FORBIDDEN");
+  if (role === "ORGANIZER") {
+    const organizer = await User.findOne({ _id: userId, role: "ORGANIZER", status: { $in: ["APPROVED", "SUBSCRIBED"] } }).select("password").lean();
+    if (!organizer) throw new APIError("Your organiser account is not approved.", 403, "FORBIDDEN");
+    // Someone still signed in from before the starting password was refused.
+    if (await bcrypt.compare(DEFAULT_ORGANIZER_PASSWORD, organizer.password || "")) {
+      throw new APIError("Choose your own password in Settings first.", 403, "PASSWORD_CHANGE_REQUIRED");
+    }
   }
   const limit = await applyRateLimit({ key: `parent-contact:${userId}`, windowMs: 24 * 60 * 60 * 1000, max: 50 });
   if (!limit.ok) throw new APIError("You have opened many numbers today. Try again tomorrow.", 429, "RATE_LIMITED");

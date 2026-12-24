@@ -205,6 +205,30 @@ export function structureForSubject(scheme, subjectId, fallbackFullMarks) {
 }
 
 /**
+ * A student's entry after some of its marks change: `theory` and `internal`
+ * hold only what is changed (null clears a mark). A mark takes "didn't attempt"
+ * off the exam it belongs to, and `absent` clears that exam's marks: the
+ * written paper's, or the internal ones in a subject without a written paper.
+ */
+export function entryAfter(columns, before, { theory, internal = {}, absent }) {
+  const written = columns.some((column) => column.part === 'theory');
+  const next = { theory: before?.theory ?? null, internal: { ...before?.internal }, absent: Boolean(before?.absent) };
+  if (theory !== undefined) {
+    next.theory = theory;
+    if (written && theory !== null) next.absent = false;
+  }
+  for (const [key, value] of Object.entries(internal)) {
+    if (value === null) delete next.internal[key];
+    else next.internal[key] = value;
+    if (!written && value !== null) next.absent = false;
+  }
+  if (absent !== undefined) next.absent = absent;
+  if (next.absent && written) next.theory = null;
+  else if (next.absent) next.internal = {};
+  return next;
+}
+
+/**
  * Read a stored mark row into `{ theory, internal: { key: number }, absent }`.
  * Rows saved before the TH/INT split carry a single `marks`, which is theory.
  */

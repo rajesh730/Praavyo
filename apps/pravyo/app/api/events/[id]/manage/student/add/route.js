@@ -7,6 +7,7 @@ import ParticipationRequest from "@/models/ParticipationRequest";
 import { syncApprovedRequestsToRoundOne } from "@/lib/events/competitionFlow";
 import { getRegistrationLockMessage } from "@pravyo/core/eventWorkflow";
 import { notifyEventRegistration } from "@/lib/notifications/eventRegistrationNotifications";
+import { notifyOrganizerOfEntries } from "@/lib/notifications/organizerInbox";
 import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
 import {
   acquireEventCapacityLock,
@@ -94,7 +95,7 @@ export async function POST(req, { params }) {
           event: eventId,
         });
 
-        if (existingRequest && existingRequest.status !== "WITHDRAWN") {
+        if (existingRequest && !["WITHDRAWN", "REJECTED"].includes(existingRequest.status)) {
           failed.push({
             studentId: student._id,
             reason: `Already has ${existingRequest.status.toLowerCase()} request`,
@@ -156,6 +157,8 @@ export async function POST(req, { params }) {
           request.approvedBy = session.user.id;
           request.enrollmentConfirmedAt = now;
           request.studentNotifiedAt = now;
+          request.rejectedAt = null;
+          request.rejectionReason = null;
         }
 
         await request.save();
@@ -199,7 +202,10 @@ export async function POST(req, { params }) {
         createdBy: session.user.id,
       });
       runAfterResponse(() =>
-        Promise.all([...addedBySchool].map(([schoolId, ids]) => notifyEventRegistration({ event, schoolId, studentIds: ids })))
+        Promise.all([
+          ...[...addedBySchool].map(([schoolId, ids]) => notifyEventRegistration({ event, schoolId, studentIds: ids })),
+          notifyOrganizerOfEntries({ event, count: added.length }),
+        ])
       );
     }
 

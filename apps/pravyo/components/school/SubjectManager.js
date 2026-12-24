@@ -4,11 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { subjectsNeedingCreditHours } from "@pravyo/cas/lib/assessment/casResultSheet";
+import { subjectsWithoutCreditHours } from "@pravyo/core/casGrading";
 import { defaultSubjectSplit } from "@pravyo/core/internalMarkScheme";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 
 const EMPTY_FORM = {
-  id: "", titleEn: "", titleNe: "", code: "", creditHours: "",
+  id: "", titleEn: "", titleNe: "", code: "", creditHours: "", countsInGpa: true,
   examined: true, internalExamined: true, kind: "COMPULSORY", optionalGroup: "", sections: [],
   // marks: the full marks the subject uses now. split: what is typed in the
   // form (undefined = left alone, null = back to the default).
@@ -55,6 +57,14 @@ const USES = [
 ];
 const usesFor = (grade) => USES.filter((use) => !use.casOnly || grade?.cas);
 
+/** Ids of the subjects that hold back a result until their credit hours are added. */
+export function creditHoursToAdd({ grade, cas, subjects }) {
+  return new Set([
+    ...subjectsNeedingCreditHours(cas ? subjects.filter((subject) => subject.examined) : [], grade),
+    ...subjectsWithoutCreditHours(subjects.filter((subject) => subject.internalExamined)),
+  ].map((subject) => subject.id));
+}
+
 async function api(url, method = "GET", body) {
   const response = await fetch(url, {
     method,
@@ -86,6 +96,29 @@ function Switch({ checked, onChange, disabled, label, showState = false }) {
   );
 }
 
+/** A subject in the list, with its credit hours or a way to add them. */
+export function SubjectName({ subject, needsHours, onEdit }) {
+  const hours = !subject.countsInGpa ? "Not counted in GPA" : subject.creditHours ? `${subject.creditHours} credit hours` : "";
+  return (
+    <>
+      <div className="font-semibold text-ink">{subject.titleEn}</div>
+      <div className="text-xs text-muted">{[subject.titleNe, subject.code, hours].filter(Boolean).join(" · ")}</div>
+      {needsHours && <button type="button" className="mt-1 text-xs font-semibold text-warning underline" onClick={() => onEdit(subject)}>Add credit hours</button>}
+    </>
+  );
+}
+
+/** Credit hours weigh a subject in the GPA. An extra subject can be left out of it instead. */
+export function CreditHoursField({ form, onChange, autoFocus = false }) {
+  return (
+    <div className="text-sm">
+      <label className="block"><span className="mb-1 block font-medium text-ink">Credit hours (for the GPA)</span>
+        <input className="input w-full" type="number" min={0.5} max={40} step="0.5" autoFocus={autoFocus} disabled={!form.countsInGpa} value={form.countsInGpa ? form.creditHours : ""} onChange={(e) => onChange({ creditHours: e.target.value })} /></label>
+      <label className="mt-2 flex items-center gap-2"><input type="checkbox" checked={!form.countsInGpa} onChange={(e) => onChange({ countsInGpa: !e.target.checked })} /> Not counted in GPA</label>
+    </div>
+  );
+}
+
 /**
  * Manage Subjects — the school's single subject register for every grade.
  * Each subject has switches for the CAS exam (Nursery–Grade 5 only) and the
@@ -113,6 +146,8 @@ export default function SubjectManager() {
   const subjects = useMemo(() => current?.subjects || [], [current]);
   const groups = useMemo(() => [...new Set(subjects.filter((s) => s.kind === "OPTIONAL").map((s) => s.optionalGroup))], [subjects]);
   const uses = usesFor(current);
+  const needsHours = current ? creditHoursToAdd(current) : new Set();
+  const edit = (subject) => setForm({ ...EMPTY_FORM, ...subject, creditHours: subject.creditHours ?? "" });
   const showMarks = Boolean(form?.internalExamined && current?.ownMarks);
   const split = showMarks ? formSplit(form, current) : null;
 
@@ -218,8 +253,7 @@ export default function SubjectManager() {
                   {subjects.map((subject) => (
                     <tr key={subject.id}>
                       <td data-cell="main" className="px-4 py-2.5">
-                        <div className="font-semibold text-ink">{subject.titleEn}</div>
-                        <div className="text-xs text-muted">{subject.titleNe ? `${subject.titleNe} · ` : ""}{subject.code}{subject.creditHours != null ? ` · ${subject.creditHours} credit hrs` : ""}</div>
+                        <SubjectName subject={subject} needsHours={needsHours.has(subject.id)} onEdit={edit} />
                         {subject.kind === "OPTIONAL" && <span className="badge badge-warning mt-1 text-xs">Optional · {subject.optionalGroup}</span>}
                       </td>
                       {uses.map((use) => (
@@ -242,7 +276,7 @@ export default function SubjectManager() {
                       <td data-label="Teachers" className="px-4 py-2.5 text-muted">{subject.teachers}</td>
                       <td data-cell="side" className="px-4 py-2.5 text-right">
                         <div className="inline-flex gap-1">
-                          <button type="button" className="btn-icon btn-ghost" aria-label={`Edit ${subject.titleEn}`} onClick={() => setForm({ ...EMPTY_FORM, ...subject, creditHours: subject.creditHours ?? "" })}><Pencil size={16} /></button>
+                          <button type="button" className="btn-icon btn-ghost" aria-label={`Edit ${subject.titleEn}`} onClick={() => edit(subject)}><Pencil size={16} /></button>
                           <button type="button" className="btn-icon btn-ghost text-danger" aria-label={`Delete ${subject.titleEn}`} onClick={() => setPendingDelete(subject)}><Trash2 size={16} /></button>
                         </div>
                       </td>
@@ -256,7 +290,7 @@ export default function SubjectManager() {
       )}
 
       {form && current && (
-        <form onSubmit={save} className="card space-y-4 p-4">
+        <form key={form.id || "new"} onSubmit={save} className="card space-y-4 p-4">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold text-ink">{form.id ? `Edit ${form.titleEn}` : `Add subject to ${current.grade}`}</h2>
             <button type="button" className="btn-icon btn-ghost" aria-label="Close" onClick={() => setForm(null)}><X size={16} /></button>
@@ -270,8 +304,7 @@ export default function SubjectManager() {
               <label className="block text-sm"><span className="mb-1 block font-medium text-ink">Code</span>
                 <input className="input w-full" maxLength={20} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="Leave blank to create one" /></label>
             )}
-            <label className="block text-sm"><span className="mb-1 block font-medium text-ink">Credit hours (for CAS GPA)</span>
-              <input className="input w-full" type="number" min={0} max={40} step="0.5" value={form.creditHours} onChange={(e) => setForm({ ...form, creditHours: e.target.value })} /></label>
+            <CreditHoursField form={form} autoFocus={needsHours.has(form.id)} onChange={(change) => setForm({ ...form, ...change })} />
           </div>
 
           <fieldset className="space-y-2">

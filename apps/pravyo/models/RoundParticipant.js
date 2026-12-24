@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 export const ROUND_PARTICIPANT_STATUSES = [
   "SELECTED",
+  "NOT_SELECTED",
   "DISQUALIFIED",
   "NOT_ATTEMPTED",
   "WINNER",

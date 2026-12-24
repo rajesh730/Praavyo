@@ -1,240 +1,142 @@
 jest.mock("@/lib/infrastructure/db", () => jest.fn());
-jest.mock("@/lib/parents/parentAccess", () => ({
-  requireParentChild: jest.fn(),
+jest.mock("@/lib/infrastructure/afterResponse", () => ({ runAfterResponse: (work) => work() }));
+jest.mock("@/lib/parents/parentAccess", () => ({ requireParentChild: jest.fn() }));
+jest.mock("@/lib/events/eventInvitations", () => ({ joinedEventIds: jest.fn() }));
+jest.mock("@/lib/events/eventRealtime", () => ({ publishEventRealtimeUpdate: jest.fn() }));
+jest.mock("@/lib/events/schoolEntry", () => ({ enterSchoolStudent: jest.fn(), leaveSchoolEntry: jest.fn() }));
+jest.mock("@/lib/notifications/eventRegistrationNotifications", () => ({
+  notifyFamilyEntry: jest.fn(),
+  notifyFamilyLeft: jest.fn(),
 }));
-jest.mock("@/lib/notifications/parentNotifications", () => ({
-  notifyGuardians: jest.fn().mockResolvedValue({ sent: 0 }),
+jest.mock("@/lib/events/eventCapacityLock", () => ({
+  acquireEventCapacityLock: jest.fn(),
+  releaseEventCapacityLock: jest.fn().mockResolvedValue(),
+  EventCapacityBusyError: class extends Error {},
 }));
-jest.mock("@/models/Event", () => ({
-  __esModule: true,
-  default: { findOne: jest.fn() },
-}));
-jest.mock("@/models/ParticipationRequest", () => ({
-  __esModule: true,
-  default: { findOne: jest.fn(), create: jest.fn(), updateOne: jest.fn() },
-}));
+jest.mock("@/models/Event", () => ({ __esModule: true, default: { findOne: jest.fn() } }));
 
 import { requireParentChild } from "@/lib/parents/parentAccess";
-import { notifyGuardians } from "@/lib/notifications/parentNotifications";
+import { joinedEventIds } from "@/lib/events/eventInvitations";
+import { enterSchoolStudent, leaveSchoolEntry } from "@/lib/events/schoolEntry";
+import { notifyFamilyEntry, notifyFamilyLeft } from "@/lib/notifications/eventRegistrationNotifications";
+import { acquireEventCapacityLock, releaseEventCapacityLock } from "@/lib/events/eventCapacityLock";
 import Event from "@/models/Event";
-import ParticipationRequest from "@/models/ParticipationRequest";
-import { POST } from "@/app/api/parent/events/[id]/register/route";
+import { DELETE, POST } from "@/app/api/parent/events/[id]/register/route";
 import { errorResponse } from "@/lib/infrastructure/apiResponse";
 
 const EVENT_ID = "7777777777777777777777e1";
-const AAYUSH = "1111111111111111111111a1";
+const CHILD = "1111111111111111111111a1";
 const SCHOOL = "5555555555555555555555s1";
-
-function context() {
-  return { params: Promise.resolve({ id: EVENT_ID }) };
-}
-
-function request(body = {}) {
-  return new Request(`http://localhost/api/parent/events/${EVENT_ID}/register`, {
-    method: "POST",
-    body: JSON.stringify({ studentId: AAYUSH, ...body }),
-  });
-}
-
-function authorised(overrides = {}) {
-  requireParentChild.mockResolvedValue({
-    parent: { _id: "parent-1", name: "Sita Sharma", phone: "9800000000" },
-    student: {
-      _id: AAYUSH,
-      name: "Aayush Sharma",
-      grade: "Grade 8",
-      school: SCHOOL,
-    },
-    permissions: { canRegisterEvents: true },
-    context: { studentId: AAYUSH, schoolId: SCHOOL, schoolName: "Green Village" },
-    ...overrides,
-  });
-}
+const DAY = 86400000;
+const context = () => ({ params: Promise.resolve({ id: EVENT_ID }) });
+const request = (method = "POST") =>
+  new Request(`http://localhost/api/parent/events/${EVENT_ID}/register`, { method, body: JSON.stringify({ studentId: CHILD }) });
 
 function openEvent(overrides = {}) {
-  return {
+  const event = {
     _id: EVENT_ID,
     title: "Art Competition",
-    date: new Date(Date.now() + 14 * 86400000),
-    registrationDeadline: new Date(Date.now() + 7 * 86400000),
-    eligibleGrades: [],
-    school: SCHOOL,
+    status: "APPROVED",
+    lifecycleStatus: "ACTIVE",
+    eventWorkflowStatus: "OPEN_FOR_REGISTRATION",
+    date: new Date(Date.now() + 14 * DAY),
+    registrationDeadline: new Date(Date.now() + 7 * DAY),
     participationFormat: "INDIVIDUAL",
     ...overrides,
   };
-}
-
-function eventQuery(value) {
-  return { select: () => ({ lean: () => Promise.resolve(value) }) };
+  Event.findOne.mockReturnValue({ select: () => ({ lean: () => Promise.resolve({ _id: EVENT_ID }) }) });
+  acquireEventCapacityLock.mockResolvedValue({ token: "lock", event });
+  return event;
 }
 
 beforeEach(() => {
   jest.clearAllMocks();
-  ParticipationRequest.findOne.mockReturnValue({
-    lean: () => Promise.resolve(null),
+  releaseEventCapacityLock.mockResolvedValue();
+  joinedEventIds.mockResolvedValue([]);
+  requireParentChild.mockResolvedValue({
+    parent: { _id: "parent-1", name: "Sita Sharma", phone: "9800000000" },
+    student: { _id: CHILD, name: "Aayush Sharma", grade: "Grade 8", school: SCHOOL },
+    context: { studentId: CHILD },
   });
-  ParticipationRequest.create.mockResolvedValue({ _id: "req-1" });
-  ParticipationRequest.updateOne.mockResolvedValue({});
+  enterSchoolStudent.mockResolvedValue({ status: 200, data: { status: "APPROVED" }, joined: true });
+  leaveSchoolEntry.mockResolvedValue({ status: 200, data: { status: "WITHDRAWN" } });
 });
 
-describe("parent event registration (§12)", () => {
-  it("requires the canRegisterEvents permission", async () => {
-    requireParentChild.mockResolvedValue({
-      error: errorResponse(403, "Not allowed", "PERMISSION_DENIED"),
-    });
+describe("a parent registers their child", () => {
+  it("needs the school's permission for this guardian", async () => {
+    requireParentChild.mockResolvedValue({ error: errorResponse(403, "Not allowed", "PERMISSION_DENIED") });
+    expect((await POST(request(), context())).status).toBe(403);
+    expect(requireParentChild).toHaveBeenCalledWith(CHILD, "canRegisterEvents");
+    expect(enterSchoolStudent).not.toHaveBeenCalled();
+  });
 
+  it("puts the child straight on the list, with no approval, and tells the family", async () => {
+    openEvent();
     const res = await POST(request(), context());
+    expect(res.status).toBe(201);
+    expect((await res.json()).data.status).toBe("APPROVED");
+    expect(enterSchoolStudent).toHaveBeenCalledWith(
+      expect.objectContaining({ schoolId: SCHOOL, contact: { contactPerson: "Sita Sharma", contactPhone: "9800000000" } })
+    );
+    expect(notifyFamilyEntry).toHaveBeenCalledWith(expect.objectContaining({ parent: expect.objectContaining({ _id: "parent-1" }) }));
+    expect(releaseEventCapacityLock).toHaveBeenCalledWith(EVENT_ID, "lock");
+  });
 
+  it("tells nobody twice when the child is already on the list", async () => {
+    openEvent();
+    enterSchoolStudent.mockResolvedValue({ status: 200, data: { status: "APPROVED" }, joined: false });
+    const res = await POST(request(), context());
+    expect(res.status).toBe(200);
+    expect((await res.json()).data.alreadyRegistered).toBe(true);
+    expect(notifyFamilyEntry).not.toHaveBeenCalled();
+  });
+
+  it("passes on a refusal: wrong grade, full, or taken off by the school", async () => {
+    openEvent();
+    enterSchoolStudent.mockResolvedValue({ status: 403, message: "The school took this student off the list.", code: "REMOVED_BY_SCHOOL" });
+    const res = await POST(request(), context());
     expect(res.status).toBe(403);
-    expect(requireParentChild).toHaveBeenCalledWith(AAYUSH, "canRegisterEvents");
-    expect(ParticipationRequest.create).not.toHaveBeenCalled();
+    expect((await res.json()).message).toMatch(/took this student off/);
   });
 
-  it("creates a PENDING request — never an enrolment", async () => {
-    authorised();
-    Event.findOne.mockReturnValue(eventQuery(openEvent()));
-
-    const res = await POST(request(), context());
-    const json = await res.json();
-
-    expect(res.status).toBe(201);
-    expect(json.data.status).toBe("PENDING");
-    // The school still approves; a parent cannot self-enrol past capacity.
-    expect(ParticipationRequest.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        student: AAYUSH,
-        event: EVENT_ID,
-        school: SCHOOL,
-        status: "PENDING",
-      })
-    );
+  it("refuses after the last day", async () => {
+    openEvent({ registrationDeadline: new Date(Date.now() - 2 * DAY) });
+    expect((await POST(request(), context())).status).toBe(400);
+    expect(enterSchoolStudent).not.toHaveBeenCalled();
   });
 
-  it("is idempotent when the child is already registered", async () => {
-    authorised();
-    Event.findOne.mockReturnValue(eventQuery(openEvent()));
-    ParticipationRequest.findOne.mockReturnValue({
-      lean: () => Promise.resolve({ _id: "req-1", status: "APPROVED" }),
-    });
+  it("finds only the school's own events, or others the school joined", async () => {
+    Event.findOne.mockReturnValue({ select: () => ({ lean: () => Promise.resolve(null) }) });
+    expect((await POST(request(), context())).status).toBe(404);
+    expect(Event.findOne.mock.calls[0][0]).toMatchObject({ eventScope: "SCHOOL", school: SCHOOL });
 
-    const res = await POST(request(), context());
-    const json = await res.json();
-
-    expect(res.status).toBe(200);
-    expect(json.data.alreadyRegistered).toBe(true);
-    expect(ParticipationRequest.create).not.toHaveBeenCalled();
-  });
-
-  it("reopens a WITHDRAWN request rather than creating a duplicate row", async () => {
-    authorised();
-    Event.findOne.mockReturnValue(eventQuery(openEvent()));
-    ParticipationRequest.findOne.mockReturnValue({
-      lean: () => Promise.resolve({ _id: "req-1", status: "WITHDRAWN" }),
-    });
-
-    const res = await POST(request(), context());
-
-    expect(res.status).toBe(200);
-    // A second create would violate the unique (student, event, school) index.
-    expect(ParticipationRequest.create).not.toHaveBeenCalled();
-    expect(ParticipationRequest.updateOne).toHaveBeenCalledWith(
-      { _id: "req-1" },
-      expect.objectContaining({ $set: expect.objectContaining({ status: "PENDING" }) })
-    );
-  });
-
-  it("refuses once the registration deadline has passed", async () => {
-    authorised();
-    Event.findOne.mockReturnValue(
-      eventQuery(
-        openEvent({ registrationDeadline: new Date(Date.now() - 86400000) })
-      )
-    );
-
-    const res = await POST(request(), context());
-
-    expect(res.status).toBe(400);
-    expect(ParticipationRequest.create).not.toHaveBeenCalled();
-  });
-
-  it("refuses when the child's grade is not eligible", async () => {
-    authorised();
-    Event.findOne.mockReturnValue(
-      eventQuery(openEvent({ eligibleGrades: ["Grade 10"] }))
-    );
-
-    const res = await POST(request(), context());
-    const json = await res.json();
-
-    expect(res.status).toBe(400);
-    expect(json.message).toMatch(/not in an eligible grade/i);
-  });
-
-  it("accepts a messy but equivalent grade value ('8' vs 'Grade 8')", async () => {
-    authorised();
-    Event.findOne.mockReturnValue(eventQuery(openEvent({ eligibleGrades: ["8"] })));
-
-    const res = await POST(request(), context());
-
-    expect(res.status).toBe(201);
-  });
-
-  it("sends team events back to the school", async () => {
-    authorised();
-    Event.findOne.mockReturnValue(
-      eventQuery(openEvent({ participationFormat: "TEAM" }))
-    );
-
-    const res = await POST(request(), context());
-    const json = await res.json();
-
-    expect(res.status).toBe(400);
-    expect(json.message).toMatch(/team event/i);
-  });
-
-  it("404s for an event outside the child's school", async () => {
-    authorised();
-    Event.findOne.mockReturnValue(eventQuery(null));
-
-    const res = await POST(request(), context());
-
-    expect(res.status).toBe(404);
-    // The query is scoped to the verified school, not a request-supplied one.
-    expect(Event.findOne).toHaveBeenCalledWith(
-      expect.objectContaining({
-        $or: expect.arrayContaining([{ school: SCHOOL }]),
-      })
-    );
-  });
-
-  it("tells the OTHER guardians, excluding the one who acted (§19)", async () => {
-    authorised();
-    Event.findOne.mockReturnValue(eventQuery(openEvent()));
-
+    joinedEventIds.mockResolvedValue([EVENT_ID]);
     await POST(request(), context());
-
-    expect(notifyGuardians).toHaveBeenCalledWith(
-      expect.objectContaining({
-        category: "EVENT",
-        studentId: AAYUSH,
-        excludeParentId: "parent-1",
-      })
-    );
-    // Never a bare "New notification" (§17).
-    const payload = notifyGuardians.mock.calls[0][0];
-    expect(payload.title).toContain("Aayush Sharma");
-    expect(payload.href).toContain(EVENT_ID);
+    expect(Event.findOne.mock.calls[1][0]).not.toHaveProperty("school");
   });
 
-  it("survives a duplicate-key race without erroring at the parent", async () => {
-    authorised();
-    Event.findOne.mockReturnValue(eventQuery(openEvent()));
-    ParticipationRequest.create.mockRejectedValue({ code: 11000 });
-
+  it("survives a double tap", async () => {
+    openEvent();
+    enterSchoolStudent.mockRejectedValue({ code: 11000 });
     const res = await POST(request(), context());
-    const json = await res.json();
-
     expect(res.status).toBe(200);
-    expect(json.data.alreadyRegistered).toBe(true);
+    expect((await res.json()).data.alreadyRegistered).toBe(true);
+  });
+});
+
+describe("a parent cancels", () => {
+  it("takes the child off while joining is open", async () => {
+    openEvent();
+    expect((await DELETE(request("DELETE"), context())).status).toBe(200);
+    expect(leaveSchoolEntry).toHaveBeenCalled();
+    expect(notifyFamilyLeft).toHaveBeenCalled();
+  });
+
+  it("cannot once the event has started, nor for a team", async () => {
+    openEvent({ eventWorkflowStatus: "ROUND_ACTIVE" });
+    expect((await DELETE(request("DELETE"), context())).status).toBe(400);
+    openEvent({ participationFormat: "TEAM" });
+    expect((await DELETE(request("DELETE"), context())).status).toBe(400);
+    expect(leaveSchoolEntry).not.toHaveBeenCalled();
   });
 });

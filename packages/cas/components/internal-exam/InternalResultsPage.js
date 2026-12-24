@@ -2,23 +2,23 @@
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { Download, Printer, Send, Undo2 } from 'lucide-react';
+import { Download, Printer, Send } from 'lucide-react';
 import { hasAttendance, hasExtraActivities } from '@pravyo/core/casSupplementary';
 import { hasActivityMarks } from '@pravyo/core/internalActivities';
+import { subjectsWithoutCreditHours } from '@pravyo/core/casGrading';
 import { useCas } from '../layout/CasLayout.js';
-import { useCasMutation, useCasQuery } from '../../lib/client/useCas.js';
+import { useCasQuery } from '../../lib/client/useCas.js';
 import { downloadSheets } from '../../lib/client/pdfDownload.js';
 import { Alert, Badge, Button, Card, EmptyState, PageHeader, Spinner } from '../ui/Kit.js';
 import InternalExamReport from '../report/InternalExamReport.js';
 import A4Viewport from '../report/A4Viewport.js';
+import CreditHoursNotice from '../result/CreditHoursNotice.js';
 import { InternalExamFilterBar, useInternalExamFilters } from './InternalExamFilters.js';
 
 /**
- * Internal exam results: every student's Modern report card, then publish.
- *
- * Before publishing the cards are a live preview of the marks; publishing
- * freezes them and they appear to parents and students next to the CAS
- * card. Unpublishing takes them down and unlocks mark entry.
+ * Internal exam results: every student's report card, to check, print and
+ * download. Before publishing the cards are a live preview of the marks;
+ * publishing (on Publish results) freezes them.
  */
 export default function InternalResultsPage() {
   const { actor, lang, t } = useCas();
@@ -29,30 +29,19 @@ export default function InternalResultsPage() {
     isSchool && exam ? `/api/cas/internal-exams/cards?${new URLSearchParams({ exam: exam.id, ...(section ? { section } : {}) })}` : null,
   );
   const cards = cardsQuery.data || [];
-  const { run, pending, error, success } = useCasMutation();
   const [downloading, setDownloading] = useState(false);
   const sheetsRef = useRef(null);
 
   const incomplete = cards.filter((card) => (card.snapshot?.subjects || []).some((line) => !line.entered)).length;
+  // The same rule publishing checks.
+  const missingCredits = exam?.published ? [] : [...new Map(cards
+    .flatMap((card) => subjectsWithoutCreditHours(card.snapshot?.subjects))
+    .map((subject) => [subject.id, subject])).values()];
   // Not a blocker: an unfilled section is simply left off the card.
   const missingRecords = cards.filter((card) =>
     !hasAttendance(card.snapshot?.attendance) || !(Array.isArray(card.snapshot?.activities)
       ? !card.snapshot.activities.length || hasActivityMarks(card.snapshot.activities)
       : hasExtraActivities(card.snapshot?.extraActivities))).length;
-
-  async function setPublished(publish) {
-    const question = publish
-      ? t(`Publish ${exam.name} results for ${exam.grade}? Parents and students will see the report cards straight away, and marks lock until you unpublish.`, `${exam.grade} को ${exam.name} नतिजा प्रकाशित गर्ने?`)
-      : t(`Unpublish ${exam.name} results for ${exam.grade}? Parents and students will no longer see them, and marks can be changed again.`, `${exam.grade} को ${exam.name} नतिजा अप्रकाशित गर्ने?`);
-    if (!window.confirm(question)) return;
-    const result = await run('/api/cas/internal-exams/publish', { method: 'POST', body: { exam: exam.id, publish } }, {
-      successMessage: publish ? t('Results published', 'नतिजा प्रकाशित भयो') : t('Results unpublished', 'नतिजा अप्रकाशित भयो'),
-    });
-    if (result.ok) {
-      examsQuery.reload();
-      cardsQuery.reload();
-    }
-  }
 
   async function download() {
     setDownloading(true);
@@ -84,21 +73,19 @@ export default function InternalResultsPage() {
             <>
               <Button variant="secondary" onClick={() => window.print()}><Printer size={16} aria-hidden /> {t('Print', 'प्रिन्ट')}</Button>
               <Button variant="secondary" disabled={downloading} onClick={download}><Download size={16} aria-hidden /> {downloading ? t('Preparing PDF…', 'PDF तयार हुँदैछ…') : t('Download PDF', 'PDF डाउनलोड')}</Button>
-              {exam.published
-                ? <Button variant="danger" disabled={pending} onClick={() => setPublished(false)}><Undo2 size={16} aria-hidden /> {t('Unpublish', 'अप्रकाशित')}</Button>
-                : <Button disabled={pending || incomplete > 0} onClick={() => setPublished(true)}><Send size={16} aria-hidden /> {t('Publish results', 'नतिजा प्रकाशित')}</Button>}
+              <Link href={`/school/internal-exam/exams/publish?exam=${exam.id}`} className="btn btn-primary"><Send size={16} aria-hidden /> {t('Publish results', 'नतिजा प्रकाशन')}</Link>
             </>
           )}
         />
         <InternalExamFilterBar filters={filters} t={t} />
-        <Alert tone="danger">{error || cardsQuery.error}</Alert>
-        <Alert tone="success">{success}</Alert>
+        <Alert tone="danger">{cardsQuery.error}</Alert>
+        <CreditHoursNotice subjects={missingCredits} t={t} />
         {exam && cards.length > 0 && (
           <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
             {exam.published ? <Badge tone="success">{t('Published', 'प्रकाशित')}</Badge> : <Badge>{t('Preview — not published', 'पूर्वावलोकन — अप्रकाशित')}</Badge>}
             <span className="text-muted">{cards.length} {t('students', 'विद्यार्थी')}</span>
             {!exam.published && incomplete > 0 && (
-              <Badge tone="warning">{t(`${incomplete} student${incomplete === 1 ? ' has' : 's have'} missing marks — publishing is blocked until every mark is entered`, `${incomplete} विद्यार्थीको अङ्क बाँकी`)}</Badge>
+              <Badge tone="warning">{t(`${incomplete} student${incomplete === 1 ? ' has' : 's have'} missing marks`, `${incomplete} विद्यार्थीको अङ्क बाँकी`)}</Badge>
             )}
             {!exam.published && missingRecords > 0 && (
               <Link href="/school/internal-exam/attendance" className="text-warning underline">
@@ -108,7 +95,6 @@ export default function InternalResultsPage() {
                 )}
               </Link>
             )}
-            {section && !exam.published && <span className="text-muted">{t('Publishing covers every section of the grade.', 'प्रकाशनले कक्षाका सबै सेक्सन समेट्छ।')}</span>}
           </div>
         )}
       </div>

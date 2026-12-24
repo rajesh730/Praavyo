@@ -10,20 +10,31 @@ import { readdir, readFile } from 'node:fs/promises';
  */
 const CONCURRENT = /Promise\.(all|allSettled|any|race)\s*\(|\.map\(\s*async\b|\.forEach\(\s*async\b/;
 
+/** Where the bracket that opens just before `start` closes. */
+function closing(source, start, open, close) {
+  let depth = 1;
+  let index = start;
+  while (depth > 0 && index < source.length) {
+    if (source[index] === open) depth += 1;
+    else if (source[index] === close) depth -= 1;
+    index += 1;
+  }
+  return index;
+}
+
+/** The bodies that run inside a transaction: its callback, and every function that takes its session. */
 function transactionBodies(source) {
   const bodies = [];
-  const marker = /\.transaction\(\s*async\s*\([^)]*\)\s*=>\s*\{/g;
-  let match;
-  while ((match = marker.exec(source))) {
-    let depth = 1;
-    let index = match.index + match[0].length;
-    const start = index;
-    while (depth > 0 && index < source.length) {
-      if (source[index] === '{') depth += 1;
-      else if (source[index] === '}') depth -= 1;
-      index += 1;
-    }
-    bodies.push({ line: source.slice(0, match.index).split('\n').length, body: source.slice(start, index) });
+  const add = (from, start) => bodies.push({
+    line: source.slice(0, from).split('\n').length, body: source.slice(start, closing(source, start, '{', '}')),
+  });
+  for (const match of source.matchAll(/\.transaction\(\s*async\s*\([^)]*\)\s*=>\s*\{/g)) {
+    add(match.index, match.index + match[0].length);
+  }
+  for (const match of source.matchAll(/async function \w+\(/g)) {
+    const start = match.index + match[0].length;
+    const end = closing(source, start, '(', ')');
+    if (/\bsession\b/.test(source.slice(start, end))) add(match.index, source.indexOf('{', end) + 1);
   }
   return bodies;
 }
@@ -39,5 +50,5 @@ test('no CAS transaction runs its database operations concurrently', async () =>
       assert.doesNotMatch(body, CONCURRENT, `${file}:${line} runs operations concurrently inside a transaction`);
     }
   }
-  assert.ok(checked >= 5, 'the scan found the services\' transactions');
+  assert.ok(checked >= 20, 'the scan found the services\' transactions');
 });

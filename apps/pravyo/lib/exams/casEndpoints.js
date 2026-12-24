@@ -4,7 +4,7 @@ import { syncDefaultCurriculum } from '@pravyo/cas/lib/curriculum/casLibraryServ
 import { listExams } from '@pravyo/cas/lib/exams/casExamService';
 import { loadCurriculum } from '@pravyo/cas/lib/curriculum/casCurriculumService';
 import { assertTeacherGradeAssignment, teacherGradeScope } from '@pravyo/cas/lib/exams/casTeacherAssignmentService';
-import { loadThemes, loadStudentSheet, saveSheet, loadStudentSubjectProgress, examMarkProgress } from '@pravyo/cas/lib/assessment/casSheetService';
+import { loadThemes, loadStudentSheet, saveSheet, setNotAttempted, loadStudentSubjectProgress, examMarkProgress } from '@pravyo/cas/lib/assessment/casSheetService';
 import { loadProgressOptions } from '@pravyo/cas/lib/assessment/casProgressAccess';
 import CasSubject from '@pravyo/db/models/cas/CasSubject';
 import { studentTakesSubject } from '@pravyo/core/subjectScope';
@@ -64,7 +64,8 @@ export function curriculum({ actor, query }) {
  * With `subject`, only the students who take that subject (its sections and,
  * for an optional subject, the students the school assigned to it).
  * With `subject` and `exam`, each student also carries `markProgress`
- * ({ assessed, total }): how many of that exam's learning outcomes have a score.
+ * ({ assessed, total, notAttempted }): how many of that exam's learning
+ * outcomes have a score, or that the student didn't attempt the subject.
  */
 export async function students({ actor, query }) {
   const grade = query.get('grade');
@@ -94,7 +95,11 @@ export async function students({ actor, query }) {
   if (!progress) return roster;
   return roster.map((student) => ({
     ...student,
-    markProgress: { assessed: progress.assessedFor(student.id), total: progress.total },
+    markProgress: {
+      assessed: progress.assessedFor(student.id),
+      total: progress.total,
+      notAttempted: progress.notAttemptedFor(student.id),
+    },
   }));
 }
 
@@ -124,19 +129,28 @@ export function sheet({ actor, query }) {
   return loadStudentSheet(actor, { academicYear, grade, subject, themeKey, student, exam });
 }
 
+/**
+ * Tell every authenticated CAS screen at this school (school and teacher
+ * alike) that marks changed, once they are saved. The event holds invalidation
+ * metadata only; readers re-fetch through their normal server-side
+ * authorization checks.
+ */
+function announceMarks(actor, { exam, grade, subject, student }) {
+  publishRealtimeEvent(`cas-assessment:${actor.school}`, { type: 'CAS_ASSESSMENT_CHANGED', exam, grade, subject, student });
+}
+
 /** Commit the whole filled sheet in one transaction. */
 export async function saveSheetEndpoint({ actor, request }) {
   const saved = await saveSheet(actor, await jsonBody(request));
-  // Persist first, then notify every authenticated CAS screen at this school
-  // (school and teacher alike). The event holds invalidation metadata only;
-  // readers re-fetch through their normal server-side authorization checks.
-  publishRealtimeEvent(`cas-assessment:${actor.school}`, {
-    type: 'CAS_ASSESSMENT_CHANGED',
-    exam: saved.sheet.exam.id,
-    grade: saved.sheet.grade,
-    subject: saved.sheet.subject.id,
-    student: saved.sheet.student.id,
-  });
+  const { exam, grade, subject, student } = saved.sheet;
+  announceMarks(actor, { exam: exam.id, grade, subject: subject.id, student: student.id });
+  return saved;
+}
+
+/** Say that a student didn't attempt one or more subjects of an exam, or take it back. */
+export async function notAttempted({ actor, request }) {
+  const saved = await setNotAttempted(actor, await jsonBody(request));
+  for (const subject of saved.subjects) announceMarks(actor, { ...saved, subject });
   return saved;
 }
 

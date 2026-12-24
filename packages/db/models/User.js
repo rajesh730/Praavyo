@@ -49,6 +49,18 @@ const UserSchema = new mongoose.Schema(
       maxlength: 200,
       default: "",
     },
+    // What the organisation does, in its own words. Schools read it.
+    organizationAbout: {
+      type: String,
+      trim: true,
+      maxlength: 800,
+      default: "",
+    },
+    // An organiser on a password Praavyo gave them chooses their own first.
+    mustChangePassword: {
+      type: Boolean,
+      default: undefined,
+    },
     phone: {
       type: String,
       trim: true,

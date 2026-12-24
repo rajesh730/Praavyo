@@ -3,11 +3,14 @@ import Achievement from "@/models/Achievement";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import User from "@/models/User";
 import "@/models/Event";
+// Populated below; without this the page fails when nothing else loaded it.
+import "@/models/MagazineIssue";
 import "@/models/PerformanceProgram";
 import "@/models/Training";
 import { successResponse, internalServerError } from "@/lib/infrastructure/apiResponse";
 import { requireParentChild } from "@/lib/parents/parentAccess";
-import { isActiveCertificateRecord } from "@/lib/events/certificates";
+import { PARENT_VISIBLE_WRITING } from "@/lib/parents/childWriting";
+import { isActiveCertificateRecord, isPrize, isResultOut } from "@/lib/events/certificates";
 
 export const dynamic = "force-dynamic";
 
@@ -49,9 +52,9 @@ export async function GET(request) {
         .sort({ awardedAt: -1 })
         .limit(100)
         .select(
-          "title description placement level awardedAt school event program training certificateUrl certificateCode certificateIssuedAt certificateState"
+          "title description placement level awardedAt school event program training certificateUrl certificateCode certificateIssuedAt certificateRevokedAt certificateState"
         )
-        .populate("event", "title date")
+        .populate("event", "title date resultsPublished")
         // Performance-program certificates (Dashain, Tihar) have no event.
         .populate("program", "title date")
         // Neither do Praavyo training certificates.
@@ -60,6 +63,7 @@ export async function GET(request) {
       SchoolMagazineArticle.find({
         authorStudent: student._id,
         isDeleted: { $ne: true },
+        ...PARENT_VISIBLE_WRITING,
       })
         .sort({ updatedAt: -1, createdAt: -1 })
         // Preview sliced server-side — the full body is fetched only when the
@@ -110,7 +114,8 @@ export async function GET(request) {
     );
     const schoolName = (id) => schoolNameById.get(String(id)) || "School";
 
-    const achievements = achievementsRaw.map((a) => ({
+    const shown = achievementsRaw.filter(isResultOut);
+    const achievements = shown.filter(isPrize).map((a) => ({
       id: String(a._id),
       title: a.title,
       description: a.description || "",
@@ -125,7 +130,7 @@ export async function GET(request) {
 
     // Certificates are a projection of achievements that carry one, not their
     // own store — the certificate lives on the Achievement (§10).
-    const certificates = achievementsRaw
+    const certificates = shown
       .filter(isActiveCertificateRecord)
       .map((a) => ({
         id: String(a._id),
@@ -183,6 +188,7 @@ export async function GET(request) {
         name: entry.schoolNameSnapshot || schoolName(entry.school),
         grade: entry.grade || "",
         academicYear: entry.academicYear || "",
+        academicYearStart: entry.academicYearStart ?? null,
         status: entry.status,
         startedAt: entry.startedAt || null,
         endedAt: entry.endedAt || null,

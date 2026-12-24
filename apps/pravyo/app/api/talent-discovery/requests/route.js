@@ -24,20 +24,25 @@ function serializeRequest(row) {
     schoolDecision: row.schoolDecision,
     createdAt: row.createdAt,
     acceptedAt: row.acceptedAt || null,
-    school: row.school ? { name: row.school.schoolName || "School", district: row.school.district || "" } : null,
+    school: row.school ? {
+      name: row.school.schoolName || "School",
+      district: row.school.district || "",
+      // Who to call next. Never the student's own phone or a parent's.
+      ...(accepted ? { contactName: row.school.principalName || "", phone: row.school.schoolPhone || "", email: row.school.email || "" } : {}),
+    } : null,
     student: student ? {
       name: student.name || "Student",
       grade: student.grade || "",
       school: student.school?.schoolName || "Independent student",
-      portfolioUrl: `/students/${student._id}`,
+      portfolioUrl: student.publicProfile?.visibility === "PUBLIC" ? `/students/${student._id}` : "",
     } : null,
   };
 }
 
 export const GET = defineRoute({ roles: ["ORGANIZER"], errorMessage: "Failed to load talent requests" }, async ({ session }) => {
   const rows = await TalentDiscoveryRequest.find({ organizer: session.user.id })
-    .populate("school", "schoolName district")
-    .populate({ path: "student", select: "_id name grade school", populate: { path: "school", select: "schoolName district" } })
+    .populate("school", "schoolName district principalName schoolPhone email")
+    .populate({ path: "student", select: "_id name grade school publicProfile.visibility", populate: { path: "school", select: "schoolName district" } })
     .sort({ createdAt: -1 })
     .limit(100)
     .lean();

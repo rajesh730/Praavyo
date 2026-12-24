@@ -3,7 +3,11 @@ import { authOptions } from "@/lib/auth/authOptions";
 import { errorResponse } from "@/lib/infrastructure/apiResponse";
 import { NO_SCHOOL_STATUSES } from "@pravyo/db/studentStatus";
 
-export async function requireApiSession(allowedRoles = []) {
+/**
+ * `allowStartingPassword`: only the route that changes the password sets it.
+ * Every other route refuses an organiser who has not chosen their own yet.
+ */
+export async function requireApiSession(allowedRoles = [], { allowStartingPassword = false } = {}) {
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.id || !session.user.role) {
@@ -18,6 +22,12 @@ export async function requireApiSession(allowedRoles = []) {
   ) {
     return {
       error: errorResponse(403, "Forbidden", "FORBIDDEN"),
+    };
+  }
+
+  if (session.user.mustChangePassword && !allowStartingPassword) {
+    return {
+      error: errorResponse(403, "Choose your own password first", "PASSWORD_CHANGE_REQUIRED"),
     };
   }
 

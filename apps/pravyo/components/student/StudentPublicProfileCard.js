@@ -87,7 +87,7 @@ export default function StudentPublicProfileCard({ initialProfile = {} }) {
           <label htmlFor="student-profile-bio" className="label">About me (optional)</label>
           <textarea id="student-profile-bio" className="input w-full" rows={3} maxLength={800} value={form.bio} disabled={busy} onChange={(event) => setForm((current) => ({ ...current, bio: event.target.value }))} />
         </div>
-        <p className="rounded-control bg-surface-2 px-3 py-2 text-xs font-semibold leading-5 text-muted">Only published achievements, public writing and a public portfolio appear. Marks, your phone and email, and private entries remain hidden.{contactByParentPhone && " Organisers who want to contact you see your parent's phone number."}</p>
+        <p className="rounded-control bg-surface-2 px-3 py-2 text-xs font-semibold leading-5 text-muted">A public profile shows your achievements, public writing and portfolio. Marks, private writing, and your phone and email stay hidden.{contactByParentPhone && " Organisers who want to contact you see your parent's phone number."}</p>
         {message.text && <p className={`rounded-control px-3 py-2 text-sm ${message.type === "error" ? "bg-danger-soft text-danger" : "bg-success-soft text-ink"}`} role={message.type === "error" ? "alert" : undefined}>{message.text}</p>}
         <div className="flex flex-wrap gap-2">
           <button type="submit" disabled={busy} className="btn btn-primary btn-sm">{busy ? "Saving..." : "Save profile"}</button>

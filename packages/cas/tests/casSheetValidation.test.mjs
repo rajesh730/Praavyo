@@ -5,7 +5,6 @@ import {
   sheetQuery,
   studentProgressQuery,
   reportInput,
-  publishInput,
   studentRecordInput,
   studentRecordsInput,
   outcomeInput,
@@ -178,15 +177,6 @@ test('exam report settings require a valid B.S. issue date and reject extra fiel
   assert.ok(examUpdateInput.safeParse({ ...exam, exam: scope.exam }).success);
   assert.equal(examCreateInput.safeParse({ ...exam, issueDate: '2083/06/33' }).success, false);
   assert.equal(examCreateInput.safeParse({ ...exam, school: scope.student }).success, false);
-});
-
-test('report publishing accepts an optional scheduled YYYY-MM-DD date', () => {
-  const publish = { reports: [scope.student], publishDate: '2026-09-30' };
-
-  assert.ok(publishInput.safeParse(publish).success);
-  assert.ok(publishInput.safeParse({ reports: [scope.student] }).success);
-  assert.equal(publishInput.safeParse({ ...publish, publishDate: '09/30/2026' }).success, false);
-  assert.equal(publishInput.safeParse({ ...publish, school: 'eeeeeeeeeeeeeeeeeeeeeeee' }).success, false);
 });
 
 test('several assessment areas and tools keep their English/Nepali pairing by line', () => {

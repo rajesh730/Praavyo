@@ -68,8 +68,8 @@ export function talentLabels(categories = []) {
 const NOT_DISCOVERABLE_STATUSES = ["INACTIVE", "INDEPENDENT", "MERGED", "BLOCKED"];
 
 export function isTalentProfileDiscoverable(profile, student) {
-  // Independent students are closed to organiser search: no school or guardian
-  // has agreed to it yet.
+  // Independent students are never matched anonymously or invited: organisers
+  // find them by their public page instead (lib/talent/openStudents.js).
   if (!profile || !student || NOT_DISCOVERABLE_STATUSES.includes(student.status)) return false;
   if (profile.studentOptIn) return true;
   const approval = profile.schoolApproval;

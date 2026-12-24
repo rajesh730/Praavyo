@@ -66,7 +66,8 @@ export function buildSchoolParticipationPresentation(requests = []) {
   const activeRequests = normalizedRequests.filter((request) =>
     ACTIVE_PARTICIPATION_REQUEST_STATUSES.includes(String(request.status || "").toUpperCase())
   );
-  const contactRequest = pickContactRequest(normalizedRequests);
+  // Someone taken off the list is not a school decision: only active entries count.
+  const contactRequest = pickContactRequest(activeRequests);
   const teams = buildTeamBuckets(activeRequests);
 
   let participationStatus = null;
@@ -74,8 +75,6 @@ export function buildSchoolParticipationPresentation(requests = []) {
     participationStatus = "APPROVED";
   } else if (statuses.includes("PENDING")) {
     participationStatus = "PENDING";
-  } else if (statuses.includes("REJECTED")) {
-    participationStatus = "REJECTED";
   }
 
   return {

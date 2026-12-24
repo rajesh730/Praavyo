@@ -3,15 +3,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { BookOpen, ClipboardList, Save } from 'lucide-react';
-import { internalExamResult } from '@pravyo/core/internalExamResult';
 import { useCas } from '../layout/CasLayout.js';
 import { casFetch, useCasMutation, useCasQuery } from '../../lib/client/useCas.js';
+import { cellText as textIn, columnsOf, draftChange, examPart, invalidCells, isNotAttempted, progressIn, setNotAttempted, typeCell as typeInto, typingProblem } from '../../lib/client/markCells.js';
 import { Alert, Badge, Button, Card, EmptyState, PageHeader, Spinner } from '../ui/Kit.js';
 import { InternalExamFilterBar, useInternalExamFilters } from './InternalExamFilters.js';
 import StudentSearchBox from '../ui/StudentSearchBox.js';
 import useIsPhone from '@pravyo/ui/useIsPhone';
 import { useRememberedState } from '@pravyo/ui/rememberedState';
 import PhoneMarkList from './PhoneMarkList.js';
+import LockedMarks from '../result/LockedMarks.js';
 
 /**
  * Each student's progress in the tab being filled, coloured like CAS
@@ -22,7 +23,6 @@ const MARK_STATUS = {
   partial: { dot: 'bg-warning', cell: 'bg-warning-soft', en: 'Some marks entered', ne: 'केही अङ्क भरियो', shortEn: 'Partly', shortNe: 'केही' },
   none: { dot: 'bg-danger', cell: 'bg-danger-soft', en: 'No marks yet', ne: 'अङ्क भरिएको छैन', shortEn: 'Not yet', shortNe: 'बाँकी' },
 };
-const ABSENT = /^(ab|a|absent)$/i;
 
 function statusOf(progress) {
   if (!progress?.total) return null;
@@ -32,23 +32,8 @@ function statusOf(progress) {
 
 const EMPTY = {};
 
-function columnsFor(subject) {
-  return subject.columns?.length
-    ? subject.columns
-    : [{ key: 'TH', part: 'theory', label: 'TH', fullMarks: subject.fullMarks }];
-}
-
 function entryColumnsFor(subject, entryMode) {
-  return columnsFor(subject).filter((column) => column.part === entryMode);
-}
-
-function subjectEntry(entry) {
-  if (!entry) return { theory: null, internal: {}, absent: false };
-  return {
-    theory: typeof entry.theory === 'number' ? entry.theory : (typeof entry.marks === 'number' ? entry.marks : null),
-    internal: { ...(entry.internal || {}) },
-    absent: Boolean(entry.absent),
-  };
+  return columnsOf(subject).filter((column) => column.part === entryMode);
 }
 
 /**
@@ -56,7 +41,8 @@ function subjectEntry(entry) {
  *   1. Theory    one TH column per subject
  *   2. Internal  one subject at a time: only the fields set in Manage Exams
  * On a computer each cell is the input itself, like a register; on a phone it
- * is one subject at a time with a row per student (PhoneMarkList).
+ * is one subject at a time with a row per student (PhoneMarkList). What a cell
+ * may hold, and what NG means, is in markCells.js.
  * Totals and grades live on the Results page. Typed changes are kept across
  * the steps, and while visiting another screen, and saved together.
  */
@@ -96,46 +82,40 @@ export default function InternalMarkEntryPage() {
   const subjects = useMemo(() => sheet?.subjects || [], [sheet]);
   const subjectById = useMemo(() => new Map(subjects.map((subject) => [subject.id, subject])), [subjects]);
 
-  function savedText(studentId, subjectId, column) {
-    const entry = sheet?.marks?.[studentId]?.[subjectId];
-    if (!entry) return '';
-    if (entry.absent) return 'AB';
-    const value = column.part === 'theory' ? (entry.theory ?? entry.marks) : entry.internal?.[column.key];
-    return value === null || value === undefined ? '' : String(value);
-  }
-
-  const cellText = (studentId, subjectId, column) => drafts[studentId]?.[subjectId]?.[column.key] ?? savedText(studentId, subjectId, column);
+  const savedEntry = (studentId, subjectId) => sheet?.marks?.[studentId]?.[subjectId];
+  const typedCells = (studentId, subjectId) => drafts[studentId]?.[subjectId];
+  const cellText = (studentId, subjectId, column) => textIn(subjectById.get(subjectId), savedEntry(studentId, subjectId), typedCells(studentId, subjectId), column);
 
   /**
    * A keystroke in a mark cell. Refused, with a message, when it would make a
-   * mark above the column's full marks or something that is not a mark
-   * ("AB" for absent is allowed), so a wrong mark can never be typed.
+   * mark above the column's full marks or something that is not a mark, so a
+   * wrong mark can never be typed.
    */
   function typeCell(student, subject, column, text) {
-    const partial = /^(a|ab|absent|abs|abse|absen)$/i.test(text) || /^\d{0,4}(\.\d{0,2})?$/.test(text);
-    if (!partial) {
-      setError(t('Type a number, or AB for absent.', 'अङ्क वा अनुपस्थितका लागि AB लेख्नुहोस्।'));
+    const problem = typingProblem(subject, column, text);
+    if (problem === 'text') {
+      setError(column.part === examPart(subject)
+        ? t("Type a number, or NG if the student didn't attempt the exam.", 'अङ्क लेख्नुहोस्, परीक्षा नदिएको भए NG लेख्नुहोस्।')
+        : t('Type a number here. NG goes in the theory marks.', 'यहाँ अङ्क लेख्नुहोस्। NG सैद्धान्तिक अङ्कमा लेखिन्छ।'));
       return;
     }
-    const value = Number(text);
-    if (text && !/^a/i.test(text) && value > column.fullMarks) {
+    if (problem === 'high') {
       setError(t(
         `${subject.titleEn} ${column.label}: the mark can't be more than ${column.fullMarks}.`,
         `${subject.titleNe || subject.titleEn} ${column.label}: अङ्क ${column.fullMarks} भन्दा बढी हुन सक्दैन।`,
       ));
       return;
     }
-    setError(null);
-    setCell(student.id, subject.id, column, text);
+    setCells(student.id, subject.id, (typed) => typeInto(subject, savedEntry(student.id, subject.id), typed, column, text));
   }
 
-  function setCell(studentId, subjectId, column, text) {
+  /** Replace one student's typed cells of a subject. */
+  function setCells(studentId, subjectId, update) {
+    setError(null);
     setDrafts((current) => {
-      const subject = { ...(current[studentId]?.[subjectId] || {}) };
-      if (text === savedText(studentId, subjectId, column)) delete subject[column.key];
-      else subject[column.key] = text;
+      const cells = update(current[studentId]?.[subjectId] || {});
       const row = { ...(current[studentId] || {}) };
-      if (Object.keys(subject).length) row[subjectId] = subject;
+      if (Object.keys(cells).length) row[subjectId] = cells;
       else delete row[subjectId];
       const next = { ...current };
       if (Object.keys(row).length) next[studentId] = row;
@@ -144,85 +124,34 @@ export default function InternalMarkEntryPage() {
     });
   }
 
-  const rows = useMemo(() => (sheet?.students || []).map((student) => {
-    const marks = {};
-    const invalid = new Set();
-    for (const subjectId of student.takes) {
-      const subject = subjectById.get(subjectId);
-      if (!subject) continue;
-      const current = subjectEntry(sheet?.marks?.[student.id]?.[subjectId]);
-      const typed = drafts[student.id]?.[subjectId] || {};
-      const parsedCells = columnsFor(subject).map((column) => ({
-        column,
-        parsed: Object.hasOwn(typed, column.key) ? parseCell(typed[column.key], column.fullMarks) : null,
-      }));
-      const hasAbsent = parsedCells.some(({ parsed }) => parsed?.absent);
-      if (hasAbsent) current.absent = true;
-      for (const { column, parsed } of parsedCells) {
-        if (!Object.hasOwn(typed, column.key)) continue;
-        if (parsed === undefined) invalid.add(`${subjectId}:${column.key}`);
-        else if (!parsed?.absent && !hasAbsent) {
-          current.absent = false;
-          if (column.part === 'theory') current.theory = parsed?.marks ?? null;
-          else if (parsed) current.internal[column.key] = parsed.marks;
-          else delete current.internal[column.key];
-        }
-      }
-      if (current.theory !== null || Object.keys(current.internal).length || current.absent) marks[subjectId] = current;
-    }
-    const takes = student.takes.map((id) => subjectById.get(id)).filter(Boolean);
-    return { student, invalid, result: internalExamResult({ subjects: takes, marks }) };
-  }), [sheet, drafts, subjectById]);
+  const rows = useMemo(() => (sheet?.students || []).map((student) => ({
+    student,
+    invalid: new Set(student.takes.flatMap((subjectId) => (subjectById.has(subjectId)
+      ? invalidCells(subjectById.get(subjectId), drafts[student.id]?.[subjectId]).map((key) => `${subjectId}:${key}`)
+      : []))),
+  })), [sheet, drafts, subjectById]);
 
   const invalidCount = rows.reduce((sum, row) => sum + row.invalid.size, 0);
 
   async function save() {
     if (invalidCount) {
-      setError(t('Fix the cells marked in red first: use a mark within its full marks, or AB for absent.', 'रातो चिन्ह लागेका कोठा सच्याउनुहोस्।'));
+      setError(t('Fix the cells marked in red first: use a mark within its full marks.', 'रातो चिन्ह लागेका कोठा सच्याउनुहोस्।'));
       return;
     }
     const entries = [];
     for (const [student, subjectCells] of Object.entries(drafts)) {
       for (const [subject, cells] of Object.entries(subjectCells)) {
-        const definition = subjectById.get(subject);
-        const parsedCells = Object.entries(cells).map(([key, text]) => {
-          const column = columnsFor(definition).find((item) => item.key === key);
-          return { key, text, column, parsed: parseCell(text, column?.fullMarks) };
-        });
-        // AB is a whole-subject status, not an assessment-field mark. One AB
-        // draft therefore wins over other cells in that subject deterministically.
-        if (parsedCells.some(({ parsed }) => parsed?.absent)) {
-          entries.push({ student, subject, absent: true });
-          continue;
-        }
-        for (const { key, column, parsed } of parsedCells) {
-          if (!column || parsed === undefined) continue;
-          const base = { student, subject, absent: Boolean(parsed?.absent) };
-          if (column.part === 'theory') base.theory = parsed?.marks ?? null;
-          else base.internal = { [key]: parsed?.marks ?? null };
-          entries.push(base);
-        }
+        const change = subjectById.has(subject) ? draftChange(subjectById.get(subject), cells) : {};
+        if (Object.keys(change).length) entries.push({ student, subject, ...change });
       }
     }
     if (!entries.length) return;
     const result = await run(api.internal('/marks'), { method: 'PUT', body: { exam: exam.id, entries } }, {
-      successMessage: t(`${entries.length} change${entries.length === 1 ? '' : 's'} saved`, `${entries.length} परिवर्तन सुरक्षित भयो`),
+      successMessage: t(`${dirtyCount} change${dirtyCount === 1 ? '' : 's'} saved`, `${dirtyCount} परिवर्तन सुरक्षित भयो`),
     });
     if (result.ok) {
       try { sheetQuery.setData(await casFetch(sheetPath)); } catch { sheetQuery.reload(); }
       setDrafts({});
-    }
-  }
-
-  /**
-   * The phone's Absent button. AB covers the whole subject, so it fills every
-   * box of it; switching it off brings back the saved marks, or blanks.
-   */
-  function setAbsent(student, subject, columns, absent) {
-    setError(null);
-    for (const column of columns) {
-      const saved = savedText(student.id, subject.id, column);
-      setCell(student.id, subject.id, column, absent ? 'AB' : ABSENT.test(saved) ? '' : saved);
     }
   }
 
@@ -247,22 +176,14 @@ export default function InternalMarkEntryPage() {
   /**
    * How many of a student's cells in this tab hold a mark (typed or saved):
    * Theory = one TH cell per subject they take; Internal = the chosen
-   * subject's fields. AB in any cell makes that whole subject entered.
+   * subject's fields.
    */
   function progressOf(student, { live = true } = {}) {
-    const textOf = live ? cellText : savedText;
-    const groups = entryMode === 'theory'
-      ? theorySubjects.filter((subject) => student.takes.includes(subject.id)).map((subject) => [subject, entryColumnsFor(subject, 'theory')])
-      : internalSubject && student.takes.includes(internalSubject.id) ? [[internalSubject, entryColumnsFor(internalSubject, 'internal')]] : [];
-    let entered = 0;
-    let total = 0;
-    for (const [subject, columns] of groups) {
-      const texts = columns.map((column) => String(textOf(student.id, subject.id, column) || '').trim());
-      const absent = texts.some((text) => ABSENT.test(text));
-      total += columns.length;
-      entered += absent ? columns.length : texts.filter(Boolean).length;
-    }
-    return { entered, total };
+    const inStep = entryMode === 'theory' ? theorySubjects : internalSubject ? [internalSubject] : [];
+    return inStep.filter((subject) => student.takes.includes(subject.id)).reduce((sum, subject) => {
+      const part = progressIn(subject, entryMode, savedEntry(student.id, subject.id), live ? typedCells(student.id, subject.id) : undefined);
+      return { entered: sum.entered + part.entered, total: sum.total + part.total };
+    }, { entered: 0, total: 0 });
   }
 
   // Colours follow what is typed; the status filter (and its counts) follow
@@ -332,7 +253,7 @@ export default function InternalMarkEntryPage() {
           aria-invalid={invalidCell}
           onChange={(event) => typeCell(student, subject, column, event.target.value.trim())}
           onKeyDown={(event) => onKeyDown(event, rowIndex, subject.id, column.key)}
-          className={`block h-12 w-full min-w-24 rounded-none border-0 px-2 text-center text-base font-medium tabular-nums shadow-none focus:bg-surface focus:shadow-[inset_0_0_0_2px_var(--color-brand)] ${invalidCell ? 'bg-danger-soft text-danger shadow-[inset_0_0_0_2px_var(--color-danger)]' : dirty ? 'bg-brand-soft' : 'bg-transparent hover:bg-surface-2'}`}
+          className={`block h-12 w-full min-w-24 rounded-none border-0 px-2 text-center text-base font-medium uppercase tabular-nums shadow-none focus:bg-surface focus:shadow-[inset_0_0_0_2px_var(--color-brand)] ${invalidCell ? 'bg-danger-soft text-danger shadow-[inset_0_0_0_2px_var(--color-danger)]' : dirty ? 'bg-brand-soft' : 'bg-transparent hover:bg-surface-2'}`}
         />
       </td>
     );
@@ -372,7 +293,9 @@ export default function InternalMarkEntryPage() {
         isDirty={(studentId, subjectId, key) => drafts[studentId]?.[subjectId]?.[key] !== undefined}
         onType={typeCell}
         onKeyDown={onKeyDown}
-        onAbsent={setAbsent}
+        ngHere={examPart(subject) === entryMode}
+        notAttempted={(studentId) => isNotAttempted(subject, savedEntry(studentId, subject.id), typedCells(studentId, subject.id))}
+        onNotAttempted={(student, item, on) => setCells(student.id, item.id, (typed) => setNotAttempted(item, savedEntry(student.id, item.id), typed, on))}
         status={(student) => {
           const { progress: done, status } = statusById.get(student.id) || {};
           return status ? (
@@ -521,8 +444,8 @@ export default function InternalMarkEntryPage() {
         eyebrow={t('Internal Exam', 'आन्तरिक परीक्षा')}
         title={t('Mark Entry', 'अंक प्रविष्टि')}
         description={isPhone
-          ? t('A blank is never zero. Tap Absent if a student missed the exam.', 'खाली कोठा शून्य होइन। परीक्षा नदिएकालाई अनुपस्थित थिच्नुहोस्।')
-          : t('Enter theory marks, then internal marks. Totals and grades are on the Results page. Type AB for absent; a blank is never zero.', 'पहिले सैद्धान्तिक, त्यसपछि आन्तरिक अङ्क लेख्नुहोस्। जम्मा र ग्रेड नतिजा पृष्ठमा छन्। अनुपस्थितका लागि AB लेख्नुहोस्।')}
+          ? t("A blank is never zero. Tap NG if a student didn't attempt the exam.", 'खाली कोठा शून्य होइन। परीक्षा नदिएकालाई NG थिच्नुहोस्।')
+          : t("Type NG if a student didn't attempt the exam; a blank is never zero.", 'परीक्षा नदिएकालाई NG लेख्नुहोस्; खाली कोठा शून्य होइन।')}
         actions={!isPhone && anyEditable && !published && <Button onClick={save} disabled={pending || !dirtyCount}><Save size={16} aria-hidden /> {pending ? t('Saving…', 'सुरक्षित हुँदैछ…') : t(`Save ${dirtyCount} change${dirtyCount === 1 ? '' : 's'}`, `${dirtyCount} परिवर्तन सुरक्षित गर्नुहोस्`)}</Button>}
       />
       <InternalExamFilterBar filters={filters} t={t} />
@@ -537,7 +460,7 @@ export default function InternalMarkEntryPage() {
       )}
       <Alert tone="danger">{error || sheetQuery.error}</Alert>
       {!isPhone && <Alert tone="success">{success}</Alert>}
-      {published && <Alert tone="info">{t('These results are published, so marks are locked. Unpublish the exam in Manage Exams before correcting them.', 'नतिजा प्रकाशित भएकाले अंक लक छन्। परिवर्तनका लागि परीक्षा अप्रकाशित गर्नुहोस्।')}</Alert>}
+      {published && <LockedMarks kind="INTERNAL" grade={filters.grade} exam={sheet.exam.id} />}
 
       {!filters.grades.length && !filters.loading ? (
         <Card><EmptyState title={t('No grades to show', 'कक्षा छैन')} description={(api.audience === 'teacher' ? t('Ask your school to make you a subject teacher on its Teachers page.', 'विद्यालयलाई शिक्षक पृष्ठमा तपाईंलाई विषय शिक्षक तोक्न भन्नुहोस्।') : undefined)} /></Card>
@@ -567,14 +490,4 @@ export default function InternalMarkEntryPage() {
             )}
     </>
   );
-}
-
-function parseCell(text, fullMarks) {
-  const value = String(text || '').trim();
-  if (!value) return null;
-  if (/^(ab|a|absent)$/i.test(value)) return { absent: true };
-  if (!/^\d+(\.\d{1,2})?$/.test(value)) return undefined;
-  const marks = Number(value);
-  if (!(marks >= 0) || marks > (fullMarks || 0)) return undefined;
-  return { marks, absent: false };
 }

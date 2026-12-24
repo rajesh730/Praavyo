@@ -10,10 +10,13 @@ import EmptyState from "@/components/shared/EmptyState";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import AboutOrganizer from "@/components/organizer/AboutOrganizer";
 import AppDate from "@/components/common/AppDate";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 import { isTeamEventLike } from "@/lib/events/eventParticipationFormat";
+import { gradeRangeText } from "@/lib/academics/gradeRange";
+import { whenLine } from "@/lib/events/eventWhen";
 import {
   formatEventWorkflowStatus,
   getRegistrationCloseReason,
@@ -23,13 +26,6 @@ import {
 
 function formatType(value) {
   return String(value || "EVENT").replaceAll("_", " ");
-}
-
-function formatGradeSummary(grades = []) {
-  const visible = grades.filter(Boolean);
-  if (visible.length === 0) return "All grades";
-  if (visible.length <= 2) return visible.join(", ");
-  return `${visible.length} grades`;
 }
 
 // The per-school invitation drives the school-side state of a platform event.
@@ -361,13 +357,13 @@ export default function PlatformEventsManager() {
           {loading ? (
             <LoadingState
               title="Loading platform events"
-              message="Preparing invitations from Praavyo competitions."
+              message="One moment."
             />
           ) : filteredEvents.length === 0 ? (
             <EmptyState
               icon={FaGlobe}
               title="No platform events found"
-              description="When Praavyo publishes a competition for your school, it will appear here to join. Adjust filters to see more."
+              description="Events from Praavyo and organisations appear here."
             />
           ) : (
             <div className="space-y-3">
@@ -377,7 +373,7 @@ export default function PlatformEventsManager() {
                 const isTeamEvent = isTeamEventLike(event);
                 const workflowStatus = getEventWorkflowStatus(event);
                 const stageLabel = formatEventWorkflowStatus(workflowStatus);
-                const gradeSummary = formatGradeSummary(event.eligibleGrades || []);
+                const gradeSummary = gradeRangeText(event.eligibleGrades) || "All grades";
                 const gradeTitle =
                   event.eligibleGrades?.length > 0
                     ? event.eligibleGrades.join(", ")
@@ -462,16 +458,16 @@ export default function PlatformEventsManager() {
                           <div className="min-w-0 flex-1">
                             <h3 className="break-words text-base">{event.title}</h3>
                             {event.organizerBrand?.name && (
-                              <p className="text-sm text-muted">By {event.organizerBrand.name}</p>
+                              <p className="text-sm text-muted"><AboutOrganizer id={event.organizerBrand.id} name={event.organizerBrand.name} /></p>
                             )}
                           </div>
                           <span className={`badge shrink-0 ${meta.classes}`}>{meta.label}</span>
                         </div>
                         <p className="mt-1 text-sm text-muted">
-                          <AppDate value={event.date} fallback="No date" />, {isTeamEvent ? "teams" : "one by one"},{" "}
+                          <AppDate value={event.date} fallback="No date" />{whenLine(event)}, {isTeamEvent ? "teams" : "one by one"},{" "}
                           <span title={gradeTitle}>{gradeSummary}</span>
                         </p>
-                        {event.registrationDeadline && (
+                        {event.registrationDeadline && joinable && (
                           <p className="text-sm text-muted">
                             Join by <AppDate value={event.registrationDeadline} fallback="Not set" />
                           </p>
@@ -582,7 +578,7 @@ export default function PlatformEventsManager() {
         title="Leave this platform event?"
         message={
           declineTarget
-            ? `Your school will leave "${declineTarget.title}". Any students you registered for this event will be withdrawn. You can rejoin later while registration is open.`
+            ? `Your school will leave "${declineTarget.title}". Your students are taken off the list and told.`
             : ""
         }
         confirmLabel="Leave event"

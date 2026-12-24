@@ -9,6 +9,8 @@ import {
 import StatusCard from "@/components/parent/StatusCard";
 import ParentEmptyState from "@/components/parent/ParentEmptyState";
 import { formatParentDate } from "@/lib/parents/parentFormat";
+import { askConfirm } from "@pravyo/ui/dialogs";
+import { eventTimeText } from "@/lib/events/eventWhen";
 import Glyph from "@/components/ui/Glyph";
 
 /**
@@ -41,16 +43,25 @@ export default function ParentEventsPage() {
     load();
   }, [load]);
 
-  const register = async (eventId) => {
-    setBusyEventId(eventId);
+  const change = async (event, method) => {
+    const joining = method === "POST";
+    const name = selectedChild?.name || "";
+    const agreed = await askConfirm({
+      title: t(joining ? "events.confirmJoin" : "events.confirmCancel", { name, event: event.title }),
+      confirmLabel: t(joining ? "events.registerChild" : "events.cancelRegistration", { name }),
+      cancelLabel: t("events.goBack"),
+      tone: joining ? "info" : "danger",
+    });
+    if (!agreed) return;
+    setBusyEventId(event.id);
     try {
-      const res = await fetch(`/api/parent/events/${eventId}/register`, {
-        method: "POST",
+      const res = await fetch(`/api/parent/events/${event.id}/register`, {
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ studentId: selectedChildId }),
       });
       const json = await readJson(res);
-      if (!res.ok) throw new Error(json.message || "Failed to register");
+      if (!res.ok) throw new Error(json.message || t("common.somethingWrong"));
       await load();
     } catch (err) {
       setState((prev) => ({ ...prev, error: err.message }));
@@ -92,6 +103,11 @@ export default function ParentEventsPage() {
 
   const { sections } = state.data;
   const calendar = preferences.calendarPreference;
+  const digits = (text) => (t.locale === "ne" ? text.replace(/\d/g, (digit) => "०१२३४५६७८९"[digit]) : text);
+  const when = (event) =>
+    [formatParentDate(event.date, { locale: t.locale, calendar, relative: false }), digits(eventTimeText(event)), event.location]
+      .filter(Boolean)
+      .join(", ");
   const childName = selectedChild?.name || "";
 
   const isEmpty =
@@ -126,9 +142,7 @@ export default function ParentEventsPage() {
             eyebrow={t("events.liveNow")}
             title={event.title}
             body={t("home.participating", { name: childName })}
-            meta={formatParentDate(event.date, { calendar })}
-            href={`/parent/events?event=${event.id}`}
-            cta={t("home.viewEvent")}
+            meta={when(event)}
             live
           />
         )}
@@ -147,16 +161,7 @@ export default function ParentEventsPage() {
             emoji="🗓️"
             title={event.title}
             body={event.description}
-            meta={
-              event.registrationDeadline
-                ? t("events.registrationCloses", {
-                    date: formatParentDate(event.registrationDeadline, {
-                      calendar,
-                      relative: false,
-                    }),
-                  })
-                : formatParentDate(event.date, { calendar })
-            }
+            meta={when(event)}
             // Hidden entirely for a guardian without registration rights (§20).
             cta={
               event.canRegister
@@ -165,8 +170,17 @@ export default function ParentEventsPage() {
                   : t("events.registerChild", { name: childName })
                 : null
             }
-            onAction={() => register(event.id)}
-          />
+            onAction={() => busyEventId || change(event, "POST")}
+          >
+            {event.registrationDeadline && (
+              <p className="mt-1 text-sm text-muted">
+                {t("events.registrationCloses", {
+                  date: formatParentDate(event.registrationDeadline, { locale: t.locale, calendar, relative: false }),
+                })}
+              </p>
+            )}
+            {event.teamEvent && <p className="mt-1 text-sm text-muted">{t("events.teamBySchool")}</p>}
+          </StatusCard>
         )}
       </Section>
 
@@ -177,15 +191,22 @@ export default function ParentEventsPage() {
             key={event.id}
             status={event.status}
             emoji="✅"
-            eyebrow={
-              event.awaitingApproval
-                ? t("events.awaitingApproval")
-                : t("events.registered")
-            }
+            eyebrow={t("events.registered")}
             title={event.title}
             body={t("events.alreadyRegistered", { name: childName })}
-            meta={formatParentDate(event.date, { calendar, relative: false })}
-          />
+            meta={when(event)}
+          >
+            {event.canCancel && (
+              <button
+                type="button"
+                disabled={busyEventId === event.id}
+                onClick={() => change(event, "DELETE")}
+                className="btn btn-secondary btn-sm mt-2"
+              >
+                {t("events.cancelRegistration")}
+              </button>
+            )}
+          </StatusCard>
         )}
       </Section>
 
@@ -199,7 +220,7 @@ export default function ParentEventsPage() {
             eyebrow={t("events.completed")}
             title={event.title}
             body={event.result ? event.result.placement : ""}
-            meta={formatParentDate(event.date, { calendar, relative: false })}
+            meta={formatParentDate(event.date, { locale: t.locale, calendar, relative: false })}
             // The Event → Result → Certificate chain, closed on one card (§12).
             // "View certificate" opens the certificate itself (in the Parent
             // App's viewer); the verify page only when there is no file.

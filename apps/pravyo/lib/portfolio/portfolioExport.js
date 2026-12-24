@@ -36,7 +36,6 @@ export async function buildPortfolioExportData(session, selectedIds = []) {
     endDate: safeDate(entry.endDate),
     link: entry.link || "",
     videoUrl: entry.videoUrl || "",
-    visibility: entry.visibility || "PRIVATE",
     trust: entry.verification?.status === "VERIFIED" ? "VERIFIED" : "SELF_ADDED",
     media: Array.isArray(entry.media) ? entry.media.map((asset) => `/api/media/r2/${asset?._id || asset}`) : [],
   }));

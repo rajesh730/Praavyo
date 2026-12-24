@@ -95,7 +95,7 @@ Paths in this table are relative to `apps/pravyo/`. File examples are landmarks,
 | Authentication and authorization | `lib/auth/` | `authOptions.js` configures app authentication; `authz.js` resolves API sessions, roles, school scope, and record-level checks; other files handle credentials, recovery, rate limiting, and setup. |
 | Browser-side hooks | `lib/client/` | Client-only hooks and state for notifications, realtime, push, calendars, and work indicators. Keep browser code separate from server/database code. |
 | Events and certificates | `lib/events/` | Event catalogue, capacity controls, participation workflows, round/competition logic, certificates, and event notices. `competitionFlow.js` derives round and participant state; shared pure dates/workflow rules live in `@pravyo/core`. |
-| Assessment route adapters | `lib/exams/` | App-side CAS and internal-exam endpoint adapters and publishing tracking; assessment implementation is primarily in `packages/cas/`. |
+| Assessment route adapters | `lib/exams/` | App-side CAS and internal-exam endpoint adapters, publishing tracking and teacher mark reminders (`marksReminder.js`); assessment implementation is primarily in `packages/cas/`. |
 | IEMIS identity | `lib/identity/` | IEMIS registry lookups and identity matching. |
 | App infrastructure | `lib/infrastructure/` | `db.js` wraps the shared connection with app initialization; `apiResponse.js` creates HTTP response shapes; `routeHandler.js` offers route plumbing; other files adapt email, realtime, and push. |
 | Location | `lib/location/` | Nepal location data and safe map-embed helpers. |
