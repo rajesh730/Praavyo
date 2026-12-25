@@ -1,136 +1,132 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { Ban, ChevronRight, Link2, Trophy, UserRound } from "lucide-react";
-import AlertBanner from "@/components/ui/AlertBanner";
-import PersonPhoto from "@/components/profile/PersonPhoto";
-import StatTile from "@/components/ui/StatTile";
-import AppDate from "@/components/common/AppDate";
+import { ChevronRight, UserRound } from "lucide-react";
 import { SELF_SIGNUP_GRADES } from "@pravyo/core/independentStudents";
+import useShowMore from "@pravyo/ui/showMore";
+import AppDate from "@/components/common/AppDate";
+import PersonPhoto from "@/components/profile/PersonPhoto";
+import EmptyState from "@/components/shared/EmptyState";
+import ListSearch from "@/components/shared/ListSearch";
+import PaginationControls from "@/components/shared/PaginationControls";
+import AlertBanner from "@/components/ui/AlertBanner";
+import LoadingState from "@/components/ui/LoadingState";
+import useAnswer from "@/lib/client/useAnswer";
+import { plural } from "@/lib/shared/plural";
 
-const EMPTY = { q: "", grade: "", school: "", status: "INDEPENDENT", page: 1 };
+// As many as one address answers with (lib/admin/trackingQuery.js).
+const PAGE_SIZE = 50;
+// Fewer students than this are found faster by looking than by searching.
+const FEW = 8;
+
+/** "9 students · 4 joined an event", without zeros. The blocked ones open on a tap. */
+export function StudentCounts({ summary: { students, joinedEvent, connected, blocked }, onBlocked }) {
+  const counts = [
+    students > 0 && plural(students, "student"),
+    joinedEvent > 0 && `${joinedEvent} joined an event`,
+    connected > 0 && `${connected} now in a school`,
+  ].filter(Boolean).join("\u00a0· ");
+  if (!counts && !blocked) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted">
+      {counts}
+      {blocked > 0 && <button type="button" onClick={onBlocked} className="btn btn-soft-danger btn-sm">{blocked} blocked</button>}
+    </p>
+  );
+}
+
+export function StudentRow({ student }) {
+  return (
+    <li>
+      <Link href={`/admin/independent-students/${student.id}`} className="list-row">
+        <PersonPhoto name={student.name} url={student.photoUrl} size={44} />
+        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+          <span className="block font-semibold text-ink">{student.name} {student.profilePublic && <span className="badge badge-success">Public profile</span>}</span>
+          <span className="block text-sm text-muted">{[student.grade, student.schoolName].filter(Boolean).join("\u00a0· ")}&nbsp;· joined <AppDate value={student.joinedAt} /></span>
+        </span>
+        <ChevronRight aria-hidden className="shrink-0 text-muted" />
+      </Link>
+    </li>
+  );
+}
+
+/** The schools students wrote when they joined, the most wanted first. A tap shows its students. */
+export function SchoolsToApproach({ schools, onChoose }) {
+  const [shown, more] = useShowMore(schools, 5);
+  if (!schools.length) return null;
+  return (
+    <section>
+      <h2 className="font-semibold text-ink">Schools to approach</h2>
+      <p className="mb-3 mt-0.5 text-sm text-muted">Names as students typed them. Tell a school the number only, never the students&apos; names.</p>
+      <ul className="card m-0 list-none divide-y divide-line overflow-hidden p-0">
+        {shown.map((school) => (
+          <li key={school.name}>
+            <button type="button" onClick={() => onChoose(school.name)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-surface-2">
+              <span className="min-w-0 flex-1 font-medium text-ink [overflow-wrap:anywhere]">{school.name} {school.onPraavyo && <span className="badge badge-success">On Praavyo</span>}</span>
+              <span className="shrink-0 text-muted">{plural(school.students, "student")}</span>
+              <ChevronRight aria-hidden className="shrink-0 text-muted" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {more}
+    </section>
+  );
+}
+
+/** Super Admin: students who joined without a school. */
 export default function IndependentStudentsPanel() {
-  const [filters, setFilters] = useState(EMPTY);
+  const top = useRef(null);
   const [search, setSearch] = useState("");
-  const [data, setData] = useState(null);
-  const [summary, setSummary] = useState(null);
-  const [error, setError] = useState("");
+  const [filters, setFilters] = useState({});
+  const [page, setPage] = useState(1);
+  const asked = Object.entries({ ...filters, q: search.trim() }).filter(([, value]) => value);
+  const { answer, error, loading } = useAnswer(`/api/admin/independent-students?${new URLSearchParams([...asked, ["page", page], ["summary", 1]])}`, { wait: search ? 300 : 0 });
+  const { items = [], pages, total, summary } = answer?.data || {};
 
-  const set = (change) => setFilters((current) => ({ ...current, page: 1, ...change }));
-
-  const load = useCallback(async () => {
-    setError("");
-    try {
-      const params = new URLSearchParams({ summary: "1" });
-      Object.entries(filters).forEach(([key, value]) => value && params.set(key, String(value)));
-      const response = await fetch(`/api/admin/independent-students?${params}`, { cache: "no-store" });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Could not load the students.");
-      setData(payload.data);
-      setSummary(payload.data.summary);
-    } catch (reasonForFailure) {
-      setError(reasonForFailure.message);
-    }
-  }, [filters]);
-
-  useEffect(() => {
-    // Fetching on filter change is this panel's whole job.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
-  }, [load]);
+  const choose = (change) => { setFilters((now) => ({ ...now, ...change })); setPage(1); };
+  /** The students of one school, or the blocked ones: chosen from their number, undone in one line above them. */
+  const only = (change) => {
+    setSearch("");
+    setFilters(change);
+    setPage(1);
+    top.current.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const group = filters.status === "BLOCKED" ? "Blocked students" : filters.school;
 
   return (
-    <div className="space-y-4">
+    <div ref={top} className="scroll-mt-20 space-y-4">
+      <div>
+        <h1>Independent Students</h1>
+        {summary && <StudentCounts summary={summary} onBlocked={() => only({ status: "BLOCKED" })} />}
+      </div>
       {error && <AlertBanner type="error" message={error} />}
-
-      {summary && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatTile icon={UserRound} label="Independent students now" value={summary.students} />
-          <StatTile icon={Trophy} label="Joined an event on their own" value={summary.joinedEvent} accent="amber" />
-          <StatTile icon={Link2} label="Connected to a school" value={summary.connected} accent="emerald" />
-          <StatTile icon={Ban} label="Blocked" value={summary.blocked} accent="slate" />
+      {(summary?.students > FEW || asked.length > 0) && !group && (
+        <ListSearch
+          label="Search a name, phone, email or school"
+          search={search}
+          onSearch={(value) => { setSearch(value); setPage(1); }}
+          onClear={() => { setSearch(""); choose({ grade: "" }); }}
+          selects={[{ name: "All grades", value: filters.grade || "", onChange: (grade) => choose({ grade }), options: SELF_SIGNUP_GRADES.map((grade) => [grade, grade]) }]}
+        />
+      )}
+      {group && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <strong className="text-ink [overflow-wrap:anywhere]">{group}</strong>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => only({})}>Show all students</button>
+        </p>
+      )}
+      {!answer && !error && <LoadingState title="Loading students" message="" />}
+      {answer && (
+        <div aria-busy={loading} className={loading ? "opacity-60" : ""}>
+          {items.length === 0
+            ? <div className="card"><EmptyState icon={UserRound} title={asked.length ? "No students found" : "No student has joined on their own yet"} /></div>
+            : <ul className="list m-0 list-none divide-y divide-line p-0">{items.map((student) => <StudentRow key={student.id} student={student} />)}</ul>}
+          <PaginationControls currentPage={page} totalPages={pages} onPageChange={setPage} totalItems={total} start={(page - 1) * PAGE_SIZE + 1} end={Math.min(page * PAGE_SIZE, total)} />
         </div>
       )}
-
-      {summary?.schools.length > 0 && (
-        <section className="card overflow-hidden">
-          <div className="border-b border-line p-4">
-            <h2 className="font-semibold text-ink">Schools to approach</h2>
-            <p className="mt-1 text-sm text-muted">School names as students typed them, not confirmed. Tell a school the number only, never the students&apos; names.</p>
-          </div>
-          <ul className="max-h-72 divide-y divide-line overflow-y-auto">
-            {summary.schools.map((school) => (
-              <li key={school.name}>
-                <button type="button" className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-surface-2" aria-pressed={filters.school === school.name} onClick={() => set({ school: filters.school === school.name ? "" : school.name })}>
-                  <span className="min-w-0 text-sm font-medium text-ink [overflow-wrap:anywhere]">
-                    {school.name} {school.onPraavyo && <span className="badge badge-success">On Praavyo</span>}
-                  </span>
-                  <span className="shrink-0 text-sm font-semibold tabular-nums text-ink">{school.students} student{school.students === 1 ? "" : "s"}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section className="card overflow-hidden">
-        <form className="grid gap-3 border-b border-line p-4 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end" onSubmit={(event) => { event.preventDefault(); set({ q: search.trim() }); }}>
-          <label className="block">
-            <span className="label">Search</span>
-            <input name="student-search" className="input w-full" value={search} placeholder="Name, email, phone or Praavyo ID" onChange={(event) => setSearch(event.target.value)} />
-          </label>
-          <label className="block">
-            <span className="label">Grade</span>
-            <select className="input w-full" value={filters.grade} onChange={(event) => set({ grade: event.target.value })}>
-              <option value="">All grades</option>
-              {SELF_SIGNUP_GRADES.map((grade) => <option key={grade} value={grade}>{grade}</option>)}
-            </select>
-          </label>
-          <label className="block">
-            <span className="label">Show</span>
-            <select className="input w-full" value={filters.status} onChange={(event) => set({ status: event.target.value })}>
-              <option value="INDEPENDENT">Active</option>
-              <option value="BLOCKED">Blocked</option>
-            </select>
-          </label>
-          <button type="submit" className="btn btn-secondary">Search</button>
-        </form>
-        {filters.school && (
-          <p className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2 text-sm text-body">
-            School: <strong>{filters.school}</strong>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => set({ school: "" })}>Show all schools</button>
-          </p>
-        )}
-
-        {!data && !error && <p className="p-6 text-center text-sm text-muted">Loading students…</p>}
-        {data?.items.length === 0 && <p className="p-6 text-center text-sm text-muted">No students here.</p>}
-        <ul className="divide-y divide-line">
-          {data?.items.map((student) => (
-            <li key={student.id}>
-              <Link href={`/admin/independent-students/${student.id}`} className="flex items-center gap-3 p-4 transition-colors hover:bg-surface-2">
-                <PersonPhoto name={student.name} url={student.photoUrl} size={44} />
-                <span className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">
-                  <span className="block font-semibold text-ink">
-                    {student.name} {student.profilePublic && <span className="badge badge-success">Public profile</span>}
-                  </span>
-                  <span className="block text-muted">{student.grade}{student.schoolName && ` · ${student.schoolName}`} · joined <AppDate value={student.joinedAt} /></span>
-                </span>
-                <ChevronRight aria-hidden className="shrink-0 text-muted" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {data && data.pages > 1 && (
-          <div className="flex items-center justify-between gap-3 border-t border-line p-3 text-sm">
-            <span className="text-muted">{data.total} students · page {data.page} of {data.pages}</span>
-            <div className="flex gap-2">
-              <button type="button" className="btn btn-secondary btn-sm" disabled={data.page <= 1} onClick={() => set({ page: data.page - 1 })}>Newer</button>
-              <button type="button" className="btn btn-secondary btn-sm" disabled={data.page >= data.pages} onClick={() => set({ page: data.page + 1 })}>Older</button>
-            </div>
-          </div>
-        )}
-      </section>
+      {summary && <SchoolsToApproach schools={summary.schools} onChoose={(school) => only({ school })} />}
     </div>
   );
 }

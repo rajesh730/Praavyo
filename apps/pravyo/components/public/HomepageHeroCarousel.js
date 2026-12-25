@@ -1,158 +1,60 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight as FaArrowRight, ChevronLeft as FaChevronLeft, ChevronRight as FaChevronRight, Shield as FaShieldAlt, Star as FaStar } from "lucide-react";
-import SchoolLogoMark from "@/components/public/SchoolLogoMark";
+import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
-function getPreview(value = "", maxLength = 150) {
-  const text = String(value || "").replace(/\s+/g, " ").trim();
-  if (!text) return "";
-  if (text.length <= maxLength) return text;
-  return `${text.slice(0, maxLength).trim()}...`;
-}
+const EVERY = 6000;
 
-export default function HomepageHeroCarousel({ stories = [] }) {
-  const slides = useMemo(() => {
-    if (!stories.length) {
-      return [
-        {
-          id: "empty-magazine-hero",
-          title: "Student writing, published by schools",
-          content: "",
-          author: "",
-          schoolName: "",
-          href: "/schools",
-          empty: true,
-        },
-      ];
-    }
-
-    return stories;
-  }, [stories]);
-
-  const [activeIndex, setActiveIndex] = useState(0);
-  const activeSlide = slides[activeIndex] || slides[0];
+/**
+ * Writing of the featured schools, one piece at a time. It turns by itself
+ * until the visitor touches it. `stories`: { id, href, title, content, writer, schoolName }.
+ */
+export default function HomepageHeroCarousel({ stories }) {
+  const [at, setAt] = useState(0);
+  const [turning, setTurning] = useState(true);
+  const count = stories.length;
 
   useEffect(() => {
-    if (slides.length <= 1) return undefined;
-    const timer = window.setInterval(() => {
-      setActiveIndex((current) => (current + 1) % slides.length);
-    }, 5500);
+    if (!turning || count < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const timer = window.setInterval(() => setAt((now) => (now + 1) % count), EVERY);
     return () => window.clearInterval(timer);
-  }, [slides.length]);
+  }, [turning, count]);
 
-  const move = (direction) => {
-    setActiveIndex((current) => {
-      if (direction === "next") return (current + 1) % slides.length;
-      return (current - 1 + slides.length) % slides.length;
-    });
-  };
+  if (count === 0) return null;
+  const stop = () => setTurning(false);
+  const goTo = (next) => { stop(); setAt((next + count) % count); };
+  const arrow = "btn-icon border-white/50 text-white hover:bg-white/10 max-sm:hidden";
 
   return (
-    <section
-      className="surface-brand relative min-h-[280px] overflow-hidden rounded-card p-4 text-white shadow-card md:min-h-[390px] md:p-7"
-    >
-      <div className="absolute bottom-0 left-0 right-0 h-px bg-surface" />
-
-      <div className="relative z-10 flex min-h-[248px] flex-col justify-between md:min-h-[336px]">
-        <div className="flex items-center justify-between gap-3">
-          <span className="badge badge-neutral inline-flex items-center gap-2 text-xs">
-            <FaStar />
-            School Magazine
-          </span>
-          {slides.length > 1 && (
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => move("previous")}
-                className="btn-icon btn-ghost flex items-center justify-center transition-colors"
-                aria-label="Previous story"
-              >
-                <FaChevronLeft />
+    <section aria-label="Featured writing" onPointerEnter={stop} onFocus={stop} className="surface-brand rounded-card p-5 shadow-card md:p-7">
+      <p className="text-sm font-medium">Featured writing</p>
+      {/* All stories lie on one another, so the card keeps its height when it turns. */}
+      <div className="mt-2 grid">
+        {stories.map((story, index) => (
+          <div key={story.id} aria-hidden={index !== at || undefined} className={`flex min-w-0 flex-col items-start [grid-area:1/1] ${index === at ? "" : "invisible"}`}>
+            <h2 className="line-clamp-2 text-xl leading-snug md:text-3xl md:leading-tight">{story.title}</h2>
+            <p className="mt-2 text-sm font-medium">{story.writer}&nbsp;· {story.schoolName}</p>
+            {story.content && <p className="mt-3 line-clamp-3 max-w-2xl text-sm leading-6 md:text-base md:leading-7">{story.content}</p>}
+            <Link href={story.href} className="btn btn-secondary mt-4">Read story</Link>
+          </div>
+        ))}
+      </div>
+      {count > 1 && (
+        <div className="mt-3 flex items-center justify-between">
+          <div className="-ml-3 flex">
+            {stories.map((story, index) => (
+              <button key={story.id} type="button" aria-label={`Story ${index + 1}`} aria-current={index === at || undefined} onClick={() => goTo(index)} className="grid h-10 w-10 place-items-center">
+                <span className={`h-2.5 rounded-full bg-white transition-all ${index === at ? "w-7" : "w-2.5 opacity-50"}`} />
               </button>
-              <button
-                type="button"
-                onClick={() => move("next")}
-                className="btn-icon btn-ghost flex items-center justify-center transition-colors"
-                aria-label="Next story"
-              >
-                <FaChevronRight />
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div className="max-w-3xl">
-          <h1
-            className="line-clamp-2 max-w-4xl text-xl font-semibold leading-tight text-white md:text-3xl md:font-semibold"
-            title={activeSlide.title}
-          >
-            {activeSlide.title}
-          </h1>
-          {!activeSlide.empty && (
-            <div className="mt-3 flex flex-wrap gap-3 text-sm font-semibold text-white">
-              <span>by {activeSlide.author}</span>
-              <span className="inline-flex items-center gap-2">
-                <FaShieldAlt className="text-white" />
-                {activeSlide.schoolName}
-              </span>
-            </div>
-          )}
-          {activeSlide.content && (
-            <p className="mt-4 max-w-xl text-sm font-medium leading-6 text-white md:mt-5 md:text-base md:leading-7">
-              {getPreview(activeSlide.content, activeSlide.empty ? 180 : 150)}
-            </p>
-          )}
-          <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-3 md:mt-4">
-            <Link
-              href={activeSlide.href || "/student-voices"}
-              className="inline-flex h-10 w-fit items-center gap-2 rounded-control border border-white/60 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/10"
-            >
-              {activeSlide.empty ? "Explore Schools" : "Read Story"}
-              <FaArrowRight />
-            </Link>
-            {!activeSlide.empty && activeSlide.schoolHref && (
-              <Link
-                href={activeSlide.schoolHref}
-                className="card inline-flex min-w-0 items-center gap-3 px-3 py-2 text-ink transition-colors hover:border-brand-line hover:bg-surface-2"
-              >
-                <SchoolLogoMark
-                  imageUrl={activeSlide.schoolLogoUrl}
-                  name={activeSlide.schoolName}
-                  className="h-9 w-9"
-                  shapeClassName="rounded-control"
-                />
-                <span className="min-w-0">
-                  <span className="block truncate text-xs text-muted">
-                    School Profile
-                  </span>
-                  <span className="block truncate text-sm font-semibold text-ink">
-                    {activeSlide.schoolName || "School"}
-                  </span>
-                </span>
-                <span className="badge badge-brand shrink-0 text-xs">
-                  See Profile
-                </span>
-              </Link>
-            )}
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <button type="button" aria-label="Previous story" onClick={() => goTo(at - 1)} className={arrow}><ChevronLeft aria-hidden /></button>
+            <button type="button" aria-label="Next story" onClick={() => goTo(at + 1)} className={arrow}><ChevronRight aria-hidden /></button>
           </div>
         </div>
-
-        <div className="mt-5 flex items-center justify-center gap-2 md:mt-4">
-          {slides.map((slide, index) => (
-            <button
-              key={slide.id || slide.title}
-              type="button"
-              onClick={() => setActiveIndex(index)}
-              className={`h-2.5 rounded-full transition-all ${
-                index === activeIndex ? "w-8 bg-white" : "w-2.5 bg-white/50 hover:bg-white/75"
-              }`}
-              aria-label={`Show story ${index + 1}`}
-            />
-          ))}
-        </div>
-      </div>
+      )}
     </section>
   );
 }

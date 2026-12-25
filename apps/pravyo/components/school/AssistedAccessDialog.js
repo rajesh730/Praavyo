@@ -4,6 +4,7 @@ import { readJson } from "@/lib/client/readJson";
 import { useState } from "react";
 import { X as FaTimes, Printer as FaPrint } from "lucide-react";
 import Glyph from "@/components/ui/Glyph";
+import AppDate from "@/components/common/AppDate";
 
 /**
  * School-Assisted Parent View (§22, §55).
@@ -142,58 +143,33 @@ export default function AssistedAccessDialog({
 }
 
 function AssistedView({ data }) {
+  const { child, guardian, journey } = data;
   return (
-    <article className="">
-      <header className="">
-        <p className="">{data.child.name}</p>
-        <p className="">
-          {[data.child.grade, data.child.rollNumber && `Roll ${data.child.rollNumber}`]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-        <p className="">
-          Shown to {data.guardian.name} ({relationshipLabel(data.guardian.relationshipType)})
-        </p>
-      </header>
+    <article>
+      <h2 className="text-xl">{child.name}</h2>
+      <p className="text-sm text-muted">{[child.grade, child.rollNumber && `Roll ${child.rollNumber}`].filter(Boolean).join("\u00a0· ")}</p>
 
-      {!data.journey ? (
-        <p className="mt-4 rounded-card bg-surface-2 px-4 py-3 text-sm">
-          This guardian is not permitted to view the portfolio.
-        </p>
+      {!journey ? (
+        <p className="mt-4 rounded-card bg-surface-2 px-4 py-3 text-sm">Results and progress are turned off for {guardian.name}.</p>
+      ) : journey.entries.length === 0 ? (
+        <p className="mt-4 text-sm text-muted">Nothing recorded yet.</p>
       ) : (
-        <>
-          <h2 className="">Journey</h2>
-          {data.journey.entries.length === 0 ? (
-            <p className="text-sm">Nothing recorded yet.</p>
-          ) : (
-            data.journey.entries.map((entry) => (
-              <div key={entry.id} className="">
-                <p className="">
-                  <Glyph emoji={entry.emoji} className="mr-1 inline align-[-2px]" /> {entry.title}
-                </p>
-                <p className="">
-                  {entry.date
-                    ? new Date(entry.date).toLocaleDateString("en-GB", {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      })
-                    : ""}
-                  {entry.school?.name ? ` · ${entry.school.name}` : ""}
-                </p>
-              </div>
-            ))
-          )}
-        </>
+        <ul className="card mt-4 list-none divide-y divide-line overflow-hidden p-0">
+          {journey.entries.map((entry) => (
+            <li key={entry.id} className="flex items-start gap-3 px-4 py-3">
+              <span className="min-w-0 flex-1">
+                <span className="block break-words text-sm font-semibold text-ink"><Glyph emoji={entry.emoji} className="mr-1.5 inline align-[-2px]" />{entry.title}</span>
+                {entry.school?.name && <span className="block break-words text-xs text-muted">{entry.school.name}</span>}
+              </span>
+              <span className="shrink-0 pt-0.5 text-xs text-muted"><AppDate value={entry.date} /></span>
+            </li>
+          ))}
+        </ul>
       )}
 
-      <footer className="">
-        <p>
-          Shown by {data.viewedBy} on{" "}
-          {new Date(data.viewedAt).toLocaleString("en-GB")}. This view is
-          recorded in the school&apos;s records.
-        </p>
-      </footer>
+      <p className="mt-4 text-xs text-muted">
+        Shown to {guardian.name} ({relationshipLabel(guardian.relationshipType)}) by {data.viewedBy}, <AppDate value={data.viewedAt} mode="dateTime" />. This view is recorded.
+      </p>
     </article>
   );
 }

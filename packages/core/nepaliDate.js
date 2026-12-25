@@ -116,18 +116,19 @@ export function formatDate(value, calendar = "AD", options = {}) {
     : formatAdDate(value, options);
 }
 
+// The time alone, e.g. "दिउँसो २:१४" / "02:14 PM".
+export function formatTime(value, calendar = "AD") {
+  const date = toDate(value);
+  if (!date) return "";
+  return normalizeCalendar(calendar) === "BS" && bsParts(date)
+    ? formatNepaliTime(date)
+    : date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+}
+
 // Date + time, e.g. "असार १०, २०८३, दिउँसो २:१४" / "Jun 24, 2026, 02:14 PM".
 export function formatDateTime(value, calendar = "AD") {
   const date = toDate(value);
-  if (!date) return "";
-  if (normalizeCalendar(calendar) === "BS" && bsParts(date)) {
-    return `${formatBsDate(date)}, ${formatNepaliTime(date)}`;
-  }
-  const time = date.toLocaleTimeString("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  return `${formatAdDate(value)}, ${time}`;
+  return date ? `${formatDate(date, calendar)}, ${formatTime(date, calendar)}` : "";
 }
 
 // Month + year only, e.g. "असार २०८३" / "June 2026" — for "since"/range labels.
@@ -144,11 +145,7 @@ export function formatMonthYear(value, calendar = "AD") {
 // "आज, दिउँसो २:१४" / "Today, 02:14 PM"; further away the full date and time.
 export function formatRelativeDateTime(value, calendar = "AD", now = new Date()) {
   const date = toDate(value);
-  if (!date) return "";
-  const time = normalizeCalendar(calendar) === "BS" && bsParts(date)
-    ? formatNepaliTime(date)
-    : date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
-  return `${formatRelativeDay(date, calendar, now)}, ${time}`;
+  return date ? `${formatRelativeDay(date, calendar, now)}, ${formatTime(date, calendar)}` : "";
 }
 
 // Weekday name: "शुक्रबार" / "Friday".

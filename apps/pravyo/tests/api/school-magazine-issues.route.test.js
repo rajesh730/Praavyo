@@ -11,11 +11,11 @@ jest.mock("@/lib/auth/authz", () => ({ requireApiSession: jest.fn() }));
 jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/MagazineIssue", () => ({
   __esModule: true,
-  default: { findOne: jest.fn(), findOneAndUpdate: jest.fn(), updateOne: jest.fn() },
+  default: { findOne: jest.fn(), findOneAndUpdate: jest.fn(), updateOne: jest.fn(), deleteOne: jest.fn() },
 }));
 jest.mock("@/models/SchoolMagazineArticle", () => ({
   __esModule: true,
-  default: { countDocuments: jest.fn() },
+  default: { countDocuments: jest.fn(), updateMany: jest.fn() },
 }));
 jest.mock("@/lib/writing/magazineIssues", () => ({
   getCurrentMagazineIssue: jest.fn(),
@@ -41,7 +41,7 @@ import {
   announceMagazineWritingOpen,
   setMagazineNoticeActive,
 } from "@/lib/notifications/magazineOpeningNotices";
-import { PATCH, POST } from "@/app/api/school/magazine-issues/route";
+import { DELETE, PATCH, POST } from "@/app/api/school/magazine-issues/route";
 
 const schoolSession = { user: { id: "school-1", role: "SCHOOL_ADMIN" } };
 const draftIssue = () => ({
@@ -190,5 +190,17 @@ describe("school magazine writing controls", () => {
     }));
 
     expect(response.status).toBe(409);
+  });
+
+  it("takes every notice of a deleted magazine back, also that it is out", async () => {
+    MagazineIssue.findOne.mockResolvedValue({ ...issue, writingNotice: "notice-writing", publishedNotice: "notice-out" });
+
+    await DELETE(new Request("http://localhost/api/school/magazine-issues", {
+      method: "DELETE",
+      body: JSON.stringify({ issueId: "issue-1" }),
+    }));
+    await flushAfter();
+
+    for (const notice of ["notice-created", "notice-writing", "notice-out"]) expect(setMagazineNoticeActive).toHaveBeenCalledWith(notice, false);
   });
 });

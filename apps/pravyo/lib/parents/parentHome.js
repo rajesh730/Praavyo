@@ -9,7 +9,7 @@ import ParticipationRequest from "@/models/ParticipationRequest";
 import Event from "@/models/Event";
 import Conversation from "@/models/Conversation";
 import "@/models/Student";
-import { buildNoticeQuery } from "@/lib/parents/parentNotices";
+import { buildNoticeQuery, withoutRepeats } from "@/lib/parents/parentNotices";
 import { PARENT_VISIBLE_WRITING } from "@/lib/parents/childWriting";
 import { isPrize, isResultOut } from "@/lib/events/certificates";
 import { noticeStatus } from "@/lib/parents/parentStatus";
@@ -178,13 +178,9 @@ export async function buildParentHome({ parent, student, link, simpleMode = fals
     : [];
   const receiptByNotice = new Map(receipts.map((r) => [String(r.notice), r]));
 
-  // The same notice sent again shows once, and not at all after one is read.
-  const sameNotice = (notice) => `${notice.title}|${notice.content}`;
-  const shownNotices = new Set(
-    notices.filter((notice) => receiptByNotice.get(String(notice._id))?.openedAt).map(sameNotice)
-  );
-
-  notices.forEach((notice) => {
+  // Repeats stand once, and not at all after one copy is read (as in Notices).
+  withoutRepeats(notices, receiptByNotice).forEach(({ notice, isRead }) => {
+    if (isRead) return;
     const receipt = receiptByNotice.get(String(notice._id));
     const status = noticeStatus(notice, receipt);
 
@@ -223,8 +219,7 @@ export async function buildParentHome({ parent, student, link, simpleMode = fals
       return;
     }
 
-    if (status.key === "NEEDS_ATTENTION" && !shownNotices.has(sameNotice(notice))) {
-      shownNotices.add(sameNotice(notice));
+    if (status.key === "NEEDS_ATTENTION") {
       cards.push({
         id: `notice:${notice._id}`,
         kind: "UNREAD_NOTICE",

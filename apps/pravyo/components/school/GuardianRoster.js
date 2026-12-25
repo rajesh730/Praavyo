@@ -1,18 +1,20 @@
 "use client";
 
 import { readJson } from "@/lib/client/readJson";
-import PhoneFilters from "@/components/common/PhoneFilters";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
-import { Search as FaSearch, Download as FaDownload, ChevronDown as FaChevronDown, ChevronRight as FaChevronRight, QrCode as FaQrcode, Send as FaPaperPlane, UserPlus as FaAddGuardian } from "lucide-react";
+import { Download as FaDownload, ChevronDown as FaChevronDown, ChevronRight as FaChevronRight, QrCode as FaQrcode, Send as FaPaperPlane, UserPlus as FaAddGuardian } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import OptionsMenu from "@pravyo/ui/optionsMenu";
 import AlertBanner from "@/components/ui/AlertBanner";
+import ListSearch from "@/components/shared/ListSearch";
 import PaginationControls from "@/components/shared/PaginationControls";
-import { COVERAGE_LABELS } from "@/lib/parents/guardianRoster";
+import { COVERAGE_LABELS, studentLine } from "@/lib/parents/guardianRoster";
+import { relationshipLabel } from "./GuardianCard";
 import GuardianManager from "./GuardianManager";
 import BulkCardsDialog from "./BulkCardsDialog";
 import ParentCardDialog from "./ParentCardDialog";
-import Glyph from "@/components/ui/Glyph";
 
 /**
  * The school-wide guardian roster.
@@ -29,16 +31,10 @@ import Glyph from "@/components/ui/Glyph";
  * navigation step, so nothing is hidden behind a second page.
  */
 
-const COVERAGE_FILTERS = [
-  { value: "ALL", label: "All students" },
-  { value: "UNLINKED_DATA", label: "Could not connect automatically" },
-  { value: "NO_GUARDIAN", label: "No guardian at all" },
-  { value: "NOT_ACTIVATED", label: "Card not used yet" },
-  { value: "ACTIVATED", label: "Connected" },
-  { value: "REVOKED", label: "Access removed" },
-];
+const COVERAGE_FILTERS = ["UNLINKED_DATA", "NO_GUARDIAN", "NOT_ACTIVATED", "ACTIVATED", "REVOKED"].map((state) => [state, COVERAGE_LABELS[state].label]);
 
 export default function GuardianRoster() {
+  const router = useRouter();
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState(null);
   const [pagination, setPagination] = useState({ currentPage: 1, totalPages: 1 });
@@ -201,40 +197,21 @@ export default function GuardianRoster() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <h1 className="font-semibold text-ink">
-            Parents &amp; Guardians
-          </h1>
-        </div>
-        <div className="page-actions flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={exportCsv}
-            disabled={rows.length === 0}
-            className="btn btn-secondary inline-flex items-center justify-center gap-2 transition-colors"
-          >
-            <FaDownload />
-            Export CSV
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1>Parents &amp; Guardians</h1>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => setPrintingCards(true)} className="btn btn-primary max-sm:flex-1">
+            <FaQrcode aria-hidden /> Print access cards
           </button>
-          {/* One door to messaging. "Message parents" opens the inbox — every
-              conversation in one place, with New message inside it — rather
-              than a compose box that hides the replies. */}
-          <Link
-            href="/school/messages"
-            className="btn btn-secondary inline-flex items-center justify-center gap-2 transition-colors"
-          >
-            <FaPaperPlane />
-            Message parents
-          </Link>
-          <button
-            type="button"
-            onClick={() => setPrintingCards(true)}
-            className="btn btn-primary inline-flex items-center justify-center gap-2 transition-colors"
-          >
-            <FaQrcode />
-            Print access cards
-          </button>
+          <OptionsMenu
+            label="More for parents"
+            title="Parents & Guardians"
+            className="btn-icon btn-secondary"
+            options={[
+              { label: "Message parents", icon: FaPaperPlane, onSelect: () => router.push("/school/messages") },
+              { label: "Export this page (CSV)", icon: FaDownload, disabled: rows.length === 0, onSelect: exportCsv },
+            ]}
+          />
         </div>
       </div>
 
@@ -293,60 +270,16 @@ export default function GuardianRoster() {
         />
       ) : null}
 
-      {/* Filters */}
-      <div className="card p-3">
-        <div className="grid gap-3 xl:grid-cols-[minmax(240px,1fr)_180px_240px_auto]">
-          <div className="relative">
-            <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-            <input
-              type="text"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search student, IEMIS, roll, or guardian name..."
-              className="input w-full pl-11 pr-4 transition-colors"
-            />
-          </div>
-
-          <PhoneFilters active={(grade ? 1 : 0) + (coverage !== "ALL" ? 1 : 0)}>
-          <select
-            value={grade}
-            onChange={(event) => setGrade(event.target.value)}
-            className="input transition-colors"
-          >
-            <option value="">All Grades</option>
-            {grades.map((g) => (
-              <option key={g._id} value={g.originalValue || g._id}>
-                {g.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={coverage}
-            onChange={(event) => setCoverage(event.target.value)}
-            className="input transition-colors"
-          >
-            {COVERAGE_FILTERS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-
-          <button
-            type="button"
-            onClick={() => {
-              setSearch("");
-              setGrade("");
-              setCoverage("ALL");
-            }}
-            className="btn btn-secondary inline-flex items-center justify-center gap-2 transition-colors"
-          >
-            Clear filters
-          </button>
-          </PhoneFilters>
-        </div>
-      </div>
+      <ListSearch
+        label="Search students"
+        search={search}
+        onSearch={setSearch}
+        onClear={() => { setSearch(""); setGrade(""); setCoverage("ALL"); }}
+        selects={[
+          { name: "All grades", value: grade, onChange: setGrade, options: grades.map((g) => [g.originalValue || g._id, g.name]) },
+          { name: "Every state", value: coverage === "ALL" ? "" : coverage, onChange: (value) => setCoverage(value || "ALL"), options: COVERAGE_FILTERS },
+        ]}
+      />
 
       {/* Selection bar — appears only when rows are ticked. */}
       {selected.size > 0 ? (
@@ -460,16 +393,15 @@ export default function GuardianRoster() {
         </div>
 
         {pagination.totalPages > 1 ? (
-          <div className="border-t border-line px-4 py-3">
-            <PaginationControls
-              currentPage={pagination.currentPage}
-              totalPages={pagination.totalPages}
-              totalItems={pagination.totalItems}
-              start={pagination.start}
-              end={pagination.end}
-              onPageChange={(next) => setPage(next)}
-            />
-          </div>
+          <PaginationControls
+            inCard
+            currentPage={pagination.currentPage}
+            totalPages={pagination.totalPages}
+            totalItems={pagination.totalItems}
+            start={pagination.start}
+            end={pagination.end}
+            onPageChange={(next) => setPage(next)}
+          />
         ) : null}
       </div>
 
@@ -489,7 +421,7 @@ export default function GuardianRoster() {
   );
 }
 
-function RosterRow({
+export function RosterRow({
   row,
   expanded,
   selected,
@@ -535,8 +467,8 @@ function RosterRow({
 
   return (
     <>
+      {/* On a phone the panel below holds every detail, so this row stays short. */}
       <tr
-        data-open={expanded}
         className={`border-b border-line transition-colors hover:bg-surface ${
           expanded ? "bg-surface" : selected ? "bg-brand-soft" : ""
         }`}
@@ -566,11 +498,12 @@ function RosterRow({
         <td data-cell="main" className="px-4 py-2.5">
           <button type="button" onClick={onToggle} className="text-left">
             <span className="block font-semibold text-ink">{row.studentName}</span>
-            {row.iemisNumber || row.rollNumber ? (
-              <span className="block text-xs text-muted">
-                {[row.iemisNumber && `IEMIS ${row.iemisNumber}`, row.rollNumber && `Roll ${row.rollNumber}`].filter(Boolean).join(" · ")}
-              </span>
-            ) : null}
+            <span className="block text-xs text-muted md:hidden">
+              {studentLine(row)}&nbsp;· <span className={coverage.badge === "badge-success" ? "text-success" : ""}>{coverage.label}</span>
+            </span>
+            <span className="hidden text-xs text-muted md:block">
+              {[row.iemisNumber && `IEMIS ${row.iemisNumber}`, row.rollNumber && `Roll ${row.rollNumber}`].filter(Boolean).join("\u00a0· ")}
+            </span>
           </button>
         </td>
 
@@ -607,7 +540,7 @@ function RosterRow({
                   </span>
                   <span className="ml-1.5 text-xs text-muted">
                     {relationshipLabel(guardian.relationshipType)}
-                    {guardian.isPrimaryGuardian ? " · primary" : ""}
+                    {guardian.isPrimaryGuardian ? "\u00a0· primary" : ""}
                   </span>
                 </li>
               ))}
@@ -652,12 +585,7 @@ function RosterRow({
 
         <td data-label="Status" className="px-4 py-2.5">
           <div className="flex items-center gap-2">
-            <span
-              title={coverage.hint}
-              className={`badge badge-neutral inline-flex items-center gap-1.5 whitespace-nowrap ${coverage.tone}`}
-            >
-              <Glyph emoji={coverage.emoji} className="mr-1 inline align-[-2px]" /> {coverage.label}
-            </span>
+            <span title={coverage.hint} className={`badge ${coverage.badge}`}>{coverage.label}</span>
 
             {/* Add another guardian without hunting for it inside the panel.
                 A student commonly has two. */}
@@ -727,10 +655,3 @@ function RosterRow({
   );
 }
 
-function relationshipLabel(value) {
-  if (!value) return "Guardian";
-  return String(value)
-    .replaceAll("_", " ")
-    .toLowerCase()
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}

@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNotification } from "@/lib/client/notificationContext";
+import { seenRows } from "@/lib/notices/repeatedNotices";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 
 function defaultToastMessageBuilder(notification) {
@@ -21,6 +22,8 @@ export default function useNotificationInbox({
 }) {
   const initializedRef = useRef(false);
   const itemIdsRef = useRef(new Set());
+  // What was new when this page opened (markVisibleOnLoad marks it read).
+  const newIdsRef = useRef(new Set());
   const toastedItemIdsRef = useRef(new Set());
   const toastMessageBuilderRef = useRef(toastMessageBuilder);
   const { info } = useNotification();
@@ -129,12 +132,7 @@ export default function useNotificationInbox({
         );
         const shouldMarkVisible = markVisible || markVisibleOnLoad;
         setNotifications(
-          shouldMarkVisible && unreadItems.length > 0
-            ? nextNotifications.map((notification) => ({
-                ...notification,
-                isRead: true,
-              }))
-            : nextNotifications
+          shouldMarkVisible ? seenRows(nextNotifications, newIdsRef.current) : nextNotifications
         );
 
         itemIdsRef.current = nextIds;

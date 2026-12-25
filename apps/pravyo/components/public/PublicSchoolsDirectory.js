@@ -1,347 +1,70 @@
 "use client";
 
-import PhoneFilters from "@/components/common/PhoneFilters";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { ChevronRight, School } from "lucide-react";
+import SchoolLogoMark from "@/components/public/SchoolLogoMark";
+import EmptyState from "@/components/shared/EmptyState";
+import ListSearch from "@/components/shared/ListSearch";
+import { plural } from "@/lib/shared/plural";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
-import { ArrowRight as FaArrowRight, Building2 as FaBuilding, CircleCheck as FaCheckCircle, Flame as FaFire, Layers as FaLayerGroup, MapPin as FaMapMarkerAlt, Newspaper as FaNewspaper, Search as FaSearch, Star as FaStar, RefreshCw as FaSyncAlt, Trophy as FaTrophy, Users as FaUsers } from "lucide-react";
-import { normalizeImageUrl } from "@/lib/shared/imageUrls";
-import PublicRegisterLink from "@/components/public/PublicRegisterLink";
+import useShowMore from "@pravyo/ui/showMore";
 
-function numberLabel(value) {
-  const count = Number(value || 0);
-  if (count >= 1000) return `${(count / 1000).toFixed(count >= 10000 ? 0 : 1)}k+`;
-  return String(count);
-}
+const FEW = 8;
+const namesOf = (values) => [...new Set(values.filter(Boolean))].sort().map((name) => [name, name]);
 
-function metricValue(school, key) {
-  return Number(school.profile?.highlightMetrics?.[key] || 0);
-}
-
-function activityValue(school, key) {
-  return Number(school.activity?.[key] || 0);
-}
-
-function getProvince(school) {
-  return school.province || "Province not listed";
-}
-
-function getDistrict(school) {
-  return school.district || "District not listed";
-}
-
-function scoreSchool(school) {
-  const spotlightScore = school.spotlight
-    ? school.spotlight.priority === "PREMIUM"
-      ? 850
-      : 650
-    : 0;
-  const publicPostCount = activityValue(school, "publicPostCount");
-  const recentPublicPostCount = activityValue(school, "recentPublicPostCount");
-  const lastPublicAt = school.activity?.lastPublicAt
-    ? new Date(school.activity.lastPublicAt).getTime()
-    : 0;
-  const ageDays = lastPublicAt
-    ? Math.max(0, (Date.now() - lastPublicAt) / 86400000)
-    : 999;
-  const freshnessScore = lastPublicAt ? Math.max(0, 90 - ageDays) * 2 : 0;
-
+/** One school in a list. What is not known, and a number that is zero, is left out. */
+export function SchoolRow({ school }) {
+  const numbers = [school.studentCount > 0 && plural(school.studentCount, "student"), school.awardCount > 0 && plural(school.awardCount, "award")].filter(Boolean);
   return (
-    spotlightScore +
-    Math.min(publicPostCount, 40) * 18 +
-    Math.min(recentPublicPostCount, 12) * 28 +
-    freshnessScore +
-    metricValue(school, "eventsHosted") * 12 +
-    metricValue(school, "eventsParticipated") * 8 +
-    metricValue(school, "awardsCount") * 16 +
-    Math.min(Number(school.studentCount || 0), 500)
-  );
-}
-
-function searchScore(school, normalizedQuery) {
-  if (!normalizedQuery) return 0;
-  const fields = [
-    [school.name, 120],
-    [school.location, 60],
-    [school.district, 45],
-    [school.province, 35],
-    [school.profile?.tagline, 30],
-    [school.profile?.summary, 18],
-  ];
-
-  return fields.reduce((score, [value, weight]) => {
-    const text = String(value || "").toLowerCase();
-    if (!text) return score;
-    if (text === normalizedQuery) return score + weight * 2;
-    if (text.startsWith(normalizedQuery)) return score + weight * 1.5;
-    if (text.includes(normalizedQuery)) return score + weight;
-    return score;
-  }, 0);
-}
-
-function SchoolMark({ school, size = "h-12 w-12" }) {
-  const [imageFailed, setImageFailed] = useState(false);
-  const image = normalizeImageUrl(school.profile?.coverImageUrl);
-  const initial = (school.name || "S").charAt(0).toUpperCase();
-  return (
-    <span
-      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-card bg-surface-2 text-lg font-semibold text-brand-strong ${size}`.trim()}
-    >
-      {image && !imageFailed ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={image}
-          alt=""
-          className="h-full w-full object-contain p-1"
-          onError={() => setImageFailed(true)}
-        />
-      ) : (
-        initial
-      )}
-    </span>
-  );
-}
-
-function SelectField({ label, value, onChange, options, className = "" }) {
-  return (
-    <label className={`block min-w-0 ${className}`.trim()}>
-      <span className="mb-1.5 flex items-center gap-2 text-2xs font-semibold text-muted">
-        {label}
-      </span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="input w-full transition-colors"
-      >
-        {options.map((option) => (
-          <option key={option}>{option}</option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function SchoolRow({ school }) {
-  const metrics = [
-    [metricValue(school, "eventsHosted"), "Hosted", FaBuilding],
-    [metricValue(school, "eventsParticipated"), "Joined", FaLayerGroup],
-    [metricValue(school, "awardsCount"), "Awards", FaTrophy],
-    [school.studentCount, "Students", FaUsers],
-  ];
-  const publicPostCount = activityValue(school, "publicPostCount");
-  const recentPublicPostCount = activityValue(school, "recentPublicPostCount");
-  const href = school.spotlight?.href || `/schools/${school.id}`;
-
-  return (
-    <Link
-      href={href}
-      className={` group grid grid-cols-[44px_minmax(0,1fr)] gap-3 border-b bg-surface px-1 py-5 transition-colors hover:bg-surface md:grid-cols-[64px_minmax(0,1fr)_auto] md:gap-4 md:px-0 md:py-6 ${
-        school.spotlight ? "border-brand-line" : "border-line"
-      }`}
-    >
-      <SchoolMark school={school} size="h-11 w-11 md:h-14 md:w-14" />
-      <div className="min-w-0">
-        <div className="flex flex-wrap gap-2 md:flex">
-          {school.spotlight && (
-            <span className="badge badge-brand inline-flex items-center gap-1 uppercase">
-              <FaStar />
-              Featured
-            </span>
-          )}
-          {recentPublicPostCount > 0 && (
-            <span className="badge badge-warning inline-flex items-center gap-1 uppercase">
-              <FaFire />
-              Active
-            </span>
-          )}
-          <span className="badge badge-neutral inline-flex items-center gap-1 uppercase">
-            <FaCheckCircle />
-            Verified
+    <li>
+      <Link href={school.href} className="list-row">
+        <SchoolLogoMark imageUrl={school.logoUrl} name={school.name} className="h-12 w-12 self-start" shapeClassName="rounded-control" />
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-ink">
+            {school.name}
+            {school.featured && <span className="badge badge-brand">Featured</span>}
           </span>
-        </div>
-        <h3 className="mt-2 break-words text-lg font-semibold leading-snug text-brand-strong group-hover:underline md:text-xl">
-          {school.name}
-        </h3>
-        <p className="mt-1 flex items-start gap-2 text-xs leading-5 text-muted md:text-sm">
-          <FaMapMarkerAlt className="mt-1 shrink-0 text-brand" />
-          <span className="line-clamp-1 md:line-clamp-none">{school.location || "Location not listed"}</span>
-        </p>
-        {school.profile?.summary && (
-          <p className="mt-2 line-clamp-2 max-w-5xl text-sm leading-6 text-muted">
-            {school.profile.summary}
-          </p>
-        )}
-        <div className="mt-3 flex flex-wrap gap-2 text-xs md:text-sm">
-          {metrics.map(([value, label, Icon]) => (
-            <span
-              key={label}
-              className="flex items-center gap-1.5 text-muted"
-            >
-              <Icon className="text-brand" />
-              {numberLabel(value)} {label}
-            </span>
-          ))}
-          <span className="flex items-center gap-1.5 text-muted">
-            <FaNewspaper className="text-brand" />
-            {numberLabel(publicPostCount)} Posts
-          </span>
-        </div>
-      </div>
-      <span className="col-span-2 inline-flex min-h-9 items-center justify-center gap-2 self-center rounded-full border border-line-strong px-4 text-xs font-semibold text-brand transition-colors group-hover:bg-brand-soft md:col-span-1 md:min-h-10 md:text-sm">
-        View Profile
-        <FaArrowRight />
-      </span>
-    </Link>
+          {school.place && <span className="block text-sm text-muted">{school.place}</span>}
+          {school.about && <span className="mt-0.5 line-clamp-2 text-sm text-body">{school.about}</span>}
+          {numbers.length > 0 && <span className="mt-0.5 block text-sm text-muted">{numbers.join("\u00a0· ")}</span>}
+        </span>
+        <ChevronRight aria-hidden />
+      </Link>
+    </li>
   );
 }
 
-export default function PublicSchoolsDirectory({ schools = [] }) {
+/** Every school with a public page: one row each, in the order the server gives them. */
+export default function PublicSchoolsDirectory({ schools }) {
   const [query, setQuery] = useRememberedState("schools-directory:query", "");
-  const [province, setProvince] = useState("All Provinces");
-  const [district, setDistrict] = useState("All Districts");
-  const [visibleCount, setVisibleCount] = useState(24);
+  const [province, setProvince] = useState("");
+  const [district, setDistrict] = useState("");
+  const clear = () => { setQuery(""); setProvince(""); setDistrict(""); };
 
-  const provinces = useMemo(
-    () => ["All Provinces", ...new Set(schools.map(getProvince))],
-    [schools]
-  );
+  const term = query.trim().toLowerCase();
+  const inProvince = schools.filter((school) => !province || school.province === province);
+  const matching = inProvince.filter((school) =>
+    (!district || school.district === district)
+    && (!term || [school.name, school.place, school.province, school.about].join(" ").toLowerCase().includes(term)));
+  const [shown, more] = useShowMore(matching);
 
-  const districts = useMemo(() => {
-    const scopedSchools =
-      province === "All Provinces"
-        ? schools
-        : schools.filter((school) => getProvince(school) === province);
-    return ["All Districts", ...new Set(scopedSchools.map(getDistrict))];
-  }, [province, schools]);
-
-  const filteredSchools = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-    return schools
-      .map((school) => ({
-        ...school,
-        resultScore:
-          scoreSchool(school) + (normalizedQuery ? searchScore(school, normalizedQuery) * 10 : 0),
-      }))
-      .filter((school) => {
-        const searchable = `${school.name} ${school.location} ${school.profile?.tagline || ""} ${school.profile?.summary || ""}`.toLowerCase();
-        if (normalizedQuery && !searchable.includes(normalizedQuery)) return false;
-        if (province !== "All Provinces" && getProvince(school) !== province) return false;
-        if (district !== "All Districts" && getDistrict(school) !== district) return false;
-        return true;
-      })
-      .sort((a, b) => b.resultScore - a.resultScore);
-  }, [district, province, query, schools]);
-
-  const visibleSchools = filteredSchools.slice(0, visibleCount);
-  const hasMore = visibleCount < filteredSchools.length;
-
-  const clearFilters = () => {
-    setQuery("");
-    setProvince("All Provinces");
-    setDistrict("All Districts");
-    setVisibleCount(24);
-  };
-
+  if (schools.length === 0) return <EmptyState icon={School} title="No schools yet" />;
   return (
-    <div className="min-w-0">
-      <div className="min-w-0">
-        <section className="bg-surface px-4 pb-5 pt-3 md:px-0 md:pb-7 md:pt-5">
-          <div className="flex flex-col gap-5">
-            <div className="min-w-0">
-              <h1>Schools on Praavyo</h1>
-              <p className="mt-1 text-sm text-muted">Find a school and see what its students do.</p>
-            </div>
-          </div>
-        </section>
-
-        <section className="sticky top-[64px] z-10 border-b border-line bg-surface px-4 py-3 md:px-0">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
-            <label className="block min-w-0 lg:flex-1">
-              <span className="sr-only">Search schools</span>
-              <div className="relative">
-                <FaSearch aria-hidden className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-                <input
-                  value={query}
-                  onChange={(event) => {
-                    setQuery(event.target.value);
-                    setVisibleCount(24);
-                  }}
-                  placeholder="School name or place"
-                  className="input w-full pl-11"
-                />
-              </div>
-            </label>
-            <PhoneFilters active={(province !== "All Provinces" ? 1 : 0) + (district !== "All Districts" ? 1 : 0)}>
-              <SelectField
-                label="Province"
-                value={province}
-                onChange={(value) => {
-                  setProvince(value);
-                  setDistrict("All Districts");
-                  setVisibleCount(24);
-                }}
-                options={provinces}
-                className="lg:w-56"
-              />
-              <SelectField
-                label="District"
-                value={district}
-                onChange={(value) => {
-                  setDistrict(value);
-                  setVisibleCount(24);
-                }}
-                options={districts}
-                className="lg:w-56"
-              />
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="btn btn-secondary inline-flex items-center justify-center gap-2 transition-colors"
-            >
-              <FaSyncAlt />
-              Clear
-            </button>
-            </PhoneFilters>
-          </div>
-        </section>
-
-        <section id="schools" className="scroll-mt-28">
-          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line px-4 py-4 md:px-0">
-            <div>
-              <h2 className="text-base font-semibold text-ink">
-                {query.trim() ? "Search Results" : "All schools"}
-              </h2>
-              <p className="mt-0.5 text-xs font-medium text-muted">
-                Showing {filteredSchools.length} of {schools.length} public schools
-              </p>
-            </div>
-            <PublicRegisterLink className="" size="md" />
-          </div>
-
-          {filteredSchools.length === 0 ? (
-            <div className="bg-surface p-6 text-center text-sm text-muted">
-              No schools match these filters yet.
-            </div>
-          ) : (
-            <div className="bg-surface">
-              {visibleSchools.map((school) => (
-                <SchoolRow key={school.id} school={school} />
-              ))}
-              {hasMore && (
-                <div className="py-5 text-center">
-                  <button
-                    type="button"
-                    onClick={() => setVisibleCount((count) => count + 24)}
-                    className="btn btn-secondary inline-flex items-center justify-center transition-colors"
-                  >
-                    Load more schools
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-        </section>
-      </div>
+    <div className="space-y-3">
+      {schools.length > FEW && (
+        <ListSearch
+          label="School name or place" search={query} onSearch={setQuery} onClear={clear}
+          selects={[
+            { name: "All provinces", value: province, onChange: (value) => { setProvince(value); setDistrict(""); }, options: namesOf(schools.map((school) => school.province)) },
+            { name: "All districts", value: district, onChange: setDistrict, options: namesOf(inProvince.map((school) => school.district)) },
+          ]}
+        />
+      )}
+      {matching.length === 0
+        ? <EmptyState title="No school found" action={<button type="button" onClick={clear} className="btn btn-secondary">Show all schools</button>} />
+        : <ul className="list m-0 list-none divide-y divide-line p-0">{shown.map((school) => <SchoolRow key={school.id} school={school} />)}</ul>}
+      {more}
     </div>
   );
 }

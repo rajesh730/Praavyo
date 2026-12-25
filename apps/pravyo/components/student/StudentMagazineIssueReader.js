@@ -3,40 +3,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft as FaArrowLeft, BookOpen as FaBookOpen, Feather as FaFeatherAlt } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
-import MagazineArticleCard, { formatMagazineDate } from "@/components/student/MagazineArticleCard";
-
-function IssueCoverArt({ issue, articles }) {
-  return (
-    <div className="card surface-brand relative min-h-[420px] overflow-hidden p-4 sm:p-5 text-white shadow-pop">
-      <div className="absolute left-8 top-8 h-36 w-24 rounded-control bg-surface shadow-pop" />
-      <div className="absolute left-28 top-20 h-36 w-24 rounded-control bg-surface shadow-pop" />
-      <div className="absolute bottom-20 right-10 h-1.5 w-52 rotate-[-16deg] rounded-full bg-surface" />
-      <div className="absolute bottom-28 right-16 h-1.5 w-36 rotate-[-16deg] rounded-full bg-surface" />
-      <FaBookOpen className="absolute right-8 top-8 text-2xl text-white" />
-      <FaFeatherAlt className="absolute bottom-8 left-10 text-2xl text-white" />
-
-      <div className="relative flex min-h-[360px] flex-col justify-end">
-        <p className="text-xs font-semibold text-white">
-          Praavyo School Magazine
-        </p>
-        <h1 className="mt-4 max-w-xl text-2xl font-semibold leading-tight md:text-2xl">
-          {issue.title}
-        </h1>
-        <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
-          <span className="rounded-full bg-surface px-3 py-1.5 text-ink">
-            {articles.length} {articles.length === 1 ? "writing" : "writings"}
-          </span>
-          <span className="rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-white">
-            {formatMagazineDate(issue.publishedAt || issue.weekStart)}
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
+import { IssueContents } from "@/components/writing/MagazineIssue";
 
 export default function StudentMagazineIssueReader({
   issueId,
@@ -45,6 +15,8 @@ export default function StudentMagazineIssueReader({
   backHrefPattern = "",
   backLabel = "Back to magazines",
   articleHrefPrefix = "/student/magazine/",
+  // Inside a dashboard the phone's top bar already has a Back arrow.
+  onPublicPage = false,
 }) {
   const [issue, setIssue] = useState(null);
   const [articles, setArticles] = useState([]);
@@ -77,84 +49,20 @@ export default function StudentMagazineIssueReader({
     void load();
   }, [load]);
 
-  if (loading) {
-    return (
-      <LoadingState
-        title="Opening magazine"
-        message="Preparing this issue and its selected student writing."
-      />
-    );
-  }
-
+  if (loading) return <LoadingState title="Opening magazine" message="Loading this issue." />;
   if (error || !issue) {
-    return (
-      <AlertBanner
-        type="error"
-        title="Unable to open magazine"
-        message={error || "Magazine not found."}
-      />
-    );
+    return <AlertBanner type="error" title="Unable to open magazine" message={error || "Magazine not found."} />;
   }
-
-  const resolvedBackHref =
-    backHrefPattern && issue?.schoolId
-      ? backHrefPattern.replace("{schoolId}", issue.schoolId)
-      : backHref;
 
   return (
-    <div className="space-y-4 text-ink">
+    <div>
       <Link
-        href={resolvedBackHref}
-        className="btn btn-secondary inline-flex w-fit items-center gap-2 transition-colors"
+        href={backHrefPattern && issue.schoolId ? backHrefPattern.replace("{schoolId}", issue.schoolId) : backHref}
+        className={`mb-3 items-center gap-1.5 text-sm font-semibold text-brand-strong ${onPublicPage ? "inline-flex" : "hidden lg:inline-flex"}`}
       >
-        <FaArrowLeft />
-        {backLabel}
+        <ArrowLeft aria-hidden size={16} /> {backLabel}
       </Link>
-
-      <section className="grid gap-5 lg:grid-cols-[1fr_340px]">
-        <IssueCoverArt issue={issue} articles={articles} />
-
-        <aside className="card p-4">
-          <p className="text-xs font-semibold text-brand-strong">
-            Issue Contents
-          </p>
-          <h2 className="mt-2 font-semibold text-ink">
-            {articles.length} selected {articles.length === 1 ? "piece" : "pieces"}
-          </h2>
-          <div className="mt-5 space-y-3">
-            {articles.map((article, index) => (
-              <Link
-                key={article.id}
-                href={`${articleHrefPrefix}${article.id}`}
-                className="card transition-colors hover:border-brand-line hover:bg-surface-2 flex w-full gap-3 p-3 text-left transition-colors hover:border-brand-line hover:bg-surface"
-              >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-strong">
-                  {index + 1}
-                </span>
-                <div className="min-w-0">
-                  <p className="line-clamp-1 text-sm font-semibold text-ink">
-                    {article.title}
-                  </p>
-                  <p className="mt-1 text-xs text-muted">
-                    {article.authorStudent?.name || "Student"}
-                  </p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </aside>
-      </section>
-
-      <section className="grid gap-4 md:grid-cols-2">
-        {articles.map((article, index) => (
-          <MagazineArticleCard
-            key={article.id}
-            article={article}
-            index={index}
-            href={`${articleHrefPrefix}${article.id}`}
-          />
-        ))}
-      </section>
+      <IssueContents issue={issue} articles={articles} hrefFor={(article) => `${articleHrefPrefix}${article.id}`} />
     </div>
   );
 }

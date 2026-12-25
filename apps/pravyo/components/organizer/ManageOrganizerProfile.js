@@ -2,7 +2,6 @@
 
 import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from "react";
-import { Image as FaImage } from "lucide-react";
 import ImageUploadField from "@/components/media/ImageUploadField";
 import OrganizationDetailsCard from "@/components/organizer/OrganizationDetailsCard";
 import AlertBanner from "@/components/ui/AlertBanner";
@@ -46,10 +45,7 @@ function OrganizationLogoCard({ profile, setProfile }) {
 
   return (
     <section className="card p-4">
-      <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-ink">
-        <FaImage className="text-muted" />
-        Organisation Logo
-      </div>
+      <h2>Logo</h2>
       <p className="mb-4 text-sm text-muted">
         Shown on your events and on the certificates students receive from them.
       </p>
@@ -63,7 +59,6 @@ function OrganizationLogoCard({ profile, setProfile }) {
       ) : (
         <div className="flex flex-col gap-4 sm:flex-row">
           <div className="shrink-0">
-            <p className="mb-2 text-2xs font-semibold text-muted">Logo preview</p>
             <div className="grid h-24 w-24 place-items-center overflow-hidden rounded-card border border-line bg-white">
               {profile.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element

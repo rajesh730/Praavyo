@@ -188,7 +188,7 @@ export default function TalentPicker({
                     className={`badge ${row.exact ? "badge-brand" : "badge-neutral"}`}
                     onClick={() => choose(row.category, row.item)}
                   >
-                    {row.item} · {row.categoryLabel}
+                    {row.item}&nbsp;· {row.categoryLabel}
                   </button>
                 ))}
               </div>

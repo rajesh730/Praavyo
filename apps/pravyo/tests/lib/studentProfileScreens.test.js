@@ -18,6 +18,7 @@ jest.mock("next/navigation", () => ({
 jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
 jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/Student", () => ({ __esModule: true, default: { findOne: jest.fn() } }));
+jest.mock("@/lib/client/useCalendarPreference", () => ({ __esModule: true, default: jest.fn(() => ({ calendar: "AD", setCalendar: () => {} })) }));
 jest.mock("@/components/layout/DashboardLayout", () => ({ __esModule: true, default: ({ children }) => children }));
 
 import { renderToStaticMarkup } from "react-dom/server";
@@ -36,7 +37,9 @@ import TodayPanel from "@/components/dashboard/TodayPanel";
 import StudentTodo from "@/components/student/StudentTodo";
 import StudentHighlight, { nextEvent } from "@/components/student/StudentHighlight";
 import StudentWritingWorkspace, { writingTab } from "@/components/student/StudentWritingWorkspace";
-import { portfolioFields, SharePortfolio } from "@/components/portfolio/MyPortfolio";
+import MyPortfolio, { portfolioFields, SharePortfolio } from "@/components/portfolio/MyPortfolio";
+import StudentPublicProfileCard from "@/components/student/StudentPublicProfileCard";
+import useCalendarPreference from "@/lib/client/useCalendarPreference";
 import { STUDENT_NAV_LINKS, groupNavLinks, isNavLinkActive } from "@/components/navigation/appNavigation";
 
 const signIn = (extra = {}) => {
@@ -118,7 +121,7 @@ describe("My Profile", () => {
     expect(html).toContain("Portfolio");
     const quick = renderToStaticMarkup(<TodayPanel role="STUDENT" hasSchool={false} />);
     expect(quick).not.toContain("My result");
-    expect(quick).toContain("/student/writing");
+    expect(quick).toContain("/student/journey/portfolio");
     await expect(section("talent")).rejects.toThrow("redirect /student/connect-school");
   });
 
@@ -140,6 +143,43 @@ describe("My Profile", () => {
   it("opens the talent page from older notifications", async () => {
     await expect(ProfilePage({ searchParams: Promise.resolve({ section: "talent" }) })).rejects.toThrow("redirect /student/journey/talent");
   });
+});
+
+describe("each page says its name once", () => {
+  const seen = (html) => html.replace(/<(\w+)[^>]*class="[^"]*sr-only[^"]*"[^>]*>.*?<\/\1>/gs, "");
+
+  it("leaves the name of the part to the tab above it", () => {
+    signIn({ school: "s1" });
+    const details = { name: "Sita Rai", grade: "Grade 5", schoolName: "Green School", managedBySchool: true };
+    expect(seen(draw(<MyDetailsCard />, details))).not.toContain("Personal info");
+    expect(seen(draw(<MyDetailsCard part="school" />, details))).not.toContain("My school");
+  });
+
+  it("does not call the portfolio a portfolio twice", () => {
+    signIn();
+    for (const role of ["STUDENT", "TEACHER"]) {
+      const html = renderToStaticMarkup(<MyPortfolio role={role} />);
+      expect(seen(html)).not.toMatch(/My Portfolio|Professional portfolio/);
+      expect(html).toContain("Add to my portfolio");
+    }
+  });
+
+  it("asks for a headline with an example that fits on a phone", () => {
+    signIn();
+    const example = /placeholder="(e\.g\.[^"]*)"/.exec(renderToStaticMarkup(<StudentPublicProfileCard />))[1];
+    expect(example.length).toBeLessThanOrEqual(28);
+  });
+});
+
+it("writes a school year in the calendar of its dates", () => {
+  signIn({ school: "s1" });
+  useCalendarPreference.mockReturnValue({ calendar: "BS" });
+  const nepali = draw(<StudentRecords kind="schools" />, { ...history, years: [{ year: "2025", yearStart: 2025 }, { year: "2024", yearStart: 2024 }], journey: history.journey.map((row) => ({ ...row, academicYear: String(row.academicYearStart) })) });
+  expect(nepali).toContain("२०८२");
+  expect(nepali).toContain("२०८१");
+  expect(nepali).not.toMatch(/>2025<|2025\s·/);
+  useCalendarPreference.mockReturnValue({ calendar: "AD" });
+  expect(draw(<StudentRecords kind="schools" />, history)).toMatch(/2025\s· Since April 2025/);
 });
 
 it("lists on Home only what is still to do", () => {

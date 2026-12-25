@@ -1,7 +1,6 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth/authOptions";
-import PageHeader from "@/components/ui/PageHeader";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import StudentMagazineLibrary from "@/components/student/StudentMagazineLibrary";
 
@@ -24,7 +23,7 @@ export default async function StudentMagazinePage() {
   return (
     <DashboardLayout>
       <div className="max-w-7xl mx-auto">
-        <PageHeader title="School Magazine" />
+        <h1 className="sr-only">School Magazine</h1>
         <StudentMagazineLibrary />
       </div>
     </DashboardLayout>

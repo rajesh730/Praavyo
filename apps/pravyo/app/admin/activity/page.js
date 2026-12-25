@@ -1,9 +1,8 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
-import { History as FaHistory } from "lucide-react";
 import { authOptions } from "@/lib/auth/authOptions";
+import { TRACKING } from "@/lib/admin/tracking";
 import DashboardLayout from "@/components/layout/DashboardLayout";
-import PageHeader from "@/components/ui/PageHeader";
 import PlatformTrackingPanel from "@/components/admin/PlatformTrackingPanel";
 
 export const metadata = {
@@ -16,16 +15,12 @@ export default async function AdminActivityPage({ searchParams }) {
   if (!session || session.user.role !== "SUPER_ADMIN") {
     redirect("/login");
   }
-  const params = (await searchParams) || {};
+  const { tab } = await searchParams;
+  const kind = Object.hasOwn(TRACKING, tab) ? tab : "activity";
 
   return (
     <DashboardLayout>
-      <PageHeader
-        icon={FaHistory}
-        eyebrow="Admin"
-        title="Activity & Sign-ins"
-      />
-      <PlatformTrackingPanel initialTab={params.tab === "sign-ins" ? "sign-ins" : "activity"} />
+      <PlatformTrackingPanel key={kind} kind={kind} />
     </DashboardLayout>
   );
 }

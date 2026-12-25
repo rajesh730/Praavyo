@@ -49,9 +49,7 @@ export default function ForgotPasswordForm() {
       footer={
         <div className="space-y-2 text-center text-sm text-muted">
           <p>
-            {isStudent
-              ? "No confirmed email yet? If your school gave you your login, its office can reset your password. You can confirm an email in Settings."
-              : "No email on your account? Ask your school office to reset your password."}
+            No email in your account? Ask your school office for a new password.
           </p>
           <p>
             <Link href={isStudent ? "/student/login" : "/login?as=teacher"} className="font-semibold text-brand hover:underline">
@@ -86,7 +84,7 @@ export default function ForgotPasswordForm() {
             name="identifier"
             value={identifier}
             onChange={(event) => setIdentifier(event.target.value)}
-            placeholder={isStudent ? "The one you sign in with" : "The one you sign in with"}
+            placeholder="The one you sign in with"
             required
             disabled={busy}
             autoComplete="username"

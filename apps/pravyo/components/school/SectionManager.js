@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, Pencil, Trash2, X } from "lucide-react";
+import { Pencil, Plus, Trash2, X } from "lucide-react";
+import OptionsMenu from "@pravyo/ui/optionsMenu";
+import { askConfirm } from "@pravyo/ui/dialogs";
 import AlertBanner from "@/components/ui/AlertBanner";
-import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 async function call(method, body) {
   const response = await fetch("/api/school/sections", {
@@ -16,6 +17,67 @@ async function call(method, body) {
   return data;
 }
 
+/** The box a section's name is typed in. Adding keeps it open for the next one. */
+function NameBox({ start = "", label, busy, keepOpen = false, onSave, onClose }) {
+  const [name, setName] = useState(start);
+  const submit = async (event) => {
+    event.preventDefault();
+    const next = name.trim();
+    if (next && next !== start && !(await onSave(next))) return;
+    if (keepOpen) setName("");
+    else onClose();
+  };
+  return (
+    <form onSubmit={submit} className="flex w-full items-center gap-2 sm:max-w-xs">
+      <input autoFocus maxLength={40} value={name} onChange={(event) => setName(event.target.value)} aria-label={label} placeholder="A, B, Rose..." className="input min-w-0 flex-1" />
+      <button type="submit" disabled={busy || !name.trim()} className="btn btn-primary">Save</button>
+      <button type="button" onClick={onClose} className="btn-icon btn-ghost" aria-label="Close"><X size={16} /></button>
+    </form>
+  );
+}
+
+/** One grade with its sections. `onAdd` and `onRename` answer true once saved. */
+export function GradeSections({ grade, sections, counts = {}, busy = false, onAdd, onRename, onDelete }) {
+  const [adding, setAdding] = useState(false);
+  const [renaming, setRenaming] = useState("");
+  return (
+    <li className="space-y-2 px-4 py-2">
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <h2 className="text-base">{grade}</h2>
+        {!adding && (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAdding(true)}>
+            <Plus size={14} aria-hidden /> Add section
+          </button>
+        )}
+      </div>
+      {adding && <NameBox label={`New section for ${grade}`} busy={busy} keepOpen onSave={onAdd} onClose={() => setAdding(false)} />}
+      {sections.length > 0 && (
+        <ul className="m-0 flex list-none flex-wrap gap-2 p-0 pb-2">
+          {sections.map((name) => (renaming === name ? (
+            <li key={name} className="w-full">
+              <NameBox start={name} label={`New name for ${grade} section ${name}`} busy={busy} onSave={(to) => onRename(name, to)} onClose={() => setRenaming("")} />
+            </li>
+          ) : (
+            <li key={name} className="flex items-center gap-2 rounded-control border border-line-strong bg-surface pl-3 text-sm">
+              <span className="font-semibold text-ink">{name}</span>
+              {counts[name] > 0 && <span className="text-xs text-muted">{counts[name]} student{counts[name] === 1 ? "" : "s"}</span>}
+              <OptionsMenu
+                label={`Options for section ${name}`}
+                title={`${grade}, section ${name}`}
+                className="btn-icon btn-ghost"
+                options={[
+                  { label: "Rename", icon: Pencil, onSelect: () => setRenaming(name) },
+                  { label: "Delete", icon: Trash2, danger: true, onSelect: () => onDelete(name) },
+                ]}
+              />
+            </li>
+          )))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
 /**
  * Manage Sections — the one list every section dropdown in Pravyo and CAS
  * reads. Each change saves immediately; deleting asks first and says how many
@@ -26,9 +88,6 @@ export default function SectionManager() {
   const [grades, setGrades] = useState([]);
   const [rows, setRows] = useState([]);
   const [counts, setCounts] = useState({});
-  const [drafts, setDrafts] = useState({});
-  const [renaming, setRenaming] = useState(null); // { grade, from, to }
-  const [pendingDelete, setPendingDelete] = useState(null); // { grade, name, students }
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState(null);
@@ -60,111 +119,41 @@ export default function SectionManager() {
     }
   };
 
-  const add = async (grade) => {
-    const name = String(drafts[grade] || "").trim();
-    if (!name) return;
-    if (await run("POST", { grade, name }, "Section added")) setDrafts((value) => ({ ...value, [grade]: "" }));
-  };
-
-  const rename = async () => {
-    const to = String(renaming?.to || "").trim();
-    if (!to || to === renaming.from) { setRenaming(null); return; }
-    if (await run("PATCH", { grade: renaming.grade, from: renaming.from, to }, "Section renamed")) setRenaming(null);
-  };
-
-  const confirmDelete = async () => {
-    const target = pendingDelete;
-    if (await run("DELETE", { grade: target.grade, name: target.name }, "Section deleted")) setPendingDelete(null);
+  const remove = async (grade, name) => {
+    const students = counts[grade]?.[name] || 0;
+    const sure = await askConfirm({
+      title: `Delete section ${name} of ${grade}?`,
+      message: students
+        ? `${students} current student${students === 1 ? "" : "s"} will be moved to "No section". Published results keep this section in their history.`
+        : "No current student is in this section. Published results keep it in their history.",
+      confirmLabel: "Delete section",
+      tone: "danger",
+    });
+    if (sure) await run("DELETE", { grade, name }, "Section deleted");
   };
 
   if (loading) return <p className="p-4 text-sm text-muted sm:p-5">Loading sections...</p>;
 
   return (
-    <section className="max-w-5xl space-y-4">
-      <header>
-        <h1>Sections</h1>
-        <p className="mt-1 text-sm text-muted">Changes save immediately. Published results keep their section, even after it is deleted.</p>
-      </header>
-
+    <section className="max-w-3xl space-y-4">
+      <h1 className="sr-only">Sections</h1>
       {notice && <AlertBanner type={notice.type} title={notice.title} message={notice.message} />}
-
-      {grades.map((grade) => {
-        const sections = rows.find((row) => row.grade === grade)?.sections || [];
-        return (
-          <div key={grade} className="border-b border-line py-4">
-            <h2 className="font-semibold text-ink">{grade}</h2>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              {sections.length === 0 && <span className="text-sm text-muted">No sections</span>}
-              {sections.map((name) => {
-                const students = counts[grade]?.[name] || 0;
-                const editing = renaming?.grade === grade && renaming?.from === name;
-                return editing ? (
-                  <form key={name} onSubmit={(event) => { event.preventDefault(); rename(); }} className="flex items-center gap-1">
-                    <input
-                      autoFocus
-                      maxLength={40}
-                      value={renaming.to}
-                      onChange={(event) => setRenaming((value) => ({ ...value, to: event.target.value }))}
-                      aria-label={`New name for ${grade} section ${name}`}
-                      className="input w-28"
-                    />
-                    <button type="submit" disabled={busy} className="btn-icon btn-ghost" aria-label="Save name"><Check size={16} /></button>
-                    <button type="button" onClick={() => setRenaming(null)} className="btn-icon btn-ghost" aria-label="Cancel rename"><X size={16} /></button>
-                  </form>
-                ) : (
-                  <span key={name} className="inline-flex items-center gap-1 rounded-control border border-line-strong bg-surface py-1 pl-3 pr-1 text-sm text-ink">
-                    <span className="font-semibold">{name}</span>
-                    <span className="ml-1 text-xs text-muted">{students} student{students === 1 ? "" : "s"}</span>
-                    <button
-                      type="button"
-                      onClick={() => setRenaming({ grade, from: name, to: name })}
-                      disabled={busy}
-                      className="btn-icon btn-ghost btn-sm"
-                      aria-label={`Rename ${grade} section ${name}`}
-                    >
-                      <Pencil size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPendingDelete({ grade, name, students })}
-                      disabled={busy}
-                      className="btn-icon btn-ghost btn-sm text-danger"
-                      aria-label={`Delete ${grade} section ${name}`}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </span>
-                );
-              })}
-              <form onSubmit={(event) => { event.preventDefault(); add(grade); }} className="flex gap-2">
-                <input
-                  maxLength={40}
-                  value={drafts[grade] || ""}
-                  onChange={(event) => setDrafts((value) => ({ ...value, [grade]: event.target.value }))}
-                  aria-label={`New section for ${grade}`}
-                  placeholder="Add section"
-                  className="input w-36"
-                />
-                <button type="submit" disabled={busy || !String(drafts[grade] || "").trim()} className="btn btn-secondary font-semibold">Add</button>
-              </form>
-            </div>
-          </div>
-        );
-      })}
-
-      <ConfirmDialog
-        open={Boolean(pendingDelete)}
-        title={pendingDelete ? `Delete section ${pendingDelete.name} of ${pendingDelete.grade}?` : ""}
-        message={pendingDelete
-          ? pendingDelete.students
-            ? `${pendingDelete.students} current student${pendingDelete.students === 1 ? "" : "s"} will be moved to "No section". Published results keep this section in their history.`
-            : "No current student is in this section. Published results keep it in their history."
-          : ""}
-        confirmLabel="Delete section"
-        busy={busy}
-        onConfirm={confirmDelete}
-        onClose={() => !busy && setPendingDelete(null)}
-      />
+      {grades.length > 0 && (
+        <ul className="card m-0 list-none divide-y divide-line p-0">
+          {grades.map((grade) => (
+            <GradeSections
+              key={grade}
+              grade={grade}
+              sections={rows.find((row) => row.grade === grade)?.sections || []}
+              counts={counts[grade]}
+              busy={busy}
+              onAdd={(name) => run("POST", { grade, name }, "Section added")}
+              onRename={(from, to) => run("PATCH", { grade, from, to }, "Section renamed")}
+              onDelete={(name) => remove(grade, name)}
+            />
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

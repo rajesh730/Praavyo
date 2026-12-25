@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { ArrowLeft, CalendarDays, Send } from 'lucide-react';
 import { useCas } from '../layout/CasLayout.js';
 import { invalidateCasQueryCache, useCasMutation, useCasQuery } from '../../lib/client/useCas.js';
+import { gradeRangeText } from '@pravyo/core/gradeRange';
 import { PUBLISH_KINDS, markPublished, publishEach } from '../../lib/client/publishGrades.js';
 import { Alert, Button, Card, EmptyState, PageHeader, Spinner } from '../ui/Kit.js';
 import PublishCheckDialog, { nothingInExam } from './PublishCheckDialog.js';
@@ -181,7 +182,7 @@ export default function PublishGradesPage({ kind }) {
             </ul>
             {empty.length > 0 && (
               <p className={`text-sm text-muted ${empty.length < grades.length ? 'border-t border-line pt-3.5' : ''}`}>
-                {nothingInExam(kind, t)}: {empty.map((line) => line.grade).join(', ')}
+                {nothingInExam(kind, t)}: {gradeRangeText(empty.map((line) => line.grade))}
               </p>
             )}
             {ready.length > 0 && !needsDate && (

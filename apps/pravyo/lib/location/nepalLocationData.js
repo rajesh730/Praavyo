@@ -156,30 +156,3 @@ export const nepalLocationData = {
     default: [{ id: 999, name: "Other (Specify)", type: "Custom" }],
   },
 };
-
-export const schoolTypes = [
-  "Private",
-  "Community",
-  "Public",
-  "NGO/INGO",
-  "Trust/Foundation",
-  "Other (Specify)",
-];
-
-export const affiliationBoards = [
-  "NEB (National Examination Board)",
-  "CTEVT (Council for Technical Education and Vocational Training)",
-  "Other (Specify)",
-];
-
-export const getProvinceId = (provinceName) => {
-  const province = nepalLocationData.provinces.find(
-    (p) => p.name === provinceName
-  );
-  return province ? province.id : null;
-};
-
-export const getAvailableDistricts = (provinceName) => {
-  const provinceId = getProvinceId(provinceName);
-  return provinceId ? nepalLocationData.districts[provinceId] || [] : [];
-};

@@ -324,7 +324,7 @@ function MessageBubble({ message, t }) {
           ].join(" ")}
         >
           {formatParentTime(message.createdAt)}
-          {mine ? ` · ${message.readByStaff ? `✓✓ ${t("messages.read")}` : t("messages.sent")}` : ""}
+          {mine ? `\u00a0· ${message.readByStaff ? `✓✓ ${t("messages.read")}` : t("messages.sent")}` : ""}
         </p>
       </div>
     </div>

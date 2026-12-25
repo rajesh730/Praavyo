@@ -39,7 +39,7 @@ export default function PublishExamBar({ t, exam, exams, examId, calendar, needs
         ) : (
           <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
             {date && <span>{t('Issue date:', 'जारी मिति:')} <span className="font-semibold text-ink">{date}</span></span>}
-            <button type="button" className="font-semibold text-brand underline" disabled={pending} onClick={() => setTyped(exam.issueDate || todayBsNumeric())}>
+            <button type="button" className={date ? 'btn btn-ghost btn-sm' : 'btn btn-soft btn-sm'} disabled={pending} onClick={() => setTyped(exam.issueDate || todayBsNumeric())}>
               {date ? t('Change', 'बदल्नुहोस्') : t('Add issue date', 'जारी मिति राख्नुहोस्')}
             </button>
           </p>

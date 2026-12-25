@@ -175,7 +175,7 @@ describe("what differs between the two exams", () => {
     const empty = (grade) => line(grade, "EMPTY", { total: 0, toPublish: 0 });
     const cas = page("CAS", [ready("Grade 1"), empty("Grade 2"), empty("Grade 3")]);
     expect(Object.keys(rowsOf(cas))).toEqual(["Grade 1"]);
-    expect(words(cas)).toContain("No themes in this exam: Grade 2, Grade 3");
+    expect(words(cas)).toContain("No themes in this exam: Grades 2–3");
     const internal = page("INTERNAL", [empty("Grade 1")]);
     expect(rowsOf(internal)).toEqual({});
     expect(words(internal)).toContain("No subjects in this exam: Grade 1");

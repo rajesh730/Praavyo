@@ -2,12 +2,14 @@
 
 import { readJson } from "@/lib/client/readJson";
 import { useState, useEffect, memo, useCallback } from "react";
+import useShowMore from "@pravyo/ui/showMore";
 import { Plus as FaPlus, Search as FaSearch } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { gradeListContains, normalizeGradeValue } from "@/lib/academics/schoolGrades";
 import AppDate from "@/components/common/AppDate";
 import { isTeamEventLike } from "@/lib/events/eventParticipationFormat";
 import { getRegistrationLockMessage } from "@pravyo/core/eventWorkflow";
+import { studentsToPick } from "@/lib/events/eventPage";
 import AlertBanner from "@/components/ui/AlertBanner";
 
 function normalizeSchoolTeamBaseName(schoolName = "") {
@@ -252,55 +254,8 @@ const EventParticipationForm = memo(function EventParticipationForm({
     ["PENDING", "APPROVED", "ENROLLED", "REJECTED"].includes(request.status)
   );
 
-  const filteredStudents = students
-    .filter((student) => {
-      const request = participationMap.get(String(student._id));
-      const requestStatus = String(request?.status || "").toUpperCase();
-
-      const matchesSearch = student.name
-        .toLowerCase()
-        .includes(searchQuery.toLowerCase());
-
-      const sGrade =
-        student.grade &&
-        (student.grade.name || student.grade._id || student.grade);
-
-      // Check eligibility
-      const isEligible =
-        !event.eligibleGrades ||
-        event.eligibleGrades.length === 0 ||
-        gradeListContains(event.eligibleGrades, sGrade);
-
-      if (!isEligible) return false;
-
-      const matchesGrade =
-        gradeFilter === "all" ||
-        normalizeGradeValue(sGrade) === normalizeGradeValue(gradeFilter);
-
-      const matchesStatus =
-        interestedFilter === "all" ||
-        (interestedFilter === "UNREGISTERED" && !request) ||
-        (interestedFilter === "REGISTERED" &&
-          request &&
-          ["PENDING", "APPROVED", "ENROLLED"].includes(requestStatus));
-
-      const matchesSection =
-        gradeFilter === "all" || sectionFilter === "all" || student.section === sectionFilter;
-
-      return matchesSearch && matchesGrade && matchesSection && matchesStatus;
-    })
-    .sort((a, b) => {
-      // Sort selected students to the top
-      const aSelected = formData.selectedStudents.includes(String(a._id));
-      const bSelected = formData.selectedStudents.includes(String(b._id));
-      if (aSelected && !bSelected) return -1;
-      if (!aSelected && bSelected) return 1;
-      return 0;
-    });
-
-  const visibleSelectedCount = filteredStudents.filter((student) =>
-    formData.selectedStudents.includes(String(student._id))
-  ).length;
+  const filteredStudents = studentsToPick({ event, students, requests: interestedStudents, search: searchQuery, grade: gradeFilter, section: sectionFilter, show: interestedFilter });
+  const [shownStudents, moreStudents] = useShowMore(filteredStudents);
 
   const activeTeam = formData.teams[activeTeamIndex] || {
     teamName: "",
@@ -537,6 +492,7 @@ const EventParticipationForm = memo(function EventParticipationForm({
             ? "Team registration has been saved for this event."
             : "Selected students have been submitted for this event.",
         });
+        await loadSchoolParticipationDetails();
         onSuccess?.();
       } else {
         const data = await res.json().catch(() => ({}));
@@ -760,11 +716,11 @@ const EventParticipationForm = memo(function EventParticipationForm({
                   checked={allShownChosen}
                   onChange={(e) => handleSelectAll(e.target.checked)}
                 />
-                <span className="flex-1">All {pickable.length} shown</span>
+                <span className="flex-1">Choose all {pickable.length}</span>
                 <span className="font-normal text-muted">{chosenIds.length} chosen</span>
               </label>
               <ul className="m-0 list-none divide-y divide-line p-0 lg:max-h-[30rem] lg:overflow-y-auto">
-                {filteredStudents.map((student) => {
+                {shownStudents.map((student) => {
                   const id = String(student._id);
                   const chosen = chosenIds.includes(id);
                   const elsewhere = isTeamEvent && otherTeamStudentIds.has(id);
@@ -797,6 +753,7 @@ const EventParticipationForm = memo(function EventParticipationForm({
                   );
                 })}
               </ul>
+              {moreStudents && <div className="px-3 pb-3">{moreStudents}</div>}
             </>
           )}
         </div>

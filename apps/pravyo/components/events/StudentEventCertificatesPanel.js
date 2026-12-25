@@ -3,10 +3,31 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { BadgeCheck as FaCertificate, Download as FaDownload, ExternalLink as FaExternalLinkAlt } from "lucide-react";
+import { Download } from "lucide-react";
 import { formatPlacement as formatLabel } from "@/lib/shared/displayFormat";
 import AppDate from "@/components/common/AppDate";
 import PdfDownloadLink from "@pravyo/cas/components/report/PdfDownloadLink";
+
+/** One result of this student: the place, the date, and the certificate. */
+export function EventCertificateRow({ certificate }) {
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
+      <div className="min-w-0 flex-1 basis-44">
+        <p className="font-semibold text-ink">{formatLabel(certificate.placement)}</p>
+        <p className="break-words text-sm text-muted">
+          {certificate.teamName && `${certificate.teamName}, `}
+          <AppDate value={certificate.certificateIssuedAt} />
+        </p>
+      </div>
+      <div className="flex w-full gap-2 sm:w-auto">
+        <Link href={certificate.certificateUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary max-sm:flex-1">View certificate</Link>
+        <PdfDownloadLink href={`${certificate.certificateUrl}?download=pdf`} className="btn btn-secondary max-sm:flex-1">
+          <Download aria-hidden /> Download
+        </PdfDownloadLink>
+      </div>
+    </li>
+  );
+}
 
 export default function StudentEventCertificatesPanel({ eventId }) {
   const [certificates, setCertificates] = useState([]);
@@ -38,85 +59,12 @@ export default function StudentEventCertificatesPanel({ eventId }) {
     if (eventId) void loadCertificates();
   }, [eventId, loadCertificates]);
 
-  if (loading) {
-    return (
-      <div className="card mt-4 p-4 text-sm text-muted">
-        Loading your result and certificate...
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="mt-4 rounded-card border border-danger-line bg-danger-soft p-4 text-sm font-semibold text-danger">
-        {error}
-      </div>
-    );
-  }
-
+  if (loading) return <p className="text-sm text-muted">Loading your result...</p>;
+  if (error) return <p role="alert" className="rounded-control bg-danger-soft px-3 py-2.5 text-sm font-medium text-danger">{error}</p>;
+  if (certificates.length === 0) return <p className="text-sm text-muted">{resultState || "You have no certificate for this event yet."}</p>;
   return (
-    <div className="card mt-4 p-4">
-      <h5 className="flex items-center gap-2 text-base font-semibold text-ink">
-        <FaCertificate className="text-warning" />
-        Your Result & Certificate
-      </h5>
-
-      {certificates.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">
-          {resultState || "No certificate is assigned to your account yet."}
-        </p>
-      ) : (
-        <div className="mt-3 space-y-3">
-          {certificates.map((certificate) => (
-            <article
-              key={certificate._id}
-              className="card p-4"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="badge badge-warning text-xs">
-                  {formatLabel(certificate.placement)}
-                </span>
-                {certificate.certificateCode && (
-                  <span className="badge badge-neutral text-xs">
-                    {certificate.certificateCode}
-                  </span>
-                )}
-              </div>
-              <h6 className="mt-3 text-sm font-semibold text-ink">
-                {certificate.certificateRecipientName || "Student Certificate"}
-              </h6>
-              <p className="mt-1 text-xs text-muted">
-                {certificate.teamName ? (
-                  <>
-                    {certificate.teamName} -{" "}
-                    <AppDate value={certificate.certificateIssuedAt} />
-                  </>
-                ) : (
-                  <AppDate value={certificate.certificateIssuedAt} />
-                )}
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Link
-                  href={certificate.certificateUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-primary inline-flex items-center justify-center gap-2"
-                >
-                  <FaExternalLinkAlt />
-                  Open Certificate
-                </Link>
-                <PdfDownloadLink
-                  href={`${certificate.certificateUrl}?download=pdf`}
-                  className="btn btn-secondary inline-flex items-center justify-center gap-2"
-                >
-                  <FaDownload />
-                  Download
-                </PdfDownloadLink>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
-    </div>
+    <ul className="m-0 list-none divide-y divide-line p-0">
+      {certificates.map((certificate) => <EventCertificateRow key={certificate._id} certificate={certificate} />)}
+    </ul>
   );
 }

@@ -7,6 +7,7 @@ import { ChevronDown, LineChart, TriangleAlert } from "lucide-react";
 import { useParentApp, useParentResource } from "@/components/parent/ParentAppContext";
 import ParentEmptyState from "@/components/parent/ParentEmptyState";
 import { pickBilingual } from "@pravyo/cas/lib/curriculum/casBilingual";
+import styles from "@/components/cas/PublishedResults.module.css";
 
 /**
  * Results | Progress, at the top of the parent's Learning tab. Results are the
@@ -20,7 +21,7 @@ export function LearningSwitch() {
     { href: "/parent/learning/progress", label: t("progress.progress") },
   ];
   return (
-    <nav className="tabs mb-4 w-fit" aria-label={t("nav.learning")}>
+    <nav className="tabs tabs-fill mb-4" aria-label={t("nav.learning")}>
       {tabs.map((tab) => (
         <Link key={tab.href} href={tab.href} className={`tab ${pathname.startsWith(tab.href) ? "is-active" : ""}`} aria-current={pathname.startsWith(tab.href) ? "page" : undefined}>
           {tab.label}
@@ -51,11 +52,9 @@ export default function ChildProgress() {
   if (!selectedChildId) return null;
 
   return (
-    <section className="w-full py-2">
+    <section className={styles.page}>
       <LearningSwitch />
-      <header className="mb-4">
-        <h1 className="text-xl font-semibold text-ink">{t("progress.title")}</h1>
-      </header>
+      <h1 className="sr-only">{t("progress.title")}</h1>
 
       {loading ? (
         <div className="h-72 animate-pulse rounded-card bg-surface-2" />
@@ -118,7 +117,7 @@ export function SubjectCard({ subject, pick, t }) {
               <div className="flex items-center justify-between gap-3">
                 <p className="font-medium text-ink">{pick(theme.titleEn, theme.titleNe)}</p>
                 <span className="shrink-0 text-sm text-muted">
-                  {theme.totals?.percent != null ? `${theme.totals.grade} · ${theme.totals.percent}%` : t("progress.notYet")}
+                  {theme.totals?.percent != null ? `${theme.totals.grade}\u00a0· ${theme.totals.percent}%` : t("progress.notYet")}
                 </span>
               </div>
               <ul className="mt-2 space-y-1.5">

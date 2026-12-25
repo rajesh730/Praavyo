@@ -107,7 +107,7 @@ platform can sort/compare batches across calendars.
 - **Public portfolio** (`/students/[id]`): multi-school journey, items grouped /
   labelled by school + year.
 
-All UI follows the existing light theme + components (StatTile, AlertBanner,
+All UI follows the existing light theme + components (AlertBanner,
 EmptyState, LoadingState, ConfirmDialog, Button, Input, Skeletons).
 
 ## Content ownership: the writing is the student's, the school is where it was written
@@ -146,7 +146,7 @@ A piece written at the old school must not render as a stale *current*
 affiliation. The reader is **author-first**: the byline leads with the student +
 their **current** school ("now at X"); the **origin** school ("written at X ·
 grade · year", with logo + link) is shown as provenance at the **bottom**. See
-`components/public/PublicWritingReader.js`.
+`components/writing/WritingReader.js`.
 
 Fix — label content by **where + when it was written**, not just by school:
 

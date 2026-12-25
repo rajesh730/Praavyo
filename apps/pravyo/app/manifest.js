@@ -24,27 +24,13 @@ export default function manifest() {
     background_color: "#ffffff",
     theme_color: "#052a5e",
     icons: [
-      // A "maskable" icon is cropped to the platform's shape (circle, squircle,
-      // rounded square). Listing the same file as both `any` and `maskable` is
-      // a common mistake: Android then crops the plain icon and clips the mark.
-      // Split entries let each platform pick the right one.
-      {
-        src: "/pravyo-icon.png?v=2",
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "any",
-      },
-      {
-        src: "/pravyo-icon.png?v=2",
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "maskable",
-      },
-      {
-        src: "/apple-icon.png?v=2",
-        sizes: "180x180",
-        type: "image/png",
-      },
+      // Every icon here is SOLID white behind the mark. Android paints black
+      // behind a see-through one, on the start screen and on the home screen.
+      { src: "/app-icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/app-icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      // Android crops this one to its own shape (circle, rounded square), so
+      // the mark sits further in and is never clipped.
+      { src: "/app-icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

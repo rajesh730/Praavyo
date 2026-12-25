@@ -102,7 +102,6 @@ async function getSuperAdminIndicators(session) {
   addIndicator(indicators, "admin.feedback", newFeedback);
   addIndicator(indicators, "admin.spotlight", pendingPromotions);
   addIndicator(indicators, "admin.studentPhotos", waitingPhotos);
-  addIndicator(indicators, "admin.independentStudents", waitingPhotos);
 
   return indicators;
 }
@@ -448,7 +447,6 @@ async function getOrganizerIndicators(session) {
   // The menu's one number for each screen.
   addIndicator(indicators, "organizer.events", results + eventsReturned);
   addIndicator(indicators, "organizer.trainings", attendance + trainingsReturned);
-  addIndicator(indicators, "organizer.talent", acceptedStudents + opportunitiesReturned);
   return indicators;
 }
 

@@ -1,56 +1,33 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Check, CheckCircle2, Undo2 } from "lucide-react";
+import { useNotification } from "@/components/notifications/NotificationSystem";
 import AlertBanner from "@/components/ui/AlertBanner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { sendJson } from "@/lib/client/sendJson";
+import useAnswer from "@/lib/client/useAnswer";
 
 const REASONS = ["The face is not clear.", "This is not a photo of you.", "More than one person is in the photo.", "This photo is not suitable for a school profile."];
 const itemOf = ({ studentId, assetId }) => ({ studentId, assetId });
 
 /** Student photos waiting for this school, or for Praavyo. Many on one screen. */
 export default function StudentPhotoReview() {
-  const [data, setData] = useState(null);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const { success, error: failed } = useNotification();
+  const { answer, error, again } = useAnswer("/api/student-photos");
+  const data = answer?.data;
   const [busy, setBusy] = useState(false);
   const [returning, setReturning] = useState(null);
   const [reason, setReason] = useState(REASONS[0]);
 
-  const load = useCallback(async () => {
-    try {
-      const response = await fetch("/api/student-photos", { cache: "no-store" });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Could not load the photos.");
-      setData(payload.data);
-    } catch (failure) {
-      setError(failure.message);
-    }
-  }, []);
-
-  useEffect(() => {
-    // Loading the list is this screen's whole job.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
-  }, [load]);
-
   const decide = async (action, photos) => {
     setBusy(true);
-    setError("");
-    setNotice("");
     try {
-      const response = await fetch("/api/student-photos", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, reason, items: photos.map(itemOf) }),
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Could not save the decision.");
-      setNotice(payload.message);
-    } catch (failure) {
-      setError(failure.message);
+      success((await sendJson("POST", "/api/student-photos", { action, reason, items: photos.map(itemOf) })).message);
+    } catch (refusal) {
+      failed(refusal.message);
     }
-    await load();
+    again();
     setReturning(null);
     setBusy(false);
   };
@@ -59,7 +36,6 @@ export default function StudentPhotoReview() {
   return (
     <div className="space-y-4">
       {error && <AlertBanner type="error" message={error} />}
-      {notice && <AlertBanner type="success" message={notice} />}
       {!data && !error && <div className="card p-6" role="status" aria-label="Loading"><div className="skeleton h-5 w-2/3" /></div>}
       {data && items.length === 0 && (
         <p className="card flex items-center justify-center gap-2 p-8 text-sm text-muted"><CheckCircle2 aria-hidden className="text-success" /> No photos are waiting.</p>

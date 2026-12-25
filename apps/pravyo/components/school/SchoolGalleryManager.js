@@ -18,8 +18,10 @@ import {
 } from "lucide-react";
 import EmptyState from "@/components/shared/EmptyState";
 import AlertBanner from "@/components/ui/AlertBanner";
+import { askConfirm } from "@pravyo/ui/dialogs";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
 import { formatDate } from "@/lib/shared/nepaliDate";
+import DatePickerField from "@pravyo/cas/components/ui/DatePickerField";
 import { compressImage } from "@/lib/client/compressImage";
 
 const MAX_PHOTOS = 60;
@@ -77,10 +79,8 @@ export default function SchoolGalleryManager() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="font-semibold text-ink">Gallery</h1>
-          <p className="mt-1 text-sm text-muted">Public albums show on your website. Drafts stay here.</p>
-        </div>
+        <h1 className="sr-only">Gallery</h1>
+        <p className="text-sm text-muted">Public albums show on your public page. Drafts stay here.</p>
         <button type="button" onClick={() => setCreating(true)} className="btn btn-primary">
           <Plus aria-hidden /> New album
         </button>
@@ -150,7 +150,7 @@ function AlbumCard({ album, onOpen }) {
         <h3 className="line-clamp-1 font-semibold text-ink group-hover:text-brand-strong">{album.title}</h3>
         <p className="mt-0.5 text-xs text-muted">
           {album.photos.length} photo{album.photos.length === 1 ? "" : "s"}
-          {album.takenOn ? ` · ${formatDate(album.takenOn, calendar)}` : ""}
+          {album.takenOn ? `\u00a0· ${formatDate(album.takenOn, calendar)}` : ""}
         </p>
       </div>
     </button>
@@ -158,6 +158,7 @@ function AlbumCard({ album, onOpen }) {
 }
 
 function NewAlbumForm({ onCancel, onCreated }) {
+  const { calendar } = useCalendarPreference();
   const [form, setForm] = useState({ title: "", takenOn: "", description: "" });
   const [state, setState] = useState({ saving: false, error: "" });
   const set = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.value }));
@@ -190,7 +191,7 @@ function NewAlbumForm({ onCancel, onCreated }) {
         </div>
         <div>
           <label htmlFor="album-date" className="label">Date <span className="font-normal text-muted">(optional)</span></label>
-          <input id="album-date" type="date" value={form.takenOn} onChange={set("takenOn")} className="input w-full" />
+          <DatePickerField id="album-date" value={form.takenOn} calendar={calendar} onChange={(takenOn) => setForm((current) => ({ ...current, takenOn }))} />
         </div>
       </div>
       <div>
@@ -209,6 +210,7 @@ function NewAlbumForm({ onCancel, onCreated }) {
 }
 
 function AlbumEditor({ album, onBack, onSaved, onDeleted }) {
+  const { calendar } = useCalendarPreference();
   const inputRef = useRef(null);
   const [details, setDetails] = useState({
     title: album.title,
@@ -313,7 +315,11 @@ function AlbumEditor({ album, onBack, onSaved, onDeleted }) {
     if (detailsChanged) Object.assign(body, { ...details, takenOn: details.takenOn || null });
     if (photosChanged) body.photos = photoList(photos);
     const removed = album.photos.length - photos.filter((photo) => album.photos.some((old) => old.asset === photo.asset)).length;
-    if (removed && !window.confirm(`Delete ${removed} removed photo${removed === 1 ? "" : "s"} for good?`)) return;
+    if (removed && !(await askConfirm({
+      title: `Delete ${removed} photo${removed === 1 ? "" : "s"} for good?`,
+      message: "You removed them from this album. This cannot be undone.",
+      confirmLabel: "Delete and save",
+    }))) return;
     await patch(body, "Album saved.");
   }
 
@@ -329,7 +335,11 @@ function AlbumEditor({ album, onBack, onSaved, onDeleted }) {
   }
 
   async function deleteAlbum() {
-    if (!window.confirm(`Delete "${album.title}" and all ${album.photos.length} photos? This cannot be undone.`)) return;
+    if (!(await askConfirm({
+      title: `Delete “${album.title}”?`,
+      message: `All ${album.photos.length} photos are deleted too. This cannot be undone.`,
+      confirmLabel: "Delete album",
+    }))) return;
     setState({ saving: true, error: "", notice: "" });
     try {
       await readJson(await fetch(`/api/school/gallery/${album.id}`, { method: "DELETE" }), "The album could not be deleted.");
@@ -384,7 +394,7 @@ function AlbumEditor({ album, onBack, onSaved, onDeleted }) {
           </div>
           <div>
             <label htmlFor="edit-date" className="label">Date</label>
-            <input id="edit-date" type="date" value={details.takenOn} onChange={(e) => setDetails((d) => ({ ...d, takenOn: e.target.value }))} className="input w-full" />
+            <DatePickerField id="edit-date" value={details.takenOn} calendar={calendar} onChange={(takenOn) => setDetails((d) => ({ ...d, takenOn }))} />
           </div>
         </div>
         <div>

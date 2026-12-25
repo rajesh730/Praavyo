@@ -149,7 +149,7 @@ function MissingList({ t, missing, subjects, pending, marksOf, year, onMark }) {
               <p className="min-w-0">
                 <span className="font-semibold text-ink">{name}</span>
                 <span className="ml-2 text-xs text-muted">
-                  {t('Roll', 'रोल')} {rollNumber || '—'}{section ? ` · ${t('Section', 'सेक्सन')} ${section}` : ''}
+                  {t('Roll', 'रोल')} {rollNumber || '—'}{section ? `\u00a0· ${t('Section', 'सेक्सन')} ${section}` : ''}
                 </span>
               </p>
               {notSat.length > 1 && (
@@ -162,7 +162,7 @@ function MissingList({ t, missing, subjects, pending, marksOf, year, onMark }) {
               <div key={row.subject} className="mt-1.5 flex min-h-8 items-center justify-between gap-2">
                 <p className="min-w-0 text-muted">
                   <ScreenLink to={marksOf(row)} year={year} className="font-medium text-brand underline">{subjectName(row, t)}</ScreenLink>
-                  {[missingText(row, t), teachers.get(row.subject)].filter(Boolean).map((text) => ` · ${text}`)}
+                  {[missingText(row, t), teachers.get(row.subject)].filter(Boolean).map((text) => `\u00a0· ${text}`)}
                 </p>
                 {notSat.includes(row) && (
                   <Button variant="secondary" className="btn-sm shrink-0" disabled={pending} aria-label={t(`${name} didn't attempt ${row.subjectEn}`, `${name} ले ${subjectName(row, t)} को परीक्षा दिएन`)} onClick={() => onMark([row])}>

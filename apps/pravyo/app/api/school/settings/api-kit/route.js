@@ -14,8 +14,8 @@ const MAX_ACTIVE_KEYS = 5;
  * POST { apiKey? } — download the Website API developer kit (.zip): manual,
  * OpenAPI spec, .env and example clients. With `apiKey` (one of the school's
  * active keys, e.g. just created on the same screen) that key is written into
- * the kit; otherwise a new key named "Developer kit (<date>)" is created for
- * it and appears in the key list, where it can be revoked.
+ * the kit; otherwise a new key named "Developer kit" is created for
+ * it and appears under Connected websites, where it can be disconnected.
  */
 export const POST = defineRoute(
   { roles: ["SCHOOL_ADMIN"], errorMessage: "Failed to prepare the API kit" },
@@ -38,14 +38,14 @@ export const POST = defineRoute(
       if (active >= MAX_ACTIVE_KEYS) {
         return errorResponse(
           409,
-          "You already have 5 active API keys. Revoke one you no longer use, then download again.",
+          "5 websites are connected already. Disconnect one you no longer use, then download again.",
           "KEY_LIMIT"
         );
       }
       const generated = createWebsiteApiKey();
       await SchoolWebsiteApiKey.create({
         school: schoolId,
-        name: `Developer kit (${new Date().toISOString().slice(0, 10)})`,
+        name: "Developer kit",
         keyHash: generated.keyHash,
         prefix: generated.prefix,
         lastFour: generated.lastFour,

@@ -16,7 +16,6 @@ import TodayPanel from "@/components/dashboard/TodayPanel";
 import PageHeader from "@/components/ui/PageHeader";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
-import { BookOpen, CalendarDays, ClipboardCheck, Presentation, Users } from "lucide-react";
 
 /**
  * The teacher workspace, one tab per job. The tabs are the sidebar and phone
@@ -25,26 +24,23 @@ import { BookOpen, CalendarDays, ClipboardCheck, Presentation, Users } from "luc
  */
 const TABS = {
   overview: {
-    icon: Presentation,
     title: (name) => `Namaste, ${name}`,
     Component: OverviewTab,
   },
   exams: {
-    icon: ClipboardCheck,
     title: () => "Exams",
     Component: ExamsTab,
   },
   students: {
-    icon: Users,
     title: () => "My students",
+    // The tab above the screen already says it.
+    named: true,
     Component: StudentsTab,
   },
   events: {
-    icon: CalendarDays,
     title: () => "Events",
   },
   publishing: {
-    icon: BookOpen,
     title: () => "Publishing Desk",
     Component: PublishingTab,
   },
@@ -121,12 +117,7 @@ function TeacherWorkspace() {
     <DashboardLayout>
       {/* Same width as the school dashboard: app-frame sets the limit. */}
       <div>
-        <PageHeader
-          icon={tab.icon}
-          eyebrow="Teacher"
-          title={tab.title(firstName)}
-          description={tab.description}
-        />
+        {tab.named ? <h1 className="sr-only">{tab.title(firstName)}</h1> : <PageHeader title={tab.title(firstName)} />}
         {body}
       </div>
     </DashboardLayout>

@@ -40,7 +40,7 @@ export default function AppTabBar({ links = [], allLinks = links, isActive, onOp
               {Icon ? <Icon aria-hidden="true" /> : null}
               {count > 0 && <span className="count-badge" aria-label={`${count} new`}>{count > 9 ? "9+" : count}</span>}
             </span>
-            <span className="max-w-full truncate px-0.5">{link.tab || link.name}</span>
+            <span className="max-w-full truncate">{link.tab || link.name}</span>
           </Link>
         );
       })}

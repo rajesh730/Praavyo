@@ -7,6 +7,7 @@ import {
   formatDateTime,
   formatMonthYear,
   formatRelativeDay,
+  formatTime,
   formatWeekday,
   dateTileParts,
   toNepaliDigits,
@@ -86,6 +87,12 @@ describe("formatAdDate / formatMonthYear / formatDateTime / formatWeekday", () =
   it("says the time in Nepali for BS", () => {
     expect(formatDateTime(new Date(2026, 5, 24, 14, 5), "BS")).toBe("असार १०, २०८३, दिउँसो २:०५");
     expect(formatDateTime(new Date(2026, 5, 24, 8, 30), "BS")).toBe("असार १०, २०८३, बिहान ८:३०");
+  });
+
+  it("says the time alone in the chosen calendar", () => {
+    expect(formatTime(new Date(2026, 5, 24, 14, 5), "BS")).toBe("दिउँसो २:०५");
+    expect(formatTime(new Date(2026, 5, 24, 14, 5), "AD")).toBe("02:05 PM");
+    expect(formatTime(null, "AD")).toBe("");
   });
 
   it("names the weekday in the chosen calendar", () => {

@@ -76,15 +76,15 @@ function statusText(line, t) {
   const { state, total, published, toPublish, missingMarks } = line;
   if (state === 'PUBLISHED') {
     return published < total
-      ? t(`Published · ${published} of ${total} students`, `प्रकाशित · ${total} मध्ये ${published} विद्यार्थी`)
+      ? t(`Published\u00a0· ${published} of ${total} students`, `प्रकाशित\u00a0· ${total} मध्ये ${published} विद्यार्थी`)
       : t('Published', 'प्रकाशित');
   }
   // Students who joined after the grade was published still need their card.
-  const before = published ? t(`${published} published · `, `${published} प्रकाशित · `) : '';
+  const before = published ? t(`${published} published\u00a0· `, `${published} प्रकाशित\u00a0· `) : '';
   if (state === 'READY') {
     return published
       ? `${before}${t(`${toPublish} new student${toPublish === 1 ? '' : 's'} ready`, `${toPublish} नयाँ विद्यार्थी तयार`)}`
-      : t(`Ready · ${plural(toPublish, 'student')}`, `तयार · ${toPublish} विद्यार्थी`);
+      : t(`Ready\u00a0· ${plural(toPublish, 'student')}`, `तयार\u00a0· ${toPublish} विद्यार्थी`);
   }
   if (state === 'MISSING') return `${before}${t(`${plural(missingMarks, 'mark')} missing`, `${missingMarks} अङ्क बाँकी`)}`;
   if (state === 'PARTLY') return `${before}${t(`${plural(missingMarks, 'mark')} not finished`, `${missingMarks} अङ्क अधुरो`)}`;

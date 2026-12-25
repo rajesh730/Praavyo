@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth/authOptions";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import ChangePasswordCard from "@/components/teacher/workspace/ChangePasswordCard";
+import SettingsTabs from "@/components/navigation/SettingsTabs";
 import PageHeader from "@/components/ui/PageHeader";
 import PermissionsSection from "@/components/notifications/PermissionsSection";
 import ConnectSchoolCard from "@/components/student/ConnectSchoolCard";
@@ -27,13 +27,7 @@ export default async function StudentAccountPage({ searchParams }) {
   return (
     <DashboardLayout>
       <PageHeader title="Settings" />
-      <nav aria-label="Settings" className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-        {tabs.map(([id, label]) => (
-          <Link key={id} href={settingsTab(id)} aria-current={active === id ? "page" : undefined} className={`btn ${active === id ? "btn-primary" : "btn-secondary"}`}>
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <SettingsTabs tabs={tabs} active={active} hrefOf={settingsTab} />
 
       <div className="max-w-2xl space-y-4">
         {active === "personal" && <MyDetailsCard />}

@@ -147,9 +147,8 @@ describe("Manage Exams", () => {
   });
 
   it("still says how far the chosen grade is", () => {
-    expect(cas()).toContain("Not published for Grade 1");
-    expect(cas({}, 20)).toContain("Published for Grade 1 · marks locked");
-    expect(internal({ published: true })).toContain("Published · marks locked");
+    for (const html of [cas(), internal()]) expect(html).not.toContain("marks locked");
+    for (const html of [cas({}, 20), internal({ published: true })]) expect(html).toContain("Published, marks locked");
   });
 
   it("doesn't publish an archived exam", () => {

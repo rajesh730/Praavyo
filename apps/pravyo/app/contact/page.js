@@ -12,13 +12,10 @@ export const metadata = {
 export default function ContactPage() {
   return (
     <InfoPageShell
-      eyebrow="Support"
-      title="Contact Us"
-      intro="Whether you are a school interested in joining, a parent with a question, or a user who found a problem — we want to hear from you."
+      title="Contact us"
     >
       <InfoSection title="Email us">
         <p>
-          The fastest way to reach us is email:{" "}
           <a
             href={`mailto:${SUPPORT_EMAIL}`}
             className="font-semibold text-brand-strong hover:underline"
@@ -26,15 +23,11 @@ export default function ContactPage() {
             {SUPPORT_EMAIL}
           </a>
         </p>
-        <p>We usually reply within 1-2 business days.</p>
+        <p>We usually reply in one or two working days.</p>
       </InfoSection>
 
-      <InfoSection title="Schools: join Praavyo">
-        <p>
-          Want your school on Praavyo? Register your school and our team will
-          review and approve your account — you&apos;ll get an email as soon as
-          it is ready.
-        </p>
+      <InfoSection title="Put your school on Praavyo">
+        <p>We check every new school, then email you when you can sign in.</p>
         <p>
           <Link
             href="/register"
@@ -48,17 +41,14 @@ export default function ContactPage() {
       <InfoSection title="Already using Praavyo?">
         <ul>
           <li>
-            <strong>Schools and students:</strong> use the Feedback section in
-            your dashboard — it goes straight to our team.
+            <strong>Schools:</strong> send your question from Feedback, after signing in. Forgot your password? Email us.
           </li>
           <li>
-            <strong>Forgot your password?</strong> Students should contact
-            their school. School admins can email us for a reset.
+            <strong>Students and teachers without a password:</strong>{" "}
+            <Link href="/forgot-password" className="font-semibold text-brand-strong hover:underline">Forgot password</Link>, or ask your school office.
           </li>
           <li>
-            <strong>Parents or guardians:</strong> for questions about your
-            child&apos;s information, contact the school first, or email us
-            directly.
+            <strong>Parents:</strong> ask your child&apos;s school first. It also gives you a new Parent Card.
           </li>
         </ul>
       </InfoSection>

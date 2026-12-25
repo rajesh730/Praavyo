@@ -86,7 +86,7 @@ function Switch({ checked, onChange, disabled, label, showState = false }) {
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="inline-flex items-center gap-2 disabled:cursor-wait disabled:opacity-60"
+      className="inline-flex items-center gap-2 disabled:cursor-wait disabled:opacity-60 max-sm:min-h-10"
     >
       <span aria-hidden className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? "bg-brand" : "bg-line-strong"}`}>
         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-surface shadow-sm transition-all ${checked ? "left-[22px]" : "left-0.5"}`} />
@@ -102,7 +102,7 @@ export function SubjectName({ subject, needsHours, onEdit }) {
   return (
     <>
       <div className="font-semibold text-ink">{subject.titleEn}</div>
-      <div className="text-xs text-muted">{[subject.titleNe, subject.code, hours].filter(Boolean).join(" · ")}</div>
+      <div className="text-xs text-muted">{[subject.titleNe, subject.code, hours].filter(Boolean).join("\u00a0· ")}</div>
       {needsHours && <button type="button" className="mt-1 text-xs font-semibold text-warning underline" onClick={() => onEdit(subject)}>Add credit hours</button>}
     </>
   );
@@ -115,6 +115,62 @@ export function CreditHoursField({ form, onChange, autoFocus = false }) {
       <label className="block"><span className="mb-1 block font-medium text-ink">Credit hours (for the GPA)</span>
         <input className="input w-full" type="number" min={0.5} max={40} step="0.5" autoFocus={autoFocus} disabled={!form.countsInGpa} value={form.countsInGpa ? form.creditHours : ""} onChange={(e) => onChange({ creditHours: e.target.value })} /></label>
       <label className="mt-2 flex items-center gap-2"><input type="checkbox" checked={!form.countsInGpa} onChange={(e) => onChange({ countsInGpa: !e.target.checked })} /> Not counted in GPA</label>
+    </div>
+  );
+}
+
+/** The subjects of a grade: which exam each is in, and who teaches it. */
+export function SubjectTable({ grade, subjects, needsHours, busy = false, onFlip, onEdit, onDelete }) {
+  const uses = usesFor(grade);
+  const hasSections = grade.sections.length > 0;
+  return (
+    <div className="overflow-x-auto">
+      <table className="phone-rows w-full min-w-[680px] text-left text-sm">
+        <thead className="bg-surface-2 text-xs text-muted">
+          <tr>
+            <th className="px-4 py-2">Subject</th>
+            {uses.map((use) => <th key={use.field} className="px-4 py-2" title={use.hint}>{use.label}</th>)}
+            {hasSections && <th className="px-4 py-2">Sections</th>}
+            <th className="px-4 py-2">Teachers</th><th className="px-4 py-2 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody className="divide-line">
+          {subjects.map((subject) => (
+            <tr key={subject.id}>
+              <td data-cell="main" className="px-4 py-2.5">
+                <SubjectName subject={subject} needsHours={needsHours.has(subject.id)} onEdit={onEdit} />
+                {subject.kind === "OPTIONAL" && <span className="badge badge-warning mt-1 text-xs">Optional&nbsp;· {subject.optionalGroup}</span>}
+              </td>
+              {uses.map((use) => (
+                <td key={use.field} data-label={use.label} className="px-4 py-2.5">
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <Switch
+                      checked={Boolean(subject[use.field])}
+                      onChange={(value) => onFlip(subject, use, value)}
+                      disabled={busy}
+                      label={`${use.label} for ${subject.titleEn}`}
+                      showState
+                    />
+                    {use.field === "internalExamined" && subject.internalExamined && subject.marks && (
+                      <span className="whitespace-nowrap text-xs text-muted">
+                        {splitText(subject.marks).full} = TH {splitText(subject.marks).theory} + INT {splitText(subject.marks).internal}
+                      </span>
+                    )}
+                  </span>
+                </td>
+              ))}
+              {hasSections && <td data-label="Sections" className="px-4 py-2.5 text-muted">{subject.sections.length ? subject.sections.join(", ") : "All sections"}</td>}
+              <td data-label="Teachers" className="px-4 py-2.5 text-muted">{subject.teachers || "No teacher yet"}</td>
+              <td data-cell="side" className="px-4 py-2.5 text-right">
+                <div className="inline-flex gap-1">
+                  <button type="button" className="btn-icon btn-ghost" aria-label={`Edit ${subject.titleEn}`} onClick={() => onEdit(subject)}><Pencil size={16} /></button>
+                  <button type="button" className="btn-icon btn-ghost text-danger" aria-label={`Delete ${subject.titleEn}`} onClick={() => onDelete(subject)}><Trash2 size={16} /></button>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -213,78 +269,23 @@ export default function SubjectManager() {
 
   return (
     <section className="space-y-4">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1>Subjects</h1>
-        </div>
-        {current && (
-          <label className="flex items-center gap-2 text-sm text-muted">
-            Grade
-            <select className="input min-w-36" value={current.grade} onChange={(event) => { setGrade(event.target.value); setForm(null); }}>
-              {grades.map((row) => <option key={row.grade} value={row.grade}>{row.grade}</option>)}
-            </select>
-          </label>
-        )}
-      </header>
-
+      <h1 className="sr-only">Subjects</h1>
       {notice && <AlertBanner type={notice.type} title={notice.title} message={notice.message} />}
 
       {current && (
         <div className="card overflow-hidden">
           <div className="flex items-center justify-between gap-3 border-b border-line p-4">
-            <h2 className="font-semibold text-ink">{current.grade} · {subjects.length} subject{subjects.length === 1 ? "" : "s"}</h2>
-            <button type="button" className="btn btn-primary btn-sm inline-flex items-center gap-1.5" onClick={() => setForm({ ...EMPTY_FORM })}>
-              <Plus size={14} aria-hidden /> Add subject
+            <select aria-label="Grade" className="input w-36 font-semibold" value={current.grade} onChange={(event) => { setGrade(event.target.value); setForm(null); }}>
+              {grades.map((row) => <option key={row.grade} value={row.grade}>{row.grade}</option>)}
+            </select>
+            <button type="button" className="btn btn-primary" onClick={() => setForm({ ...EMPTY_FORM })}>
+              <Plus size={16} aria-hidden /> Add subject
             </button>
           </div>
           {subjects.length === 0 ? (
             <p className="p-4 text-sm text-muted">No subjects registered for {current.grade} yet.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="phone-rows w-full min-w-[760px] text-left text-sm">
-                <thead className="bg-surface-2 text-xs text-muted">
-                  <tr>
-                    <th className="px-4 py-2">Subject</th>
-                    {uses.map((use) => <th key={use.field} className="px-4 py-2" title={use.hint}>{use.label}</th>)}
-                    <th className="px-4 py-2">Sections</th><th className="px-4 py-2">Teachers</th><th className="px-4 py-2 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-line">
-                  {subjects.map((subject) => (
-                    <tr key={subject.id}>
-                      <td data-cell="main" className="px-4 py-2.5">
-                        <SubjectName subject={subject} needsHours={needsHours.has(subject.id)} onEdit={edit} />
-                        {subject.kind === "OPTIONAL" && <span className="badge badge-warning mt-1 text-xs">Optional · {subject.optionalGroup}</span>}
-                      </td>
-                      {uses.map((use) => (
-                        <td key={use.field} data-label={use.label} className="px-4 py-2.5">
-                          <Switch
-                            checked={Boolean(subject[use.field])}
-                            onChange={(value) => flip(subject, use, value)}
-                            disabled={Boolean(switching) || busy}
-                            label={`${use.label} for ${subject.titleEn}`}
-                            showState
-                          />
-                          {use.field === "internalExamined" && subject.internalExamined && subject.marks && (
-                            <div className="mt-1 whitespace-nowrap text-xs text-muted">
-                              {splitText(subject.marks).full} = TH {splitText(subject.marks).theory} + INT {splitText(subject.marks).internal}
-                            </div>
-                          )}
-                        </td>
-                      ))}
-                      <td data-label="Sections" className="px-4 py-2.5 text-muted">{subject.sections.length ? subject.sections.join(", ") : "All sections"}</td>
-                      <td data-label="Teachers" className="px-4 py-2.5 text-muted">{subject.teachers}</td>
-                      <td data-cell="side" className="px-4 py-2.5 text-right">
-                        <div className="inline-flex gap-1">
-                          <button type="button" className="btn-icon btn-ghost" aria-label={`Edit ${subject.titleEn}`} onClick={() => edit(subject)}><Pencil size={16} /></button>
-                          <button type="button" className="btn-icon btn-ghost text-danger" aria-label={`Delete ${subject.titleEn}`} onClick={() => setPendingDelete(subject)}><Trash2 size={16} /></button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <SubjectTable grade={current} subjects={subjects} needsHours={needsHours} busy={Boolean(switching) || busy} onFlip={flip} onEdit={edit} onDelete={setPendingDelete} />
           )}
         </div>
       )}
@@ -352,11 +353,9 @@ export default function SubjectManager() {
             )}
           </fieldset>
 
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium text-ink">Sections</legend>
-            {current.sections.length === 0 ? (
-              <p className="text-sm text-muted">{current.grade} has no sections, so every student of the grade takes it.</p>
-            ) : (
+          {current.sections.length > 0 && (
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium text-ink">Sections</legend>
               <div className="flex flex-wrap gap-4 text-sm">
                 <label className="flex items-center gap-2"><input type="checkbox" checked={form.sections.length === 0} onChange={() => setForm({ ...form, sections: [] })} /> All sections</label>
                 {current.sections.map((name) => (
@@ -369,8 +368,8 @@ export default function SubjectManager() {
                   </label>
                 ))}
               </div>
-            )}
-          </fieldset>
+            </fieldset>
+          )}
 
           <div className="flex justify-end gap-2 border-t border-line pt-4">
             <button type="button" className="btn btn-secondary" onClick={() => setForm(null)}>Cancel</button>

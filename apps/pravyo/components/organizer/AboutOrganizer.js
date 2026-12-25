@@ -33,7 +33,7 @@ export default function AboutOrganizer({ id, name, prefix = "By " }) {
 
   return (
     <>
-      <button type="button" onClick={show} className="text-left font-semibold text-brand-strong underline underline-offset-2">{prefix}{name}</button>
+      <button type="button" onClick={show} className="-my-2 py-2 text-left font-semibold text-brand-strong underline underline-offset-2">{prefix}{name}</button>
       {open && (
         <div className="modal-overlay" role="dialog" aria-modal="true" aria-label={name} onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
           <div className="modal-panel text-left">

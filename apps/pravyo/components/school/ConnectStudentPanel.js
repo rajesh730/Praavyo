@@ -16,7 +16,7 @@ async function send(body) {
   return payload.data;
 }
 
-const placeOf = (row) => [row.grade, row.section, row.rollNumber && `Roll ${row.rollNumber}`].filter(Boolean).join(" · ");
+const placeOf = (row) => [row.grade, row.section, row.rollNumber && `Roll ${row.rollNumber}`].filter(Boolean).join("\u00a0· ");
 
 /**
  * A student who already has their own Praavyo account gives the school a

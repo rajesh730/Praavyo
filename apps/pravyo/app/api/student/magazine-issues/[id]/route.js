@@ -35,24 +35,6 @@ function serializeArticle(article) {
   };
 }
 
-function issueDate(issue) {
-  return new Date(issue.publishedAt || issue.weekStart || issue.createdAt || 0);
-}
-
-function getMonthIssueTitle(issue, issuesInMonth) {
-  if (issue.titleEdited && issue.title) return issue.title;
-  const orderedIssues = [...issuesInMonth].sort(
-    (a, b) => issueDate(a) - issueDate(b)
-  );
-  const issueNumber =
-    orderedIssues.findIndex((item) => String(item._id) === String(issue._id)) +
-    1;
-  const monthName = issueDate(issue).toLocaleDateString("en-US", {
-    month: "long",
-  });
-  return `${monthName} Magazine ${Math.max(1, issueNumber)}`;
-}
-
 export async function GET(_request, props) {
   try {
     const { session, error: authError } = await requireApiSession();
@@ -96,23 +78,15 @@ export async function GET(_request, props) {
       );
     }
 
-    const [articles, issuesInMonth] = await Promise.all([
-      SchoolMagazineArticle.find({
-        school: student.school,
-        magazineIssue: issue._id,
-        isMagazinePublished: true,
-        isDeleted: { $ne: true },
-      })
-        .populate("authorStudent", "name grade rollNumber")
-        .sort({ magazinePublishedAt: 1, publishedAt: 1, updatedAt: 1 })
-        .lean(),
-      MagazineIssue.find({
-        school: student.school,
-        month: issue.month,
-        year: issue.year,
-        status: "PUBLISHED",
-      }).lean(),
-    ]);
+    const articles = await SchoolMagazineArticle.find({
+      school: student.school,
+      magazineIssue: issue._id,
+      isMagazinePublished: true,
+      isDeleted: { $ne: true },
+    })
+      .populate("authorStudent", "name grade rollNumber")
+      .sort({ magazinePublishedAt: 1, publishedAt: 1, updatedAt: 1 })
+      .lean();
 
     if (articles.length === 0) {
       return NextResponse.json(
@@ -122,10 +96,7 @@ export async function GET(_request, props) {
     }
 
     return NextResponse.json({
-      issue: {
-        ...serializeMagazineIssue(issue),
-        title: getMonthIssueTitle(issue, issuesInMonth),
-      },
+      issue: serializeMagazineIssue(issue),
       articles: articles.map(serializeArticle),
       student: {
         id: String(student._id),

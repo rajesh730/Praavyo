@@ -46,8 +46,9 @@ export function NotificationProvider({ children }) {
     (message, duration) => addNotification(message, "success", duration),
     [addNotification]
   );
+  // What went wrong takes longer to read than "Saved".
   const error = useCallback(
-    (message, duration) => addNotification(message, "error", duration),
+    (message, duration = 8000) => addNotification(message, "error", duration),
     [addNotification]
   );
   const info = useCallback(
@@ -84,7 +85,7 @@ export function NotificationProvider({ children }) {
 
 function NotificationContainer({ notifications, onRemove }) {
   return (
-    <div className="fixed top-4 right-4 z-50 space-y-3 max-w-md">
+    <div className="fixed right-4 top-4 z-50 max-w-md space-y-3 max-sm:left-4">
       {notifications.map((notification) => (
         <NotificationItem
           key={notification.id}

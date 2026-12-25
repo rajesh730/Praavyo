@@ -22,7 +22,7 @@ export default function ExpandableStoryText({ text, limit = 70 }) {
         <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
-          className="mt-3 text-sm font-semibold text-brand-strong transition-colors hover:text-brand-strong"
+          className="min-h-10 text-sm font-semibold text-brand-strong"
         >
           {expanded ? "Show less" : "Read more"}
         </button>

@@ -8,7 +8,6 @@ import Report from './Report';
 import styles from './PublishedResults.module.css';
 import { academicYearDisplayLabel } from '@pravyo/core/nepaliDate';
 import { LearningSwitch } from '@/components/parent/ChildProgress';
-import { StudentLearningSwitch } from './StudentProgress';
 
 /**
  * Student Result — the report cards a school has published, as a guardian or
@@ -51,23 +50,21 @@ function Results({ role, childId, reportId, t = english, calendar }) {
   if (!list.data) return <p role="status">{t('common.loading')}</p>;
 
   return <section className={styles.page}>
-    {role === 'parent' ? <LearningSwitch /> : <StudentLearningSwitch />}
-    <header className={styles.header}>
-      <h1>{t('progress.results')}</h1>
-      {reports.length > 1 && <nav className={styles.years} aria-label={t('results.published')}>
-        {reports.map(report => <a key={report._id} href={`/${role}/learning/cas/${report._id}`}
-          aria-current={report._id === openId ? 'page' : undefined}>
-          {[
-            report.kind === 'INTERNAL' ? t('results.internal') : 'CAS',
-            report.snapshot?.examTitle || academicYearDisplayLabel(
-              report.snapshot?.academicYear?.label,
-              { yearStart: report.snapshot?.academicYear?.yearStart, calendar },
-            ),
-            report.snapshot?.student?.grade,
-          ].filter(Boolean).join(' · ') || t('results.result')}
-        </a>)}
-      </nav>}
-    </header>
+    {role === 'parent' && <LearningSwitch />}
+    <h1 className="sr-only">{t('progress.results')}</h1>
+    {reports.length > 1 && <nav className={styles.years} aria-label={t('results.published')}>
+      {reports.map(report => <a key={report._id} href={`/${role}/learning/cas/${report._id}`}
+        aria-current={report._id === openId ? 'page' : undefined}>
+        {[
+          report.kind === 'INTERNAL' ? t('results.internal') : 'CAS',
+          report.snapshot?.examTitle || academicYearDisplayLabel(
+            report.snapshot?.academicYear?.label,
+            { yearStart: report.snapshot?.academicYear?.yearStart, calendar },
+          ),
+          report.snapshot?.student?.grade,
+        ].filter(Boolean).join('\u00a0· ') || t('results.result')}
+      </a>)}
+    </nav>}
     {!reports.length && !reportId ? <p className={styles.empty}>{t('results.none')}</p>
       : open.error ? <p role="alert">{open.error}</p>
       : !open.data ? <p role="status">{t('common.loading')}</p>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useDashboardLink } from "@/components/dashboard/DashboardLinkProvider";
 import { Bell as FaBell, CheckCheck as FaCheckDouble, Bell as FaRegBell, BellOff as FaRegBellSlash } from "lucide-react";
 import useNotificationInbox from "@/lib/client/useNotificationInbox";
+import useCalendarPreference from "@/lib/client/useCalendarPreference";
 import {
   formatRelativeTime,
   getNotificationType,
@@ -14,6 +15,7 @@ import {
 const keyOf = (n) => `${n.noticeType}:${n.id}`;
 
 function NotificationRow({ notification, unread, onClick }) {
+  const { calendar } = useCalendarPreference();
   const type = getNotificationType(notification.noticeType);
   const Icon = type.Icon;
 
@@ -40,12 +42,12 @@ function NotificationRow({ notification, unread, onClick }) {
             {notification.title}
           </span>
           {notification.message && (
-            <span className="mt-0.5 line-clamp-2 block text-xs leading-5 text-muted">
+            <span className="mt-0.5 line-clamp-2 text-xs leading-5 text-muted">
               {notification.message}
             </span>
           )}
           <span className="mt-1 flex items-center gap-1.5 text-2xs font-semibold text-subtle">
-            <span>{formatRelativeTime(notification.publishedAt)}</span>
+            <span>{formatRelativeTime(notification.publishedAt, calendar)}</span>
             {notification.event?.title && (
               <>
                 <span aria-hidden>·</span>

@@ -15,6 +15,9 @@ const MAX_BYTES_BY_PURPOSE = {
   PROFILE_PHOTO: 400_000,
 };
 
+// Logos and seals are shown whole; photos fill their frame.
+const SHOWN_WHOLE = new Set(["SCHOOL_LOGO", "ORGANIZER_LOGO", "REPORT_CARD_IMAGE"]);
+
 export default function ImageUploadField({
   purpose,
   value,
@@ -25,7 +28,7 @@ export default function ImageUploadField({
   maxBytes = MAX_BYTES_BY_PURPOSE[purpose],
   allowRemove = true,
   className = "",
-  hint = "The original is not uploaded. A smaller WebP copy is created first.",
+  hint = "",
   buttonClassName = "btn btn-soft mt-2 inline-flex items-center justify-center gap-2",
 }) {
   const inputRef = useRef(null);
@@ -63,16 +66,16 @@ export default function ImageUploadField({
         throw new Error(
           json?.message ||
             (response.status === 502 || response.status === 504
-              ? "Storage did not respond in time. Check the R2 S3 endpoint and credentials."
-              : `Image upload failed (${response.status}).`)
+              ? "The picture could not be saved just now. Please try again in a minute."
+              : "The picture could not be uploaded. Please try again.")
         );
       }
       if (!json?.data?.asset) {
-        throw new Error("The upload completed without a valid media record.");
+        throw new Error("The picture could not be saved. Please try again.");
       }
       onChange(json.data.asset);
     } catch (uploadError) {
-      setError(uploadError.message || "Image upload failed");
+      setError(uploadError.message || "The picture could not be uploaded. Please try again.");
     } finally {
       setUploading(false);
     }
@@ -83,12 +86,12 @@ export default function ImageUploadField({
       {value?.url ? (
         <div className="card relative overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={value.url} alt="Upload preview" className="h-40 w-full object-cover" />
+          <img src={value.url} alt="" className={`h-40 w-full ${SHOWN_WHOLE.has(purpose) ? "bg-surface-2 object-contain p-3" : "object-cover"}`} />
           {allowRemove ? (
             <button
               type="button"
               onClick={() => onChange(null)}
-              className="btn-icon btn-ghost absolute right-2 top-2 flex items-center justify-center"
+              className="btn-icon btn-secondary absolute right-2 top-2"
               aria-label="Remove image"
             >
               <FaTimes />
@@ -111,7 +114,7 @@ export default function ImageUploadField({
         className={buttonClassName}
       >
         {uploading ? <FaSpinner className="animate-spin" /> : <FaImage />}
-        {uploading ? "Compressing and uploading..." : label}
+        {uploading ? "Uploading..." : label}
       </button>
       {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
       {error ? <p className="mt-2 text-sm font-semibold text-danger">{error}</p> : null}

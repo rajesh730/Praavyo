@@ -10,6 +10,7 @@ import {
   sendTestNotification,
   subscribeThisDevice,
 } from "@pravyo/ui/devicePush";
+import { isTurnedOff, rememberTurnedOff } from "@/lib/client/alertsTurnedOff";
 
 const DISMISS_KEY = "praavyo:device-push-dismissed";
 
@@ -21,25 +22,15 @@ function readDismissed() {
   }
 }
 
-// "Turn off" in Settings. Remembered on this browser, because the browser's own
-// permission stays granted and would otherwise switch alerts back on.
-const offKey = (role) => `praavyo:device-push-off:${role}`;
-
-function isTurnedOff(role) {
-  try {
-    return window.localStorage.getItem(offKey(role)) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function rememberTurnedOff(role, off) {
-  try {
-    if (off) window.localStorage.setItem(offKey(role), "1");
-    else window.localStorage.removeItem(offKey(role));
-  } catch {
-    // Private mode: applies to this page view only.
-  }
+/**
+ * Whether the one-line banner shows. `quiet`: a screen other than Home, where
+ * this only keeps the device's alerts working.
+ */
+export function showsAlertsLine({ phase, message = "", dismissed = false, quiet = false }) {
+  if (quiet) return false;
+  // Once alerts are on it gets out of the way, after saying so.
+  if (phase === "on") return Boolean(message);
+  return ["ask", "blocked", "ios"].includes(phase) && !dismissed;
 }
 
 /**
@@ -53,12 +44,13 @@ function rememberTurnedOff(role, off) {
  * - iPhone Safari: Add to Home Screen first, the only way iOS allows it.
  *
  * - Turned off in Settings: stays off until turned on again there.
+ * - `quiet`: keeps the device registered without showing the line.
  *
  * `variant="card"` is the always-visible version for the Notifications section
  * of every role's settings (components/notifications/PermissionsSection.js),
  * with a test button so anyone can check their device really rings.
  */
-export default function DevicePushBanner({ role, variant = "banner", t }) {
+export default function DevicePushBanner({ role, variant = "banner", quiet = false, t }) {
   const [state, setState] = useState({ phase: "loading", message: "", busy: false, reason: "" });
   // Nothing renders until the status loads, so reading storage here cannot
   // make the server and browser markup differ.
@@ -148,10 +140,7 @@ export default function DevicePushBanner({ role, variant = "banner", t }) {
   if (phase === "loading" || (phase === "unconfigured" && variant === "banner")) return null;
 
   if (variant === "banner") {
-    // The banner only asks; once on (or unsupported) it gets out of the way,
-    // apart from the confirmation right after turning it on.
-    const asking = phase === "ask" || phase === "blocked" || phase === "ios";
-    if (!(asking && !dismissed) && !(phase === "on" && message)) return null;
+    if (!showsAlertsLine({ phase, message, dismissed, quiet })) return null;
     const line = {
       ask: "Get alerts on this device",
       blocked: "Alerts are blocked. Allow notifications in your browser.",
@@ -175,36 +164,11 @@ export default function DevicePushBanner({ role, variant = "banner", t }) {
     );
   }
 
-  const isParent = role === "PARENT";
-  const isStudent = role === "STUDENT";
-  const isTeacher = role === "TEACHER";
-  const isOrganizer = role === "ORGANIZER";
-  const isSchool = role === "SCHOOL_ADMIN";
   const copy = {
     ask: {
       icon: BellRing,
-      title: isParent
-        ? "Enable family alerts on this device"
-        : isStudent
-          ? "Enable student alerts on this device"
-          : isTeacher
-            ? "Enable teacher alerts on this device"
-            : isOrganizer
-        ? "Enable Talent Discovery alerts"
-        : isSchool
-          ? "Enable school alerts on this device"
-          : "Turn on notifications on this device",
-      text: isParent
-        ? "Get timely alerts about your children’s notices, messages and important updates."
-        : isStudent
-          ? "Get timely alerts about opportunities, notices and important updates in your journey."
-          : isTeacher
-            ? "Get timely alerts about school notices, messages and work that needs your attention."
-            : isOrganizer
-        ? "Get a notification when a school reviews your talent request or a student responds."
-        : isSchool
-          ? "Get a notification when an organiser sends your school a talent opportunity request."
-          : "Get a sound and a notification that stays on this phone or laptop for every new Praavyo alert.",
+      title: "Alerts are off on this device",
+      text: "Turn them on so this phone or laptop rings for every new Praavyo alert.",
     },
     on: {
       icon: BellRing,

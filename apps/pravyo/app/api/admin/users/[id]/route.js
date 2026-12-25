@@ -34,7 +34,7 @@ export async function PATCH(req, { params }) {
     const body = await req.json();
     const action = String(body?.action || "").trim().toLowerCase();
     const currentPassword = String(body?.currentPassword || "");
-    const targetId = params?.id;
+    const { id: targetId } = await params;
 
     if (!targetId) {
       return validationError("Target admin id is required.");
@@ -62,7 +62,7 @@ export async function PATCH(req, { params }) {
     if (!passwordMatches) {
       return errorResponse(
         403,
-        "Your current password is required to manage super admin access."
+        "That is not your password."
       );
     }
 

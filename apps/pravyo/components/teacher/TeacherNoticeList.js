@@ -1,13 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { BellOff, CheckCheck } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
-import TranslatableNotice from "@/components/notices/TranslatableNotice";
+import EmptyState from "@/components/shared/EmptyState";
+import NoticeFeed from "@/components/notices/NoticeFeed";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
-import { formatRelativeTime, getNotificationType, getNotificationTypeLabel } from "@/components/notifications/NotificationUi";
 
 /** Every notification of the teacher's bell, newest first, with full text. */
 async function fetchNotices() {
@@ -22,7 +21,6 @@ async function fetchNotices() {
 }
 
 export default function TeacherNoticeList() {
-  const router = useRouter();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -54,12 +52,12 @@ export default function TeacherNoticeList() {
     }).catch(() => {});
   };
 
-  const open = async (item) => {
-    if (!item.isRead) {
-      setItems((current) => current.map((row) => (row === item ? { ...row, isRead: true } : row)));
-      await mark({ action: "read", notifications: [{ id: item.id, noticeType: item.noticeType }] });
-    }
-    if (item.href && item.href !== "/teacher/notices") router.push(item.href);
+  // Every copy of a notice that was sent twice is read together.
+  const open = async (copies) => {
+    const unread = copies.filter((item) => !item.isRead).map(({ id, noticeType }) => ({ id, noticeType }));
+    if (!unread.length) return;
+    setItems((current) => current.map((row) => (unread.some((item) => item.id === row.id && item.noticeType === row.noticeType) ? { ...row, isRead: true } : row)));
+    await mark({ action: "read", notifications: unread });
   };
 
   const markAll = async () => {
@@ -70,66 +68,18 @@ export default function TeacherNoticeList() {
   if (loading) return <LoadingState title="Loading notices" message="Collecting your school's notices." />;
   if (error) return <AlertBanner type="error" title="Notices unavailable" message={error} />;
 
-  const unread = items.filter((item) => !item.isRead).length;
+  if (items.length === 0) {
+    return <EmptyState icon={BellOff} title="No notices yet" description="Notices from your school and updates about your classes appear here." />;
+  }
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted">{unread ? `${unread} unread` : "All caught up"}</p>
-        {unread > 0 && (
-          <button type="button" onClick={markAll} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5">
-            <CheckCheck size={16} aria-hidden /> Mark all as read
-          </button>
-        )}
-      </div>
-
-      {items.length === 0 ? (
-        <div className="card px-5 py-10 text-center">
-          <BellOff aria-hidden className="mx-auto text-subtle" size={28} />
-          <p className="mt-3 font-semibold text-ink">No notices yet</p>
-          <p className="mt-1 text-sm text-muted">Notices your school sends to teachers, and updates about your classes, appear here.</p>
-        </div>
-      ) : (
-        <ul className="space-y-2">
-          {items.map((item) => {
-            const type = getNotificationType(item.noticeType);
-            const Icon = type.Icon;
-            return (
-              <li
-                key={`${item.noticeType}:${item.id}`}
-                className={`card p-4 transition-colors hover:bg-surface-2 ${item.isRead ? "" : "border-brand-line bg-brand-soft/40"}`}
-              >
-                <TranslatableNotice title={item.title} body={item.message}>
-                  {(text) => (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => open(item)}
-                        className="flex w-full items-start gap-3 text-left"
-                      >
-                        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${type.circle}`}>
-                          <Icon aria-hidden />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-ink" lang={text.lang}>{text.title}</span>
-                            {!item.isRead && <span className="badge badge-brand text-2xs">New</span>}
-                          </span>
-                          {text.body && <span className="mt-1 block whitespace-pre-wrap text-sm leading-6 text-muted" lang={text.lang}>{text.body}</span>}
-                          <span className="mt-1.5 block text-xs font-semibold text-subtle">
-                            {getNotificationTypeLabel(item.noticeType)} · {formatRelativeTime(item.publishedAt)}
-                          </span>
-                        </span>
-                      </button>
-                      {text.control && <div className="pl-[3.25rem]">{text.control}</div>}
-                    </>
-                  )}
-                </TranslatableNotice>
-              </li>
-            );
-          })}
-        </ul>
+      {items.some((item) => !item.isRead) && (
+        <button type="button" onClick={markAll} className="btn btn-secondary btn-sm">
+          <CheckCheck aria-hidden /> Mark all as read
+        </button>
       )}
+      <NoticeFeed notices={items} ownPage="/teacher/notices" onOpen={open} />
     </div>
   );
 }

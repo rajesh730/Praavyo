@@ -48,7 +48,7 @@ export default function ChildSwitcher() {
           selectChild(child.studentId); setOpen(false); triggerRef.current?.focus();
         }}>
         <ChildAvatar name={child.name} photoUrl={child.photoUrl} size={36} />
-        <span className={styles.switchSummary}><strong>{child.name}</strong><small>{[child.grade, child.school?.name].filter(Boolean).join(" · ")}</small></span>
+        <span className={styles.switchSummary}><strong>{child.name}</strong><small>{[child.grade, child.school?.name].filter(Boolean).join("\u00a0· ")}</small></span>
         {child.studentId === selectedChild.studentId && <Check size={18} aria-hidden="true" />}
       </button>)}
     </div>}

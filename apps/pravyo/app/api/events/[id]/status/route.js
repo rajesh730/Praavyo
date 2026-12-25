@@ -7,6 +7,7 @@ import { decideReview } from "@/lib/talent/organizerReviews";
 import { syncEventSchoolInvitations } from "@/lib/events/eventInvitations";
 import { publishEventRealtimeUpdate } from "@/lib/events/eventRealtime";
 import { ensureEventNotice } from "@/lib/events/eventNotices";
+import { describeEventForFamilies } from "@/lib/events/eventCatalog";
 
 export async function PUT(req, { params }) {
   try {
@@ -69,8 +70,8 @@ export async function PUT(req, { params }) {
         event,
         schoolId: event.school,
         authorId: session.user.id,
-        title: `New school event: ${event.title}`,
-        content: "Your school has published a new event. Open Student Events to view the details and follow updates.",
+        title: `New event: ${event.title}`,
+        content: describeEventForFamilies(event),
       });
     }
 

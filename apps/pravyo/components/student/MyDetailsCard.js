@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, CircleUser, LockKeyhole, School } from "lucide-react";
+import { ChevronRight, LockKeyhole } from "lucide-react";
 import { readJson } from "@/lib/client/readJson";
 import AlertBanner from "@/components/ui/AlertBanner";
 import { EMPTY_DETAILS, NameAndGradeFields, OptionalFields } from "@/components/student/StudentDetailsFields";
@@ -60,30 +60,24 @@ export default function MyDetailsCard({ part = "personal" }) {
   };
 
   const managed = Boolean(details?.managedBySchool);
-  const title = part === "school" ? "My school" : "Personal info";
-  const Icon = part === "school" ? School : CircleUser;
   const rows = (managed ? (part === "school" ? AT_SCHOOL : PERSONAL) : [...PERSONAL, ["Grade", "grade"], ["School", "schoolName"]])
     .filter(([, key]) => details?.[key]);
 
   return (
     <>
     <section className="card p-4" aria-labelledby="my-details">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="my-details" className="flex items-center gap-2 font-semibold text-ink">
-          <Icon className="text-brand-strong" aria-hidden="true" /> {title}
-        </h2>
-        {details && !managed && !editing && <button type="button" className="btn btn-secondary btn-sm" onClick={edit}>Edit</button>}
-      </div>
-      {error && <div className="mt-3"><AlertBanner type="error" title={title} message={error} /></div>}
-      {!details && !error && <p className="mt-3 text-sm text-muted">Loading…</p>}
+      <h2 id="my-details" className="sr-only">{part === "school" ? "My school" : "Personal info"}</h2>
+      {error && <div className="mb-3"><AlertBanner type="error" message={error} /></div>}
+      {!details && !error && <p className="text-sm text-muted">Loading…</p>}
 
       {details && !editing && (
         <>
-          <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+          <dl className="m-0 grid gap-3 text-sm sm:grid-cols-2">
             {rows.map(([label, key]) => (
               <div key={key}><dt className="text-muted">{label}</dt><dd className="break-words font-semibold text-ink">{details[key]}</dd></div>
             ))}
           </dl>
+          {!managed && <button type="button" className="btn btn-secondary btn-sm mt-4" onClick={edit}>Edit</button>}
           {managed && (
             <p className="mt-4 flex items-center gap-2 text-sm text-muted">
               <LockKeyhole className="shrink-0" aria-hidden="true" size={16} /> Something wrong? Ask your school to correct it.
@@ -102,7 +96,7 @@ export default function MyDetailsCard({ part = "personal" }) {
       )}
 
       {editing && (
-        <form className="mt-3 space-y-4" onSubmit={(event) => { event.preventDefault(); save(form); }}>
+        <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); save(form); }}>
           <NameAndGradeFields form={form} onChange={change} disabled={busy} />
           <OptionalFields form={form} onChange={change} disabled={busy} />
           <div className="flex gap-2">

@@ -101,7 +101,7 @@ const ROLE_EVENTS = {
 // a student's on My Journey, a child's on My Child.
 const ROLE_TRAININGS = {
   SUPER_ADMIN: "/admin/dashboard?tab=events&kind=trainings",
-  SCHOOL_ADMIN: "/school/dashboard?tab=platform-events&kind=trainings",
+  SCHOOL_ADMIN: "/school/dashboard?tab=platform-events&section=trainings",
   TEACHER: "/teacher/dashboard",
   STUDENT: "/student/journey",
   PARENT: "/parent/child",

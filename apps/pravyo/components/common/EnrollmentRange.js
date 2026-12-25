@@ -11,7 +11,7 @@ export default function EnrollmentRange({ entry, className = "" }) {
   if (status === "CURRENT") {
     body = startedAt ? (
       <>
-        Since <AppDate value={startedAt} mode="monthYear" /> · Present
+        Since <AppDate value={startedAt} mode="monthYear" />&nbsp;· Present
       </>
     ) : (
       "Present"

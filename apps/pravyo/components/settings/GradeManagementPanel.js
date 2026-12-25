@@ -1,9 +1,37 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { CircleAlert, CircleCheck, GraduationCap, LoaderCircle, Plus, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { CircleAlert, CircleCheck, LoaderCircle, Plus, X } from "lucide-react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { sortGrades } from "@/lib/academics/schoolGrades";
+
+/** The grades offered now, with how many students each has. Only a grade without students can go. */
+export function GradeList({ grades, counts, onRemove, busy = "", disabled = false }) {
+  return (
+    <ul className="flex list-none flex-wrap gap-2 p-0">
+      {grades.map((grade) => {
+        const students = counts[grade] || 0;
+        const removable = !students && grades.length > 1;
+        return (
+          <li key={grade} className={`flex min-h-10 items-center rounded-full border border-line-strong bg-surface text-sm font-semibold text-ink ${removable ? "pl-3.5 pr-0.5" : "px-3.5"}`}>
+            <span>{grade}{students > 0 && <span className="font-normal text-muted">&nbsp;· {students}<span className="max-sm:sr-only"> {students === 1 ? "student" : "students"}</span></span>}</span>
+            {removable && (
+              <button
+                type="button"
+                onClick={() => onRemove(grade)}
+                disabled={disabled}
+                aria-label={`Remove ${grade}`}
+                className="btn-icon btn-ghost btn-sm rounded-full text-muted hover:!bg-danger-soft hover:!text-danger"
+              >
+                {busy === grade ? <LoaderCircle className="animate-spin" aria-hidden /> : <X aria-hidden />}
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 /**
  * Settings → Academic Setup → Grades. The grades chosen at signup are only
@@ -43,7 +71,6 @@ export default function GradeManagementPanel({ onSaved }) {
     return () => clearTimeout(timer);
   }, [load]);
 
-  const casOf = useMemo(() => new Map(catalog.map((item) => [item.name, item.cas])), [catalog]);
   const addable = catalog.filter((item) => !grades.includes(item.name));
 
   /** Save `next` as the school's grades now. */
@@ -74,7 +101,7 @@ export default function GradeManagementPanel({ onSaved }) {
   const add = (grade) =>
     save(sortGrades([...grades, grade]), {
       busy: grade,
-      done: `${grade} added. It now shows in every grade list.`,
+      done: `${grade} added.`,
     });
 
   async function confirmRemove() {
@@ -83,7 +110,7 @@ export default function GradeManagementPanel({ onSaved }) {
     // closes and the message above says what happened.
     await save(
       grades.filter((item) => item !== grade),
-      { busy: grade, done: `${grade} removed. Its past records stay saved and come back if you add it again.` }
+      { busy: grade, done: `${grade} removed.` }
     );
     setRemoveTarget("");
   }
@@ -101,15 +128,10 @@ export default function GradeManagementPanel({ onSaved }) {
   const working = Boolean(state.busy);
 
   return (
-    <section className="card space-y-5 p-4 sm:p-5" aria-labelledby="grades-heading">
-      <div className="flex min-w-0 items-start gap-3.5">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-card bg-brand-soft text-lg text-brand-strong">
-          <GraduationCap aria-hidden />
-        </span>
-        <div className="min-w-0">
-          <h2 id="grades-heading" className="text-lg font-semibold text-ink">Grades</h2>
-          <p className="mt-0.5 max-w-2xl text-sm text-muted">Changes save at once. Removing a grade never deletes students or records.</p>
-        </div>
+    <section className="card space-y-4 p-4 sm:p-5" aria-labelledby="grades-heading">
+      <div>
+        <h2 id="grades-heading" className="text-lg font-semibold text-ink">Grades</h2>
+        <p className="mt-0.5 text-sm text-muted">A grade with students can&apos;t be removed. Removing a grade never deletes its records.</p>
       </div>
 
       {state.error && (
@@ -123,68 +145,26 @@ export default function GradeManagementPanel({ onSaved }) {
         </p>
       )}
 
-      <div>
-        <h3 className="label">Offered now <span className="font-normal text-muted">({grades.length})</span></h3>
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {grades.map((grade) => {
-            const students = counts[grade] || 0;
-            const busy = state.busy === grade;
-            const locked = students > 0 || grades.length === 1;
-            return (
-              <li key={grade} className="flex items-center gap-3 rounded-card border border-line bg-surface px-3 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-ink">
-                    {grade}
-                    {casOf.get(grade) && <span className="badge badge-brand">CAS</span>}
-                  </p>
-                  <p className="text-xs text-muted">{students} student{students === 1 ? "" : "s"}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setRemoveTarget(grade)}
-                  disabled={locked || working}
-                  title={
-                    students > 0
-                      ? `Move the ${students} student${students === 1 ? "" : "s"} in ${grade} first`
-                      : grades.length === 1
-                        ? "Keep at least one grade"
-                        : `Remove ${grade}`
-                  }
-                  aria-label={`Remove ${grade}`}
-                  className="btn-icon btn-ghost btn-sm text-muted hover:!bg-danger-soft hover:!text-danger disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  {busy ? <LoaderCircle className="animate-spin" aria-hidden /> : <X aria-hidden />}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <p className="mt-2 text-xs text-muted">
-          A grade with students can be removed once they are promoted, moved to another grade or transferred.
-          <span className="ml-1 font-semibold text-ink">CAS</span> = Nursery to Grade 5, assessed with CAS like Grades 1–5.
-        </p>
-      </div>
+      <GradeList grades={grades} counts={counts} onRemove={setRemoveTarget} busy={state.busy} disabled={working} />
 
-      <div>
-        <h3 className="label">Add a grade <span className="font-normal text-muted">(saved when you click)</span></h3>
-        {addable.length ? (
-          <div className="flex flex-wrap gap-1.5">
+      {addable.length > 0 && (
+        <div>
+          <h3 className="label">Add a grade</h3>
+          <div className="flex flex-wrap gap-2">
             {addable.map((item) => (
               <button
                 key={item.name}
                 type="button"
                 onClick={() => add(item.name)}
                 disabled={working}
-                className="btn btn-sm rounded-full border border-line-strong bg-surface text-body hover:border-brand-line hover:bg-surface-2"
+                className="btn btn-sm min-h-10 rounded-full border border-dashed border-line-strong bg-surface text-body hover:border-brand-line hover:bg-surface-2"
               >
                 {state.busy === item.name ? <LoaderCircle className="animate-spin" aria-hidden /> : <Plus aria-hidden />} {item.name}
               </button>
             ))}
           </div>
-        ) : (
-          <p className="text-sm text-muted">Every grade Praavyo supports is already offered.</p>
-        )}
-      </div>
+        </div>
+      )}
 
       <ConfirmDialog
         open={Boolean(removeTarget)}

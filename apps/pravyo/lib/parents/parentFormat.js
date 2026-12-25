@@ -81,7 +81,7 @@ export function formatParentTime(value) {
  * Falls through to a date once something is more than a week old, because
  * "63 days ago" is harder to reason about than "12 Jun".
  */
-export function formatRelativeShort(value, locale = "en") {
+export function formatRelativeShort(value, locale = "en", calendar = "AD") {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
@@ -93,6 +93,7 @@ export function formatRelativeShort(value, locale = "en") {
   if (seconds < 86400) return ne ? `${toNepaliDigits(Math.floor(seconds / 3600))} घण्टा` : `${Math.floor(seconds / 3600)}h`;
   if (seconds < 604800) return ne ? `${toNepaliDigits(Math.floor(seconds / 86400))} दिन` : `${Math.floor(seconds / 86400)}d`;
 
+  if (calendar === "BS") return formatNepaliDate(date, "BS", { withYear: false });
   return date.toLocaleDateString(ne ? "ne-NP" : "en-US", { day: "numeric", month: "short" });
 }
 

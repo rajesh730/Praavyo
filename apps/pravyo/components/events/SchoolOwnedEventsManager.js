@@ -5,27 +5,26 @@ import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import Link from "next/link";
-import { Ban as FaBan, CalendarDays as FaCalendarAlt, CircleCheck as FaCheckCircle, Circle as FaCircle, SquarePen as FaEdit, Plus as FaPlus, Trash2 as FaTrash, Trophy as FaTrophy, Undo2 as FaUndo, Users as FaUsers } from "lucide-react";
+import { Ban, CalendarDays, Lock, Plus, SquarePen, Trash2, Undo2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import EventEditorForm from "./EventEditorForm";
 import EmptyState from "@/components/shared/EmptyState";
+import Modal from "@/components/shared/Modal";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
-import AppDate from "@/components/common/AppDate";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
-import { isTeamEventLike } from "@/lib/events/eventParticipationFormat";
+import useShowMore from "@pravyo/ui/showMore";
+import { entriesText, eventBadge } from "@/lib/events/eventBadge";
 import {
-  formatEventWorkflowStatus,
   getEventNextActionLabel,
   getEventWorkflowStatus,
 } from "@pravyo/core/eventWorkflow";
 import { gradeRangeText } from "@/lib/academics/gradeRange";
-import { whenLine } from "@/lib/events/eventWhen";
 import { getEventDeletionPolicy } from "@/lib/events/eventDeletion";
 import EventFilterBar from "@/components/events/EventFilterBar";
-import EventListCard from "@/components/events/EventListCard";
+import EventCard from "@/components/events/EventCard";
 import {
   isCompletedEvent,
   isLiveEvent,
@@ -41,10 +40,6 @@ const TAB_SEEN_SURFACE = {
   REGISTRATION: "school.eventRegistrations",
 };
 
-function formatType(value) {
-  return String(value || "EVENT").replaceAll("_", " ");
-}
-
 function getRegisteredCount(event) {
   return Number(event.enrolled ?? event.studentCapacityCount ?? event.studentCount ?? 0) || 0;
 }
@@ -53,12 +48,68 @@ function getCapacityTotal(event) {
   return Number(event.capacity ?? event.maxParticipants ?? 0) || 0;
 }
 
-function getEventUnitLabel(event, count) {
-  return `${isTeamEventLike(event) ? "team" : "student"}${count === 1 ? "" : "s"}`;
+// An organisation's event waiting for (or sent back by) Praavyo has no schools
+// yet, so there is nothing to manage.
+const reviewOf = (event, isOrganizer) =>
+  isOrganizer && ["PENDING", "REJECTED"].includes(event.status) && !isTerminalEvent(event) ? event.status : "";
+
+/** What its owner can do with an event besides opening it, at this stage. */
+export function ownedEventOptions(event, { isOrganizer, onEdit, onRegistration, onCancel, onRestore, onDelete }) {
+  const policy = getEventDeletionPolicy(event);
+  const terminal = isTerminalEvent(event);
+  const review = reviewOf(event, isOrganizer);
+  const runsJoining = isOrganizer && !review && !terminal;
+  return [
+    !terminal && !review && !event.resultsPublished && { label: "Edit", icon: SquarePen, onSelect: onEdit },
+    runsJoining && event.registrationStatus !== "REGISTRATION_CLOSED" && ["DRAFT", "OPEN_FOR_REGISTRATION"].includes(getEventWorkflowStatus(event)) &&
+      { label: "Stop joining", icon: Lock, onSelect: () => onRegistration("close") },
+    runsJoining && event.canReopenRegistration && { label: "Open joining again", icon: Undo2, onSelect: () => onRegistration("reopen") },
+    policy.canCancel && { label: "Cancel event", icon: Ban, onSelect: onCancel, danger: true },
+    terminal && { label: "Restore", icon: Undo2, onSelect: onRestore },
+    policy.canDelete && { label: "Delete forever", icon: Trash2, onSelect: onDelete, danger: true },
+  ];
 }
 
-function getCurrentStageLabel(event) {
-  return formatEventWorkflowStatus(getEventWorkflowStatus(event));
+/** One event for whoever runs it: how many joined, and what comes next. */
+export function OwnedEventCard({ event, isOrganizer = false, manageHref, onEdit, onRegistration, onCancel, onRestore, onDelete }) {
+  const terminal = isTerminalEvent(event);
+  const review = reviewOf(event, isOrganizer);
+  const joined = getRegisteredCount(event);
+  const capacity = getCapacityTotal(event);
+  const schools = event.schoolCounts || {};
+  const next = terminal || review ? "" : getEventNextActionLabel(event);
+  const href = review ? undefined : manageHref(event._id, event.resultsPublished || terminal ? "results" : "registrations");
+  return (
+    <EventCard
+      event={event}
+      href={href}
+      status={review ? { label: review === "PENDING" ? "Waiting for Praavyo" : "Sent back", tone: "warning" } : eventBadge(event)}
+      details={[gradeRangeText(event.eligibleGrades) || "All grades"]}
+      action={
+        review ? (
+          <button type="button" onClick={onEdit} className={`btn ${review === "REJECTED" ? "btn-primary" : "btn-secondary"}`}>
+            {review === "REJECTED" ? "Correct and send again" : "Edit"}
+          </button>
+        ) : (
+          <Link href={href} className={`btn ${terminal ? "btn-secondary" : "btn-primary"}`}>
+            {event.resultsPublished ? "See results" : terminal ? "Open event" : "Manage event"}
+          </Link>
+        )
+      }
+      options={ownedEventOptions(event, { isOrganizer, onEdit, onRegistration, onCancel, onRestore, onDelete })}
+      optionsNote={terminal ? getEventDeletionPolicy(event).deleteBlockedReason : ""}
+    >
+      {review === "PENDING" && <p>Schools hear about it once Praavyo approves.</p>}
+      {review === "REJECTED" && <p><strong>Praavyo asks:</strong> {event.reviewReason || "Please check the details."}</p>}
+      {!review && (joined > 0 || capacity > 0) && (
+        <p>{capacity ? `${joined} of ${entriesText(event, capacity)}` : entriesText(event, joined)} joined</p>
+      )}
+      {!review && isOrganizer && (schools.approved > 0 || schools.pending > 0) && (
+        <p>{[`${schools.approved || 0} ${schools.approved === 1 ? "school" : "schools"} taking part`, schools.pending > 0 && `${schools.pending} waiting`].filter(Boolean).join(", ")}</p>
+      )}
+      {next && <p>Next: {next}</p>}
+    </EventCard>
+  );
 }
 
 // One list for every event owner that runs its own events end to end. A
@@ -68,23 +119,13 @@ const VARIANTS = {
   school: {
     storagePrefix: "school-events",
     scope: "SCHOOL",
-    title: "School Events",
-    createLabel: "Create School Event",
-    loadingTitle: "Loading school events",
-    loadingMessage: "Preparing your school-created events and registration status.",
-    emptyTitle: "No school events found",
-    emptyDescription: "Create a school event or adjust filters to see more records.",
+    title: "School events",
     manageHref: (id, tab) => `/school/events/${id}/manage?tab=${tab}`,
   },
   organizer: {
     storagePrefix: "organizer-events",
     scope: "PLATFORM",
-    title: "My Events",
-    createLabel: "Create Event",
-    loadingTitle: "Loading your events",
-    loadingMessage: "Preparing your events and school responses.",
-    emptyTitle: "No events found",
-    emptyDescription: "Create an event or adjust filters to see more records.",
+    title: "My events",
     manageHref: (id, tab) => `/organizer/events/${id}/manage?tab=${tab}`,
   },
 };
@@ -108,7 +149,6 @@ export default function SchoolOwnedEventsManager({
   const [typeFilter, setTypeFilter] = useRememberedState(`${config.storagePrefix}:type`, "");
   const [gradeFilter, setGradeFilter] = useRememberedState(`${config.storagePrefix}:grade`, "");
   const [visibilityFilter, setVisibilityFilter] = useRememberedState(`${config.storagePrefix}:visibility`, "");
-  const [showFilters, setShowFilters] = useRememberedState(`${config.storagePrefix}:show-filters`, true);
   const [editingEvent, setEditingEvent] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
@@ -382,27 +422,22 @@ export default function SchoolOwnedEventsManager({
     }
   };
 
+  const [shown, more] = useShowMore(filteredEvents);
+
   const filterTabs = [
-    { key: "LIVE", label: "Live", icon: FaCircle, count: eventMetrics.live },
-    { key: "REGISTRATION", label: "Registration Open", icon: FaUsers, count: eventMetrics.registrationOpen, surface: isOrganizer ? undefined : TAB_SEEN_SURFACE.REGISTRATION },
-    { key: "ALL", label: "All Events", icon: FaCalendarAlt, count: eventMetrics.activeRecords },
-    { key: "COMPLETED", label: "Completed", icon: FaCheckCircle, count: eventMetrics.completed },
-    { key: "ARCHIVED", label: "Archived", icon: FaBan, count: eventMetrics.archived },
+    { key: "ALL", label: "All", count: eventMetrics.activeRecords },
+    { key: "REGISTRATION", label: "Open to join", count: eventMetrics.registrationOpen, surface: isOrganizer ? undefined : TAB_SEEN_SURFACE.REGISTRATION },
+    { key: "LIVE", label: "Running", count: eventMetrics.live },
+    { key: "COMPLETED", label: "Finished", count: eventMetrics.completed },
+    { key: "ARCHIVED", label: "Archived", count: eventMetrics.archived, outside: true },
   ];
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <h1 className="font-semibold text-ink">{config.title}</h1>
-        </div>
-        <button
-          type="button"
-          onClick={onCreate}
-          className="btn btn-primary inline-flex items-center justify-center gap-2 transition-colors"
-        >
-          <FaPlus />
-          {config.createLabel}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-semibold text-ink">{config.title}</h1>
+        <button type="button" onClick={onCreate} className="btn btn-primary">
+          <Plus aria-hidden /> New event
         </button>
       </div>
 
@@ -414,257 +449,79 @@ export default function SchoolOwnedEventsManager({
         />
       )}
 
-      <section className="card overflow-hidden">
-        <EventFilterBar
-          tabs={filterTabs}
-          activeFilter={activeFilter}
-          onFilterChange={setActiveFilter}
-          search={search}
-          onSearchChange={setSearch}
-          typeFilter={typeFilter}
-          onTypeChange={setTypeFilter}
-          typeOptions={eventTypes}
-          gradeFilter={gradeFilter}
-          onGradeChange={setGradeFilter}
-          gradeOptions={gradeOptions}
-          visibilityFilter={visibilityFilter}
-          onVisibilityChange={setVisibilityFilter}
-          showFilters={showFilters}
-          onToggleFilters={() => setShowFilters((value) => !value)}
-          onClear={() => {
-            setSearch("");
-            setTypeFilter("");
-            setGradeFilter("");
-            setVisibilityFilter("");
-          }}
-          getNotificationCount={(surface) => getIndicator(surface).count}
-          onSurfaceSeen={(surface) => void markSurfaceSeen(surface)}
+      <EventFilterBar
+        tabs={filterTabs}
+        activeFilter={activeFilter}
+        onFilterChange={setActiveFilter}
+        search={search}
+        onSearchChange={setSearch}
+        typeFilter={typeFilter}
+        onTypeChange={setTypeFilter}
+        typeOptions={eventTypes}
+        gradeFilter={gradeFilter}
+        onGradeChange={setGradeFilter}
+        gradeOptions={gradeOptions}
+        visibilityFilter={visibilityFilter}
+        onVisibilityChange={setVisibilityFilter}
+        onClear={() => {
+          setSearch("");
+          setTypeFilter("");
+          setGradeFilter("");
+          setVisibilityFilter("");
+        }}
+        getNotificationCount={(surface) => getIndicator(surface).count}
+        onSurfaceSeen={(surface) => void markSurfaceSeen(surface)}
+      />
+
+      {activeFilter === "ARCHIVED" && archivedEvents.length > 0 && (
+        <button type="button" onClick={() => setClearAllRequested(true)} className="btn btn-soft-danger">
+          <Trash2 aria-hidden /> Delete all permanently
+        </button>
+      )}
+
+      {loading ? (
+        <LoadingState title="Loading events" message="One moment." />
+      ) : filteredEvents.length === 0 ? (
+        <EmptyState
+          icon={CalendarDays}
+          title={events.length > 0 ? "No events match" : "No events yet"}
+          description={events.length > 0 ? "Try another tab or clear the search." : "Create your first event with New event."}
         />
-
-        <div className="p-4">
-          {activeFilter === "ARCHIVED" && archivedEvents.length > 0 && (
-            <div className="card mb-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-surface-2 text-muted">
-                  <FaBan />
-                </span>
-                <div>
-                  <p className="text-sm font-semibold text-ink">
-                    Cancelled events
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setClearAllRequested(true)}
-                className="btn btn-secondary inline-flex shrink-0 items-center justify-center gap-2 transition-colors"
-              >
-                <FaTrash />
-                Delete all permanently
-              </button>
-            </div>
-          )}
-
-          {loading ? (
-            <LoadingState title={config.loadingTitle} message={config.loadingMessage} />
-          ) : filteredEvents.length === 0 ? (
-            <EmptyState
-              icon={FaCalendarAlt}
-              title={config.emptyTitle}
-              description={config.emptyDescription}
-            />
-          ) : (
-            <div className="space-y-3">
-              {filteredEvents.map((event) => {
-                const isTeamEvent = isTeamEventLike(event);
-                const workflowStatus = getEventWorkflowStatus(event);
-                const eventState = String(
-                  event.lifecycleStatus || "ACTIVE"
-                ).toUpperCase();
-                const policy = getEventDeletionPolicy(event);
-                const terminal = isTerminalEvent(event);
-                const registered = getRegisteredCount(event);
-                const capacity = getCapacityTotal(event);
-                const currentStage = getCurrentStageLabel(event);
-                const gradeSummary = gradeRangeText(event.eligibleGrades) || "All grades";
-                const gradeTitle =
-                  event.eligibleGrades?.length > 0
-                    ? event.eligibleGrades.join(", ")
-                    : "All grades";
-                const isFinished =
-                  event.resultsPublished ||
-                  eventState === "ARCHIVED";
-                const nextAction = getEventNextActionLabel(event);
-                // An organisation event waiting for (or refused by) Praavyo has no
-                // schools yet, so nothing to manage.
-                const review = isOrganizer && ["PENDING", "REJECTED"].includes(event.status) && !terminal ? event.status : "";
-                const steps = [
-                  {
-                    label: "Registration",
-                    active: ["OPEN_FOR_REGISTRATION", "REGISTRATION_CLOSED"].includes(
-                      workflowStatus
-                    ),
-                    complete: !["DRAFT", "OPEN_FOR_REGISTRATION"].includes(
-                      workflowStatus
-                    ),
-                  },
-                  {
-                    label: "Rounds",
-                    active: workflowStatus === "ROUND_ACTIVE",
-                    complete: [
-                      "RESULTS_DRAFT",
-                      "RESULTS_PUBLISHED",
-                      "COMPLETED",
-                    ].includes(workflowStatus),
-                  },
-                  {
-                    label: "Results Review",
-                    active: workflowStatus === "RESULTS_DRAFT",
-                    complete: ["RESULTS_PUBLISHED", "COMPLETED"].includes(
-                      workflowStatus
-                    ),
-                  },
-                  {
-                    label: "Published",
-                    active: workflowStatus === "RESULTS_PUBLISHED",
-                    complete: ["RESULTS_PUBLISHED", "COMPLETED"].includes(
-                      workflowStatus
-                    ),
-                  },
-                  {
-                    label: "Completed",
-                    active: false,
-                    complete: isFinished,
-                  },
-                ];
-
-                return (
-                  <EventListCard
-                    key={event._id}
-                    accent="purple"
-                  >
-                    <div className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-6">
-                      <div className="min-w-0">
-                        <div className="flex items-start justify-between gap-3">
-                          <h3 className="min-w-0 break-words text-base">{event.title}</h3>
-                          <span className={`badge shrink-0 ${review ? "badge-warning" : terminal ? "badge-danger" : isFinished ? "badge-success" : "badge-brand"}`}>
-                            {review ? (review === "PENDING" ? "Waiting for Praavyo" : "Not approved") : terminal ? (eventState === "CANCELLED" ? "Cancelled" : "Archived") : currentStage}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-sm text-muted">
-                          <AppDate value={event.date} fallback="No date" />{whenLine(event)}, {isTeamEvent ? "teams" : "one by one"},{" "}
-                          <span title={gradeTitle}>{gradeSummary}</span>
-                        </p>
-                        <p className="mt-1 line-clamp-2 text-sm text-ink">{event.description}</p>
-                        {review ? (
-                          <p className="mt-2 text-sm text-ink">
-                            {review === "PENDING"
-                              ? "Schools hear about it once Praavyo approves."
-                              : <><strong>Praavyo asks:</strong> {event.reviewReason || "Please check the details."} Edit it to send it again.</>}
-                          </p>
-                        ) : (
-                        <p className="mt-2 text-sm text-ink">
-                          <strong>{registered}{capacity ? ` of ${capacity}` : ""}</strong> {getEventUnitLabel(event, capacity || registered)} joined
-                          {isOrganizer && (
-                            <>, <strong>{event.schoolCounts?.approved || 0}</strong> schools taking part, {event.schoolCounts?.pending || 0} waiting</>
-                          )}
-                        </p>
-                        )}
-                        {!terminal && !review && (
-                          <>
-                            <ol className="steps mt-3" aria-label="Progress">
-                              {steps.map((step) => (
-                                <li key={step.label} className={step.active ? "is-now" : step.complete ? "is-done" : ""} aria-current={step.active ? "step" : undefined}>
-                                  <span className="max-sm:sr-only">{step.label}</span>
-                                </li>
-                              ))}
-                            </ol>
-                            {nextAction && <p className="mt-1 text-sm text-muted">Next: {nextAction}</p>}
-                          </>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap gap-2 lg:w-48 lg:flex-col">
-                        {!review && <Link
-                          href={config.manageHref(event._id, isFinished ? "results" : "registrations")}
-                          className="btn btn-primary max-lg:w-full"
-                        >
-                          {isFinished ? "See results" : "Manage event"}
-                        </Link>}
-                        {!isFinished && (
-                          <button type="button" onClick={() => setEditingEvent(event)} className={review === "REJECTED" ? "btn btn-primary max-lg:w-full" : "btn btn-secondary max-lg:flex-1"}>
-                            <FaEdit aria-hidden /> {review === "REJECTED" ? "Correct and send again" : "Edit"}
-                          </button>
-                        )}
-                        {isOrganizer &&
-                          !review &&
-                          !terminal &&
-                          event.registrationStatus !== "REGISTRATION_CLOSED" &&
-                          ["DRAFT", "OPEN_FOR_REGISTRATION"].includes(workflowStatus) && (
-                            <button
-                              type="button"
-                              onClick={() => setRegistrationTarget({ event, action: "close" })}
-                              className="btn btn-secondary max-lg:flex-1"
-                            >
-                              Stop joining
-                            </button>
-                          )}
-                        {isOrganizer && !review && !terminal && event.canReopenRegistration && (
-                          <button
-                            type="button"
-                            onClick={() => setRegistrationTarget({ event, action: "reopen" })}
-                            className="btn btn-secondary max-lg:flex-1"
-                          >
-                            <FaUndo aria-hidden /> Open joining again
-                          </button>
-                        )}
-                        {!terminal && policy.canCancel && (
-                          <button type="button" onClick={() => setCancelTarget(event)} className="btn btn-soft-danger max-lg:flex-1">
-                            Cancel event
-                          </button>
-                        )}
-                        {terminal && (
-                          <>
-                            <button type="button" onClick={() => handleRestore(event)} className="btn btn-secondary max-lg:flex-1">
-                              <FaUndo aria-hidden /> Restore
-                            </button>
-                            {policy.canDelete ? (
-                              <button type="button" onClick={() => setClearTarget(event)} className="btn btn-soft-danger max-lg:flex-1">
-                                <FaTrash aria-hidden /> Delete forever
-                              </button>
-                            ) : (
-                              <span title={policy.deleteBlockedReason} className="self-center text-sm text-muted">Kept for records</span>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </EventListCard>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </section>
+      ) : (
+        <>
+          <div className="space-y-3">
+            {shown.map((event) => (
+              <OwnedEventCard
+                key={event._id}
+                event={event}
+                isOrganizer={isOrganizer}
+                manageHref={config.manageHref}
+                onEdit={() => setEditingEvent(event)}
+                onRegistration={(action) => setRegistrationTarget({ event, action })}
+                onCancel={() => setCancelTarget(event)}
+                onRestore={() => handleRestore(event)}
+                onDelete={() => setClearTarget(event)}
+              />
+            ))}
+          </div>
+          {more}
+        </>
+      )}
 
       {editingEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim sm:p-4">
-          <div className="relative h-full w-full max-w-3xl overflow-y-auto bg-surface sm:h-auto sm:max-h-[90vh] sm:rounded-card sm:shadow-pop">
-            <div className="h-full">
-              <EventEditorForm
-                teachers={teachers}
-                ownerMode={isOrganizer ? "organizer" : "school"}
-                initialData={editingEvent}
-                onEventCreated={async () => {
-                  setEditingEvent(null);
-                  await loadEvents();
-                  onChanged?.();
-                }}
-                onCancel={() => setEditingEvent(null)}
-              />
-            </div>
-          </div>
-        </div>
+        <Modal bare size="lg" title="Edit event" onClose={() => setEditingEvent(null)}>
+          <EventEditorForm
+            teachers={teachers}
+            ownerMode={isOrganizer ? "organizer" : "school"}
+            initialData={editingEvent}
+            onEventCreated={async () => {
+              setEditingEvent(null);
+              await loadEvents();
+              onChanged?.();
+            }}
+            onCancel={() => setEditingEvent(null)}
+          />
+        </Modal>
       )}
 
       <ConfirmDialog

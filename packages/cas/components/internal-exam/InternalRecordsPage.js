@@ -49,26 +49,12 @@ export default function InternalRecordsPage() {
         title={t('Attendance & Activities', 'हाजिरी र क्रियाकलाप')}
       />
 
-      <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label={t('Record type', 'रेकर्ड प्रकार')}>
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const active = mode === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setMode(tab.id)}
-              className={`btn btn-secondary inline-flex items-center gap-2 font-semibold transition-colors ${
-                active ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-brand hover:bg-brand-soft'
-              }`}
-            >
-              <Icon size={14} aria-hidden />
-              {tab.label}
-            </button>
-          );
-        })}
+      <div className="tabs tabs-fill mb-4" role="tablist" aria-label={t('Record type', 'रेकर्ड प्रकार')}>
+        {tabs.map(({ id, icon: Icon, label }) => (
+          <button key={id} type="button" role="tab" className="tab" aria-selected={mode === id} onClick={() => setMode(id)}>
+            <Icon size={14} aria-hidden /> {label}
+          </button>
+        ))}
       </div>
 
       <InternalExamFilterBar filters={filters} t={t} />
@@ -79,7 +65,6 @@ export default function InternalRecordsPage() {
           <Card>
             <EmptyState
               title={t('No internal exam for this grade yet', 'यस कक्षाको आन्तरिक परीक्षा छैन')}
-              description={t('Each exam has its own working days and present days, printed on that exam’s report card.', 'हरेक परीक्षाको आफ्नै कार्य दिन र उपस्थित दिन हुन्छ।')}
               action={<Link href="/school/internal-exam/exams" className="btn btn-primary">{t('Manage exams', 'परीक्षा व्यवस्थापन')}</Link>}
             />
           </Card>

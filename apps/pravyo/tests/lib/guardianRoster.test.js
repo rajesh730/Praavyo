@@ -96,12 +96,11 @@ describe("coverage classification", () => {
     expect(classifyCoverage(withData, [{ status: "REVOKED" }])).toBe("REVOKED");
   });
 
-  it("every state has a label, emoji and hint", () => {
+  it("every state has a label and a hint", () => {
     COVERAGE_STATES.filter((state) => state !== "ALL").forEach((state) => {
       const meta = COVERAGE_LABELS[state];
       expect(meta).toBeDefined();
       expect(meta.label).toBeTruthy();
-      expect(meta.emoji).toBeTruthy();
       // Colour alone must never carry the meaning.
       expect(meta.hint).toBeTruthy();
     });

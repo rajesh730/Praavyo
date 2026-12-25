@@ -4,8 +4,8 @@
 import { readJson } from "@/lib/client/readJson";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ArrowLeft as FaArrowLeft, BookOpen as FaBookOpen, CalendarDays as FaCalendarAlt, Clock as FaClock, SquarePen as FaEdit, EllipsisVertical as FaEllipsisV, Eye as FaEye, Feather as FaFeatherAlt, FileText as FaFileAlt, Earth as FaGlobeAsia, House as FaHome, Image as FaImage, Lock as FaLock, Send as FaPaperPlane, Plus as FaPlus, School as FaSchool, Tags as FaTags, X as FaTimes, Trash2 as FaTrash } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { ArrowLeft as FaArrowLeft, BookOpen as FaBookOpen, SquarePen as FaEdit, Eye as FaEye, Feather as FaFeatherAlt, FileText as FaFileAlt, Earth as FaGlobeAsia, House as FaHome, Image as FaImage, Lock as FaLock, Send as FaPaperPlane, Plus as FaPlus, School as FaSchool, Tags as FaTags, Trash2 as FaTrash } from "lucide-react";
 import EmptyState from "@/components/shared/EmptyState";
 import AppDate from "@/components/common/AppDate";
 import ImageUploadField from "@/components/media/ImageUploadField";
@@ -14,9 +14,11 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import LoadingState from "@/components/ui/LoadingState";
 import WritingContent, { stripWritingMarkup } from "@/components/writing/WritingContent";
 import RichWritingEditor from "@/components/writing/RichWritingEditor";
+import WritingReader from "@/components/writing/WritingReader";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 import { askConfirm } from "@pravyo/ui/dialogs";
+import OptionsMenu from "@pravyo/ui/optionsMenu";
 
 const MAX_WRITING_CHARACTERS = 50000;
 
@@ -240,35 +242,17 @@ function StatusPill({ writing }) {
   return <span className={`badge ${tone}`}>{label}</span>;
 }
 
-function PlacementRow({ writing, className = "" }) {
-  // Its status already says who can see it.
-  if (writing.independent) return null;
-  const placements = getPlacements(writing);
+function PlacementRow({ writing }) {
+  // Without one, its status already says who can see it.
+  const placements = writing.independent ? [] : getPlacements(writing);
+  if (!placements.length) return null;
 
   return (
-    <div className={`flex flex-wrap items-center gap-1.5 text-2xs font-semibold ${className}`}>
-      <span className="text-muted">
-        {placements.length ? "Showing on:" : "Visibility:"}
-      </span>
-      {placements.length ? (
-        placements.map((placement) => {
-          const Icon = placement.icon;
-          return (
-            <span
-              key={placement.key}
-              className="inline-flex items-center gap-1 rounded-full border border-success-line bg-success-soft px-2 py-0.5 text-success"
-            >
-              <Icon className="text-2xs" />
-              {placement.label}
-            </span>
-          );
-        })
-      ) : (
-        <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2 py-0.5 text-muted">
-          <FaLock className="text-2xs" />
-          Private — not shown publicly
-        </span>
-      )}
+    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+      <span className="text-muted">Showing on:</span>
+      {placements.map(({ key, icon: Icon, label }) => (
+        <span key={key} className="badge badge-success"><Icon aria-hidden /> {label}</span>
+      ))}
     </div>
   );
 }
@@ -542,7 +526,6 @@ function WritingEditor({
               }))
             }
             label={form.coverImage ? "Replace cover image" : "Upload cover image"}
-            hint={null}
             className="mt-1"
             maxEdge={1600}
             quality={0.7}
@@ -589,43 +572,44 @@ function WritingEditor({
   );
 }
 
-function WritingListItem({
-  writing,
-  onRead,
-  onEdit,
-  onStatusAction,
-  onDelete,
-}) {
-  const [menuOpen, setMenuOpen] = useState(false);
+/** Everything the student can do with one piece, and one line about what is locked. */
+export function writingOptions(writing, { onRead, onEdit, onStatusAction, onDelete }) {
   const status = String(writing.status || "DRAFT").toUpperCase();
   const isPrivate = status === "DRAFT" || status === "REJECTED";
-  const isTransferredOut = Boolean(writing.isTransferredOut);
-  // For a piece from a school she has left, the actions are portfolio-only
-  // (show/hide), never school-wall posting.
-  const primaryStatusAction = isTransferredOut
-    ? writing.isPublished
-      ? { label: "Hide from portfolio", icon: FaLock, action: "MAKE_PRIVATE" }
-      : { label: "Show on portfolio", icon: FaEye, action: "RELEASE_SCHOOL_WALL" }
-    : isPrivate
-    ? {
-        label: writing.independent ? "Make public" : "Post to school wall",
-        icon: writing.independent ? FaGlobeAsia : FaPaperPlane,
-        action: "SUBMITTED",
-      }
-    : {
-        label: "Make private",
-        icon: FaLock,
-        action: "MAKE_PRIVATE",
-      };
-  const PrimaryStatusIcon = primaryStatusAction.icon;
-  const editAllowed = canEditWriting(writing);
-  // School-wall / homepage / magazine actions don't apply once she has left.
-  const withdrawalActions = isTransferredOut ? [] : getWithdrawalActions(writing);
-
-  const runMenuAction = (callback) => {
-    setMenuOpen(false);
-    callback();
+  const act = (label, icon, action) => ({ label, icon, onSelect: () => onStatusAction(writing, action) });
+  const editable = canEditWriting(writing);
+  let visibility;
+  if (writing.isTransferredOut) {
+    // From a school the student has left: only their own portfolio, never a
+    // school wall.
+    visibility = writing.isPublished ? act("Hide from portfolio", FaLock, "MAKE_PRIVATE") : act("Show on portfolio", FaEye, "RELEASE_SCHOOL_WALL");
+  } else if (!isPrivate) {
+    visibility = act("Make private", FaLock, "MAKE_PRIVATE");
+  } else {
+    visibility = writing.independent ? act("Make public", FaGlobeAsia, "SUBMITTED") : act("Post to school wall", FaPaperPlane, "SUBMITTED");
+  }
+  return {
+    options: [
+      { label: "Read", icon: FaEye, onSelect: () => onRead(writing) },
+      editable && { label: "Edit", icon: FaEdit, onSelect: () => onEdit(writing) },
+      visibility,
+      ...(writing.isTransferredOut ? [] : getWithdrawalActions(writing).map(({ label, icon, action }) => act(label, icon, action))),
+      { label: "Delete", icon: FaTrash, danger: true, onSelect: () => onDelete(writing) },
+    ].filter(Boolean),
+    note: editable ? "" : "Make it private to edit it, then post it again.",
   };
+}
+
+/** The tabs worth showing: "All" and the kinds this student has. */
+export function listedTabs(writings, activeTab, hasSchool) {
+  const used = new Set(writings.map(writingTab));
+  const kinds = (hasSchool ? WRITING_TABS : OWN_TABS).filter(([id]) => id !== "ALL" && (used.has(id) || id === activeTab));
+  return kinds.length > 1 ? [["ALL", "All"], ...kinds] : [];
+}
+
+function WritingListItem({ writing, onRead, onEdit, onStatusAction, onDelete }) {
+  const status = String(writing.status || "DRAFT").toUpperCase();
+  const { options, note } = writingOptions(writing, { onRead, onEdit, onStatusAction, onDelete });
 
   return (
     <article className="card grid grid-cols-[88px_1fr] gap-3 p-3 transition-colors hover:border-brand-line sm:grid-cols-[128px_1fr] sm:gap-4">
@@ -636,103 +620,14 @@ function WritingListItem({
           <button type="button" onClick={() => onRead(writing)} className="min-w-0 flex-1 text-left">
             <h3 className="line-clamp-2 font-semibold text-ink [overflow-wrap:anywhere]">{writing.title}</h3>
           </button>
-          <div className="relative shrink-0">
-            <button
-              type="button"
-              onClick={() => setMenuOpen((current) => !current)}
-              onBlur={(event) => {
-                if (!event.currentTarget.parentElement?.contains(event.relatedTarget)) {
-                  setMenuOpen(false);
-                }
-              }}
-              className="btn-icon btn-ghost flex items-center justify-center transition-colors"
-              aria-label="Writing options"
-              aria-expanded={menuOpen}
-            >
-              <FaEllipsisV />
-            </button>
-            {menuOpen && (
-              <div
-                className="card absolute right-0 top-10 z-20 w-64 overflow-hidden py-1 text-sm font-semibold text-ink shadow-pop"
-                onMouseDown={(event) => event.preventDefault()}
-              >
-                <button
-                  type="button"
-                  onClick={() => runMenuAction(() => onRead(writing))}
-                  className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-surface"
-                >
-                  <FaEye className="text-brand-strong" />
-                  Read
-                </button>
-                {editAllowed ? (
-                  <button
-                    type="button"
-                    onClick={() => runMenuAction(() => onEdit(writing))}
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-surface"
-                  >
-                    <FaEdit className="text-brand-strong" />
-                    Edit
-                  </button>
-                ) : (
-                  <div className="flex w-full items-start gap-2 px-3 py-2 text-left text-xs leading-5 text-muted">
-                    <FaLock className="mt-0.5 shrink-0 text-brand-strong" />
-                    Editing is locked while published
-                  </div>
-                )}
-                <button
-                  type="button"
-                  onClick={() =>
-                    runMenuAction(() =>
-                      onStatusAction(writing, primaryStatusAction.action)
-                    )
-                  }
-                  className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-surface"
-                >
-                  <PrimaryStatusIcon className="text-brand-strong" />
-                  {primaryStatusAction.label}
-                </button>
-                {withdrawalActions.map((withdrawAction) => {
-                  const WithdrawIcon = withdrawAction.icon;
-                  return (
-                    <button
-                      key={withdrawAction.action}
-                      type="button"
-                      onClick={() =>
-                        runMenuAction(() =>
-                          onStatusAction(writing, withdrawAction.action)
-                        )
-                      }
-                      className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-surface"
-                    >
-                      <WithdrawIcon className="text-brand-strong" />
-                      {withdrawAction.label}
-                    </button>
-                  );
-                })}
-                {(writing.isPublished || writing.isMagazinePublished) && (
-                  <div className="border-t border-line px-3 py-2 text-xs font-semibold leading-5 text-muted">
-                    Homepage and magazine placement are selected by your school.
-                    Repost after editing so your school can select it again.
-                  </div>
-                )}
-                <button
-                  type="button"
-                  onClick={() => runMenuAction(() => onDelete(writing))}
-                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-danger hover:bg-danger-soft"
-                >
-                  <FaTrash />
-                  Delete
-                </button>
-              </div>
-            )}
-          </div>
+          <OptionsMenu label="Writing options" title={writing.title} options={options} note={note} className="btn-icon btn-ghost -mr-1.5 -mt-1.5 shrink-0" />
         </div>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted">
           <StatusPill writing={writing} />
           {writing.submissionSource === "MAGAZINE" && <span>School magazine</span>}
           <AppDate value={writing.updatedAt} />
         </div>
-        {isTransferredOut && writing.schoolName && <p className="mt-1.5 text-sm text-muted">Written at {writing.schoolName}</p>}
+        {writing.isTransferredOut && writing.schoolName && <p className="mt-1.5 text-sm text-muted">Written at {writing.schoolName}</p>}
         {writing.reviewNote && status === "REJECTED" && <p className="mt-1.5 text-sm text-danger">{writing.reviewNote}</p>}
       </div>
     </article>
@@ -932,6 +827,7 @@ export default function StudentWritingWorkspace({ editId = "", independent = fal
     }
   };
 
+  const tabs = listedTabs(writings, activeTab, hasSchool);
   const shownWritings = activeTab === "ALL" ? writings : writings.filter((writing) => writingTab(writing) === activeTab);
 
   if (editId) {
@@ -985,11 +881,13 @@ export default function StudentWritingWorkspace({ editId = "", independent = fal
           {student && !student.profilePublic && writings.some((writing) => writing.independent && writing.status === "APPROVED") && (
             <AlertBanner type="info" message={<>Your profile is private, so nobody can read your public writing yet. <Link href="/student/journey/manage" className="font-semibold underline">Manage profile</Link></>} />
           )}
-          <div className="tabs max-w-full" role="tablist" aria-label="My writing">
-            {(hasSchool ? WRITING_TABS : OWN_TABS).map(([id, label]) => (
-              <button key={id} type="button" role="tab" aria-selected={activeTab === id} onClick={() => setActiveTab(id)} className="tab">{label}</button>
-            ))}
-          </div>
+          {tabs.length > 0 && (
+            <div className="tabs" role="tablist" aria-label="My writing">
+              {tabs.map(([id, label]) => (
+                <button key={id} type="button" role="tab" aria-selected={activeTab === id} onClick={() => setActiveTab(id)} className="tab">{label}</button>
+              ))}
+            </div>
+          )}
           {shownWritings.length === 0 ? (
             <div className="card p-4"><EmptyState icon={FaFileAlt} title="Nothing here" /></div>
           ) : (
@@ -1010,84 +908,23 @@ export default function StudentWritingWorkspace({ editId = "", independent = fal
       )}
 
       {readingWriting && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4">
-          <div className="card max-h-[92vh] w-full max-w-5xl overflow-y-auto shadow-pop">
-            <div className="grid gap-5 p-5 md:p-6 xl:grid-cols-[1fr_0.48fr]">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusPill writing={readingWriting} />
-                  {readingWriting.submissionSource === "MAGAZINE" && <span className="badge badge-neutral">School magazine</span>}
-                </div>
-                <h2 className="mt-4 font-semibold leading-tight text-ink">
-                  {readingWriting.title}
-                </h2>
-                <p className="mt-3 max-w-2xl rounded-control border border-line-strong bg-surface px-4 py-3 text-sm font-semibold leading-6 text-muted">
-                  {getWorkflowMessage(readingWriting, student?.profilePublic)}
-                </p>
-                <PlacementRow writing={readingWriting} className="mt-3" />
-                <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted">
-                  <span className="inline-flex items-center gap-1.5">
-                    <FaCalendarAlt />
-                    Updated <AppDate value={readingWriting.updatedAt} mode="dateTime" />
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <FaClock />
-                    {getReadTime(readingWriting.content)} min read
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-start justify-between gap-3">
-                <WritingArt writing={readingWriting} className="h-32 flex-1" />
-              </div>
+        <WritingReader
+          writing={readingWriting}
+          about={<><AppDate value={readingWriting.updatedAt} />&nbsp;· {getReadTime(readingWriting.content)} min read</>}
+          note={(
+            <div className="mb-4 space-y-2">
+              <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                <StatusPill writing={readingWriting} />
+                {getWorkflowMessage(readingWriting, student?.profilePublic)}
+              </p>
+              <PlacementRow writing={readingWriting} />
             </div>
-
-            <article className="card mx-5 mb-5 mt-5 p-5 md:mx-8 md:p-7">
-              {readingWriting.coverImage?.url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={readingWriting.coverImage.url}
-                  alt={readingWriting.coverImage.altText || readingWriting.title || "Writing cover"}
-                  className="mb-4 max-h-[28rem] w-full rounded-card object-cover"
-                />
-              ) : null}
-              {readingWriting.tags?.length ? (
-                <div className="mb-5 flex flex-wrap gap-2">
-                  {readingWriting.tags.map((tag) => (
-                    <span key={tag} className="badge badge-brand text-xs">
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-              <WritingContent
-                content={readingWriting.content}
-                className="text-base leading-7 text-ink md:text-lg"
-              />
-            </article>
-
-            <div className="flex flex-wrap gap-3 border-t border-line-strong bg-surface px-5 py-4 md:px-6">
-              <button
-                type="button"
-                onClick={() => setReadingWriting(null)}
-                className="btn btn-secondary inline-flex items-center gap-2 transition-colors"
-              >
-                <FaArrowLeft />
-                Back to writing
-              </button>
-              {canEditWriting(readingWriting) && (
-                <button
-                  type="button"
-                  onClick={() => startEdit(readingWriting)}
-                  className="btn btn-primary inline-flex items-center gap-2 transition-colors"
-                >
-                  <FaEdit />
-                  Edit
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+          )}
+          footer={canEditWriting(readingWriting) && (
+            <button type="button" onClick={() => startEdit(readingWriting)} className="btn btn-primary"><FaEdit aria-hidden /> Edit</button>
+          )}
+          onClose={() => setReadingWriting(null)}
+        />
       )}
 
       <ConfirmDialog

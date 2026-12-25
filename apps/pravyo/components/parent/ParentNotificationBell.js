@@ -3,71 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useDashboardLink } from "@/components/dashboard/DashboardLinkProvider";
-import {
-  Bell,
-  CalendarDays,
-  CheckCheck,
-  FileText,
-  Megaphone,
-  MessageCircle,
-  Trophy,
-} from "lucide-react";
+import { Bell, CheckCheck } from "lucide-react";
 import { useParentApp } from "@/components/parent/ParentAppContext";
 import { useParentNotifications } from "@/components/parent/ParentNotificationContext";
+import ParentNotificationRow from "@/components/parent/ParentNotificationRow";
 import { groupNotificationsByTime } from "@/components/notifications/NotificationUi";
-import { formatRelativeShort } from "@/lib/parents/parentFormat";
+import { foldAlerts, notReadCopies } from "@/lib/parents/parentAlerts";
 import styles from "@/components/parent/ParentDesign.module.css";
-
-const TYPE_ICON = {
-  MESSAGE: MessageCircle,
-  NOTICE: Megaphone,
-  CONSENT: FileText,
-  EVENT: CalendarDays,
-  ACHIEVEMENT: Trophy,
-  RESULT: Trophy,
-};
-
-function NotificationRow({ notification, pending, onOpen }) {
-  const { t } = useParentApp();
-  const Icon = TYPE_ICON[notification.type] || Bell;
-  const isRead = notification.status === "READ";
-
-  return (
-    <li>
-      <button
-        type="button"
-        className={styles.notificationRow}
-        data-highlighted={!isRead ? "true" : "false"}
-        onClick={() => onOpen(notification)}
-        disabled={pending}
-      >
-        <span className={styles.notificationIcon} data-type={notification.type}>
-          <Icon aria-hidden="true" />
-        </span>
-        <span className={styles.notificationCopy}>
-          {notification.child ? (
-            <span className={styles.notificationContext}>
-              {notification.child.name}
-              {notification.school ? ` • ${notification.school.name}` : ""}
-            </span>
-          ) : null}
-          <span className={styles.notificationTitle}>{notification.title}</span>
-          {notification.body ? (
-            <span className={styles.notificationBody}>{notification.body}</span>
-          ) : null}
-          <span className={styles.notificationTime}>
-            {formatRelativeShort(notification.createdAt, t.locale)}
-          </span>
-        </span>
-        {!isRead ? (
-          <span className={styles.notificationUnreadDot}>
-            <span className="sr-only">{t("bell.notRead")}</span>
-          </span>
-        ) : null}
-      </button>
-    </li>
-  );
-}
 
 export default function ParentNotificationBell() {
   const { t } = useParentApp();
@@ -145,9 +87,7 @@ export default function ParentNotificationBell() {
     if (pendingId) return;
     setPendingId(notification.id);
     try {
-      if (notification.status !== "READ") {
-        await markRead(notification.id);
-      }
+      await Promise.all(notReadCopies(notification).map((copy) => markRead(copy.id)));
       setOpen(false);
       openLink(notification.actionUrl || "/parent/notifications");
     } catch {
@@ -158,12 +98,7 @@ export default function ParentNotificationBell() {
     }
   };
 
-  const groups = groupNotificationsByTime(
-    notifications.map((notification) => ({
-      ...notification,
-      publishedAt: notification.createdAt,
-    }))
-  );
+  const groups = groupNotificationsByTime(foldAlerts(notifications));
   const hasNotRead = notifications.some(
     (notification) => notification.status !== "READ"
   );
@@ -248,12 +183,9 @@ export default function ParentNotificationBell() {
                   </h3>
                   <ul className={styles.notificationRows}>
                     {group.items.map((notification) => (
-                      <NotificationRow
-                        key={notification.id}
-                        notification={notification}
-                        pending={pendingId === notification.id}
-                        onOpen={openNotification}
-                      />
+                      <li key={notification.id}>
+                        <ParentNotificationRow notification={notification} pending={pendingId === notification.id} onOpen={openNotification} />
+                      </li>
                     ))}
                   </ul>
                 </section>

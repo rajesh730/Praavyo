@@ -288,7 +288,7 @@ const EnhancedTeacherRegistration = ({ schoolId, onSuccess }) => {
 
   const canSave = !existing?.statusHere;
   const field = (key) => ({ id: `teacher-${key}`, value: formData[key], onChange: set(key), className: "input w-full" });
-  const tabs = [["single", "One teacher"], ["bulk", "Many (CSV file)"]];
+  const tabs = [["single", "One teacher"], ["bulk", "CSV file"]];
 
   return (
     <div className="card mx-auto max-w-3xl p-4 sm:p-5">
@@ -466,7 +466,7 @@ const EnhancedTeacherRegistration = ({ schoolId, onSuccess }) => {
 
       {activeTab === "bulk" && (
         <div className="space-y-4">
-          <ol className="m-0 list-decimal space-y-1 pl-5 text-sm text-ink">
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-ink">
             <li>Download the empty file and open it in Excel or Google Sheets.</li>
             <li>Write one teacher on each line. Full name and email are needed; the rest can stay empty.</li>
             <li>Save it as CSV and choose it below.</li>

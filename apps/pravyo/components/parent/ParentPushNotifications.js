@@ -2,6 +2,7 @@
 
 import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from "react";
+import { rememberTurnedOff } from "@/lib/client/alertsTurnedOff";
 import { useParentApp } from "./ParentAppContext";
 
 function applicationServerKey(value) {
@@ -115,6 +116,7 @@ export default function ParentPushNotifications() {
       });
       const json = await readJson(response);
       if (!response.ok) throw new Error(json.message || "Could not enable notifications");
+      rememberTurnedOff("PARENT", false);
       setState((current) => ({ ...current, loading: false, subscribed: true, permission }));
     } catch (error) {
       setState((current) => ({ ...current, loading: false, error: error.message }));
@@ -138,6 +140,7 @@ export default function ParentPushNotifications() {
         }
         await subscription.unsubscribe();
       }
+      rememberTurnedOff("PARENT", true);
       setState((current) => ({ ...current, loading: false, subscribed: false }));
     } catch (error) {
       setState((current) => ({ ...current, loading: false, error: error.message }));

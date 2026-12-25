@@ -104,12 +104,12 @@ export default function WritingReader({ writingId, onClose }) {
             </p>
 
             {writing.magazineSelected ? (
-              <p className="badge badge-brand mt-3 inline-flex text-xs font-semibold">
+              <p className="mt-2 text-xs font-semibold text-brand-strong">
                 {writing.magazinePublished
                   ? t("child.magazinePublished")
                   : t("child.magazineSelected")}
                 {writing.magazineIssue?.title
-                  ? ` · ${writing.magazineIssue.title}`
+                  ? `\u00a0· ${writing.magazineIssue.title}`
                   : ""}
               </p>
             ) : null}

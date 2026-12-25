@@ -75,10 +75,10 @@ export function NoticeRows({ notices, t, calendar }) {
 export function LatestResult({ result, t, calendar }) {
   const year = result.year ? academicYearInCalendar(result.year, calendar) : "";
   return <StatusCard status="COMPLETE" icon={GraduationCap} eyebrow={t("home.newestResult")}
-    title={result.examTitle || [result.grade, year].filter(Boolean).join(" · ") || t("nav.learning")}
-    body={result.examTitle ? [result.grade, year].filter(Boolean).join(" · ") : ""}
+    title={result.examTitle || [result.grade, year].filter(Boolean).join("\u00a0· ") || t("nav.learning")}
+    body={result.examTitle ? [result.grade, year].filter(Boolean).join("\u00a0· ") : ""}
     meta={[typeof result.gpa === "number" && `GPA ${result.gpa.toFixed(2)}`,
-      result.publishedAt && formatParentDate(result.publishedAt, { locale: t.locale, calendar, relative: false })].filter(Boolean).join(" · ")}
+      result.publishedAt && formatParentDate(result.publishedAt, { locale: t.locale, calendar, relative: false })].filter(Boolean).join("\u00a0· ")}
     href={`/parent/learning/cas/${result.id}`} cta={t("home.openResult")} />;
 }
 
@@ -92,7 +92,7 @@ function ChildTrainings({ t, calendar }) {
     <div className={styles.cards}>{trainings.map((training) => <StatusCard key={training.id}
       status={training.stage === "CERTIFIED" ? "COMPLETE" : "INFO"} icon={Presentation}
       eyebrow={t(`trainings.stage.${training.stage}`)} title={training.title}
-      body={[t("trainings.by", { host: training.host }), training.duration].filter(Boolean).join(" · ")}
+      body={[t("trainings.by", { host: training.host }), training.duration].filter(Boolean).join("\u00a0· ")}
       meta={training.trainingDate ? formatParentDate(training.trainingDate, { locale: t.locale, calendar, relative: false }) : ""}
       href={training.certificateUrl || undefined} cta={training.certificateUrl ? t("trainings.seeCertificate") : null} />)}</div>
   </section>;

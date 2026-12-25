@@ -14,7 +14,7 @@ import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 export default function FilterFold({ summary = [], placeholder = 'Choose filters', startOpen = false, children, className = '' }) {
   const [choice, setOpen] = useState(null); // null = not touched yet
   const open = choice ?? startOpen;
-  const text = summary.filter(Boolean).join(' · ');
+  const text = summary.filter(Boolean).join('\u00a0· ');
   return (
     <section className={`card mb-[var(--section-gap)] p-0 sm:p-[var(--card-pad)] ${className}`}>
       <button

@@ -7,6 +7,7 @@ import { acceptedRowLevel } from '../../lib/client/sheetTotals.js';
 import {
   AssessmentAreaCell, BookColgroup, BookHead, ToolsCell, bookLanguage, rowsHaveTools,
 } from '../book/BookTableParts.js';
+import DatePickerField from '../ui/DatePickerField.js';
 import PhoneOutcomes from './PhoneOutcomes.js';
 
 /**
@@ -17,7 +18,8 @@ import PhoneOutcomes from './PhoneOutcomes.js';
  */
 export default function ScoreRows({ rows, draft, year, today, disabled = false, caption, footer, onScore }) {
   const isPhone = useIsPhone();
-  const { lang: casLang, t } = useCas();
+  const { lang: casLang, t, actor } = useCas();
+  const calendar = actor?.calendar;
   const { lang, label, number, pick } = bookLanguage(casLang);
   // The Tools column only shows when some outcome names a tool.
   const showTools = rowsHaveTools(rows);
@@ -33,7 +35,7 @@ export default function ScoreRows({ rows, draft, year, today, disabled = false, 
       <PhoneOutcomes
         sheet={{ year, today }}
         statusOf={(row) => statusOfLevel(acceptedNow(row))}
-        {...{ rows, draft, disabled, showTools, canUseRemedial, onRegular, onRemedial, onDate, label, number, pick, lang, t }}
+        {...{ rows, draft, calendar, disabled, showTools, canUseRemedial, onRegular, onRemedial, onDate, label, number, pick, lang, t }}
       />
     );
   }
@@ -68,16 +70,16 @@ export default function ScoreRows({ rows, draft, year, today, disabled = false, 
                 </td>
                 {showTools && <td><ToolsCell row={row} pick={pick} /></td>}
                 <td>
-                  <input
-                    type="date"
-                    className={`input cas-book-input cas-book-date-${statusOfLevel(value.regularLevel)}`}
-                    aria-label={`Regular date, outcome ${row.serial}`}
+                  <DatePickerField
+                    className={`cas-book-input cas-book-day cas-book-date-${statusOfLevel(value.regularLevel)}`}
+                    aria-label={t(`Regular date, outcome ${row.serial}`, `नियमित मिति, उपलब्धि ${row.serial}`)}
                     value={value.regularDate}
+                    calendar={calendar}
+                    placeholder="—"
                     disabled={disabled || value.regularLevel == null}
-                    required={value.regularLevel !== null}
                     min={year.startDate}
                     max={today}
-                    onChange={(event) => onDate(row, { regularDate: event.target.value })}
+                    onChange={(regularDate) => onDate(row, { regularDate })}
                   />
                 </td>
                 <td>
@@ -93,16 +95,16 @@ export default function ScoreRows({ rows, draft, year, today, disabled = false, 
                   </select>
                 </td>
                 <td>
-                  <input
-                    type="date"
-                    className={`input cas-book-input cas-book-date-${status || statusOfLevel(value.remedialLevel)}`}
-                    aria-label={`Remedial date, outcome ${row.serial}`}
+                  <DatePickerField
+                    className={`cas-book-input cas-book-day cas-book-date-${status || statusOfLevel(value.remedialLevel)}`}
+                    aria-label={t(`Remedial date, outcome ${row.serial}`, `सहायतापछिको मिति, उपलब्धि ${row.serial}`)}
                     value={value.remedialDate}
-                    disabled={remedialDisabled}
-                    required={value.remedialLevel !== null}
+                    calendar={calendar}
+                    placeholder="—"
+                    disabled={remedialDisabled || value.remedialLevel == null}
                     min={value.regularDate || year.startDate}
                     max={today}
-                    onChange={(event) => onDate(row, { remedialDate: event.target.value })}
+                    onChange={(remedialDate) => onDate(row, { remedialDate })}
                   />
                 </td>
                 <td>

@@ -1,6 +1,6 @@
 jest.mock("@/lib/auth/authz", () => ({ requireApiSession: jest.fn() }));
 jest.mock("@/lib/infrastructure/db", () => jest.fn(() => Promise.resolve()));
-jest.mock("@/lib/events/certificates", () => ({ getActiveCertificateFilter: jest.fn(() => ({})) }));
+jest.mock("@/lib/events/certificates", () => ({ ...jest.requireActual("@/lib/events/certificates"), getActiveCertificateFilter: jest.fn(() => ({})) }));
 jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }));
 jest.mock("@/models/Event", () => ({ __esModule: true, default: { countDocuments: jest.fn() } }));
 jest.mock("@/models/Achievement", () => ({ __esModule: true, default: { countDocuments: jest.fn() } }));
@@ -47,5 +47,7 @@ describe("PUT /api/school/showcase-profile", () => {
     const update = SchoolShowcaseProfile.findOneAndUpdate.mock.calls[0][1].$set;
     expect(update).not.toHaveProperty("logoUrl");
     expect(update).not.toHaveProperty("coverImageUrl");
+    // Taking part is no award.
+    expect(Achievement.countDocuments).toHaveBeenCalledWith(expect.objectContaining({ school: SCHOOL_ID, placement: { $nin: ["PARTICIPANT", "", null] } }));
   });
 });

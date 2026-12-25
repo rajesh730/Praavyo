@@ -9,7 +9,6 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
 import PageHeader from "@/components/ui/PageHeader";
-import PlatformEventsKindSwitch from "@/components/trainings/PlatformEventsKindSwitch";
 
 const StudentManager = dynamic(
   () => import("@/components/dashboard/StudentManager"),
@@ -48,8 +47,8 @@ const DashboardOverview = dynamic(
 const SchoolAnalytics = dynamic(() => import("@/components/school/SchoolAnalytics"));
 // Feedback the school receives from its students and parents. (Its own
 // feedback to Praavyo is sent from the menu under the school's name.)
-const SchoolFeedbackInbox = dynamic(
-  () => import("@/components/school/SchoolFeedbackInbox"),
+const FeedbackInbox = dynamic(
+  () => import("@/components/feedback/FeedbackInbox"),
   {
     loading: () => (
       <LoadingState title="Loading feedback" message="Collecting what students and parents sent." />
@@ -152,7 +151,7 @@ const SchoolMagazineManager = dynamic(
     ),
   }
 );
-import { Clock as FaClock, ArrowLeftRight as FaExchangeAlt, School as FaSchool } from "lucide-react";
+import { Clock as FaClock } from "lucide-react";
 import SchoolEventWorkspace from "@/components/events/SchoolEventWorkspace";
 const PlatformEventsManager = dynamic(
   () => import("@/components/events/PlatformEventsManager"),
@@ -168,6 +167,7 @@ function SchoolDashboardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
+  const section = searchParams.get("section");
   // The URL is the only source of the active tab. Overview's link has no
   // `?tab=`, so a missing param must mean "overview" — keeping the tab in
   // state that only updated when a param existed left the admin stuck on the
@@ -184,11 +184,11 @@ function SchoolDashboardContent() {
     const audience = { "student-notices": "students", "teacher-notices": "teachers" }[tabParam];
     if (audience) router.replace(`/school/dashboard?tab=notices&section=school&audience=${audience}`);
     // The year report moved from Home to its own screen.
-    const section = searchParams.get("section");
     if ((!tabParam || tabParam === "overview") && ["students", "transfers", "events"].includes(section)) {
       router.replace(`/school/dashboard?tab=report&section=${section}`);
     }
-  }, [tabParam, searchParams, router]);
+    if (tabParam === "platform-events" && searchParams.get("kind") === "trainings") router.replace("/school/dashboard?tab=platform-events&section=trainings");
+  }, [tabParam, section, searchParams, router]);
 
   const [schoolGrades, setSchoolGrades] = useState([]);
 
@@ -279,29 +279,25 @@ function SchoolDashboardContent() {
             {activeTab === "subjects" && <SubjectManager />}
 
             {activeTab === "student-transfers" && (
-              <>
-                <PageHeader
-                  icon={FaSchool}
-                  title="Transfers"
-                  description="Approve children leaving and admit children joining."
-                />
-                <div className="mt-5">
-                  <StudentTransferPanel
-                    grades={schoolGrades}
-                    schoolId={session?.user?.id || ""}
-                    onChanged={() => router.refresh()}
-                  />
-                </div>
-              </>
+              <StudentTransferPanel
+                grades={schoolGrades}
+                schoolId={session?.user?.id || ""}
+                onChanged={() => router.refresh()}
+              />
             )}
 
             {activeTab === "teachers" && <TeacherManager />}
             {activeTab === "talent-discovery" && <SchoolTalentDiscoveryManager />}
             {activeTab === "showcase" && <ShowcaseProfileManager />}
-            {activeTab === "feedback" && <SchoolFeedbackInbox />}
+            {activeTab === "feedback" && <FeedbackInbox />}
             {activeTab === "inquiries" && <SchoolInquiryInbox />}
             {activeTab === "gallery" && <SchoolGalleryManager />}
-            {activeTab === "praavyo-feedback" && <FeedbackForm audience="school" />}
+            {activeTab === "praavyo-feedback" && (
+              <>
+                <PageHeader title="Feedback to Praavyo" />
+                <FeedbackForm audience="school" />
+              </>
+            )}
             {activeTab === "register-student" && (
               <EnhancedStudentRegistration
                 schoolId={session?.user?.id}
@@ -317,14 +313,8 @@ function SchoolDashboardContent() {
             {activeTab === "settings" && <SchoolSettingsManager />}
             {activeTab === "history" && <SchoolSettingsHistory />}
 
-            {activeTab === "school-events" && <SchoolEventWorkspace />}
-            {activeTab === "platform-events" && (
-              <PlatformEventsKindSwitch
-                storageKey="school:platform-events:kind"
-                competitions={<PlatformEventsManager />}
-                trainings={<SchoolTrainings />}
-              />
-            )}
+            {activeTab === "school-events" && <SchoolEventWorkspace programs={section === "programs"} />}
+            {activeTab === "platform-events" && (section === "trainings" ? <SchoolTrainings /> : <PlatformEventsManager />)}
             {activeTab === "notices" && <SchoolNoticeCenter />}
             {activeTab === "magazine" && <SchoolMagazineManager />}
           </>

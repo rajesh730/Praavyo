@@ -94,7 +94,7 @@ Handoff: T-002/P0 complete. Future tasks start from current memory and the affec
 
 ## T-004 - Correct result cards (results plan, phase 1) - 2026-12-23
 
-Status: verified locally, waiting for the owner's check. Not committed, not released.
+Status: verified locally, committed and pushed by the owner in `88db36d`, waiting for the owner's check. Whether it is live was not checked here.
 - **Requested by:** owner, 2026-12-23 ("fix them, with your plan"). F-25, F-26, F-27, and the subject register (F-03).
 - **Outcome:** a student who did not attempt an exam gets NG, never a zero or a made-up mark, and only when the school or teacher says "Didn't attempt". In both exams the GPA prints "-" until every counted subject has a grade point. The Average Grade letter is gone. Every subject has credit hours or is marked "Not counted in GPA" before publishing. Families see only published CAS marks. Words: C is ग्राह्य; nothing says "Fail".
 - **CAS:** new collection `CasNotAttempted` (one row per student, exam and subject, with who and when) and `POST /api/cas/not-attempted` plus the teacher route. The button is in the mark book and in the publishing check. The rule that filled missing marks with 0 to 4 is removed; a subject without any mark always stops publishing, and a partly marked one needs the school's confirmation.
@@ -111,7 +111,7 @@ Status: verified locally, waiting for the owner's check. Not committed, not rele
 
 ## T-005 - Easier publishing (results plan, phase 2) - 2026-12-24
 
-Status: verified locally, waiting for the owner's check. Not committed, not released.
+Status: verified locally, committed and pushed by the owner in `88db36d`, waiting for the owner's check. Whether it is live was not checked here.
 - **Requested by:** owner, 2026-12-23 ("not only to one school ... go for phase 2"). F-25, F-26, F-27. Everything here applies to every school; Green Villege is only where it is tested.
 - **Outcome:** one page per exam shows every grade and publishes all the ready ones; a check names the student, subject and teacher of each missing mark and can remind the teacher; a grade's cards go out together or not at all; the school corrects one student's card, with a reason, without taking the others down; each family is alerted once, for CAS and for the internal exam.
 - **Kept:** CAS and the internal exam stay two separate things with a page each. Only the school publishes, unpublishes and corrects. A blank is never NG. No fail or pass. Printed marks of published cards never change except through a correction.
@@ -129,6 +129,25 @@ Status: verified locally, waiting for the owner's check. Not committed, not rele
 - **Tried on the owner's local server, in Green Villege:** publishing, unpublishing and correcting in both exams on a computer and a phone, in English and Nepali; Remind teacher up to the teacher typing the marks; the parent's alert, Home and corrected card. All records were compared before and after and are the same. Teachers and families with a real device were left out, so no phone rang.
 - **Not verified:** an alert arriving on a real device, a corrected card on paper, a school with two academic years on this page, and anything on the deployed site. Seen only in tests: one grade refused while others go out, and a first publish with an NG (on screen, an NG reached a published card through a correction).
 - **Next:** phase 3, after the owner's check.
+
+## T-006 - Phone layout of every screen - 2026-12-25
+
+Status: verified locally, waiting for the owner's check. Not committed, not released.
+- **Requested by:** owner, 2026-12-24, with four phone pictures: the start screen shows the logo on black, the options of a piece of writing are cut off behind the bottom bar, the shortcuts on Home repeat the bottom bar, and an event notice is squeezed into a narrow column. "There might be other problems as well ... give perfect layout as well, analyse, make plan, and work." F-01 to F-29, S-01. It applies to every school and every role.
+- **Outcome:** every screen of every role was read at 360 px and put in order: one job per screen, nothing twice, nothing cut off, no raw codes. The rules are in [design](design.md#phone-rules) and are guarded by `apps/pravyo/tests/lib/phoneLayout.test.js`.
+- **Kept:** colours and style, the fixed format of report cards, marksheets and certificates, calculations, permissions, and old links.
+- **Start screen:** the app icons are solid white behind the mark (`apps/pravyo/public/app-icon-*.png`, `manifest.js`), because Android paints black behind a see-through one.
+- **The four pictures:** options open as a sheet from the bottom (`packages/ui/optionsMenu.js`); tabs wrap and hide empty kinds (`packages/ui/listTabs.js`); Home shortcuts never repeat the bottom bar; a notice takes two lines until it is opened, and the same notice sent again on one day shows once, also in a parent's alerts.
+- **Menus and settings:** School events, Programs, Praavyo events and Trainings are tabs of one menu item, and so are a student's Results and Progress; Settings is one row of tabs for every role; the top bar stays still while the tabs of one item change; the old addresses still open the right tab.
+- **Rebuilt around one shared part each:** event cards and lists, writing and magazine cards and readers, notices, feedback inboxes, exam rows, mark entry (one line per student), Calculation on a phone, accounts and approvals, public pages, sign-in and sign-up pages.
+- **Asks first:** sending a notice again, starting, opening or publishing a magazine, and publishing or closing a training, because each one alerts many people.
+- **Faults fixed on the way:** a cancelled event with a later deadline said "Registration open"; a teacher who runs an event could tick students although the server refuses it; Super Admin's "Deactivate admin" never worked; editing a school as Super Admin emptied its municipality; deleting a published magazine left its notice behind; public addresses sent roll numbers, and public pages linked to private students; the schools directory counted "took part" certificates as awards; school sign-up asked for a type and an affiliation that were never saved.
+- **Removed:** 16 components that the new parts replace, all recoverable from Git. No database record was changed.
+- **Excluded:** Grade 5 CAS content (the owner adds it later) and the local subject; teacher replies to parents; a forced change of the starting password; a Home for Super Admin.
+- **Checks on 2026-12-26:** 215 CAS tests and 2,206 web tests passed, none skipped; lint without errors; structure and tracking checks passed.
+- **Seen in a browser at 360 px, on a local copy with the Green Villege test school:** public and sign-in pages, and the school, teacher, student and parent screens. Organiser and Super Admin screens were seen only with made-up data, because there is no test login.
+- **Not verified:** the start screen and alerts on a real phone, organiser and Super Admin signed in with real records, and anything on the deployed site. An app that is already installed may keep the old start screen for about a day, or until it is installed again.
+- **Next:** the owner's check.
 
 ## Findings and follow-ups
 

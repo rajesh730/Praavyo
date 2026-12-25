@@ -42,7 +42,7 @@ export default function DateTile({ value, calendar, tone = "brand", size = "md",
       <span className={`block font-bold leading-none tabular-nums ${large ? "pt-2 text-3xl" : "pt-1.5 text-2xl"}`}>
         {parts.day}
       </span>
-      <span className={`block truncate px-1 pb-1.5 pt-1 font-medium text-muted ${large ? "text-2xs" : "text-[0.625rem]"}`}>
+      <span className="block truncate px-1 pb-1.5 pt-1 text-2xs font-medium text-muted">
         {parts.year}
       </span>
     </time>

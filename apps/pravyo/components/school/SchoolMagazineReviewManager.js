@@ -3,25 +3,23 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import { bsAcademicYearLabel } from "@pravyo/core/nepaliDate";
-import { BookOpen as FaBookOpen, Search as FaSearch } from "lucide-react";
+import { BookOpen as FaBookOpen } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
 import EmptyState from "@/components/shared/EmptyState";
+import ListSearch from "@/components/shared/ListSearch";
 import PaginationControls from "@/components/shared/PaginationControls";
-import WritingContent from "@/components/writing/WritingContent";
-import {
-  WritingCover,
-  WritingTags,
-} from "@/components/writing/WritingMedia";
+import WritingReader, { writerLine } from "@/components/writing/WritingReader";
 import PublishingTable, { PlacementSwitch } from "@/components/school/PublishingTable";
 import WritingEditForm from "@/components/school/WritingEditForm";
 
+// Fewer than this are found faster by looking than by searching.
+const FEW = 5;
 
 // The school uses the defaults. A class teacher's Publishing Desk passes the
 // /api/teacher/publishing endpoints, their class grades and trackUnread=false
 // (the unread dots are the school's own; a teacher never clears them).
 export default function SchoolMagazineReviewManager({
-  onStatsChange,
   selectedGrade,
   onGradeChange,
   providedGradeOptions = [],
@@ -78,10 +76,6 @@ export default function SchoolMagazineReviewManager({
         if (Array.isArray(payload.years)) setYears(payload.years);
         if (payload.pagination) {
           setPagination(payload.pagination);
-          onStatsChange?.({
-            reviewTotal: payload.pagination.totalItems || payload.pagination.totalSubmissions || 0,
-            activeReviewFilter: "POSTED",
-          });
         }
       } catch (loadError) {
         setError(loadError.message || "Failed to load submissions");
@@ -89,7 +83,7 @@ export default function SchoolMagazineReviewManager({
         setLoading(false);
       }
     },
-    [effectiveGrade, listEndpoint, onStatsChange, search, year]
+    [effectiveGrade, listEndpoint, search, year]
   );
 
   useEffect(() => {
@@ -204,6 +198,9 @@ export default function SchoolMagazineReviewManager({
     }
   };
 
+  const searching = Boolean(search || year || effectiveGrade !== "ALL");
+  const clear = () => { setSearch(""); setYear(""); updateGrade("ALL"); };
+
   return (
     <div className="space-y-4">
       <h2 className="sr-only">Free Writing</h2>
@@ -211,46 +208,18 @@ export default function SchoolMagazineReviewManager({
       {error && <AlertBanner type="error" title="School wall failed" message={error} />}
       {success && <AlertBanner type="success" title="School wall updated" message={success} />}
 
-      {/* One line: what this is, then grade, year and search. */}
-      <div className="card flex flex-col gap-2 p-3 lg:flex-row lg:items-center">
-        <p className="text-sm font-semibold text-ink lg:mr-auto">
-          Posted by students
-          {pagination.totalItems || pagination.totalSubmissions ? (
-            <span className="ml-1.5 font-normal text-muted">· {pagination.totalItems || pagination.totalSubmissions}</span>
-          ) : null}
-        </p>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-          <select
-            value={effectiveGrade}
-            onChange={(event) => updateGrade(event.target.value)}
-            className="input sm:w-40"
-            aria-label="Grade"
-          >
-            <option value="ALL">All grades</option>
-            {effectiveGradeOptions.map((grade) => (
-              <option key={grade} value={grade}>
-                {grade}
-              </option>
-            ))}
-          </select>
-          <select value={year} onChange={(event) => setYear(event.target.value)} className="input sm:w-36" aria-label="Academic year">
-            <option value="">All years</option>
-            {years.map((start) => (
-              <option key={start} value={String(start)}>{bsAcademicYearLabel(start)} BS</option>
-            ))}
-          </select>
-          <label className="relative col-span-2 block sm:w-72">
-            <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted" />
-            <input
-              type="text"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search title or student..."
-              className="input w-full pl-9 pr-3"
-            />
-          </label>
-        </div>
-      </div>
+      {(searching || (pagination.totalItems || pagination.totalSubmissions || 0) > FEW) && (
+        <ListSearch
+          label="Search writing or student"
+          search={search}
+          onSearch={setSearch}
+          onClear={clear}
+          selects={[
+            { name: "All grades", value: effectiveGrade === "ALL" ? "" : effectiveGrade, onChange: (next) => updateGrade(next || "ALL"), options: effectiveGradeOptions.map((grade) => [grade, grade]) },
+            { name: "All years", value: year, onChange: setYear, options: years.map((start) => [String(start), `${bsAcademicYearLabel(start)} BS`]) },
+          ]}
+        />
+      )}
 
       {loading ? (
         <LoadingState
@@ -260,8 +229,8 @@ export default function SchoolMagazineReviewManager({
       ) : submissions.length === 0 ? (
         <EmptyState
           icon={FaBookOpen}
-          title="No posted writing in this view"
-          description="Student writing will appear here after students post it to school."
+          title={searching ? "No writing matches" : "No student writing yet"}
+          description={searching ? "" : "It appears here when a student sends it to the school."}
         />
       ) : (
         <div className="space-y-3">
@@ -305,68 +274,26 @@ export default function SchoolMagazineReviewManager({
       )}
 
       {selectedSubmission && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4">
-          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-control bg-surface p-4 sm:p-5 shadow-pop">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h3 className="font-semibold text-ink">
-                  {selectedSubmission.title}
-                </h3>
-                <p className="mt-2 text-sm text-muted">
-                  {selectedSubmission.authorStudent?.name || "Student"} -{" "}
-                  {selectedSubmission.authorStudent?.grade || "Grade"} - Roll{" "}
-                  {selectedSubmission.authorStudent?.rollNumber || "-"}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                {!editingSubmission && (
-                  <button type="button" onClick={() => setEditingSubmission(true)} className="btn btn-secondary btn-sm">
-                    Edit
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => { setSelectedSubmission(null); setEditingSubmission(false); }}
-                  className="btn btn-ghost btn-sm"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-
-            {editingSubmission ? (
-              <WritingEditForm
-                article={selectedSubmission}
-                endpoint={articleEndpoint}
-                onCancel={() => setEditingSubmission(false)}
-                onSaved={(saved, message) => {
-                  const merge = (item) => (item.id === selectedSubmission.id ? { ...item, ...saved, id: item.id } : item);
-                  setSubmissions((current) => current.map(merge));
-                  setSelectedSubmission((current) => (current ? merge(current) : current));
-                  setEditingSubmission(false);
-                  setSuccess(message || "Changes saved");
-                }}
-              />
-            ) : (
+        <WritingReader
+          writing={selectedSubmission}
+          about={writerLine(selectedSubmission)}
+          onClose={() => { setSelectedSubmission(null); setEditingSubmission(false); }}
+          editor={editingSubmission && (
+            <WritingEditForm
+              article={selectedSubmission}
+              endpoint={articleEndpoint}
+              onCancel={() => setEditingSubmission(false)}
+              onSaved={(saved, message) => {
+                const merge = (item) => (item.id === selectedSubmission.id ? { ...item, ...saved, id: item.id } : item);
+                setSubmissions((current) => current.map(merge));
+                setSelectedSubmission((current) => (current ? merge(current) : current));
+                setEditingSubmission(false);
+                setSuccess(message || "Changes saved");
+              }}
+            />
+          )}
+          footer={(
             <>
-
-            <WritingCover
-              coverImage={selectedSubmission.coverImage}
-              title={selectedSubmission.title}
-              className="mt-5 border border-line"
-              imageClassName="h-auto max-h-[26rem] w-full object-contain"
-              showCaption
-            />
-            <WritingTags tags={selectedSubmission.tags} className="mt-4" />
-            <WritingContent
-              content={selectedSubmission.content}
-              className="mt-5 rounded-control border border-line bg-surface p-4 text-sm font-semibold leading-7 text-ink"
-            />
-            </>
-            )}
-
-            {!editingSubmission && (
-            <div className="mt-5 flex flex-wrap items-center justify-end gap-6 border-t border-line pt-4 text-sm font-semibold text-ink">
               <span className="inline-flex items-center gap-3">
                 School wall
                 <PlacementSwitch
@@ -389,10 +316,10 @@ export default function SchoolMagazineReviewManager({
                   }
                 />
               </span>
-            </div>
-            )}
-          </div>
-        </div>
+              <button type="button" onClick={() => setEditingSubmission(true)} className="btn btn-secondary">Edit</button>
+            </>
+          )}
+        />
       )}
     </div>
   );

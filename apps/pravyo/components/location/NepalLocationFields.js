@@ -115,7 +115,7 @@ export function MunicipalityInput({ district, value, onChange, required = false 
               onClick={() => onChange(option.name)}
               className={`badge ${value === option.name ? "badge-brand" : "badge-neutral"}`}
             >
-              {option.name} · {option.schools} school{option.schools === 1 ? "" : "s"}
+              {option.name}&nbsp;· {option.schools} school{option.schools === 1 ? "" : "s"}
             </button>
           ))}
         </div>

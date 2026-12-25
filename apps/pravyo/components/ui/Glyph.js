@@ -1,8 +1,8 @@
 import {
-  AlertTriangle, Bell, BookOpen, Calendar, CalendarDays, Check, CircleCheck, FileText, Flag, FlaskConical,
+  ALargeSmall, AlertTriangle, Bell, BookOpen, Calendar, CalendarDays, Check, CircleCheck, FileText, Flag, FlaskConical,
   GraduationCap, Medal, MessageCircle, MessageSquare, Palette, PenLine, ScrollText, Sprout, Target, Tent,
   Trophy, Users, Signal, School, Lock, Mail, Phone, Smartphone, Clock, Star, Award, KeyRound, Info,
-  CircleX, Sparkles, Heart, Camera, Languages, Megaphone, Link2, Printer, Paperclip, PartyPopper,
+  CircleX, Sparkles, Heart, Camera, Megaphone, Link2, Printer, Paperclip, PartyPopper,
 } from "lucide-react";
 
 /**
@@ -21,7 +21,7 @@ const ICONS = {
   "🎨": Palette, "🎓": GraduationCap, "👨‍👩‍👧": Users, "👪": Users, "📶": Signal, "🏫": School, "🔒": Lock, "🔐": Lock,
   "✉️": Mail, "📧": Mail, "📞": Phone, "📱": Smartphone, "⏳": Clock, "⏰": Clock, "⭐": Star, "🌟": Sparkles,
   "🔑": KeyRound, "ℹ️": Info, "❌": CircleX, "❤️": Heart, "📷": Camera, "📸": Camera, "📣": Megaphone, "📢": Megaphone,
-  "🔗": Link2, "🖨️": Printer, "🖨": Printer, "📎": Paperclip, "🎉": PartyPopper, "🔤": Languages,
+  "🔗": Link2, "🖨️": Printer, "🖨": Printer, "📎": Paperclip, "🎉": PartyPopper, "🔤": ALargeSmall,
 };
 const DOTS = { "🔴": "bg-danger", "🟡": "bg-warning", "🟠": "bg-warning", "🟢": "bg-success", "🔵": "bg-brand", "⚪": "bg-subtle" };
 

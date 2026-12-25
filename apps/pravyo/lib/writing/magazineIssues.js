@@ -18,12 +18,10 @@ export async function getOrCreateCurrentMagazineIssue(schoolId, date = new Date(
   const month = issueDate.getMonth() + 1;
   const year = issueDate.getFullYear();
   const monthEnd = new Date(year, month, 0, 23, 59, 59, 999);
-  const issueCount = await MagazineIssue.countDocuments({
-    school: schoolId,
-    month,
-    year,
-  });
-  const issueNumber = issueCount + 1;
+  // After the highest, not after how many there are: the school may have
+  // deleted one, and two magazines of a month must not share a name.
+  const last = await MagazineIssue.findOne({ school: schoolId, month, year }).sort({ weekNumber: -1 }).select("weekNumber").lean();
+  const issueNumber = (last?.weekNumber || 0) + 1;
   const title = buildIssueTitle({ issueNumber, month, year });
 
   return MagazineIssue.create({
@@ -78,6 +76,8 @@ export function serializeMagazineIssue(issue) {
     publishedAt: issue.publishedAt,
     showOnHome: Boolean(issue.showOnHome),
     homeShownAt: issue.homeShownAt,
+    // Families were told once that it is out; publishing again tells nobody.
+    announced: Boolean(issue.publishedNotice),
   };
 }
 

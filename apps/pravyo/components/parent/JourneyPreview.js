@@ -35,7 +35,7 @@ export default function JourneyPreview({ childName }) {
     <ol className={styles.timeline}>{result.entries.map((entry) => <li key={entry.id}>
       <span className={styles.timelineIcon} aria-hidden="true"><Glyph emoji={entry.emoji} /></span>
       <div><p>{entry.titleKey ? t(entry.titleKey, { school: entry.school?.name }) : entry.title}</p><small>{formatParentDate(entry.date, { locale: t.locale, calendar: preferences.calendarPreference, relative: false })}
-        {entry.school?.name ? ` · ${entry.school.name}` : ""}</small></div>
+        {entry.school?.name ? `\u00a0· ${entry.school.name}` : ""}</small></div>
     </li>)}</ol>
     <div className={styles.journeyLink}><Link href="/parent/child?tab=journey">{t("home.viewFullJourney")}<ArrowRight size={18} aria-hidden="true" /></Link></div>
   </section>;

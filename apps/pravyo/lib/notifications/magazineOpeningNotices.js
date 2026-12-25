@@ -47,7 +47,7 @@ export function announceMagazineIssueCreated({ issue, schoolId, authorId }) {
     schoolId,
     authorId,
     title: `New magazine: ${magazineTitle}`,
-    content: `${magazineTitle} has been created. Writing is currently closed; you will be notified when submissions open.`,
+    content: "Students cannot write for it yet. You will hear when they can.",
   });
 }
 
@@ -62,7 +62,7 @@ export function announceMagazineWritingOpen({ issue, schoolId, authorId }) {
     schoolId,
     authorId,
     title: `Writing is open: ${magazineTitle}`,
-    content: `Students can now submit writing for ${magazineTitle}. Open Writing and choose this magazine before sending your work.`,
+    content: "Students can now write for it. Choose this magazine when you send your writing.",
   });
 }
 
@@ -77,7 +77,7 @@ export function announceMagazinePublished({ issue, schoolId, authorId }) {
     schoolId,
     authorId,
     title: `New magazine is out: ${magazineTitle}`,
-    content: `${magazineTitle} is published. Open School Magazine to read your school's writing.`,
+    content: "Open it to read what your school wrote.",
   });
 }
 

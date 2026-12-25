@@ -150,7 +150,7 @@ export default function SchoolConversation({
                 >
                   {conversation.child.name}
                 </Link>
-                {conversation.child.grade ? ` · ${conversation.child.grade}` : ""}
+                {conversation.child.grade ? `\u00a0· ${conversation.child.grade}` : ""}
               </>
             ) : (
               conversation.routedToLabel

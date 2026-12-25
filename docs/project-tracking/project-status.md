@@ -49,7 +49,7 @@ All rows below are **source present** as indexed from the current tree and exist
 
 | ID | Area and ownership | Current tracked state | Evidence / next check |
 | --- | --- | --- | --- |
-| S-01 | App shell, navigation, design tokens, print, PWA/offline | Source present | [Design](design.md), [screenshots](screenshot.md); role/mobile/print/browser checks needed when changed |
+| S-01 | App shell, navigation, design tokens, print, PWA/offline | Source present. Phone layout of every role: T-006, `E-T006-PHONE` | [Design](design.md), [screenshots](screenshot.md); print, a real phone, and organiser and Super Admin with real records still need a check |
 | S-02 | Media, uploads, storage references, cleanup | Source present | [Integrations](integrations.md), [data contracts](data-and-access.md); ownership and lifecycle regression |
 | S-03 | Location, Nepal dates, QR, pagination, validation, client state | Source present | Feature consumers and app helper tests; preserve locale/format contracts |
 | S-04 | Workspace packages, DB wrapper, auth, HTTP/server transports | Source present; architecture checks have recorded evidence | [Architecture](architecture.md), [data/access](data-and-access.md), [verification](verification.md) |

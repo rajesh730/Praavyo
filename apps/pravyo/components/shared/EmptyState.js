@@ -10,10 +10,7 @@ export default function EmptyState({
   actionLabel,
   onAction,
 }) {
-  const helperText =
-    description ||
-    message ||
-    "When the right information is available, it will appear here automatically.";
+  const helperText = description || message;
 
   return (
     <div className="empty-state flex flex-col items-center justify-center px-5 py-10 text-center">
@@ -21,7 +18,7 @@ export default function EmptyState({
         <Icon aria-hidden="true" />
       </span>
       <h3 className="text-base">{title}</h3>
-      <p className="mt-1 max-w-sm text-sm text-muted">{helperText}</p>
+      {helperText && <p className="mt-1 max-w-sm text-sm text-muted">{helperText}</p>}
       {action && <div className="mt-4">{action}</div>}
       {!action && actionLabel && onAction && (
         <Button type="button" onClick={onAction} className="mt-4">

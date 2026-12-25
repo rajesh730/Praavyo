@@ -35,7 +35,7 @@ export async function POST(request) {
       revokedAt: null,
     });
     if (activeCount >= 5) {
-      return errorResponse(409, "Revoke an existing key before creating another.", "KEY_LIMIT");
+      return errorResponse(409, "5 websites are connected already. Disconnect one you no longer use first.", "KEY_LIMIT");
     }
 
     const generated = createWebsiteApiKey();

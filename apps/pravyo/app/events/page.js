@@ -1,5 +1,5 @@
-import PublicSiteNav from "@/components/public/PublicSiteNav";
 import PublicEventsHub from "@/components/public/PublicEventsHub";
+import PublicPage from "@/components/public/PublicPage";
 import { getPublicEventsHubData } from "@/lib/public/publicEventsHub";
 
 export const revalidate = 60;
@@ -10,12 +10,9 @@ export const metadata = {
 };
 
 export default async function PublicEventsPage() {
-  const initialData = await getPublicEventsHubData();
-
   return (
-    <main className="min-h-screen bg-surface-2 text-ink">
-      <PublicSiteNav active="events" />
-      <PublicEventsHub initialData={initialData} />
-    </main>
+    <PublicPage active="events">
+      <PublicEventsHub initialData={await getPublicEventsHubData()} />
+    </PublicPage>
   );
 }

@@ -94,7 +94,7 @@ function SchoolIdentityCard({ student }) {
     student.schoolLocation,
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join("\u00a0· ");
 
   return (
     <section className="card flex items-center gap-4 p-4">

@@ -2,35 +2,29 @@
 
 import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import {
   Megaphone as FaBullhorn,
-  SquarePen as FaEdit,
   Plus as FaPlus,
-  Trash2 as FaTrash,
-  Search as FaSearch,
-  SlidersHorizontal,
   GraduationCap as FaUserGraduate,
   Presentation as FaChalkboardTeacher,
   Users as FaUserFriends,
-  ArrowLeft,
   X,
+  ArrowLeft,
   Send,
   FileText,
-  MailCheck,
-  CircleAlert,
-  Clock,
   Eye,
   Globe,
   UsersRound,
 } from "lucide-react";
-import { platformAudience, platformAudienceText } from "@/lib/notices/platformAudience";
+import { platformAudience } from "@/lib/notices/platformAudience";
 import NoticeFamilyPicker from "@/components/notices/NoticeFamilyPicker";
-import TranslatableNotice from "@/components/notices/TranslatableNotice";
+import { SentNoticeRow, isUrgent, sentTo } from "@/components/notices/SentNotice";
+import ListSearch from "@/components/shared/ListSearch";
 import { buildGradeLabels, normalizeGradeValue } from "@/lib/academics/schoolGrades";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
-import { formatDate, formatRelativeDateTime, formatWeekday } from "@/lib/shared/nepaliDate";
+import { formatDate } from "@/lib/shared/nepaliDate";
 import DatePickerField from "@pravyo/cas/components/ui/DatePickerField";
 import { dateOfIso, isoOfDate } from "@pravyo/cas/components/ui/NepaliCalendar";
 import DateTile from "@/components/common/DateTile";
@@ -54,6 +48,9 @@ const PRIORITIES = [
   { value: "URGENT", label: "Urgent" },
 ];
 
+const STATUSES = [["", "All"], ["PUBLISHED", "Published"], ["DRAFT", "Drafts"]];
+// Fewer notices than this are found faster by looking than by searching.
+const FEW = 5;
 const EMPTY_FILTERS = { type: "", priority: "", audience: "", status: "", grade: "", search: "" };
 const TITLE_MAX = 200;
 const CONTENT_MAX = 2000;
@@ -66,8 +63,6 @@ function endOfDayIso(iso) {
   return date.toISOString();
 }
 
-const isUrgent = (notice) => notice.type === "URGENT" || notice.priority === "URGENT";
-
 // Chosen families arrive populated ({ _id, name, grade }) or as bare ids.
 const familiesOf = (notice) =>
   (notice.targetStudents || []).map((student) =>
@@ -78,13 +73,14 @@ const familiesOf = (notice) =>
 
 export default function NoticeManager({
   scopeMode = "school",
-  title = "Notice Board",
-  subtitle = "Manage and publish notices for your school",
+  // Left out where the tabs above already say it.
+  title = "",
   fixedAudience = null,
   // Opens the list filtered to one audience ("students" | "teachers" |
   // "parents"), e.g. when an old Student Notices link is followed.
   initialAudience = "",
 }) {
+  const router = useRouter();
   const { calendar } = useCalendarPreference();
   const nepali = calendar === "BS";
   const [notices, setNotices] = useState([]);
@@ -94,7 +90,7 @@ export default function NoticeManager({
   const [step, setStep] = useState("write");
   const composerRef = useRef(null);
   const [saving, setSaving] = useState(false);
-  const [selectedNotice, setSelectedNotice] = useState(null);
+  const [openNoticeId, setOpenNoticeId] = useState("");
   const [editingNoticeId, setEditingNoticeId] = useState("");
   // Remembered until refresh; each notice screen keeps its own filters.
   const [filters, setFilters] = useRememberedState(
@@ -113,7 +109,6 @@ export default function NoticeManager({
   const [feedback, setFeedback] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const formRef = useRef(null);
-  const [moreFilters, setMoreFilters] = useState(false);
 
   const isPlatformMode = scopeMode === "platform";
   // The Student Notices board. Students are always an audience here; what the
@@ -250,7 +245,6 @@ export default function NoticeManager({
     setFeedback(null);
     setNoticeForm(blankForm());
     setEditingNoticeId("");
-    setSelectedNotice(null);
     setShowForm(true);
   };
 
@@ -339,9 +333,7 @@ export default function NoticeManager({
             ? "Nobody sees a draft until you publish it."
             : isEditing && noticeForm.status !== "DRAFT"
               ? "The board shows your changes. Anyone already told is not notified again."
-              : isPlatformMode
-                ? `Sent to: ${platformAudienceText(noticeForm.targetAudience)}.`
-                : `${audienceText({ ...noticeForm, grades: choosingFamilies ? [] : noticeForm.grades, targetStudents: choosingFamilies ? noticeForm.targetStudents : [] })} — being notified now.`,
+              : `Sent to: ${sentTo({ ...noticeForm, grades: choosingFamilies ? [] : noticeForm.grades, targetStudents: choosingFamilies ? noticeForm.targetStudents : [] }, isPlatformMode)}.`,
       });
       closeForm();
       fetchNotices();
@@ -388,7 +380,6 @@ export default function NoticeManager({
         title: "Notice archived",
         message: `"${deleteTarget.title}" is no longer on the board.`,
       });
-      if (selectedNotice?._id === deleteTarget._id) setSelectedNotice(null);
       setDeleteTarget(null);
       fetchNotices(pagination.page || 1);
     } catch (error) {
@@ -414,7 +405,6 @@ export default function NoticeManager({
     setStep("write");
     setFeedback(null);
     setEditingNoticeId(notice._id);
-    setSelectedNotice(null);
     setNoticeForm({
       title: notice.title || "",
       content: notice.content || "",
@@ -442,158 +432,14 @@ export default function NoticeManager({
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  /** "आज, दिउँसो २:१४" / "Today, 02:14 PM", or the full date further away. */
-  const when = (value) => (value ? formatRelativeDateTime(value, calendar) : "");
-
   /** "कात्तिक २५ सम्म" / "Until Nov 11". */
   const untilLabel = (value) =>
     nepali
       ? `${formatDate(value, calendar, { withYear: false })} सम्म`
       : `Until ${formatDate(value, calendar, { withYear: false })}`;
 
-  const typeOf = (value) => NOTICE_TYPES.find((type) => type.value === value) || NOTICE_TYPES[0];
-  const tileTone = (notice) => (notice.status === "DRAFT" ? "muted" : isUrgent(notice) ? "danger" : "brand");
-  const tileDate = (notice) => notice.publishedAt || notice.updatedAt || notice.createdAt;
-  const audienceText = (notice) => {
-    if (isPlatformMode) return platformAudienceText(notice.targetAudience) || "Nobody chosen";
-    const who = [
-      notice.targetAudience?.students && "Students",
-      notice.targetAudience?.teachers && "Teachers",
-      notice.targetAudience?.parents && "Parents",
-    ].filter(Boolean);
-    const families = notice.targetStudents?.length || 0;
-    const reach = families
-      ? `${families} chosen ${families === 1 ? "family" : "families"}`
-      : notice.grades?.length
-        ? notice.grades.join(", ")
-        : "All grades";
-    return `${who.join(" + ") || "No audience"} · ${reach}`;
-  };
-
   const filtersActive = Object.entries(filters).some(([key, value]) => key !== "status" && value);
 
-  // ------------------------------------------------------------------ detail
-  if (selectedNotice) {
-    const notice = selectedNotice;
-    const type = typeOf(notice.type);
-    return (
-      <div className="space-y-4">
-        <button type="button" onClick={() => setSelectedNotice(null)} className="btn btn-ghost -ml-2">
-          <ArrowLeft aria-hidden /> All notices
-        </button>
-
-        <TranslatableNotice title={notice.title} body={notice.content}>
-        {(text) => (
-        <article className="card overflow-hidden">
-          <header className={`flex gap-4 border-b border-line p-4 sm:p-5 ${isUrgent(notice) ? "bg-danger-soft" : "bg-surface-2"}`}>
-            <DateTile value={tileDate(notice)} tone={tileTone(notice)} size="lg" />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {!isPlatformMode && !isFixedBoard && <span className={`badge ${type.badge}`}>{type.label}</span>}
-                {notice.status === "DRAFT"
-                  ? <span className="badge badge-neutral">Draft — not sent</span>
-                  : <span className="badge badge-success">On the board</span>}
-                {notice.priority === "HIGH" && <span className="badge badge-warning">High priority</span>}
-                {notice.priority === "URGENT" && <span className="badge badge-danger"><CircleAlert /> Urgent</span>}
-                {notice.expiryDate && <span className="badge badge-warning" lang={nepali ? "ne" : undefined}><Clock /> {untilLabel(notice.expiryDate)}</span>}
-              </div>
-              <h1 className="mt-2 text-xl font-semibold text-ink sm:text-2xl" lang={text.lang}>{text.title}</h1>
-              <p className="mt-1 text-sm text-muted">
-                {notice.author?.name || "School"} ·{" "}
-                <span lang={nepali ? "ne" : undefined}>
-                  {notice.publishedAt
-                    ? `${formatWeekday(notice.publishedAt, calendar)}, ${when(notice.publishedAt)}`
-                    : "Not published yet"}
-                </span>
-              </p>
-            </div>
-          </header>
-
-          <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[1fr_17rem]">
-            <div>
-              <p className="whitespace-pre-wrap text-base leading-7 text-body" lang={text.lang}>{text.body}</p>
-              {text.control}
-            </div>
-
-            <aside className="space-y-4 lg:border-l lg:border-line lg:pl-5">
-              <div>
-                <p className="eyebrow">Sent to</p>
-                {isPlatformMode ? (
-                  <p className="mt-1.5 text-sm text-ink">{audienceText(notice)}</p>
-                ) : (
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {notice.targetAudience?.students && <span className="badge badge-brand"><FaUserGraduate /> Students</span>}
-                    {notice.targetAudience?.teachers && <span className="badge badge-success"><FaChalkboardTeacher /> Teachers</span>}
-                    {notice.targetAudience?.parents && <span className="badge badge-brand"><FaUserFriends /> Parents</span>}
-                  </div>
-                )}
-              </div>
-              {!isPlatformMode && (notice.targetStudents?.length ? (
-                <div>
-                  <p className="eyebrow">Chosen families</p>
-                  <ul className="mt-1.5 max-h-48 space-y-0.5 overflow-y-auto text-sm text-ink">
-                    {familiesOf(notice).map((family) => (
-                      <li key={family.id}>
-                        {family.name}
-                        {family.grade ? <span className="text-muted"> · {family.grade}</span> : null}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : (
-                <div>
-                  <p className="eyebrow">Grades</p>
-                  <p className="mt-1.5 text-sm text-ink">{notice.grades?.length ? notice.grades.join(", ") : "All grades"}</p>
-                </div>
-              ))}
-              {!isPlatformMode && notice.visibility === "PUBLIC" && (
-                <div>
-                  <p className="eyebrow">Public</p>
-                  <p className="mt-1.5 flex items-center gap-1.5 text-sm text-ink"><Globe aria-hidden /> Also on your school website</p>
-                </div>
-              )}
-              <div>
-                <p className="eyebrow">Shows until</p>
-                <p className="mt-1.5 text-sm text-ink" lang={nepali && notice.expiryDate ? "ne" : undefined}>
-                  {notice.expiryDate
-                    ? `${formatWeekday(notice.expiryDate, calendar)}, ${formatDate(notice.expiryDate, calendar)}`
-                    : "Until you archive it"}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-                <button type="button" className="btn btn-secondary" onClick={() => openEditNotice(notice)}>
-                  <FaEdit aria-hidden /> Edit
-                </button>
-                <button type="button" className="btn btn-soft-danger" onClick={() => setDeleteTarget(notice)}>
-                  <FaTrash aria-hidden /> Archive
-                </button>
-                {!isPlatformMode && notice.targetAudience?.parents && notice.status !== "DRAFT" && (
-                  <Link href={`/school/notices/${notice._id}/delivery`} className="btn btn-soft w-full">
-                    <MailCheck aria-hidden /> Who has read it
-                  </Link>
-                )}
-              </div>
-            </aside>
-          </div>
-        </article>
-        )}
-        </TranslatableNotice>
-
-        <ConfirmDialog
-          open={Boolean(deleteTarget)}
-          title="Archive this notice?"
-          message={deleteTarget ? `"${deleteTarget.title}" leaves the board. The record is kept, archived.` : ""}
-          confirmLabel="Archive notice"
-          tone="danger"
-          busy={Boolean(deleteTarget?.busy)}
-          onClose={() => setDeleteTarget(null)}
-          onConfirm={deleteNotice}
-        />
-      </div>
-    );
-  }
-
-  // -------------------------------------------------------------------- list
   const previewDate = new Date();
   return (
     <div className="space-y-4">
@@ -608,20 +454,7 @@ export default function NoticeManager({
         />
       )}
 
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-ink">{title}</h2>
-            <p className="mt-0.5 max-w-2xl text-sm text-muted">{subtitle}</p>
-          </div>
-        </div>
-        {!showForm && (
-          <button type="button" onClick={openNewNotice} className="btn btn-primary shrink-0">
-            <FaPlus aria-hidden /> New notice
-          </button>
-        )}
-      </div>
+      {title && <h1>{title}</h1>}
 
       {/* Composer */}
       {showForm && (
@@ -651,8 +484,8 @@ export default function NoticeManager({
             <div className="space-y-5">
               {!isPlatformMode && (
                 <ol className="steps" aria-label="Steps">
-                  <li className={step === "write" ? "is-now" : "is-done"} aria-current={step === "write" ? "step" : undefined}>1. Write</li>
-                  <li className={step === "who" ? "is-now" : ""} aria-current={step === "who" ? "step" : undefined}>2. Who gets it</li>
+                  <li className={step === "write" ? "is-now" : "is-done"} aria-current={step === "write" ? "step" : undefined}>Write</li>
+                  <li className={step === "who" ? "is-now" : ""} aria-current={step === "who" ? "step" : undefined}>Who gets it</li>
                 </ol>
               )}
               {feedback && <AlertBanner type={feedback.type} title={feedback.title} message={feedback.message} />}
@@ -1013,14 +846,12 @@ export default function NoticeManager({
                   </div>
                 </div>
                 <p className="mt-2 text-2xs text-muted">
-                  {isPlatformMode
-                    ? audienceText(noticeForm)
-                    : audienceText({
-                        ...noticeForm,
-                        targetAudience: isStudentBoardMode ? { ...noticeForm.targetAudience, students: true } : noticeForm.targetAudience,
-                        targetStudents: choosingFamilies ? noticeForm.targetStudents : [],
-                      })}
-                  {noticeForm.expiryDate && <span lang={nepali ? "ne" : undefined}> · {untilLabel(dateOfIso(noticeForm.expiryDate))}</span>}
+                  {sentTo({
+                    ...noticeForm,
+                    targetAudience: isStudentBoardMode ? { ...noticeForm.targetAudience, students: true } : noticeForm.targetAudience,
+                    targetStudents: choosingFamilies ? noticeForm.targetStudents : [],
+                  }, isPlatformMode)}
+                  {noticeForm.expiryDate && <span lang={nepali ? "ne" : undefined}>&nbsp;· {untilLabel(dateOfIso(noticeForm.expiryDate))}</span>}
                 </p>
               </div>
             </aside>
@@ -1028,214 +859,81 @@ export default function NoticeManager({
         </section>
       )}
 
-      {/* Toolbar */}
-      <div className="card flex flex-col gap-3 p-3 lg:flex-row lg:items-center">
-        <div className="tabs tabs-fill shrink-0" role="tablist" aria-label="Notice status">
-          {[
-            ["", "All"],
-            ["PUBLISHED", "Published"],
-            ["DRAFT", "Drafts"],
-          ].map(([value, label]) => (
-            <button
-              key={label}
-              type="button"
-              role="tab"
-              aria-selected={filters.status === value}
-              onClick={() => setFilters({ ...filters, status: value })}
-              className="tab"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="relative min-w-0 flex-1">
-          <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
-          <input
-            type="search"
-            value={filters.search}
-            onChange={(event) => setFilters({ ...filters, search: event.target.value })}
-            placeholder="Search title or message"
-            aria-label="Search notices"
-            className="input w-full pl-9"
-          />
-        </div>
-        {!isPlatformMode && (
-          <button type="button" className="btn btn-ghost btn-sm self-start lg:hidden" aria-expanded={moreFilters} onClick={() => setMoreFilters(!moreFilters)}>
-            <SlidersHorizontal aria-hidden /> {moreFilters ? "Hide filters" : "More filters"}
-          </button>
-        )}
-        {!isPlatformMode && (
-          <div className={`${moreFilters || filtersActive ? "grid" : "hidden"} grid-cols-2 gap-2 lg:flex`}>
-            {!isFixedBoard && (
-              <select
-                value={filters.audience}
-                onChange={(event) => setFilters({ ...filters, audience: event.target.value })}
-                aria-label="Recipients"
-                className="input min-w-0 flex-1 lg:w-40"
-              >
-                <option value="">All recipients</option>
-                <option value="students">Student notices</option>
-                <option value="teachers">Teacher notices</option>
-                <option value="parents">Parent notices</option>
-              </select>
-            )}
-            {!isFixedBoard && (
-              <select
-                value={filters.type}
-                onChange={(event) => setFilters({ ...filters, type: event.target.value })}
-                aria-label="Type"
-                className="input min-w-0 flex-1 lg:w-36"
-              >
-                <option value="">All types</option>
-                {NOTICE_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
-              </select>
-            )}
-            <select
-              value={filters.grade}
-              onChange={(event) => setFilters({ ...filters, grade: event.target.value })}
-              aria-label="Grade"
-              className="input min-w-0 flex-1 lg:w-36"
-            >
-              <option value="">All grades</option>
-              {gradeOptions.map((grade) => <option key={grade} value={grade}>{grade}</option>)}
-            </select>
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {(loading || filtersActive || filters.status || pagination.totalItems > 0) && (
+          <div className="tabs max-sm:w-full" role="tablist" aria-label="Notice status">
+            {STATUSES.map(([value, label]) => (
+              <button key={label} type="button" role="tab" aria-selected={filters.status === value} onClick={() => setFilters({ ...filters, status: value })} className="tab">
+                {label}
+              </button>
+            ))}
           </div>
         )}
-        {filtersActive && (
-          <button type="button" onClick={() => setFilters({ ...EMPTY_FILTERS, status: filters.status })} className="btn btn-ghost btn-sm self-start lg:self-auto">
-            <X aria-hidden /> Clear
+        {!showForm && (
+          <button type="button" onClick={openNewNotice} className="btn btn-primary">
+            <FaPlus aria-hidden /> New notice
           </button>
         )}
       </div>
 
-      {/* List */}
-      <section className="card overflow-hidden" aria-label="Notices">
-        <div className="flex items-center justify-between border-b border-line px-4 py-3">
-          <h3 className="font-semibold text-ink">
-            {filters.status === "DRAFT" ? "Drafts" : filters.status === "PUBLISHED" ? "Published" : "All notices"}
-            <span className="ml-1.5 font-normal text-muted tabular-nums">{pagination.totalItems ?? notices.length}</span>
-          </h3>
-          <span className="text-xs text-muted">Urgent first, then newest</span>
-        </div>
+      {(filtersActive || pagination.totalItems > FEW) && (
+        <ListSearch
+          label="Search notices"
+          search={filters.search}
+          onSearch={(search) => setFilters({ ...filters, search })}
+          onClear={() => setFilters({ ...EMPTY_FILTERS, status: filters.status })}
+          selects={isPlatformMode ? [] : [
+            !isFixedBoard && { name: "All recipients", value: filters.audience, onChange: (audience) => setFilters({ ...filters, audience }), options: [["students", "Students"], ["teachers", "Teachers"], ["parents", "Parents"]] },
+            !isFixedBoard && { name: "All types", value: filters.type, onChange: (type) => setFilters({ ...filters, type }), options: NOTICE_TYPES.map(({ value, label }) => [value, label]) },
+            { name: "All grades", value: filters.grade, onChange: (grade) => setFilters({ ...filters, grade }), options: gradeOptions.map((grade) => [grade, grade]) },
+          ]}
+        />
+      )}
 
-        {loading ? (
-          <div className="divide-y divide-line">
-            {[1, 2, 3].map((index) => (
-              <div key={index} className="flex gap-4 p-4">
-                <div className="skeleton h-[4.5rem] w-14" />
-                <div className="flex-1 space-y-2 py-1">
-                  <div className="skeleton h-4 w-1/2" />
-                  <div className="skeleton h-3 w-full" />
-                  <div className="skeleton h-3 w-2/3" />
-                </div>
+      {/* List: urgent first, then newest */}
+      {loading ? (
+        <div className="list divide-y divide-line" aria-label="Loading notices">
+          {[1, 2, 3].map((index) => (
+            <div key={index} className="flex gap-3 p-3.5 sm:gap-4 sm:p-4">
+              <div className="skeleton h-[4.5rem] w-14 shrink-0" />
+              <div className="flex-1 space-y-2 py-1">
+                <div className="skeleton h-4 w-1/2" />
+                <div className="skeleton h-3 w-full" />
               </div>
-            ))}
-          </div>
-        ) : notices.length > 0 ? (
-          <>
-            <ul className="divide-y divide-line">
-              {notices.map((notice) => {
-                const type = typeOf(notice.type);
-                const draft = notice.status === "DRAFT";
-                return (
-                  <li
-                    key={notice._id}
-                    className={`group relative flex gap-3.5 p-4 transition-colors hover:bg-surface-2 sm:gap-4 ${
-                      isUrgent(notice) && !draft ? "bg-danger-soft/40" : ""
-                    }`}
-                  >
-                    {isUrgent(notice) && !draft && <span className="absolute inset-y-0 left-0 w-1 bg-danger" aria-hidden />}
-                    <DateTile value={tileDate(notice)} tone={tileTone(notice)} />
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {draft && <span className="badge badge-neutral">Draft</span>}
-                        {!isPlatformMode && !isFixedBoard && notice.type !== "GENERAL" && (
-                          <span className={`badge ${type.badge}`}>{type.label}</span>
-                        )}
-                        {notice.priority === "URGENT" && notice.type !== "URGENT" && <span className="badge badge-danger">Urgent</span>}
-                        {notice.priority === "HIGH" && <span className="badge badge-warning">High priority</span>}
-                        {!isPlatformMode && notice.targetAudience?.parents && (
-                          // Which notices also went home — otherwise a school
-                          // cannot tell whether parents were told.
-                          <span className="badge badge-brand"><FaUserFriends /> Parents</span>
-                        )}
-                        {notice.expiryDate && <span className="badge badge-warning" lang={nepali ? "ne" : undefined}><Clock /> {untilLabel(notice.expiryDate)}</span>}
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setSelectedNotice(notice)}
-                        className="mt-1 block max-w-full text-left after:absolute after:inset-0 after:content-['']"
-                      >
-                        <h4 className="line-clamp-1 text-base font-semibold text-ink group-hover:text-brand-strong">{notice.title}</h4>
-                      </button>
-                      <p className="mt-0.5 line-clamp-2 text-sm text-muted">{notice.content}</p>
-                      <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
-                        <span lang={nepali ? "ne" : undefined}>
-                          {draft ? `Edited ${when(tileDate(notice))}` : when(notice.publishedAt)}
-                        </span>
-                        <span aria-hidden>·</span>
-                        <span>{audienceText(notice)}</span>
-                        {notice.author?.name && (
-                          <>
-                            <span aria-hidden>·</span>
-                            <span>{notice.author.name}</span>
-                          </>
-                        )}
-                      </p>
-                    </div>
-
-                    {/* Above the row's click area, so they act on their own. */}
-                    <div className="relative z-10 flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-start">
-                      <button
-                        type="button"
-                        onClick={() => openEditNotice(notice)}
-                        className="btn-icon btn-ghost btn-sm"
-                        title="Edit notice"
-                        aria-label={`Edit ${notice.title}`}
-                      >
-                        <FaEdit aria-hidden />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleteTarget(notice)}
-                        className="btn-icon btn-ghost btn-sm text-muted hover:!bg-danger-soft hover:!text-danger"
-                        title="Archive notice"
-                        aria-label={`Archive ${notice.title}`}
-                      >
-                        <FaTrash aria-hidden />
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="border-t border-line px-4 py-3">
-              <PaginationControls
-                currentPage={pagination.page || pagination.currentPage || 1}
-                totalPages={pagination.totalPages || 1}
-                onPageChange={fetchNotices}
-                totalItems={pagination.totalItems}
-                start={pagination.start}
-                end={pagination.end}
-              />
             </div>
-          </>
-        ) : (
-          <div className="p-4">
-            <EmptyState
-              icon={FaBullhorn}
-              title={filtersActive || filters.status ? "No notices match" : "No notices yet"}
-              description={
-                filtersActive || filters.status
-                  ? "Try another search, or clear the filters."
-                  : "Write your first notice — it appears on the board as soon as you publish it."
-              }
-            />
-          </div>
-        )}
-      </section>
+          ))}
+        </div>
+      ) : notices.length > 0 ? (
+        <div>
+          <ul className="list m-0 list-none divide-y divide-line p-0">
+            {notices.map((notice) => (
+              <SentNoticeRow
+                key={notice._id}
+                notice={notice}
+                platform={isPlatformMode}
+                until={notice.expiryDate ? untilLabel(notice.expiryDate) : ""}
+                open={openNoticeId === notice._id}
+                onToggle={() => setOpenNoticeId(openNoticeId === notice._id ? "" : notice._id)}
+                onEdit={() => openEditNotice(notice)}
+                onArchive={() => setDeleteTarget(notice)}
+                onReceipts={() => router.push(`/school/notices/${notice._id}/delivery`)}
+              />
+            ))}
+          </ul>
+          <PaginationControls
+            currentPage={pagination.page || pagination.currentPage || 1}
+            totalPages={pagination.totalPages || 1}
+            onPageChange={fetchNotices}
+            totalItems={pagination.totalItems}
+            start={pagination.start}
+            end={pagination.end}
+          />
+        </div>
+      ) : (
+        <div className="card">
+          <EmptyState icon={FaBullhorn} title={filtersActive ? "No notices match" : filters.status === "DRAFT" ? "No drafts" : "No notices yet"} />
+        </div>
+      )}
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

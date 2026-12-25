@@ -62,36 +62,32 @@ export default function IemisSettingsPanel({ value = "", onSaved }) {
 
   return (
     <section className={`rounded-card border p-4 sm:p-5 ${value ? "border-line-strong bg-surface" : "border-warning-line bg-warning-soft"}`}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-brand-soft text-brand">
-            {value ? <BadgeCheck aria-hidden size={20} /> : <TriangleAlert aria-hidden size={20} />}
-          </span>
-          <div className="min-w-0">
-            <h2 className="font-semibold text-ink">IEMIS Registration</h2>
-            <p className="mt-0.5 text-sm text-muted">
-              The registration number the government issued to your school. It is printed on every report card.
-            </p>
-          </div>
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-brand-soft text-brand">
+          {value ? <BadgeCheck aria-hidden size={20} /> : <TriangleAlert aria-hidden size={20} />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-semibold text-ink">IEMIS number</h2>
+          {!editing && <p className="mt-0.5 break-all font-mono text-lg font-semibold text-ink">{value}</p>}
         </div>
-        {value && !editing && (
-          <button type="button" onClick={startEdit} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5">
+        {!editing && (
+          <button type="button" onClick={startEdit} className="btn btn-secondary btn-sm shrink-0">
             <Pencil size={14} aria-hidden /> Edit
           </button>
         )}
       </div>
 
-      {editing ? (
+      {editing && (
         <form onSubmit={save} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
           <label className="block flex-1">
-            <span className="label">School IEMIS registration number <span className="text-danger">*</span></span>
+            <span className="mb-2 block text-sm text-muted">The number the government gave your school. It is printed on every report card.</span>
             <input
-              autoFocus
+              autoFocus={Boolean(value)}
               required
               maxLength={50}
               value={draft}
               onChange={(event) => setDraft(event.target.value.toUpperCase())}
-              placeholder="IEMIS number issued by the government"
+              aria-label="IEMIS number"
               autoComplete="off"
               className="input w-full font-mono"
             />
@@ -105,8 +101,6 @@ export default function IemisSettingsPanel({ value = "", onSaved }) {
             </button>
           </div>
         </form>
-      ) : (
-        <p className="mt-2 break-all font-mono text-lg font-semibold text-ink">{value}</p>
       )}
 
       {!value && !message.text && (

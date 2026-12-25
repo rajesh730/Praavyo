@@ -48,7 +48,7 @@ export default function TeacherProfileOverview() {
       {error && <AlertBanner type="error" message={error} />}
       <ProfileHeader
         name={teacher?.name || session?.user?.name || "Teacher"}
-        subtitle={now ? [now.designation || "Teacher", now.schoolName].join(" · ") : "Teacher"}
+        subtitle={now ? [now.designation || "Teacher", now.schoolName].join("\u00a0· ") : "Teacher"}
         headline={profile?.headline}
         badge={data && (
           <span className={`badge inline-flex items-center gap-1 text-xs ${isPublic ? "badge-success" : "badge-neutral"}`}>
@@ -57,7 +57,7 @@ export default function TeacherProfileOverview() {
         )}
         actions={(
           <>
-            {isPublic && <PublicShareButton href={profile.publicPath} title="My profile" className="btn btn-secondary btn-sm inline-flex items-center gap-1.5" />}
+            {isPublic && <PublicShareButton href={profile.publicPath} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5" />}
             <Link href={`${TEACHER_PROFILE_PATH}/manage`} className="btn btn-primary btn-sm inline-flex items-center gap-1.5"><Pencil aria-hidden size={16} /> Manage profile</Link>
           </>
         )}

@@ -98,7 +98,7 @@ export async function POST(req) {
     if (!passwordMatches) {
       return errorResponse(
         403,
-        "Your current password is required to create another super admin."
+        "That is not your password."
       );
     }
 

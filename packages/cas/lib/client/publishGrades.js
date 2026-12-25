@@ -33,7 +33,7 @@ export const PUBLISH_KINDS = {
       subjects,
       cards: (line) => screen('/school/cas/student-result', {
         'cas-result:grade': line.grade, 'cas-result:section': '', 'cas-result:exam': line.exam,
-        'cas-result:themes': null, 'cas-result:search': '', 'cas-result:status': 'all',
+        'cas-result:themes': null, 'cas-result:search': '', 'cas-result:status': 'ALL',
       }),
       published: (line, student = '') => screen(CAS_PUBLISHED, {
         'cas-published:grade': line.grade, 'cas-published:section': '', 'cas-published:exam': line.exam,

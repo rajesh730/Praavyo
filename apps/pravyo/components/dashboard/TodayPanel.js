@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeftRight, Award, BadgeCheck, Bell, BookOpen, Building2, CalendarDays, Camera, CheckCircle2, ChevronRight, ClipboardCheck, Feather, GraduationCap, Inbox, Megaphone, MessageSquareText, Presentation, School, Search, Settings, UserPlus, Users } from "lucide-react";
+import { ArrowLeftRight, Award, BadgeCheck, Bell, BookOpen, Briefcase, Building2, CalendarDays, CalendarPlus, Camera, CheckCircle2, ChevronRight, ClipboardCheck, Feather, GraduationCap, Inbox, Megaphone, MessageSquareText, Presentation, School, Settings, UserPlus, UserRound, Users } from "lucide-react";
+import { getRoleNavigationLinks, getTabLinks } from "@/components/navigation/appNavigation";
 import { isOpenWithoutSchool } from "@/lib/navigation/studentAreas";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 
@@ -28,11 +29,11 @@ const WAITING = {
   ORGANIZER: [
     ["organizer.results", ["finished event needs its results", "finished events need their results"], "/organizer/events", Award],
     ["organizer.attendance", ["school's attendance to check", "schools' attendance to check"], "/organizer/trainings", ClipboardCheck],
-    ["organizer.acceptedStudents", ["student said yes to you", "students said yes to you"], "/organizer/talent-discovery", GraduationCap],
+    ["organizer.acceptedStudents", ["student said yes to you", "students said yes to you"], "/organizer/talent-discovery?tab=invitations", GraduationCap],
     ["organizer.newStudents", ["new student in your events", "new students in your events"], "/organizer/events", Users],
     ["organizer.eventsReturned", ["event sent back by Praavyo", "events sent back by Praavyo"], "/organizer/events", CalendarDays],
     ["organizer.trainingsReturned", ["training sent back by Praavyo", "trainings sent back by Praavyo"], "/organizer/trainings", Presentation],
-    ["organizer.opportunitiesReturned", ["opportunity sent back by Praavyo", "opportunities sent back by Praavyo"], "/organizer/talent-discovery?view=opportunities", Megaphone],
+    ["organizer.opportunitiesReturned", ["opportunity sent back by Praavyo", "opportunities sent back by Praavyo"], "/organizer/talent-discovery?tab=opportunities", Megaphone],
   ],
   STUDENT: [
     ["student.notices", ["new notice", "new notices"], "/student/notices", Bell],
@@ -42,49 +43,63 @@ const WAITING = {
   ],
 };
 
-const QUICK = {
+/**
+ * Shortcuts each role may get on Home, most useful first. The first four that
+ * the phone's bottom bar does not already have are shown, so nothing stands
+ * twice on one screen.
+ */
+const SHORTCUTS = {
   SCHOOL_ADMIN: [
     ["Add student", "/school/register-student", UserPlus],
-    ["Enter marks", "/school/exams", ClipboardCheck],
-    ["Send notice", "/school/dashboard?tab=notices", Megaphone],
     ["Messages", "/school/messages", MessageSquareText],
+    ["Events", "/school/dashboard?tab=school-events", CalendarDays],
+    ["Teachers", "/school/dashboard?tab=teachers", Presentation],
   ],
   TEACHER: [
-    ["Enter marks", "/teacher/dashboard?tab=exams", ClipboardCheck],
-    ["My students", "/teacher/dashboard?tab=students", Users],
     ["Events", "/teacher/dashboard?tab=events", CalendarDays],
     ["School Wall", "/teacher/school-wall", School],
+    ["My profile", "/teacher/journey", UserRound],
+    ["Feedback", "/teacher/feedback", MessageSquareText],
   ],
   ORGANIZER: [
-    ["New event", "/organizer/events?new=1", CalendarDays],
-    ["Trainings", "/organizer/trainings", Presentation],
-    ["Find talent", "/organizer/talent-discovery", Search],
+    ["New event", "/organizer/events?new=1", CalendarPlus],
+    ["Opportunities", "/organizer/talent-discovery?tab=opportunities", Megaphone],
     ["My profile", "/organizer/profile", Building2],
+    ["Settings", "/organizer/settings", Settings],
   ],
   STUDENT: [
-    ["My result", "/student/learning/cas", GraduationCap],
-    ["Write", "/student/writing", Feather],
     ["Events", "/student/events", CalendarDays],
-    ["My profile", "/student/journey", Award],
+    ["My profile", "/student/journey", UserRound],
+    ["Certificates", "/student/journey/certificates", Award],
+    ["School Wall", "/student/school-wall", School],
+    ["Portfolio", "/student/journey/portfolio", Briefcase],
+    ["Settings", "/student/account", Settings],
   ],
 };
 
+/** The four shortcuts of this person's Home, as [label, address, icon]. */
+export function quickLinks(role, hasSchool = true) {
+  const menu = getRoleNavigationLinks(role, { independent: role === "STUDENT" && !hasSchool });
+  const inBar = new Set(getTabLinks(role, menu).map((link) => link.href));
+  return (SHORTCUTS[role] || [])
+    .filter(([, href]) => !inBar.has(href) && (hasSchool || isOpenWithoutSchool(href)))
+    .slice(0, 4);
+}
+
 /**
- * The top of a role's home: its few main actions, then what is waiting.
+ * The top of a role's home: its shortcuts, then what is waiting.
  * `hasSchool={false}`: a student with no school sees nothing that needs one.
  */
 export default function TodayPanel({ role, hasSchool = true, className = "" }) {
   const waiting = hasSchool ? WAITING[role] || [] : [];
-  const quick = hasSchool
-    ? QUICK[role] || []
-    : [...(QUICK[role] || []).filter(([, href]) => isOpenWithoutSchool(href)), ["Settings", "/student/account", Settings]];
+  const quick = quickLinks(role, hasSchool);
   const { getCount, loaded, error, loadIndicators } = useWorkIndicators({ enabled: waiting.length > 0 });
   const rows = waiting.map(([key, words, href, icon]) => ({ key, words, href, Icon: icon, count: getCount(key) })).filter((row) => row.count > 0);
 
   return (
     <div className={`space-y-5 ${className}`}>
       {quick.length > 0 && (
-        <nav className="quick-grid" aria-label="Quick actions">
+        <nav className="quick-grid" aria-label="Shortcuts">
           {quick.map(([label, href, Icon]) => (
             <Link key={href} href={href} className="quick">
               <span className="quick-icon"><Icon aria-hidden="true" /></span>

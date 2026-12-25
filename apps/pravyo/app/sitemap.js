@@ -2,8 +2,9 @@ import connectDB from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
+import { PUBLIC_STUDENT } from "@/lib/public/publicStudent";
+import Student from "@/models/Student";
 import "@/models/User";
-import "@/models/Student";
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL || "https://www.praavyo.com";
@@ -82,22 +83,16 @@ export default async function sitemap() {
     priority: 0.7,
   }));
 
-  // One portfolio entry per distinct author who has public published writing.
-  const portfolioRoutes = Array.from(
-    new Map(
-      writings
-        .filter((writing) => writing.authorStudent)
-        .map((writing) => [
-          String(writing.authorStudent),
-          {
-            url: `${siteUrl}/students/${writing.authorStudent}`,
-            lastModified: writing.publishedAt || writing.updatedAt || new Date(),
-            changeFrequency: "weekly",
-            priority: 0.8,
-          },
-        ])
-    ).values()
-  );
+  // The writers whose own page is public: a private one is nobody's to find.
+  const writers = await Student.find({ ...PUBLIC_STUDENT, _id: { $in: writings.map(({ authorStudent }) => authorStudent).filter(Boolean) } })
+    .select("_id updatedAt")
+    .lean();
+  const portfolioRoutes = writers.map((writer) => ({
+    url: `${siteUrl}/students/${writer._id}`,
+    lastModified: writer.updatedAt || new Date(),
+    changeFrequency: "weekly",
+    priority: 0.8,
+  }));
 
   return [
     ...staticRoutes,

@@ -9,6 +9,7 @@
  * spelling noise, and always inside one district.
  */
 import { nepalLocationData } from "@/lib/location/nepalLocationData";
+import { plural } from "@/lib/shared/plural";
 
 const squash = (value) => String(value || "").replace(/\s+/g, " ").trim();
 const fold = (value) => squash(value).toLowerCase();
@@ -130,15 +131,14 @@ export function isUsableMunicipality(input) {
   return key.length >= 2 && /[a-zऀ-ॿ]/.test(key);
 }
 
-/** Short label for an audience: "District: Bhaktapur", "Municipality: Suryabinayak, Bhaktapur". */
+/** Who hears about it, in words: "Koshi Province", "Morang district", "Suryabinayak, Bhaktapur", "3 chosen schools". */
 export function describeAudience(targeting = {}) {
   const reachType = String(targeting?.reachType || "NATIONWIDE").toUpperCase();
-  if (reachType === "PROVINCE") return `Province: ${targeting.province || "not set"}`;
-  if (reachType === "DISTRICT") return `District: ${targeting.district || "not set"}`;
-  if (reachType === "MUNICIPALITY") {
-    return `Municipality: ${[targeting.municipality, targeting.district].filter(Boolean).join(", ") || "not set"}`;
-  }
-  if (reachType === "SELECTED_SCHOOLS") return `${(targeting.selectedSchools || []).length} selected school(s)`;
+  const { province, district, municipality, selectedSchools = [] } = targeting || {};
+  if (reachType === "PROVINCE") return province ? `${province.replace(/\s*province$/i, "")} Province` : "Province not chosen";
+  if (reachType === "DISTRICT") return district ? `${district} district` : "District not chosen";
+  if (reachType === "MUNICIPALITY") return [...new Set([municipality, district].filter(Boolean))].join(", ") || "Municipality not chosen";
+  if (reachType === "SELECTED_SCHOOLS") return plural(selectedSchools.length, "chosen school");
   return "All Nepal";
 }
 

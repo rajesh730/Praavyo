@@ -30,12 +30,8 @@ export default function InfoPageShell({
       <PublicSiteNav active={active} />
       <div className="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6">
         <header>
-          <p className="text-2xs font-semibold text-brand-strong">
-            {eyebrow}
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold leading-tight md:text-3xl">
-            {title}
-          </h1>
+          {eyebrow && <p className="mb-1 text-2xs font-semibold text-brand-strong">{eyebrow}</p>}
+          <h1>{title}</h1>
           {intro && (
             <p className="mt-3 text-sm leading-7 text-muted">{intro}</p>
           )}

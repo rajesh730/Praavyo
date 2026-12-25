@@ -3,20 +3,39 @@
 
 import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CircleArrowUp as FiArrowUpCircle, Calendar as FiCalendar, CircleCheck as FiCheckCircle, Clock as FiClock, Save as FiSave, Undo2 } from "lucide-react";
+import { CircleArrowUp as FiArrowUpCircle, CircleCheck, Undo2 } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import Modal from "@/components/shared/Modal";
 import AppDate from "@/components/common/AppDate";
 import { academicYearDisplayLabel } from "@pravyo/core/nepaliDate";
 
 const SUMMARY_FIELDS = [
-  ["admitted", "Admitted"],
-  ["promoted", "Promoted"],
-  ["retained", "Retained"],
-  ["graduated", "Graduated"],
-  ["transferredIn", "Transferred in"],
-  ["transferredOut", "Transferred out"],
+  ["admitted", "admitted"],
+  ["promoted", "promoted"],
+  ["retained", "repeated"],
+  ["graduated", "graduated"],
+  ["transferredIn", "transferred in"],
+  ["transferredOut", "transferred out"],
 ];
+
+/** "4 admitted · 120 promoted", without the zeros. */
+const yearCounts = (summary) =>
+  SUMMARY_FIELDS.filter(([key]) => summary?.[key] > 0).map(([key, words]) => `${summary[key]} ${words}`).join("\u00a0· ");
+
+/** One school year in the list: its name and what happened in it. */
+export function YearLine({ name, year }) {
+  const counts = yearCounts(year.summary);
+  return (
+    <li className="flex items-center gap-3 px-4 py-3">
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-ink">{name}</span>
+        {counts && <span className="block text-sm text-muted">{counts}</span>}
+      </span>
+      {year.status === "ACTIVE" && <span className="badge badge-success shrink-0">This year</span>}
+    </li>
+  );
+}
 
 function displayYear(year) {
   return academicYearDisplayLabel(year?.year, {
@@ -224,184 +243,91 @@ export default function AcademicYearManager() {
         />
       )}
 
-      {/* Current year + calendar + promote */}
-      <div className="card p-4 sm:p-5">
-        <h2 className="mb-5 flex items-center gap-2 font-semibold text-ink">
-          <FiCalendar className="text-brand" />
-          Academic Year
-        </h2>
-
-        <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
-          <div className="card p-4">
-            <p className="text-xs font-semibold text-muted">
-              Current session
-            </p>
-            <p className="mt-2 text-2xl font-semibold text-ink">
-              {displayYear(current) || "—"}
-            </p>
-            <p className="mt-1 text-sm text-muted">
-              Next will be {displayYear(data?.upcoming) || "—"} after promotion.
-            </p>
-          </div>
-
+      <section className="card space-y-4 p-4 sm:p-5" aria-labelledby="year-heading">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <label className="mb-2 block text-sm font-medium text-ink">
-              Calendar
-            </label>
-            <select
-              value={calendar}
-              onChange={(e) => setCalendar(e.target.value)}
-              className="input w-full"
-            >
-              <option value="AD">AD (e.g. 2025)</option>
-              <option value="BS">BS (e.g. 2082)</option>
-            </select>
+            <h2 id="year-heading" className="text-sm font-semibold text-muted">School year</h2>
+            <p className="text-2xl font-semibold text-ink">{displayYear(current) || "—"}</p>
           </div>
-
-          <button
-            type="button"
-            onClick={saveCalendar}
-            disabled={savingCalendar || calendar === data?.calendar}
-            className="btn btn-primary inline-flex items-center justify-center gap-2 font-medium transition-colors"
-          >
-            <FiSave />
-            {savingCalendar ? "Saving..." : "Save"}
+          <button type="button" onClick={openPromote} className="btn btn-primary max-sm:w-full">
+            <FiArrowUpCircle aria-hidden /> Promote to {displayYear(data?.upcoming) || "next year"}
           </button>
         </div>
+        <p className="text-sm text-muted">Every student moves up one grade. You choose who repeats before it runs.</p>
 
         {undoInfo?.run?.status === "COMPLETED" && (
-          <div className="card mt-5 flex flex-wrap items-center justify-between gap-3 border-warning-line bg-warning-soft p-4">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-ink">
-                Last promotion: {displayYear(undoInfo.run.fromYear) || undoInfo.run.fromYear.year} →{" "}
-                {displayYear(undoInfo.run.toYear) || undoInfo.run.toYear.year}
-              </p>
-              <p className="mt-1 text-xs text-muted">
-                <AppDate value={undoInfo.run.createdAt} mode="dateTime" /> · {undoInfo.run.summary?.promoted || 0} promoted,{" "}
-                {undoInfo.run.summary?.retained || 0} retained, {undoInfo.run.summary?.graduated || 0} graduated.
-                {undoInfo.available
-                  ? ` Pressed by mistake? Undo puts every student and the school year back as they were (within ${undoInfo.windowDays} days).`
-                  : ` ${undoInfo.blocker}`}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setUndoOpen(true)}
-              disabled={!undoInfo.available || undoing}
-              className="btn btn-secondary inline-flex items-center justify-center gap-2 font-semibold"
-            >
-              <Undo2 aria-hidden /> Undo last promotion
-            </button>
-          </div>
-        )}
-
-        <div className="card mt-5 flex flex-wrap items-center justify-between gap-3 p-4">
-          <div>
-            <p className="text-sm font-semibold text-ink">Promote to next year</p>
-            <p className="mt-1 text-xs text-muted">
-              Move every grade up one level for {displayYear(data?.upcoming) || "the next year"}.
-              You can keep repeating students in their current grade, and the top
-              grade graduates.
+          <div className="rounded-card border border-warning-line bg-warning-soft p-4">
+            <p className="text-sm font-semibold text-ink">
+              Promoted to {displayYear(undoInfo.run.toYear) || undoInfo.run.toYear.year} on <AppDate value={undoInfo.run.createdAt} />
             </p>
-          </div>
-          <button
-            type="button"
-            onClick={openPromote}
-            className="btn btn-primary inline-flex items-center justify-center gap-2 font-semibold transition-colors"
-          >
-            <FiArrowUpCircle />
-            Promote year
-          </button>
-        </div>
-      </div>
-
-      {/* History */}
-      <div className="card p-4 sm:p-5">
-        <h2 className="mb-1 flex items-center gap-2 font-semibold text-ink">
-          <FiClock className="text-warning" />
-          Academic Year History
-        </h2>
-
-        {(data?.history || []).length === 0 ? (
-          <p className="text-sm text-muted">No academic years recorded yet.</p>
-        ) : (
-          <div className="space-y-3">
-            {data.history.map((year) => (
-              <div
-                key={year._id}
-                className="card p-4"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-base font-semibold text-ink">
-                      {displayYear(year)}
-                    </span>
-                    <span
-                      className={`badge badge-neutral inline-flex items-center gap-1 font-semibold ${
-                        year.status === "ACTIVE"
-                          ? "bg-success-soft text-success"
-                          : "bg-surface-2 text-muted"
-                      }`}
-                    >
-                      {year.status === "ACTIVE" ? <FiCheckCircle /> : null}
-                      {year.status === "ACTIVE" ? "Active" : "Closed"}
-                    </span>
-                  </div>
-                  <span className="text-xs text-muted">
-                    <AppDate value={year.startedAt} />
-                    {year.closedAt ? (
-                      <>
-                        {" – "}
-                        <AppDate value={year.closedAt} />
-                      </>
-                    ) : (
-                      ""
-                    )}
-                  </span>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {SUMMARY_FIELDS.map(([key, label]) => (
-                    <span
-                      key={key}
-                      className="badge badge-neutral inline-flex items-center gap-1.5 text-xs"
-                    >
-                      <span className="font-semibold text-ink">
-                        {year.summary?.[key] || 0}
-                      </span>
-                      {label}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
+            <p className="mt-1 text-sm text-body">
+              {undoInfo.available
+                ? `Done by mistake? You can put everything back within ${undoInfo.windowDays} days.`
+                : undoInfo.blocker}
+            </p>
+            {undoInfo.available && (
+              <button type="button" onClick={() => setUndoOpen(true)} disabled={undoing} className="btn btn-secondary mt-3">
+                <Undo2 aria-hidden /> Undo last promotion
+              </button>
+            )}
           </div>
         )}
-      </div>
+
+        <div className="flex items-end gap-2 border-t border-line pt-4">
+          <label className="min-w-0 flex-1 sm:max-w-60">
+            <span className="label">Year written in</span>
+            <select value={calendar} onChange={(e) => setCalendar(e.target.value)} className="input w-full">
+              <option value="BS">B.S. (2083)</option>
+              <option value="AD">A.D. (2026)</option>
+            </select>
+          </label>
+          {calendar !== data?.calendar && (
+            <button type="button" onClick={saveCalendar} disabled={savingCalendar} className="btn btn-primary">
+              {savingCalendar ? "Saving…" : "Save"}
+            </button>
+          )}
+        </div>
+      </section>
+
+      {data?.history?.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-lg">All school years</h2>
+          <ul className="card m-0 list-none divide-y divide-line overflow-hidden p-0">
+            {data.history.map((year) => <YearLine key={year._id} name={displayYear(year)} year={year} />)}
+          </ul>
+        </section>
+      )}
 
       {/* Promotion review modal */}
       {promoteOpen && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
-          <div className="card flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden shadow-pop">
-            <div className="flex items-center justify-between border-b border-line px-5 py-4">
-              <div>
-                <h3 className="font-semibold text-ink">
-                  Promote to {displayYear(preview?.nextYear) || "next year"}
-                </h3>
-                <p className="mt-0.5 text-xs text-muted">
-                  Unchecked students stay in their current grade (repeating). The
-                  top grade graduates.
-                </p>
-              </div>
+        <Modal
+          title={`Promote to ${displayYear(preview?.nextYear) || "next year"}`}
+          about={promoteResult ? "" : "Untick a student who repeats the grade."}
+          size="lg"
+          keepOpen={!promoteResult}
+          onClose={() => setPromoteOpen(false)}
+          footer={promoteResult ? (
+            <button type="button" onClick={() => setPromoteOpen(false)} className="btn btn-primary">Done</button>
+          ) : !previewLoading && (
+            <>
+              <p className="mr-auto text-sm font-normal text-muted">
+                {[[promoteCounts.promote, "go up"], [promoteCounts.retain, "repeat"], [promoteCounts.graduate, "graduate"]]
+                  .filter(([count]) => count > 0).map(([count, words]) => `${count} ${words}`).join("\u00a0· ")}
+              </p>
               <button
                 type="button"
-                onClick={() => setPromoteOpen(false)}
-                className="btn btn-ghost btn-sm font-semibold"
+                onClick={() => {
+                  setConfirmText("");
+                  setConfirmOpen(true);
+                }}
+                disabled={promoting}
+                className="btn btn-primary"
               >
-                Close
+                <FiArrowUpCircle aria-hidden /> Run promotion
               </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto px-5 py-4">
+            </>
+          )}
+        >
               {previewLoading ? (
                 <div className="space-y-3">
                   <div className="skeleton h-16 w-full rounded-control" />
@@ -409,46 +335,15 @@ export default function AcademicYearManager() {
                 </div>
               ) : promoteResult ? (
                 <div className="space-y-4">
-                  <div className="flex flex-col items-center justify-center py-6 text-center">
-                    <div className="relative flex h-24 w-24 items-center justify-center">
-                      <span className="absolute inset-0 rounded-full bg-success" />
-                      <span className="flex h-20 w-20 items-center justify-center rounded-full bg-success shadow-card">
-                        <svg
-                          viewBox="0 0 24 24"
-                          className="h-10 w-10"
-                          fill="none"
-                          stroke="white"
-                          strokeWidth="3"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path className="" d="M5 13l4 4L19 7" />
-                        </svg>
-                      </span>
-                    </div>
-                    <h3 className="mt-5 font-semibold text-ink">
-                      Promoted successfully!
-                    </h3>
-                    <p className="mt-1 text-sm text-muted">
-                      Students advanced to{" "}
-                      {displayYear(promoteResult.nextYear) || "the next session"}.
-                    </p>
-                    <div className="mt-5 flex flex-wrap justify-center gap-2">
-                      <span className="rounded-full bg-success-soft px-3 py-1 text-sm font-semibold text-success">
-                        {promoteResult.summary.promoted} promoted
-                      </span>
-                      <span className="rounded-full bg-warning-soft px-3 py-1 text-sm font-semibold text-warning">
-                        {promoteResult.summary.retained} retained
-                      </span>
-                      <span className="rounded-full bg-brand-soft px-3 py-1 text-sm font-semibold text-brand-strong">
-                        {promoteResult.summary.graduated} graduated
-                      </span>
-                    </div>
+                  <div className="py-6 text-center">
+                    <CircleCheck className="mx-auto h-14 w-14 text-success" aria-hidden />
+                    <h3 className="mt-4">{displayYear(promoteResult.nextYear) || "The new year"} has started</h3>
+                    <p className="mt-1 text-sm text-muted">{yearCounts(promoteResult.summary)}</p>
                   </div>
                   {promoteResult.failures?.length > 0 && (
                     <div className="rounded-card border border-warning-line bg-warning-soft p-4">
                       <p className="text-sm font-semibold text-warning">
-                        {promoteResult.failures.length} student(s) need attention
+                        {promoteResult.failures.length} {promoteResult.failures.length === 1 ? "student needs" : "students need"} attention
                       </p>
                       <ul className="mt-2 space-y-1 text-xs text-warning">
                         {promoteResult.failures.map((f) => (
@@ -462,8 +357,7 @@ export default function AcademicYearManager() {
                 </div>
               ) : preview && preview.totalStudents === 0 ? (
                 <p className="text-sm text-muted">
-                  No active students to promote. Running this will simply open{" "}
-                  {displayYear(preview?.nextYear)}.
+                  There are no students to move up. This only opens {displayYear(preview?.nextYear)}.
                 </p>
               ) : (
                 <div className="space-y-4">
@@ -498,7 +392,7 @@ export default function AcademicYearManager() {
                               }
                               className="text-xs font-semibold text-brand hover:text-brand-strong"
                             >
-                              {allRetained ? "Promote all" : "Retain all"}
+                              {allRetained ? "Tick all" : "Untick all"}
                             </button>
                           </div>
                           <div className="mt-3 grid gap-1.5 sm:grid-cols-2">
@@ -507,7 +401,7 @@ export default function AcademicYearManager() {
                               return (
                                 <label
                                   key={s.id}
-                                  className="btn btn-ghost btn-sm flex cursor-pointer items-center gap-2"
+                                  className="flex min-h-10 cursor-pointer items-center gap-2 rounded-control px-2 text-sm text-ink hover:bg-surface-2"
                                 >
                                   <input
                                     type="checkbox"
@@ -535,58 +429,13 @@ export default function AcademicYearManager() {
                     })}
                 </div>
               )}
-            </div>
-
-            {!promoteResult && !previewLoading && (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-4">
-                <p className="text-xs text-muted">
-                  <span className="font-semibold text-success">
-                    {promoteCounts.promote}
-                  </span>{" "}
-                  promote ·{" "}
-                  <span className="font-semibold text-warning">
-                    {promoteCounts.retain}
-                  </span>{" "}
-                  retain ·{" "}
-                  <span className="font-semibold text-brand-strong">
-                    {promoteCounts.graduate}
-                  </span>{" "}
-                  graduate
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setConfirmText("");
-                    setConfirmOpen(true);
-                  }}
-                  disabled={promoting}
-                  className="btn btn-primary inline-flex items-center gap-2 font-semibold transition-colors"
-                >
-                  <FiArrowUpCircle />
-                  Run promotion
-                </button>
-              </div>
-            )}
-
-            {promoteResult && (
-              <div className="flex justify-end border-t border-line px-5 py-4">
-                <button
-                  type="button"
-                  onClick={() => setPromoteOpen(false)}
-                  className="btn btn-primary inline-flex items-center gap-2 font-semibold transition-colors"
-                >
-                  Done
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+        </Modal>
       )}
 
       <ConfirmDialog
         open={confirmOpen}
         title={`Promote to ${nextYearLabel || "next year"}?`}
-        message={`This advances the school year, moves ${promoteCounts.promote} students up, keeps ${promoteCounts.retain} repeating and graduates ${promoteCounts.graduate}. If it was a mistake, "Undo last promotion" puts everything back within 30 days, as long as nothing has been recorded in the new year.`}
+        message={`${promoteCounts.promote} students go up${promoteCounts.retain ? `, ${promoteCounts.retain} repeat` : ""}${promoteCounts.graduate ? `, ${promoteCounts.graduate} graduate` : ""}. You can undo this within 30 days, as long as nothing has been recorded in the new year.`}
         confirmLabel="Yes, promote"
         tone="warning"
         busy={promoting}

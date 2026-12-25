@@ -22,7 +22,6 @@ export default function ParentFeedbackPage() {
         audience="parent"
         t={t}
         studentId={selectedChildId}
-        schoolName={selectedChild?.school?.name || ""}
       />
     </div>
   );

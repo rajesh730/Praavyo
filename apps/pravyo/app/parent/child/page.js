@@ -96,7 +96,7 @@ function ParentChildPortfolio() {
         </h1>
         <p className="text-sm text-muted">
           {child.grade}
-          {child.grade && child.school?.name ? " · " : ""}
+          {child.grade && child.school?.name ? "\u00a0· " : ""}
           {child.school?.name}
         </p>
       </header>
@@ -166,7 +166,7 @@ function ParentChildPortfolio() {
                         locale: t.locale, calendar,
                         relative: false,
                       })}
-                      {" · "}
+                      {"\u00a0· "}
                       {achievement.schoolName}
                     </p>
                     {achievement.verified ? (
@@ -213,13 +213,11 @@ function ParentChildPortfolio() {
                         locale: t.locale, calendar,
                         relative: false,
                       })}
-                      {" · "}
+                      {"\u00a0· "}
                       {writing.schoolName}
                     </p>
                     {writing.teacherReviewed ? (
-                      <p className="badge badge-brand mt-1.5 inline-block font-medium">
-                        {t("child.teacherReviewed")}
-                      </p>
+                      <span className="badge badge-brand mt-1.5">{t("child.teacherReviewed")}</span>
                     ) : null}
                     <MagazineBadge writing={writing} t={t} />
                   </div>
@@ -270,7 +268,7 @@ function ParentChildPortfolio() {
                         locale: t.locale, calendar,
                         relative: false,
                       })}
-                      {" · "}
+                      {"\u00a0· "}
                       {certificate.schoolName}
                     </p>
                     {certificate.certificateCode ? (
@@ -331,7 +329,7 @@ function MagazineBadge({ writing, t }) {
             ? t("child.magazinePublished")
             : t("child.magazineSelected")}
           {writing.magazineIssue?.title
-            ? ` · ${writing.magazineIssue.title}`
+            ? `\u00a0· ${writing.magazineIssue.title}`
             : ""}
         </span>
       ) : null}
@@ -357,7 +355,7 @@ function ProfileTab({ child, schoolsAttended, calendar, t }) {
       </section>
 
       <section className="card p-4">
-        <h2 className="mb-3 font-semibold text-muted">
+        <h2 className="mb-3 font-semibold text-ink">
           {t("child.schoolsAttended")}
         </h2>
         <ol className="space-y-3">
@@ -380,7 +378,7 @@ function ProfileTab({ child, schoolsAttended, calendar, t }) {
                       : academicYearDisplayLabel(entry.academicYear, { calendar }),
                   ]
                     .filter(Boolean)
-                    .join(" · ")}
+                    .join("\u00a0· ")}
                 </p>
                 <p className="text-xs text-muted">
                   {formatParentDate(entry.startedAt, {

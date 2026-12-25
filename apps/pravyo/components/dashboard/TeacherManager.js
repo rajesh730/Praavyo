@@ -1,25 +1,28 @@
 "use client";
 
-import PhoneFilters from "@/components/common/PhoneFilters";
 import { useState, useEffect, useCallback, useRef } from "react";
+import ListTabs from "@pravyo/ui/listTabs";
+import OptionsMenu from "@pravyo/ui/optionsMenu";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Download as FaDownload, Plus as FaPlus, QrCode, Search as FaSearch, Upload as FaUpload, Settings2, X } from "lucide-react";
+import { Download as FaDownload, Plus as FaPlus, QrCode, Upload as FaUpload, Settings2 } from "lucide-react";
 import { TableSkeleton } from "@/components/shared/Skeletons";
 import PaginationControls from "@/components/shared/PaginationControls";
 import EmptyState from "@/components/shared/EmptyState";
+import ListSearch from "@/components/shared/ListSearch";
 import RowToggle from "@/components/shared/RowToggle";
 import AppDate from "@/components/common/AppDate";
 import AlertBanner from "@/components/ui/AlertBanner";
 import TeacherDetailPanel, { describeAssignments } from "@/components/dashboard/TeacherDetailPanel";
 import TeacherLoginCardDialog from "@/components/dashboard/TeacherLoginCardDialog";
 
-const FILTERS = [
-  { id: "CURRENT", label: "Current", count: (c) => c.ACTIVE + c.INACTIVE },
-  { id: "ACTIVE", label: "Active", count: (c) => c.ACTIVE },
-  { id: "INACTIVE", label: "Inactive", count: (c) => c.INACTIVE },
-  { id: "LEFT", label: "Left", count: (c) => c.LEFT },
+/** "Current" is everyone still here; those who left are not in it. */
+const statusTabs = (counts) => [
+  { key: "ALL", label: "Current", count: counts.ACTIVE + counts.INACTIVE },
+  { key: "ACTIVE", label: "Active", count: counts.ACTIVE },
+  { key: "INACTIVE", label: "Inactive", count: counts.INACTIVE },
+  { key: "LEFT", label: "Left", count: counts.LEFT, outside: true },
 ];
 
 const STATUS_BADGE = {
@@ -38,6 +41,9 @@ const EMPLOYMENT_OPTIONS = [
   { value: "PART_TIME", label: "Part time" },
   { value: "CONTRACT", label: "Contract" },
 ];
+
+// Fewer than this are found faster by looking than by searching.
+const FEW = 8;
 
 const initialsFor = (name = "Teacher") =>
   name.split(" ").filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "TR";
@@ -159,20 +165,19 @@ export default function TeacherManager() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <h1 className="font-semibold text-ink">Teachers</h1>
-        </div>
-        <div className="page-actions flex flex-wrap items-center gap-2">
-          <Link href="/school/dashboard?tab=register-teacher&mode=bulk" className="btn btn-secondary inline-flex items-center justify-center gap-2">
-            <FaUpload /> Import
-          </Link>
-          <button type="button" onClick={handleExportCsv} className="btn btn-secondary inline-flex items-center justify-center gap-2">
-            <FaDownload /> Export CSV
-          </button>
-          <Link href="/school/dashboard?tab=register-teacher" className="btn btn-primary inline-flex items-center justify-center gap-2">
-            <FaPlus /> Add teacher
-          </Link>
+      <div className="flex items-center justify-between gap-2">
+        <h1>Teachers</h1>
+        <div className="flex shrink-0 gap-2">
+          <Link href="/school/dashboard?tab=register-teacher" className="btn btn-primary"><FaPlus aria-hidden /> Add teacher</Link>
+          <OptionsMenu
+            label="More for teachers"
+            title="Teachers"
+            className="btn-icon btn-secondary"
+            options={[
+              { label: "Add many (CSV file)", icon: FaUpload, href: "/school/dashboard?tab=register-teacher&mode=bulk" },
+              { label: "Export this page (CSV)", icon: FaDownload, onSelect: handleExportCsv },
+            ]}
+          />
         </div>
       </div>
 
@@ -185,93 +190,39 @@ export default function TeacherManager() {
         />
       )}
 
-      <div className="card space-y-3 p-3">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="grid grid-cols-4 gap-1 sm:flex sm:flex-wrap" role="tablist" aria-label="Teacher status">
-            {FILTERS.map((filter) => (
-              <button
-                key={filter.id}
-                type="button"
-                role="tab"
-                aria-selected={status === filter.id}
-                onClick={() => setStatus(filter.id)}
-                className={`btn btn-sm max-sm:px-1 ${status === filter.id ? "btn-primary" : "btn-ghost"}`}
-              >
-                {filter.label} <span className="ml-1 opacity-75">{filter.count(counts)}</span>
-              </button>
-            ))}
-          </div>
-          <div className="relative lg:w-80">
-            <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-            <input
-              type="text"
-              placeholder="Search name, username, email, phone"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="input w-full pl-11 pr-4"
-            />
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
-          <PhoneFilters className="col-span-2" active={[grade, responsibility, subject, employment].filter(Boolean).length}>
-          <select
-            value={grade}
-            onChange={(event) => {
-              const next = event.target.value;
-              setGrade(next);
-              if (subject && next && !filterOptions.subjects.some((entry) => entry.title === subject && entry.grades.includes(next))) setSubject("");
-            }}
-            className="input"
-            aria-label="Filter by grade"
-          >
-            <option value="">All grades</option>
-            {filterOptions.grades.map((value) => <option key={value} value={value}>{value}</option>)}
-          </select>
-          <select
-            value={responsibility}
-            onChange={(event) => {
-              setResponsibility(event.target.value);
-              if (event.target.value !== "SUBJECT_TEACHER") setSubject("");
-            }}
-            className="input"
-            aria-label="Filter by responsibility"
-          >
-            <option value="">All roles</option>
-            {RESPONSIBILITY_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-          <select
-            value={subject}
-            onChange={(event) => {
-              setSubject(event.target.value);
-              if (event.target.value) setResponsibility("SUBJECT_TEACHER");
-            }}
-            className="input"
-            aria-label="Filter by subject"
-            disabled={subjectChoices.length === 0}
-          >
-            <option value="">All subjects</option>
-            {subjectChoices.map((entry) => <option key={entry.title} value={entry.title}>{entry.title}</option>)}
-          </select>
-          <select
-            value={employment}
-            onChange={(event) => setEmployment(event.target.value)}
-            className="input"
-            aria-label="Filter by employment type"
-          >
-            <option value="">All job types</option>
-            {EMPLOYMENT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-          <button
-            type="button"
-            onClick={clearFilters}
-            disabled={!filtered}
-            className="btn btn-secondary max-lg:col-span-2 inline-flex items-center justify-center gap-2"
-          >
-            <X size={14} aria-hidden /> Clear filters
-          </button>
-          </PhoneFilters>
-        </div>
-      </div>
+      <ListTabs label="Teacher status" tabs={statusTabs(counts)} active={status === "CURRENT" ? "ALL" : status} onChange={(key) => setStatus(key === "ALL" ? "CURRENT" : key)} />
+      {(filtered || counts.ACTIVE + counts.INACTIVE + counts.LEFT > FEW) && (
+        <ListSearch
+          label="Search teachers"
+          search={search}
+          onSearch={setSearch}
+          onClear={clearFilters}
+          selects={[
+            {
+              name: "All grades", value: grade, options: filterOptions.grades.map((name) => [name, name]),
+              onChange: (next) => {
+                setGrade(next);
+                if (subject && next && !filterOptions.subjects.some((entry) => entry.title === subject && entry.grades.includes(next))) setSubject("");
+              },
+            },
+            {
+              name: "All roles", value: responsibility, options: RESPONSIBILITY_OPTIONS.map((option) => [option.value, option.label]),
+              onChange: (next) => {
+                setResponsibility(next);
+                if (next !== "SUBJECT_TEACHER") setSubject("");
+              },
+            },
+            {
+              name: "All subjects", value: subject, options: subjectChoices.map(({ title }) => [title, title]),
+              onChange: (next) => {
+                setSubject(next);
+                if (next) setResponsibility("SUBJECT_TEACHER");
+              },
+            },
+            { name: "All job types", value: employment, onChange: setEmployment, options: EMPLOYMENT_OPTIONS.map((option) => [option.value, option.label]) },
+          ]}
+        />
+      )}
 
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
@@ -366,16 +317,15 @@ export default function TeacherManager() {
         </div>
 
         {!loading && teachers.length > 0 && (
-          <div className="border-t border-line p-4">
-            <PaginationControls
-              currentPage={pagination.page}
-              totalPages={pagination.totalPages}
-              onPageChange={(page) => fetchTeachers(page)}
-              totalItems={pagination.totalTeachers}
-              start={pagination.start}
-              end={pagination.end}
-            />
-          </div>
+          <PaginationControls
+            inCard
+            currentPage={pagination.page}
+            totalPages={pagination.totalPages}
+            onPageChange={(page) => fetchTeachers(page)}
+            totalItems={pagination.totalTeachers}
+            start={pagination.start}
+            end={pagination.end}
+          />
         )}
       </div>
 

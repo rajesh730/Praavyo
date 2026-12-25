@@ -98,7 +98,7 @@ function JourneyNode({ entry, groupSchool, calendar, t }) {
         {entry.placement && entry.type === "ACHIEVEMENT" ? (
           <p className="mt-0.5 text-sm font-semibold text-warning">
             {entry.placement}
-            {entry.eventTitle ? ` · ${entry.eventTitle}` : ""}
+            {entry.eventTitle ? `\u00a0· ${entry.eventTitle}` : ""}
           </p>
         ) : null}
 

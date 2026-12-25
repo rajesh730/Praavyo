@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Download as FaDownload, Printer as FaPrint } from 'lucide-react';
 import { answerPdfRequest, downloadSheets } from '@pravyo/cas/lib/client/pdfDownload';
+import { showMessage } from '@pravyo/ui/dialogs';
 
 const sheets = () => document.querySelectorAll('main .cas-a4');
+const tellFailure = (error) => showMessage({ title: 'The PDF could not be made', message: error.message });
 
 /**
  * Screen-only controls for the many-card print page.
@@ -32,7 +34,7 @@ export default function ResultsPrintToolbar({ lang, count, autoPrint, autoDownlo
   useEffect(() => {
     if (!autoDownload || answered.current) return;
     answered.current = true;
-    answerPdfRequest(sheets(), fileName).catch((error) => window.alert(error.message));
+    answerPdfRequest(sheets(), fileName).catch(tellFailure);
   }, [autoDownload, fileName]);
 
   async function download() {
@@ -40,7 +42,7 @@ export default function ResultsPrintToolbar({ lang, count, autoPrint, autoDownlo
     try {
       await downloadSheets(sheets(), fileName);
     } catch (error) {
-      window.alert(error.message);
+      tellFailure(error);
     } finally {
       setDownloading(false);
     }

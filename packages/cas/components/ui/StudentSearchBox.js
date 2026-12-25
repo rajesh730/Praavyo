@@ -103,23 +103,23 @@ export default function StudentSearchBox({
         aria-activedescendant={open && active >= 0 ? `${listId}-${active}` : undefined}
         autoComplete="off"
         value={shown}
-        placeholder={placeholder || t('Type a name or roll, or pick a student', 'नाम वा रोल लेख्नुहोस्, वा विद्यार्थी छान्नुहोस्')}
-        className="w-full pl-9 pr-16"
+        placeholder={placeholder || t('Name or roll', 'नाम वा रोल')}
+        className="w-full pl-9 pr-20"
         onFocus={() => setOpen(true)}
         onClick={() => setOpen(true)}
         onBlur={() => { setOpen(false); setDraft(null); setActive(-1); }}
         onChange={(event) => { setDraft(event.target.value); setOpen(true); setActive(event.target.value.trim() ? 0 : -1); }}
         onKeyDown={onKeyDown}
       />
-      <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
+      <div className="absolute inset-y-0 right-0 flex items-center">
         {(shown || studentId) && (
-          <button type="button" className="rounded p-1 text-subtle hover:text-ink" aria-label={t('Clear', 'हटाउनुहोस्')} onMouseDown={(event) => event.preventDefault()} onClick={clear}>
+          <button type="button" className="grid h-full w-9 place-items-center text-subtle hover:text-ink" aria-label={t('Clear', 'हटाउनुहोस्')} onMouseDown={(event) => event.preventDefault()} onClick={clear}>
             <X size={15} />
           </button>
         )}
         <button
           type="button"
-          className="rounded p-1 text-subtle hover:text-ink"
+          className="grid h-full w-10 place-items-center text-subtle hover:text-ink"
           aria-label={t('Show students', 'विद्यार्थी देखाउनुहोस्')}
           tabIndex={-1}
           onMouseDown={(event) => event.preventDefault()}
@@ -168,7 +168,7 @@ function Option({ id, active, selected = false, onPick, onHover, children }) {
       id={id}
       role="option"
       aria-selected={selected}
-      className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 ${active ? 'bg-brand-soft' : ''} ${selected ? 'font-semibold text-brand' : 'text-ink'}`}
+      className={`flex min-h-11 cursor-pointer items-center gap-2 px-3 py-1.5 sm:min-h-0 ${active ? 'bg-brand-soft' : ''} ${selected ? 'font-semibold text-brand' : 'text-ink'}`}
       onMouseDown={(event) => event.preventDefault()}
       onMouseEnter={onHover}
       onClick={onPick}

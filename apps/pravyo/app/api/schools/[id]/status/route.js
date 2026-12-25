@@ -107,7 +107,7 @@ export async function PUT(req, { params }) {
                 actor: actorFrom(session),
                 school: { id: user._id, name: user.schoolName },
                 target: { type: 'School', id: user._id, name: user.schoolName },
-                summary: `${STATUS_WORDS[status] || 'Changed'} ${user.schoolName || 'school'} (${previous.status} → ${status})`,
+                summary: `${STATUS_WORDS[status] || 'Changed'} ${user.schoolName || 'school'}`,
                 details: { from: previous.status, to: status },
                 req,
             });
@@ -309,7 +309,7 @@ export async function DELETE(req, { params }) {
             actor: actorFrom(session),
             school: { id: schoolId, name: school.schoolName },
             target: { type: 'School', id: schoolId, name: school.schoolName },
-            summary: `Deleted ${school.schoolName || 'school'} (${school.email || 'no email'}, was ${school.status})`,
+            summary: `Deleted ${school.schoolName || 'school'} (${school.email || 'no email'})`,
             details: { email: school.email || '', status: school.status || '' },
             req,
         });

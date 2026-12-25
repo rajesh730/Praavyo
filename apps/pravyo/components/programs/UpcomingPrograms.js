@@ -41,7 +41,7 @@ export default function UpcomingPrograms({ manageHref, className = "" }) {
               <span className="flex items-center gap-1 text-xs text-muted">
                 <CalendarDays aria-hidden size={12} />
                 <AppDate value={program.date} mode="dateTime" />
-                {" · "}
+                {"\u00a0· "}
                 {program.performances.length} performance{program.performances.length === 1 ? "" : "s"}, {program.performerCount} student{program.performerCount === 1 ? "" : "s"}
               </span>
             </span>

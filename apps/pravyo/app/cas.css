@@ -102,7 +102,7 @@
 .cas-book-identity { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--color-line); padding-bottom: .75rem; }
 .cas-book-identity strong { color: var(--color-ink); font-size: var(--text-lg); }
 .cas-book-identity span, .cas-book-date-note, .cas-book-secondary, .cas-book-attempt { color: var(--color-muted); font-size: var(--text-xs); }
-.cas-book-heading, .cas-book-theme-bar, .cas-book-theme-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.cas-book-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
 .cas-book-heading h2 { margin: 0; font-size: var(--text-lg); }
 .cas-book-date-note { margin: .25rem 0 .625rem; }
 .cas-book-recommendation { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem .75rem; margin: .375rem 0 .75rem; border: 1px solid var(--color-line); border-radius: var(--radius-control); background: var(--color-surface-2); padding: .5rem .75rem; color: var(--color-muted); font-size: var(--text-xs); }
@@ -118,6 +118,7 @@
 .cas-book-table .cas-book-total { font-weight: 700; white-space: nowrap; }
 .cas-book-table tbody td:has(.cas-book-input) { padding: .2rem; vertical-align: middle; }
 .cas-book-table .cas-book-input { width: 100%; min-height: 2.25rem; margin: 0; border: 1px solid transparent; border-radius: .375rem; background: transparent; padding: .25rem; box-shadow: none; color: var(--color-ink); font-size: var(--text-xs); }
+.cas-book-table .cas-book-day { display: flex; align-items: center; gap: .375rem; text-align: left; }
 .cas-book-table .cas-book-input:enabled:hover, .cas-book-table .cas-book-input:focus { border-color: var(--color-brand-line); background: var(--color-brand-soft); }
 .cas-book-table .cas-book-input:disabled { opacity: 1; background: transparent; color: var(--color-muted); -webkit-text-fill-color: var(--color-muted); }
 .cas-book-table tbody tr:hover { background: transparent; }
@@ -137,9 +138,6 @@
 .cas-book-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin: 1rem 0 .75rem; }
 @media (max-width: 1023px) { .cas-book-actions.action-bar { flex-wrap: nowrap; margin: 0; } }
 .cas-book-actions p { margin: 0; color: var(--color-muted); font-size: var(--text-xs); }
-.cas-book-theme + .cas-book-theme { margin-top: 1.25rem; border-top: 1px dashed var(--color-line-strong); padding-top: 1.25rem; }
-.cas-book-theme-bar > div, .cas-book-theme-footer > div { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.cas-book-theme-editing { margin-inline: -.5rem; border: 1px solid var(--color-brand-line); border-radius: var(--radius-card); background: #f7f9fe; padding: .625rem; }
 .cas-book-table tr.cas-book-row-editing > * { background: #f4f7fd; }
 .cas-book-table .cas-book-row-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem; }
 .cas-book-table .cas-book-row-actions button, .cas-book-table .cas-book-entry-remove { display: inline-grid; min-width: 2rem; min-height: 2rem; place-items: center; border-radius: .375rem; color: var(--color-muted); font-size: var(--text-xs); }
@@ -158,12 +156,6 @@
 
 /* --------------------------------------------------- result review */
 .cas-results-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }
-.cas-results-tabs { display: inline-flex; max-width: 100%; gap: .125rem; overflow-x: auto; border-radius: var(--radius-control); background: #edf0f5; padding: .1875rem; scrollbar-width: none; }
-.cas-results-tab { display: inline-flex; height: 2rem; align-items: center; gap: .375rem; border-radius: .375rem; padding: 0 .75rem; color: var(--color-muted); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
-.cas-results-tab span { min-width: 1.25rem; border-radius: 999px; background: rgb(15 23 42 / .06); padding: 0 .375rem; font-size: var(--text-2xs); line-height: 1.125rem; text-align: center; }
-.cas-results-tab:hover { color: var(--color-ink); }
-.cas-results-tab[aria-selected="true"] { background: var(--color-surface); color: var(--color-ink); box-shadow: 0 1px 2px rgb(15 23 42 / .08); }
-.cas-results-tab[aria-selected="true"] span { background: var(--color-brand-soft); color: var(--color-brand-strong); }
 .cas-results-search { display: flex; flex: 1 1 14rem; max-width: 20rem; align-items: center; gap: .5rem; border: 1px solid var(--color-line-strong); border-radius: var(--radius-control); background: var(--color-surface); padding: 0 .75rem; color: var(--color-subtle); }
 .cas-results-search:focus-within { border-color: var(--color-brand); box-shadow: var(--ring); }
 .cas-results-search input { width: 100%; min-height: calc(var(--control-h) - 2px); border: 0; background: transparent; padding: 0; box-shadow: none !important; }
@@ -184,9 +176,6 @@
 .cas-result-card-sheet { background: var(--color-surface-2); padding: 1rem .75rem; }
 .cas-result-card-sheet .cas-a4 { box-shadow: none; }
 @media (max-width: 639px) {
-  .cas-result-actions { width: 100%; margin-left: 0; }
-  .cas-result-actions button { flex: 1; height: 2.5rem; }
-  .cas-result-actions button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .cas-results-search { max-width: none; }
 }
 
@@ -199,6 +188,7 @@
 .card-page-head h1 { font-size: var(--text-lg); font-weight: 600; }
 .card-page-head p { margin-top: .25rem; font-size: var(--text-sm); color: var(--color-muted); }
 .card-page-missing { max-width: 22rem; margin: 2rem auto; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-surface); padding: 1.25rem; text-align: center; }
+.card-page-missing svg { margin: 0 auto; }
 .card-page-missing h1 { margin-top: .5rem; font-weight: 600; }
 .card-page-missing p { margin-top: .5rem; font-size: var(--text-sm); color: var(--color-muted); }
 .card-sheet > * + * { margin-top: 1rem; }
@@ -246,7 +236,7 @@
   .cas-a4-scale .cas-a4 + .cas-a4 { margin-top: 0; }
   .cas-book-scroll, .cas-result-card-sheet { overflow: visible; }
   .cas-book-table { min-width: 0; font-size: 9pt; }
-  .cas-book-actions, .cas-book-theme-bar > div:last-child, .cas-book-theme-footer { display: none; }
+  .cas-book-actions { display: none; }
   .cas-book-table tr, .cas-a4 tr { break-inside: avoid; }
   .no-print { display: none !important; }
 }

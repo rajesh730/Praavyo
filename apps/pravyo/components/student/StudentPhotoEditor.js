@@ -60,7 +60,6 @@ export default function StudentPhotoEditor() {
               purpose="PROFILE_PHOTO"
               label={hasPhoto ? "Change photo" : "Add a photo"}
               maxEdge={640}
-              hint=""
               buttonClassName="btn btn-secondary btn-sm inline-flex items-center gap-2"
               onChange={(asset) => asset && send({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ assetId: asset.id }) })}
             />

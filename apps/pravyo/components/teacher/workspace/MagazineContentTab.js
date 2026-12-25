@@ -1,11 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pencil, X } from 'lucide-react';
 import AlertBanner from '@/components/ui/AlertBanner';
 import LoadingState from '@/components/ui/LoadingState';
-import WritingContent from '@/components/writing/WritingContent';
-import { WritingCover, WritingTags } from '@/components/writing/WritingMedia';
+import WritingReader, { writerLine } from '@/components/writing/WritingReader';
 import WritingEditForm from '@/components/school/WritingEditForm';
 import PublishingTable, { PlacementSwitch } from '@/components/school/PublishingTable';
 
@@ -118,17 +116,13 @@ export default function MagazineContentTab() {
           <div className="mb-2 flex items-center justify-between gap-3">
             <h3 className="font-semibold text-ink">Student writing ({sentWriting.length})</h3>
           </div>
-          <div role="tablist" aria-label="Class writing selection" className="mb-3 flex border-b border-line">
-            <button type="button" role="tab" aria-selected={curationView === 'review'} onClick={() => setCurationView('review')}
-              className={`relative px-3 py-3 text-sm font-semibold ${curationView === 'review' ? 'text-brand-strong' : 'text-muted hover:text-ink'}`}>
-              To review ({writingToReview.length})
-              {curationView === 'review' && <span aria-hidden className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-brand" />}
-            </button>
-            <button type="button" role="tab" aria-selected={curationView === 'selected'} onClick={() => setCurationView('selected')}
-              className={`relative px-3 py-3 text-sm font-semibold ${curationView === 'selected' ? 'text-brand-strong' : 'text-muted hover:text-ink'}`}>
-              Selected ({selectedWriting.length})
-              {curationView === 'selected' && <span aria-hidden className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-brand" />}
-            </button>
+          <div role="tablist" aria-label="Class writing selection" className="tabs mb-3">
+            {[['review', 'To review', writingToReview.length], ['selected', 'Selected', selectedWriting.length]].map(([id, name, count]) => (
+              <button key={id} type="button" role="tab" aria-selected={curationView === id} onClick={() => setCurationView(id)} className="tab">
+                {name}
+                {count > 0 && <span className="font-medium text-muted">{count}</span>}
+              </button>
+            ))}
           </div>
           {visibleWriting.length ? <PublishingTable
             rows={visibleWriting}
@@ -143,26 +137,21 @@ export default function MagazineContentTab() {
       </>}
 
       {selectedArticle && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4">
-          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-card bg-surface p-4 shadow-pop sm:p-5">
-            <div className="flex items-start justify-between gap-4">
-              <div><h3 className="font-semibold text-ink">{selectedArticle.title}</h3><p className="mt-1 text-sm text-muted">{selectedArticle.authorStudent?.name} · {selectedArticle.authorStudent?.grade}</p></div>
-              <div className="flex items-center gap-2">
-                {!editing && selectedIssue?.acceptingSubmissions && !selectedArticle.isMagazinePublished && <button type="button" onClick={() => setEditing(true)} className="btn btn-secondary btn-sm"><Pencil size={15} aria-hidden /> Edit</button>}
-                <button type="button" onClick={() => { setSelectedArticle(null); setEditing(false); }} className="btn btn-ghost btn-sm" aria-label="Close writing"><X size={16} aria-hidden /></button>
-              </div>
-            </div>
-            {editing ? <WritingEditForm article={selectedArticle} endpoint="/api/teacher/magazine" onCancel={() => setEditing(false)} onSaved={(saved, message) => { setSelectedArticle((current) => ({ ...current, ...saved })); setEditing(false); setSuccess(message || 'Changes saved'); void load(); }} /> : <>
-              <WritingCover coverImage={selectedArticle.coverImage} title={selectedArticle.title} className="mt-5 border border-line" imageClassName="h-auto max-h-[26rem] w-full object-contain" showCaption />
-              <WritingTags tags={selectedArticle.tags} className="mt-4" />
-              <WritingContent content={selectedArticle.content} className="mt-5 rounded-control border border-line bg-surface-2 p-4 text-sm leading-7 text-ink" />
-              {selectedIssue?.acceptingSubmissions && !selectedArticle.isMagazinePublished && <div className="mt-5 flex items-center justify-end gap-3 border-t border-line pt-4 text-sm font-semibold text-ink">
+        <WritingReader
+          writing={selectedArticle}
+          about={writerLine(selectedArticle)}
+          onClose={() => { setSelectedArticle(null); setEditing(false); }}
+          editor={editing && <WritingEditForm article={selectedArticle} endpoint="/api/teacher/magazine" onCancel={() => setEditing(false)} onSaved={(saved, message) => { setSelectedArticle((current) => ({ ...current, ...saved })); setEditing(false); setSuccess(message || 'Changes saved'); void load(); }} />}
+          footer={selectedIssue?.acceptingSubmissions && !selectedArticle.isMagazinePublished && (
+            <>
+              <span className="inline-flex items-center gap-3">
                 School review
                 <PlacementSwitch on={Boolean(selectedArticle.classTeacherSelectedAt)} busy={busyId === selectedArticle.id} label={`School review selection for ${selectedArticle.title}`} onText="Selected" offText="Select" onToggle={() => updateSelection(selectedArticle, selectedArticle.classTeacherSelectedAt ? 'UNSELECT_FOR_SCHOOL' : 'SELECT_FOR_SCHOOL')} />
-              </div>}
-            </>}
-          </div>
-        </div>
+              </span>
+              <button type="button" onClick={() => setEditing(true)} className="btn btn-secondary">Edit</button>
+            </>
+          )}
+        />
       )}
     </div>
   );

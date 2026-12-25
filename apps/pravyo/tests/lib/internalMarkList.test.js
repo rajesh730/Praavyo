@@ -39,3 +39,22 @@ it("shows NG as plain text once marks are locked", () => {
   expect(html).toContain("NG");
   expect(html).not.toContain("<button");
 });
+
+describe("choosing the subject", () => {
+  const some = (count) => Array.from({ length: count }, (_, at) => ({ ...subject, id: `s${at}`, titleEn: `Subject ${at + 1}` }));
+  const pick = (count) => { const subjects = some(count); return draw({ subjects, subject: subjects[0] }); };
+
+  it("has a button each for a few subjects", () => {
+    expect(pick(3).match(/>Subject \d<\/button>/g)).toHaveLength(3);
+    expect(pick(3)).not.toContain("<select");
+  });
+
+  it("has one list for many, so the marks stay near the top and none is hidden at the side", () => {
+    expect(pick(9).match(/<option/g)).toHaveLength(9);
+    expect(pick(9)).not.toMatch(/>Subject \d<\/button>/);
+  });
+
+  it("asks nothing when there is only one", () => {
+    expect(pick(1)).not.toMatch(/<select|>Subject \d<\/button>/);
+  });
+});

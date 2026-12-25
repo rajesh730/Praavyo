@@ -26,7 +26,7 @@ it("counts only this organisation's own work, and adds up new students", async (
 
   const result = await getWorkIndicators({ user: { id: "o1", role: "ORGANIZER" } });
   const count = (key) => (result.indicators || result)[key]?.count || 0;
-  expect(["results", "newStudents", "attendance", "acceptedStudents", "events", "trainings", "talent"].map((key) => count(`organizer.${key}`))).toEqual([2, 7, 3, 1, 3, 3, 1]);
+  expect(["results", "newStudents", "attendance", "acceptedStudents", "events", "trainings"].map((key) => count(`organizer.${key}`))).toEqual([2, 7, 3, 1, 3, 3]);
   Event.countDocuments.mock.calls.forEach(([query]) => expect(query).toMatchObject({ ownerType: "ORGANIZER", ownerId: "o1" }));
   expect(TrainingRegistration.countDocuments.mock.calls[0][0].training).toEqual({ $in: ["t1"] });
 });

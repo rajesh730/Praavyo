@@ -86,8 +86,10 @@ self.addEventListener("push", (event) => {
         await self.registration.showNotification(payload.title || "Praavyo", {
           body: payload.body || "You have a new update.",
           // The school's logo for school activity, else the Praavyo logo.
-          icon: payload.icon || "/pravyo-icon.png?v=2",
-          badge: "/apple-icon.png?v=2",
+          icon: payload.icon || "/app-icon-192.png",
+          // The status bar draws only this picture's shape: a white mark on
+          // nothing. A solid icon would show there as a plain square.
+          badge: "/notification-badge.png",
           // Unique per notice, so each one is its own entry in the tray.
           tag: payload.tag || `pravyo-${Date.now()}`,
           silent: false,

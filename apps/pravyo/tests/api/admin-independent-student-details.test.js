@@ -84,11 +84,13 @@ it("lists one student's public writing only", async () => {
 it("draws every tab", async () => {
   const { data } = await (await open()).json();
   const draw = (tab, extra) => renderToStaticMarkup(<StudentView student={{ ...data, ...extra }} tab={tab} setTab={() => {}} onDone={() => {}} />);
-  expect(draw("details")).toContain('href="tel:9841000000"');
-  expect(draw("details")).not.toContain("Student&#x27;s phone");
+  expect(draw("ALL")).toContain('href="tel:9841000000"');
+  expect(draw("ALL")).not.toContain("Student&#x27;s phone");
   expect(draw("events")).toContain("Joined");
   expect(draw("certificates")).toContain('href="/certificates/c1"');
-  expect(draw("portfolio")).toContain("keeps their profile private");
+  // The portfolio of a private profile is not there at all; the page says the profile is private.
+  expect(draw("ALL")).toContain("Private profile");
+  expect(draw("ALL")).not.toContain("Portfolio");
   expect(draw("portfolio", { portfolio: [{ id: "p", kind: "Scout camp", title: "Camp 2026", verified: true }] })).toContain("Scout camp");
-  expect(draw("details", { status: "BLOCKED", blockReason: "spam" })).toContain("Unblock");
+  expect(draw("ALL", { status: "BLOCKED", blockReason: "spam" })).toContain("Unblock");
 });

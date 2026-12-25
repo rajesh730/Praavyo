@@ -1,6 +1,6 @@
 # Design working guide
 
-Indexed 2026-12-21. This file records where design decisions belong and how to review a focused UI change.
+Updated 2026-12-25. This file records where design decisions belong and how to review a focused UI change.
 
 ## Existing sources
 
@@ -18,11 +18,25 @@ Since 2026-12-22 the interface is phone-first and uses one design for every role
 - Mukta (Latin and Devanagari) for interface text, logo navy as the brand colour, and marigold only to mark where the user is.
 - Phones: navy top bar, four main tabs, and a More page holding every other link. Desktop: navy side menu. `NAV_LAYOUT` in [appNavigation.js](../../apps/pravyo/components/navigation/appNavigation.js) decides tabs and groups.
 - Wide tables become tap-to-open rows on phones (`phone-rows`, [RowToggle](../../apps/pravyo/components/shared/RowToggle.js)); number tiles become one sliding strip (`stat-strip`).
-- On phones the search box stays visible and other filters fold behind one Filters button ([PhoneFilters](../../apps/pravyo/components/common/PhoneFilters.js), [EventFilterBar](../../apps/pravyo/components/events/EventFilterBar.js); exam screens use [FilterFold](../../packages/cas/components/ui/FilterFold.js)).
+- On phones the search box stays visible and other filters fold behind one Filters button ([ListSearch](../../apps/pravyo/components/shared/ListSearch.js), [EventFilterBar](../../apps/pravyo/components/events/EventFilterBar.js); exam screens use [FilterFold](../../packages/cas/components/ui/FilterFold.js)).
 - Long forms are short steps (`steps`), and the main save button sits in `action-bar`, fixed above the tabs on phones. Do not use `action-bar` inside a dialog.
 - Every event list uses the same card: title and status, one line of facts, steps, then the main action.
 - One page title per screen; no smaller text than 12px.
 - Report cards, marksheets and certificates keep their earlier fixed format, pinned in `cas.css`. Read the relevant definitions when changing them; keep token values in CSS rather than duplicating them here.
+
+## Phone rules
+
+Adopted 2026-12-25 (T-006), for every role. [phoneLayout.test.js](../../apps/pravyo/tests/lib/phoneLayout.test.js) guards what can be read from the code.
+
+- **Nothing twice.** Shortcuts on Home never repeat the bottom bar, a heading never repeats its tab, and zeros and empty parts are left out.
+- **One row of tabs per screen.** Tabs wrap instead of scrolling sideways, and an empty kind has no tab. Screens of one menu item get `tabs` in [appNavigation.js](../../apps/pravyo/components/navigation/appNavigation.js); every Settings screen uses [SettingsTabs](../../apps/pravyo/components/navigation/SettingsTabs.js).
+- **One main button.** The other choices open from the three dots ([OptionsMenu](../../packages/ui/optionsMenu.js)), on a phone as a sheet from the bottom.
+- **The whole row is the link.** Lists use [DatedRow](../../apps/pravyo/components/shared/DatedRow.js), [EventCard](../../apps/pravyo/components/events/EventCard.js), [WritingCard](../../apps/pravyo/components/writing/WritingCard.js) or the exam rows. Long lists open in parts ("Show 10 more"), and only a long list has a search.
+- **Boxes** are the shared [Modal](../../apps/pravyo/components/shared/Modal.js) or [ConfirmDialog](../../apps/pravyo/components/ui/ConfirmDialog.js), never the browser's own. An edit form opens over its row, and the result of an action is a short message. Ask first before anything that alerts many people.
+- **Words.** No raw codes, no sentence in a badge, no dead button: say what comes next in a short line. A dot between two facts never starts a line, the steps of a form carry no numbers, and dates follow the chosen calendar.
+- **Marks and attendance** take one line per student, and every table has a phone layout.
+- **Public pages** use the [PublicPage](../../apps/pravyo/components/public/PublicPage.js) family, sign-in pages [AuthShell](../../apps/pravyo/components/auth/AuthShell.js). They never show a roll number and link to a student only through `publicStudentHref` ([publicStudent.js](../../apps/pravyo/lib/public/publicStudent.js)).
+- **Two traps of the styling tool:** `block` or `flex` together with `line-clamp-N` does not cut the text, and `m-0` on a child removes the gap its parent gives with `space-y-*`.
 
 ## Change boundaries
 

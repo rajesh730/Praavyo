@@ -23,7 +23,6 @@ function serializeArticle(article) {
           id: String(article.authorStudent._id),
           name: article.authorStudent.name,
           grade: article.authorStudent.grade,
-          rollNumber: article.authorStudent.rollNumber,
         }
       : null,
   };
@@ -65,7 +64,7 @@ export async function GET(_request, props) {
         isMagazinePublished: true,
         isDeleted: { $ne: true },
       })
-        .populate("authorStudent", "name grade rollNumber")
+        .populate("authorStudent", "name grade")
         .populate("magazineIssue")
         .lean(),
       SchoolMagazineArticle.find({
@@ -75,7 +74,7 @@ export async function GET(_request, props) {
         isMagazinePublished: true,
         isDeleted: { $ne: true },
       })
-        .populate("authorStudent", "name grade rollNumber")
+        .populate("authorStudent", "name grade")
         .populate("magazineIssue")
         .sort({ magazinePublishedAt: 1, publishedAt: 1, updatedAt: 1 })
         .limit(3)

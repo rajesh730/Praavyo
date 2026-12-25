@@ -105,7 +105,7 @@ export default function StudentRegistrationSteps({
       <ol className="steps mb-5" aria-label="Steps">
         {STEPS.map((name, index) => (
           <li key={name} className={index === step ? "is-now" : index < step ? "is-done" : ""} aria-current={index === step ? "step" : undefined}>
-            {index + 1}. {name}
+            {name}
           </li>
         ))}
       </ol>
@@ -209,7 +209,7 @@ export default function StudentRegistrationSteps({
             ["Address", form.address], ["Phone", form.phone], ["Blood group", form.bloodGroup],
           ]} />
           <Summary title="Class" onEdit={() => goTo(1)} rows={[
-            ["Grade", [form.grade, form.section].filter(Boolean).join(" · ")],
+            ["Grade", [form.grade, form.section].filter(Boolean).join("\u00a0· ")],
             ["Roll number", form.rollNumber], ["Registration no.", form.registrationNumber], ["IEMIS number", form.iemisNumber],
           ]} />
           <Summary title="Parent" onEdit={() => goTo(2)} rows={[

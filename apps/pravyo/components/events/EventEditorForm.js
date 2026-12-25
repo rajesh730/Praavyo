@@ -466,7 +466,7 @@ export default function EventEditorForm({
               className={index === activeStepIndex ? "is-now" : index < activeStepIndex ? "is-done" : ""}
               aria-current={index === activeStepIndex ? "step" : undefined}
             >
-              {index + 1}. {step.label}
+              {step.label}
             </li>
           ))}
         </ol>

@@ -5,20 +5,18 @@ import { readJson } from "@/lib/client/readJson";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
-import { CalendarDays as FaCalendarAlt, CircleCheck as FaCheckCircle, Circle as FaCircle, Clock as FaClock, UserCheck as FaUserCheck } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import EmptyState from "@/components/shared/EmptyState";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import EventFilterBar from "@/components/events/EventFilterBar";
-import EventListCard from "@/components/events/EventListCard";
-import AppDate from "@/components/common/AppDate";
+import EventCard from "@/components/events/EventCard";
+import useShowMore from "@pravyo/ui/showMore";
 import { gradeRangeText } from "@/lib/academics/gradeRange";
-import { getEventPublicStatus, getEventStage, getStageClasses } from "@/lib/events/eventUiStatus";
+import { entriesText, eventBadge } from "@/lib/events/eventBadge";
+import { getEventPublicStatus } from "@/lib/events/eventUiStatus";
+import { getEventNextActionLabel } from "@pravyo/core/eventWorkflow";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
-
-function label(value) {
-  return String(value || "").replaceAll("_", " ");
-}
 
 function roundStats(round) {
   const participants = round.participants || [];
@@ -68,19 +66,40 @@ function nextRoundAction(round) {
  * only calls PLATFORM events with public results "completed", so a school
  * event with published results would sit under Live.
  */
-function statusKey(event) {
+export function statusKey(event) {
   const workflow = String(event.eventWorkflowStatus || "").toUpperCase();
   const lifecycle = String(event.lifecycleStatus || "ACTIVE").toUpperCase();
   if (
     event.resultsPublished ||
     ["RESULTS_PUBLISHED", "COMPLETED"].includes(workflow) ||
-    ["COMPLETED", "ARCHIVED"].includes(lifecycle)
+    ["COMPLETED", "CANCELLED", "ARCHIVED"].includes(lifecycle)
   ) {
     return "completed";
   }
   if (["ROUND_ACTIVE", "RESULTS_DRAFT"].includes(workflow)) return "live";
   // Not started yet: its date (or registration) is still ahead.
   return getEventPublicStatus(event).key === "registration-open" ? "registration-open" : "live";
+}
+
+/** One event for a teacher; the ones their school gave them can be managed. */
+export function TeacherEventCard({ event, rounds }) {
+  const joined = event.studentCount || event.studentCapacityCount || 0;
+  const round = event.canManage && !event.resultsPublished ? getActiveRound(rounds) : null;
+  const next = !event.canManage ? "" : round ? nextRoundAction(round) : getEventNextActionLabel(event);
+  const href = event.canManage ? `/school/events/${event._id}/manage` : undefined;
+  return (
+    <EventCard
+      event={event}
+      href={href}
+      status={eventBadge(event)}
+      details={[gradeRangeText(event.eligibleGrades), event.eventScope === "PLATFORM" && "with other schools"]}
+      action={href && <Link href={href} className="btn btn-primary">Manage event</Link>}
+    >
+      {joined > 0 && <p>{entriesText(event, joined)} joined</p>}
+      {round && <p className="text-ink"><strong>Round {round.roundNumber}</strong> {round.title}</p>}
+      {next && <p>Next: {next}</p>}
+    </EventCard>
+  );
 }
 
 export default function TeacherEventOperations() {
@@ -92,7 +111,6 @@ export default function TeacherEventOperations() {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useRememberedState("teacher-events:type", "");
   const [gradeFilter, setGradeFilter] = useRememberedState("teacher-events:grade", "");
-  const [showFilters, setShowFilters] = useRememberedState("teacher-events:show-filters", true);
 
   const loadEvents = useCallback(async () => {
     try {
@@ -168,108 +186,55 @@ export default function TeacherEventOperations() {
     && (!gradeFilter || !(event.eligibleGrades?.length) || event.eligibleGrades.includes(gradeFilter))
     && (!needle || [event.title, event.description, event.eventType].some((value) => String(value || "").toLowerCase().includes(needle))));
 
+  const [shown, more] = useShowMore(filteredEvents);
+
   const tabs = [
-    { key: "MINE", label: "Managed by Me", icon: FaUserCheck, count: counts.MINE },
-    { key: "live", label: "Live", icon: FaCircle, count: counts.live },
-    { key: "registration-open", label: "Upcoming", icon: FaClock, count: counts["registration-open"] },
-    { key: "completed", label: "Completed", icon: FaCheckCircle, count: counts.completed },
-    { key: "ALL", label: "All Events", icon: FaCalendarAlt, count: counts.ALL },
+    { key: "ALL", label: "All", count: counts.ALL },
+    { key: "MINE", label: "I manage", count: counts.MINE },
+    { key: "live", label: "Running", count: counts.live },
+    { key: "registration-open", label: "Coming up", count: counts["registration-open"] },
+    { key: "completed", label: "Finished", count: counts.completed },
   ];
 
   return (
     <div className="space-y-4">
       {error && <AlertBanner type="error" title="Events unavailable" message={error} />}
 
-      <section className="card overflow-hidden">
-        <EventFilterBar
-          tabs={tabs}
-          activeFilter={filter}
-          onFilterChange={setActiveFilter}
-          search={search}
-          onSearchChange={setSearch}
-          typeFilter={typeFilter}
-          onTypeChange={setTypeFilter}
-          typeOptions={typeOptions}
-          gradeFilter={gradeFilter}
-          onGradeChange={setGradeFilter}
-          gradeOptions={gradeOptions}
-          showFilters={showFilters}
-          onToggleFilters={() => setShowFilters((value) => !value)}
-          onClear={() => {
-            setSearch("");
-            setTypeFilter("");
-            setGradeFilter("");
-          }}
+      <EventFilterBar
+        tabs={tabs}
+        activeFilter={filter}
+        onFilterChange={setActiveFilter}
+        search={search}
+        onSearchChange={setSearch}
+        typeFilter={typeFilter}
+        onTypeChange={setTypeFilter}
+        typeOptions={typeOptions}
+        gradeFilter={gradeFilter}
+        onGradeChange={setGradeFilter}
+        gradeOptions={gradeOptions}
+        onClear={() => {
+          setSearch("");
+          setTypeFilter("");
+          setGradeFilter("");
+        }}
+      />
+
+      {loading ? (
+        <LoadingState title="Loading events" message="One moment." />
+      ) : filteredEvents.length === 0 ? (
+        <EmptyState
+          icon={CalendarDays}
+          title={events.length === 0 ? "No events yet" : "No events match"}
+          description={events.length === 0 ? "When your school picks you to manage an event, it appears here." : "Try another tab or clear the search."}
         />
-
-        <div className="p-4">
-          {loading ? (
-            <LoadingState title="Loading assigned events" message="Checking the events your school gave you to run." />
-          ) : filteredEvents.length === 0 ? (
-            <EmptyState
-              icon={FaCalendarAlt}
-              title={events.length === 0 ? "No events yet" : "No events match these filters"}
-              description={
-                events.length === 0
-                  ? "When your school picks you to manage an event, it appears here with a Manage Event button."
-                  : "Try another tab or clear the filters to see more events."
-              }
-            />
-          ) : (
-            <div className="space-y-3">
-              {filteredEvents.map((event) => {
-                const stage = getEventStage(event);
-                const rounds = roundsByEvent[event._id] || [];
-                const activeRound = getActiveRound(rounds);
-                const gradeSummary = gradeRangeText(event.eligibleGrades) || "All grades";
-                return (
-                  <EventListCard key={event._id}>
-                    <div className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-6">
-                      <div className="min-w-0">
-                        <div className="flex items-start justify-between gap-3">
-                          <h3 className="min-w-0 break-words text-base">{event.title}</h3>
-                          <span className={`badge shrink-0 ${getStageClasses(stage.tone)}`}>{stage.label}</span>
-                        </div>
-                        <p className="mt-1 text-sm text-muted">
-                          <AppDate value={event.date} fallback="No date set" />, {gradeSummary}
-                          {event.eventScope === "PLATFORM" && ", with other schools"}
-                        </p>
-                        {event.description && (
-                          <p className="mt-1 line-clamp-2 text-sm text-ink">{event.description}</p>
-                        )}
-                        <p className="mt-2 text-sm text-ink">
-                          <strong>{event.studentCount || event.studentCapacityCount || 0}</strong> students joined
-                        </p>
-                        {event.canManage && (activeRound ? (
-                          <div className="mt-2 rounded-control bg-surface-2 p-3 text-sm">
-                            <p className="font-semibold text-ink">
-                              Round {activeRound.roundNumber}: {activeRound.title}, {label(activeRound.status).toLowerCase()}
-                            </p>
-                            <p className="mt-0.5 text-muted">{nextRoundAction(activeRound)}</p>
-                          </div>
-                        ) : (
-                          <p className="mt-1 text-sm text-muted">No rounds created yet.</p>
-                        ))}
-                        <p className="mt-1 text-sm text-muted">Next: {stage.nextAction}</p>
-                      </div>
-
-                      <div className="flex lg:w-48 lg:flex-col">
-                        {event.canManage ? (
-                          <Link href={`/school/events/${event._id}/manage`} className="btn btn-primary max-lg:w-full">
-                            Manage event
-                          </Link>
-                        ) : (
-                          <p className="text-sm text-muted">Your school runs this event.</p>
-                        )}
-                      </div>
-                    </div>
-                  </EventListCard>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </section>
+      ) : (
+        <>
+          <div className="space-y-3">
+            {shown.map((event) => <TeacherEventCard key={event._id} event={event} rounds={roundsByEvent[event._id] || []} />)}
+          </div>
+          {more}
+        </>
+      )}
     </div>
   );
 }

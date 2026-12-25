@@ -5,10 +5,11 @@ import Student from "@/models/Student";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 import { HIDDEN_FROM_PUBLIC_STATUSES } from "@pravyo/db/studentStatus";
-import PublicSiteNav from "@/components/public/PublicSiteNav";
-import PublicExplorePanel from "@/components/public/PublicExplorePanel";
+import { ChevronRight } from "lucide-react";
+import PublicPage from "@/components/public/PublicPage";
 import SchoolLogoMark from "@/components/public/SchoolLogoMark";
-import { ArrowRight as FaArrowRight, Search as FaSearch, Shield as FaShieldAlt, GraduationCap as FaUserGraduate } from "lucide-react";
+import EmptyState from "@/components/shared/EmptyState";
+import PageHeader from "@/components/ui/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -114,142 +115,61 @@ async function runSearch(q) {
   };
 }
 
-function SearchBar({ q }) {
+function ResultList({ title, children }) {
   return (
-    <form
-      action="/search"
-      className="card flex h-10 items-center gap-3 px-4"
-    >
-      <FaSearch className="shrink-0 text-subtle" />
-      <input
-        name="q"
-        type="search"
-        defaultValue={q}
-        autoFocus
-        placeholder="Search students and schools…"
-        className="input min-w-0 flex-1 border-0"
-      />
-      <button
-        type="submit"
-        className="btn btn-primary btn-sm"
-      >
-        Search
-      </button>
-    </form>
+    <section>
+      <h2 className="text-base font-semibold text-ink">{title}</h2>
+      <ul className="list m-0 mt-2 list-none divide-y divide-line p-0">{children}</ul>
+    </section>
+  );
+}
+
+function ResultRow({ href, mark, name, about }) {
+  return (
+    <li>
+      <Link href={href} className="list-row">
+        {mark}
+        <span className="min-w-0 flex-1">
+          <span className="block break-words font-semibold text-ink">{name}</span>
+          {about && <span className="block text-sm text-muted">{about}</span>}
+        </span>
+        <ChevronRight aria-hidden />
+      </Link>
+    </li>
   );
 }
 
 export default async function SearchPage({ searchParams }) {
-  const resolved = await searchParams;
-  const q = String(resolved?.q || "").trim();
-  const results = q ? await runSearch(q) : { schools: [], students: [] };
-  const total = results.students.length + results.schools.length;
+  const q = String((await searchParams)?.q || "").trim();
+  const { students, schools } = q ? await runSearch(q) : { students: [], schools: [] };
 
   return (
-    <main className="min-h-screen bg-surface text-ink">
-      <PublicSiteNav active="schools" searchAction="/search" />
-
-      <div className="mx-auto grid max-w-[1500px] gap-4 px-4 py-6 pb-16 sm:px-6 xl:grid-cols-[230px_minmax(0,1fr)]">
-        <PublicExplorePanel active="schools" />
-
-        <div className="min-w-0 space-y-4">
-          <section className="card p-4 sm:p-5">
-            <p className="text-xs font-semibold text-brand-strong">Search</p>
-            <h1 className="mt-2 text-3xl font-semibold text-ink">
-              Find students &amp; schools
-            </h1>
-            <p className="mt-2 text-sm text-muted">
-              {q
-                ? `${total} result${total === 1 ? "" : "s"} for “${q}”.`
-                : "Search verified student portfolios and school profiles."}
-            </p>
-            <div className="mt-4">
-              <SearchBar q={q} />
-            </div>
-          </section>
-
-          {q && total === 0 && (
-            <section className="card border-dashed p-6 text-center">
-              <FaSearch className="mx-auto text-3xl text-brand-strong" />
-              <h2 className="mt-4 text-xl font-semibold text-ink">
-                No matches for “{q}”
-              </h2>
-              <p className="mt-2 text-sm text-muted">
-                Try a different name. Only students who made their public profile
-                visible and schools with public profiles appear here.
-              </p>
-            </section>
-          )}
-
-          {results.students.length > 0 && (
-            <section className="card p-5 sm:p-5">
-              <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-ink">
-                <FaUserGraduate className="text-brand-strong" />
-                Students
-              </h2>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {results.students.map((student) => (
-                  <Link
-                    key={student.id}
-                    href={`/students/${student.id}`}
-                    className="card transition-colors hover:border-brand-line hover:bg-surface-2 flex items-center gap-3 p-4 transition-colors hover:border-brand-line hover:bg-surface-2"
-                  >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand-strong">
-                      {getInitials(student.name)}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-ink">
-                        {student.name}
-                      </span>
-                      <span className="block truncate text-xs text-muted">
-                        {[student.grade, student.school].filter(Boolean).join(" · ")}
-                      </span>
-                    </span>
-                    <FaArrowRight className="shrink-0 text-brand" />
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {results.schools.length > 0 && (
-            <section className="card p-5 sm:p-5">
-              <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-ink">
-                <FaShieldAlt className="text-brand" />
-                Schools
-              </h2>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {results.schools.map((school) => (
-                  <Link
-                    key={school.id}
-                    href={`/schools/${school.id}`}
-                    className="card transition-colors hover:border-brand-line hover:bg-surface-2 flex items-center gap-3 p-4 transition-colors hover:border-brand-line hover:bg-surface-2"
-                  >
-                    <SchoolLogoMark
-                      imageUrl={school.cover}
-                      name={school.name}
-                      className="h-12 w-12"
-                      iconClassName="text-lg"
-                      shapeClassName="rounded-card"
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-ink">
-                        {school.name}
-                      </span>
-                      {school.location && (
-                        <span className="block truncate text-xs text-muted">
-                          {school.location}
-                        </span>
-                      )}
-                    </span>
-                    <FaArrowRight className="shrink-0 text-brand" />
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
-      </div>
-    </main>
+    <PublicPage active="search">
+      <PageHeader title="Search" />
+      <form action="/search" className="flex gap-2">
+        <input name="q" type="search" defaultValue={q} autoFocus={!q} aria-label="Student or school name" placeholder="Student or school name" className="input min-w-0 flex-1" />
+        <button type="submit" className="btn btn-primary">Search</button>
+      </form>
+      {q && students.length + schools.length === 0 && (
+        <EmptyState title={`Nothing found for "${q}"`} description="Only public profiles can be found." />
+      )}
+      {students.length > 0 && (
+        <ResultList title="Students">
+          {students.map(({ id, name, grade, school }) => (
+            <ResultRow
+              key={id} href={`/students/${id}`} name={name} about={[grade, school].filter(Boolean).join("\u00a0· ")}
+              mark={<span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-semibold text-brand-strong">{getInitials(name)}</span>}
+            />
+          ))}
+        </ResultList>
+      )}
+      {schools.length > 0 && (
+        <ResultList title="Schools">
+          {schools.map(({ id, name, location, cover }) => (
+            <ResultRow key={id} href={`/schools/${id}`} name={name} about={location} mark={<SchoolLogoMark imageUrl={cover} name={name} className="h-11 w-11" shapeClassName="rounded-control" />} />
+          ))}
+        </ResultList>
+      )}
+    </PublicPage>
   );
 }

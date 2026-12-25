@@ -12,7 +12,7 @@ export default async function EventManagementPage({ params }) {
   const session = await getServerSession(authOptions);
 
   if (!session) {
-    redirect("/auth/signin");
+    redirect("/login");
   }
 
   // Check if user has permission to manage events

@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { PUBLIC_NAV_LINKS } from "@/components/navigation/appNavigation";
 import NavItemLink from "@/components/navigation/NavItemLink";
+import PublicSmallPrint from "@/components/public/PublicSmallPrint";
 
 export const PUBLIC_EXPLORE_ITEMS = PUBLIC_NAV_LINKS;
 
@@ -46,17 +46,7 @@ export default function PublicExplorePanel({ active = "home", groups }) {
             />
           )
         )}
-        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 px-3 text-2xs font-semibold text-subtle">
-          <Link href="/privacy" className="hover:text-brand-strong">
-            Privacy
-          </Link>
-          <Link href="/terms" className="hover:text-brand-strong">
-            Terms
-          </Link>
-          <Link href="/contact" className="hover:text-brand-strong">
-            Contact
-          </Link>
-        </div>
+        <PublicSmallPrint className="mt-1 flex flex-wrap gap-x-4 px-3 text-xs text-muted" />
       </div>
     </aside>
   );

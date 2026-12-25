@@ -16,7 +16,7 @@ import SchoolNotificationCenter from '@/components/school/SchoolNotificationCent
 import StudentNotificationCenter from '@/components/student/StudentNotificationCenter';
 import OrganizerNotificationCenter from '@/components/organizer/OrganizerNotificationCenter';
 import TeacherNotificationCenter from '@/components/teacher/TeacherNotificationCenter';
-import { getRoleNavigationLinks, getTabLinks, isNavLinkActive } from '@/components/navigation/appNavigation';
+import { getRoleNavigationLinks, getTabLinks, isNavLinkActive, isOwnScreen } from '@/components/navigation/appNavigation';
 
 const DEVICE_PUSH_ROLES = new Set(['STUDENT', 'TEACHER', 'SCHOOL_ADMIN', 'ORGANIZER']);
 
@@ -86,8 +86,8 @@ export default function DashboardLayout({ children, isPending = false }) {
   const roleName = { SUPER_ADMIN: 'Praavyo admin', SCHOOL_ADMIN: 'School office', TEACHER: 'Teacher', STUDENT: 'Student', ORGANIZER: 'Organiser' }[role] || '';
   const barSub = [roleName, role === 'SCHOOL_ADMIN' ? '' : session?.user?.schoolName].filter(Boolean).join(', ');
 
-  // A tab's own first screen needs no way back; everything deeper gets one.
-  const onTabScreen = tabLinks.some((link) => link.href.split('?')[0] === pathname && isActive(link));
+  // The screens of the bottom bar need no way back; everything deeper gets one.
+  const onTabScreen = tabLinks.some((link) => isOwnScreen(link, pathname, currentTab));
   const homeHref = (tabLinks[0] || {}).href || '/';
   const goBack = () => (window.history.length > 1 ? router.back() : router.push(homeHref));
 
@@ -122,12 +122,12 @@ export default function DashboardLayout({ children, isPending = false }) {
 
         <main className="min-h-dvh overflow-x-hidden">
           <div className="app-frame">
-            {/* Roles whose alerts ring the device (lib/devicePush.js). */}
-            {/* Not on the pages that show the full notifications card. */}
+            {/* Keeps the device's alerts working (lib/devicePush.js); asks to turn
+                them on, on Home. Not on the pages that show the full card. */}
             {DEVICE_PUSH_ROLES.has(role) && hasAlerts &&
               pathname !== '/student/account' && currentTab !== 'settings' &&
-              !['/teacher/settings', '/organizer/settings'].includes(pathname) && <DevicePushBanner role={role} />}
-            <ScreenTabs links={navLinks} pathname={pathname} currentTab={currentTab} indicatorsEnabled={hasAlerts} />
+              !['/teacher/settings', '/organizer/settings'].includes(pathname) && <DevicePushBanner role={role} quiet={pathname !== homeHref || Boolean(currentTab)} />}
+            <ScreenTabs links={navLinks} pathname={pathname} currentTab={currentTab} section={searchParams?.get('section')} indicatorsEnabled={hasAlerts} />
             {children}
           </div>
         </main>

@@ -38,7 +38,7 @@ export default function OrganizationDetailsCard({ profile, onSaved }) {
     <form className="card space-y-3 p-4" onSubmit={save}>
       <div>
         <h2>What schools see</h2>
-        <p className="text-sm text-muted">{[profile.organizationName, profile.organizationType].filter(Boolean).join(", ")}. Ask Praavyo to change the name.</p>
+        <p className="text-sm text-muted">Only Praavyo can change your organisation&apos;s name.</p>
       </div>
       {message && <AlertBanner type={message.type} title={message.title} message={message.message} />}
       <label className="block">
@@ -52,7 +52,7 @@ export default function OrganizationDetailsCard({ profile, onSaved }) {
         <label><span className="label">Municipality <span className="font-normal text-muted">(optional)</span></span><input className="input w-full" maxLength={120} value={form.municipality} onChange={set("municipality")} /></label>
         <label className="sm:col-span-2"><span className="label">Website <span className="font-normal text-muted">(optional)</span></span><input className="input w-full" type="url" maxLength={300} value={form.website} onChange={set("website")} placeholder="https://" /></label>
       </div>
-      <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? "Saving..." : "Save"}</button>
+      <button type="submit" className="btn btn-primary max-sm:w-full" disabled={saving}>{saving ? "Saving..." : "Save"}</button>
     </form>
   );
 }

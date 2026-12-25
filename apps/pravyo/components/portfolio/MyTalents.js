@@ -61,7 +61,7 @@ export default function MyTalents({ isPublic }) {
       </div>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {talents?.length > 0 && (
-        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+        <ul className="flex list-none flex-wrap gap-2 p-0">
           {talents.map((row) => (
             <li key={`${row.category}:${row.item}`}>
               <button type="button" disabled={busy} onClick={() => save(talents.filter((other) => other !== row))} aria-label={`Remove ${row.item}`} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5">{row.item} <X aria-hidden size={14} /></button>

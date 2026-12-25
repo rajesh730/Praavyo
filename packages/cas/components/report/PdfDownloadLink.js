@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { showMessage } from '@pravyo/ui/dialogs';
 import { downloadPdfFromPage } from '../../lib/client/pdfDownload.js';
 
 /**
@@ -19,7 +20,7 @@ export default function PdfDownloadLink({ href, className = '', children, ...res
     try {
       await downloadPdfFromPage(href);
     } catch (error) {
-      window.alert(error.message);
+      showMessage({ title: 'The PDF could not be made', message: error.message });
     } finally {
       setBusy(false);
     }

@@ -12,8 +12,15 @@ export const PUBLIC_NAV_LINKS = [
 export const ADMIN_NAV_LINKS = [
   { name: "Approvals", href: "/admin/dashboard?tab=approvals", icon: FaCheckCircle },
   { name: "Schools", href: "/admin/dashboard?tab=schools", icon: FaSchool },
-  { name: "Independent Students", href: "/admin/independent-students", icon: UserRound },
-  { name: "Activity & Sign-ins", href: "/admin/activity", icon: FaHistory },
+  {
+    name: "Independent Students", href: "/admin/independent-students", icon: UserRound,
+    tabs: [["Students", "/admin/independent-students"], ["Writing", "/admin/independent-students?tab=writing"], ["Photos", "/admin/independent-students?tab=photos"]],
+  },
+  {
+    name: "Activity & Sign-ins", href: "/admin/activity", icon: FaHistory,
+    // Drawn by lib/admin/tracking.js, by the same `tab`.
+    tabs: [["Activity", "/admin/activity"], ["Sign-ins", "/admin/activity?tab=sign-ins"], ["Last seen", "/admin/activity?tab=last-seen"]],
+  },
   { name: "Talent Organisers", href: "/admin/talent-organizers", icon: FaSearch },
   { name: "Platform Events", href: "/admin/dashboard?tab=events", icon: FaCalendarAlt },
   { name: "Notices", href: "/admin/dashboard?tab=notices", icon: FaBullhorn },
@@ -42,7 +49,7 @@ export const SCHOOL_NAV_LINKS = [
   { name: "Exams", href: "/school/exams", icon: FaClipboardCheck },
   // Every notice in one place: to students, teachers and/or parents (grades
   // or chosen families), event notices, and notices received from Praavyo.
-  { name: "Notices", href: "/school/dashboard?tab=notices", icon: FaBell },
+  { name: "Notices", href: "/school/dashboard?tab=notices", also: ["/school/notices"], icon: FaBell },
   // What people write to the school: parents, visitors on its public page
   // (not signed in), and feedback from students, parents and teachers.
   {
@@ -57,7 +64,12 @@ export const SCHOOL_NAV_LINKS = [
   { name: "Talent", href: "/school/dashboard?tab=talent-discovery", icon: FaSearch },
   {
     name: "Events", href: "/school/dashboard?tab=school-events", icon: FaCalendarAlt,
-    tabs: [["School", "/school/dashboard?tab=school-events"], ["Praavyo", "/school/dashboard?tab=platform-events"]],
+    tabs: [
+      ["School events", "/school/dashboard?tab=school-events"],
+      ["Programs", "/school/dashboard?tab=school-events&section=programs"],
+      ["Praavyo events", "/school/dashboard?tab=platform-events"],
+      ["Trainings", "/school/dashboard?tab=platform-events&section=trainings"],
+    ],
   },
   { name: "Certificates", href: "/school/certificates", icon: FaCertificate },
   { name: "Publishing Desk", href: "/school/dashboard?tab=magazine", icon: FaBookOpen },
@@ -68,7 +80,18 @@ export const SCHOOL_NAV_LINKS = [
   },
   {
     name: "Settings", href: "/school/dashboard?tab=settings", icon: FaCog,
-    tabs: [["General", "/school/dashboard?tab=settings"], ["Sections", "/school/dashboard?tab=sections"], ["Subjects", "/school/dashboard?tab=subjects"], ["History", "/school/dashboard?tab=history"]],
+    tabs: [
+      ["School details", "/school/dashboard?tab=settings"],
+      ["Academic Setup", "/school/dashboard?tab=settings&section=academic"],
+      ["Sections", "/school/dashboard?tab=sections"],
+      ["Subjects", "/school/dashboard?tab=subjects"],
+      // Opens or closes the admission season (public page and connected website).
+      ["Admission", "/school/dashboard?tab=settings&section=admission"],
+      ["Website", "/school/dashboard?tab=settings&section=website"],
+      ["Security", "/school/dashboard?tab=settings&section=security"],
+      ["Notifications", "/school/dashboard?tab=settings&section=permissions"],
+      ["History", "/school/dashboard?tab=history"],
+    ],
   },
 ];
 
@@ -108,7 +131,11 @@ export const LIFELONG_TEACHER_NAV_LINKS = TEACHER_NAV_LINKS.filter((link) =>
 );
 
 export const STUDENT_NAV_LINKS = [
-  { name: "My Result", href: "/student/learning/cas", icon: FaClipboardCheck },
+  {
+    name: "My Result", href: "/student/learning/cas", icon: FaClipboardCheck,
+    // Each result has its own address and keeps the tabs above it.
+    tabs: [["Results", "/student/learning/cas"], ["Progress", "/student/learning/progress"]], keepTabs: true,
+  },
   { name: "Home", href: "/student/dashboard", icon: FaHome },
   { name: "Events", href: "/student/events", icon: FaCalendarAlt },
   { name: "Notices", href: "/student/notices", icon: FaBell },
@@ -125,7 +152,12 @@ export const STUDENT_NAV_LINKS = [
 
 export const ORGANIZER_NAV_LINKS = [
   { name: "Home", href: "/organizer/dashboard", icon: FaHome },
-  { name: "Talent & opportunities", href: "/organizer/talent-discovery", icon: FaSearch },
+  {
+    name: "Talent & opportunities",
+    href: "/organizer/talent-discovery",
+    icon: FaSearch,
+    tabs: [["Find talent", "/organizer/talent-discovery"], ["Invitations", "/organizer/talent-discovery?tab=invitations"], ["Opportunities", "/organizer/talent-discovery?tab=opportunities"]],
+  },
   { name: "Events", href: "/organizer/events", icon: FaCalendarAlt },
   { name: "Trainings", href: "/organizer/trainings", icon: FaGraduationCap },
   // What schools read about the organisation, and where it is edited.
@@ -136,9 +168,9 @@ export const ORGANIZER_NAV_LINKS = [
 // Lifelong mode: a student who left the school (graduated, or moved outside
 // Praavyo) keeps only their own records. Matches LIFELONG_STUDENT_AREAS in
 // proxy.js.
-export const LIFELONG_STUDENT_NAV_LINKS = STUDENT_NAV_LINKS.filter((link) =>
-  ["/student/journey", "/student/learning/cas", "/student/account"].includes(link.href)
-);
+export const LIFELONG_STUDENT_NAV_LINKS = STUDENT_NAV_LINKS
+  .filter((link) => ["/student/journey", "/student/learning/cas", "/student/account"].includes(link.href))
+  .map((link) => ({ ...link, tabs: undefined }));
 
 // A student with no school connected yet: the same menu without the school's
 // own screens (owner, 2026-12-23: hidden, not locked). They appear once a
@@ -227,7 +259,7 @@ export const HREF_INDICATOR_KEYS = {
   "/admin/dashboard?tab=events": "admin.events",
   "/admin/feedback": "admin.feedback",
   "/admin/talent-organizers": "admin.organizerApplications",
-  "/admin/independent-students": "admin.independentStudents",
+  "/admin/independent-students?tab=photos": "admin.studentPhotos",
   "/admin/dashboard?tab=spotlight": "admin.spotlight",
   "/school/dashboard?tab=student-transfers": "school.studentTransfers",
   "/school/dashboard?tab=school-events": "school.schoolEvents",
@@ -239,7 +271,8 @@ export const HREF_INDICATOR_KEYS = {
   "/school/messages": "school.parentMessages",
   "/organizer/events": "organizer.events",
   "/organizer/trainings": "organizer.trainings",
-  "/organizer/talent-discovery": "organizer.talent",
+  "/organizer/talent-discovery?tab=invitations": "organizer.acceptedStudents",
+  "/organizer/talent-discovery?tab=opportunities": "organizer.opportunitiesReturned",
   "/student/events": "student.events",
   "/student/notices": "student.notices",
   "/student/school-wall": "student.schoolWall",
@@ -268,6 +301,13 @@ export function currentScreen(pathname, currentTab) {
 /** Every screen a menu item stands for. */
 export function linkHrefs(link) {
   return [...(link.tabs ? link.tabs.map(([, href]) => href) : [link.href]), ...(link.also || [])];
+}
+
+/** A menu item's own screen, or any tab of its row: not a page deeper inside it. */
+export function isOwnScreen(link, pathname, currentTab) {
+  const current = currentScreen(pathname, currentTab);
+  const own = link.tabs ? link.tabs.map(([, href]) => href) : [link.href];
+  return own.some((href) => href === current || (!href.endsWith("/dashboard") && pathname === href));
 }
 
 /** The badge of a menu item: what is waiting on all its screens together. */

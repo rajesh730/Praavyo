@@ -141,7 +141,7 @@ export default function PeoplePicker({ people, chosen, onChoose, readOnly = fals
 function selectSummary(rows, chosen) {
   const count = rows.filter((person) => chosen.has(person.id)).length;
   if (count === 0) return `None of ${rows.length}`;
-  if (count === rows.length) return `Whole grade · ${count}`;
+  if (count === rows.length) return `Whole grade\u00a0· ${count}`;
   return `${count} of ${rows.length} chosen`;
 }
 

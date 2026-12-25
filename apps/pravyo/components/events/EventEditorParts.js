@@ -117,7 +117,7 @@ export function EventManagersPicker({ teachers, selected, onToggle, query, onQue
                       <span className="block truncate font-medium text-ink">{teacher.name}</span>
                       {(teacher.designation || teacher.username) && (
                         <span className="block truncate text-xs text-muted">
-                          {[teacher.designation, teacher.username].filter(Boolean).join(" · ")}
+                          {[teacher.designation, teacher.username].filter(Boolean).join("\u00a0· ")}
                         </span>
                       )}
                     </span>

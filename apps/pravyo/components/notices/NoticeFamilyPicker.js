@@ -170,7 +170,7 @@ export default function NoticeFamilyPicker({ value = [], onChange, gradeOptions 
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-semibold text-ink">
                           {row.name}
-                          {row.grade ? <span className="font-normal text-muted"> · {row.grade}</span> : null}
+                          {row.grade ? <span className="font-normal text-muted">&nbsp;· {row.grade}</span> : null}
                         </span>
                         <span className="block truncate text-xs text-muted">
                           {row.guardians.join(", ") || "Guardian"}

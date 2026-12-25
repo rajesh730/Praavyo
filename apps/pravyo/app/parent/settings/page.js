@@ -8,6 +8,7 @@ import { useParentApp } from "@/components/parent/ParentAppContext";
 import { LOCALE_LABELS, SUPPORTED_LOCALES } from "@/lib/parents/parentI18n";
 import ParentPushNotifications from "@/components/parent/ParentPushNotifications";
 import { detachCurrentParentPushDevice } from "@/lib/client/parentPushSubscription";
+import SettingsTabs from "@/components/navigation/SettingsTabs";
 import Glyph from "@/components/ui/Glyph";
 
 const TABS = [
@@ -42,13 +43,7 @@ export function ParentSettings() {
       <h1 className="font-semibold text-ink">
         {t("settings.title")}
       </h1>
-      <nav aria-label={t("settings.title")} className="grid grid-cols-2 gap-2">
-        {TABS.map(([id, labelKey]) => (
-          <Link key={id} href={`/parent/settings?tab=${id}`} aria-current={active === id ? "page" : undefined} className={`btn ${active === id ? "btn-primary" : "btn-secondary"}`}>
-            {t(labelKey)}
-          </Link>
-        ))}
-      </nav>
+      <SettingsTabs label={t("settings.title")} tabs={TABS.map(([id, labelKey]) => [id, t(labelKey)])} active={active} hrefOf={(id) => `/parent/settings?tab=${id}`} />
 
       {active === "display" && (
         <>
@@ -56,7 +51,7 @@ export function ParentSettings() {
             <h2 className="font-semibold text-ink">
               {t("settings.language")}
             </h2>
-            <div className="mt-3 grid grid-cols-1 gap-3">
+            <div className="mt-3 grid grid-cols-2 gap-3">
               {SUPPORTED_LOCALES.map((locale) => {
                 const active = preferences.language === locale;
                 return (
@@ -81,7 +76,7 @@ export function ParentSettings() {
 
           <section className="card p-4">
             <h2 className="font-semibold text-ink">{t("settings.calendar")}</h2>
-            <div className="mt-3 grid grid-cols-1 gap-3">
+            <div className="mt-3 grid grid-cols-2 gap-3">
               {["BS", "AD"].map((calendar) => {
                 const active = preferences.calendarPreference === calendar;
                 return (

@@ -31,7 +31,7 @@ export default async function TeacherFeedbackPage() {
           description="The school administration reads every message."
         />
         <div className="mt-5">
-          <FeedbackForm audience="teacher" schoolName={session.user.schoolName || ""} />
+          <FeedbackForm audience="teacher" />
         </div>
       </div>
     </DashboardLayout>

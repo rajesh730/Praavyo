@@ -40,6 +40,15 @@ it("splits Settings into four tabs, without SMS", () => {
   expect(draw("account")).toContain("Children connected: 2");
 });
 
+it("offers the two languages, and the two calendars, side by side", () => {
+  expect(draw(null).match(/"mt-3 grid grid-cols-2 gap-3"/g)).toHaveLength(2);
+});
+
+it("shows bigger letters, not a translation, beside Simple Parent Mode", () => {
+  expect(draw(null)).toContain("lucide-a-large-small");
+  expect(draw(null)).not.toContain("lucide-languages");
+});
+
 it("shows Settings in Nepali", () => {
   for (const tab of ["notifications", "account"]) {
     const words = draw(tab, "ne").replace(/<[^>]+>/g, " ").replace(/Mina|Praavyo|iPhone|Home Screen/g, "");
@@ -69,6 +78,11 @@ it("counts a prize only when its result is out and it is not just taking part", 
 it("writes short times in Nepali", () => {
   expect(formatRelativeShort(new Date(Date.now() - 3 * 60000), "ne")).toBe("३ मिनेट");
   expect(formatRelativeShort(new Date(Date.now() - 3 * 60000))).toBe("3m");
+});
+
+it("writes an older day in the reader's calendar", () => {
+  expect(formatRelativeShort("2026-02-10", "en", "BS")).toBe("माघ २७");
+  expect(formatRelativeShort("2026-02-10", "en", "AD")).toBe("Feb 10");
 });
 
 it("has a Nepali text for every English one", () => {

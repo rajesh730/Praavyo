@@ -1,11 +1,21 @@
-import mongoose from "mongoose";
+import { cache } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ChevronRight } from "lucide-react";
+import mongoose from "mongoose";
+import PublicPage from "@/components/public/PublicPage";
+import PublicPageTop from "@/components/public/PublicPageTop";
+import SchoolLogoMark from "@/components/public/SchoolLogoMark";
+import MagazineArticleDetail from "@/components/student/MagazineArticleDetail";
+import WritingCard from "@/components/writing/WritingCard";
+import { stripWritingMarkup } from "@/components/writing/WritingContent";
+import { serializeWritingImage } from "@/components/writing/WritingMedia";
 import connectDB from "@/lib/infrastructure/db";
+import { publicStudentHref } from "@/lib/public/publicStudent";
+import { loadPublicWritings, PUBLIC_WRITING } from "@/lib/public/publicWritings";
+import { getAuthoredSchoolName } from "@/lib/writing/writingProvenance";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
-import PublicSiteNav from "@/components/public/PublicSiteNav";
-import PublicWritingReader from "@/components/public/PublicWritingReader";
-import { stripWritingMarkup } from "@/components/writing/WritingContent";
 import "@/models/Student";
 import "@/models/User";
 
@@ -16,179 +26,98 @@ export async function generateStaticParams() {
   return [];
 }
 
-function serializeArticle(article, schoolProfile = null, authorCurrentSchoolProfile = null) {
-  return {
-    id: String(article._id),
-    title: article.title,
-    content: article.content,
-    coverImage: article.coverImage || null,
-    tags: article.tags || [],
-    publishedAt: article.publishedAt || article.updatedAt,
-    authorSchoolNameSnapshot: article.authorSchoolNameSnapshot || "",
-    authorGrade: article.authorGrade || "",
-    authorAcademicYear: article.authorAcademicYear || "",
-    authorStudent: article.authorStudent
-      ? {
-          id: String(article.authorStudent._id),
-          name: article.authorStudent.name,
-          grade: article.authorStudent.grade,
-          rollNumber: article.authorStudent.rollNumber,
-          currentSchoolId: article.authorStudent.school?._id
-            ? String(article.authorStudent.school._id)
-            : "",
-          currentSchoolName: article.authorStudent.school?.schoolName || "",
-          currentSchoolLogoUrl: authorCurrentSchoolProfile?.logoUrl || authorCurrentSchoolProfile?.coverImageUrl || "",
-        }
-      : null,
-    school: article.school
-      ? {
-          id: String(article.school._id),
-          schoolName: article.school.schoolName,
-          schoolLocation: article.school.schoolLocation,
-          profile: schoolProfile
-            ? {
-                coverImageUrl: schoolProfile.logoUrl || schoolProfile.coverImageUrl || "",
-              }
-            : null,
-        }
-      : null,
-  };
-}
-
-async function getWritingData(id) {
+const getWriting = cache(async (id) => {
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
-
   await connectDB();
-
-  const article = await SchoolMagazineArticle.findOne({
-    _id: id,
-    status: "APPROVED",
-    isPublished: true,
-    isDeleted: { $ne: true },
-  })
-    .populate({
-      path: "authorStudent",
-      select: "name grade rollNumber school",
-      populate: { path: "school", select: "schoolName" },
-    })
-    .populate("school", "schoolName schoolLocation")
+  const article = await SchoolMagazineArticle.findOne({ _id: id, ...PUBLIC_WRITING })
+    .populate({ path: "authorStudent", select: "name grade school status isDeleted publicProfile.visibility", populate: { path: "school", select: "schoolName" } })
+    .populate("school", "schoolName")
     .lean();
-
   if (!article) return null;
 
-  const schoolId = article.school?._id || article.school;
-  const schoolProfile = schoolId
-    ? await SchoolShowcaseProfile.findOne({ school: schoolId, visibility: "PUBLIC" })
-        .select("logoUrl coverImageUrl")
-        .lean()
-    : null;
-
-  // The author's CURRENT school (for the "Now at X" byline logo) — only fetched
-  // when she has moved on to a different school than the one she wrote this at.
-  const authorCurrentSchoolId = article.authorStudent?.school?._id;
-  const authorCurrentSchoolProfile =
-    authorCurrentSchoolId && String(authorCurrentSchoolId) !== String(schoolId)
-      ? await SchoolShowcaseProfile.findOne({
-          school: authorCurrentSchoolId,
-          visibility: "PUBLIC",
-        })
-          .select("logoUrl coverImageUrl")
-          .lean()
-      : null;
-
-  const [relatedArticles, moreFromSchool] = await Promise.all([
-    SchoolMagazineArticle.find({
-      _id: { $ne: article._id },
-      status: "APPROVED",
-      isPublished: true,
-      isDeleted: { $ne: true },
-    })
-      .populate("authorStudent", "name grade rollNumber")
-      .populate("school", "schoolName schoolLocation")
-      .sort({ publishedAt: -1, updatedAt: -1 })
-      .limit(3)
-      .lean(),
-    SchoolMagazineArticle.find({
-      _id: { $ne: article._id },
-      school: article.school?._id || article.school,
-      status: "APPROVED",
-      isPublished: true,
-      isDeleted: { $ne: true },
-    })
-      .populate("authorStudent", "name grade rollNumber")
-      .populate("school", "schoolName schoolLocation")
-      .sort({ publishedAt: -1, updatedAt: -1 })
-      .limit(4)
-      .lean(),
+  const { authorStudent: writer, school } = article;
+  const [profile, ofSchool] = await Promise.all([
+    school && SchoolShowcaseProfile.findOne({ school: school._id, visibility: "PUBLIC" }).select("logoUrl coverImageUrl").lean(),
+    school ? loadPublicWritings({ _id: { $ne: article._id }, school: school._id }, 4) : [],
   ]);
-
+  const writerHref = publicStudentHref(writer);
+  const now = writer?.school;
   return {
-    article: serializeArticle(article, schoolProfile, authorCurrentSchoolProfile),
-    relatedArticles: relatedArticles.map((item) => serializeArticle(item)),
-    moreFromSchool: moreFromSchool.map((item) => serializeArticle(item)),
+    article: {
+      id: String(article._id),
+      title: article.title,
+      content: article.content,
+      coverImage: serializeWritingImage(article.coverImage),
+      tags: (article.tags || []).map(String),
+      publishedAt: new Date(article.publishedAt || article.updatedAt).toISOString(),
+      authorGrade: article.authorGrade || "",
+      authorStudent: writer ? { name: writer.name, grade: writer.grade } : null,
+    },
+    writerHref,
+    // Where the writer learns today is theirs to show: only with a public profile.
+    nowAt: writerHref && now && String(now._id) !== String(school?._id) ? { id: String(now._id), name: now.schoolName } : null,
+    school: school && { id: String(school._id), name: getAuthoredSchoolName(article, school.schoolName), logoUrl: profile?.logoUrl || profile?.coverImageUrl || "" },
+    ofSchool,
+    ofOthers: ofSchool.length ? [] : await loadPublicWritings({ _id: { $ne: article._id } }, 4),
   };
-}
+});
 
 export async function generateMetadata({ params }) {
-  const resolvedParams = await params;
-  const data = await getWritingData(resolvedParams.id);
+  const { id } = await params;
+  const writing = await getWriting(id);
+  if (!writing) return { title: "Writing not found" };
 
-  if (!data) {
-    return {
-      title: "Writing not found",
-    };
-  }
-
-  const { article } = data;
-  const author = article.authorStudent?.name || "a student";
-  const cleaned = stripWritingMarkup(article.content || "")
-    .replace(/\s+/g, " ")
-    .trim();
-  const description =
-    cleaned.length > 160
-      ? `${cleaned.slice(0, 157)}...`
-      : cleaned || `${article.title} — student writing on Praavyo.`;
-  const url = `/writings/${resolvedParams.id}`;
-
+  const { article } = writing;
+  const text = stripWritingMarkup(article.content || "").replace(/\s+/g, " ").trim();
+  const description = text.length > 160 ? `${text.slice(0, 157)}...` : text || `${article.title}: student writing on Praavyo.`;
+  const url = `/writings/${id}`;
   return {
     title: article.title,
     description,
     alternates: { canonical: url },
     openGraph: {
-      title: article.title,
-      description,
-      url,
-      type: "article",
-      siteName: "Praavyo",
-      publishedTime: article.publishedAt
-        ? new Date(article.publishedAt).toISOString()
-        : undefined,
-      authors: [author],
+      title: article.title, description, url, type: "article", siteName: "Praavyo",
+      publishedTime: article.publishedAt, authors: [article.authorStudent?.name || "a student"],
     },
-    twitter: {
-      card: "summary_large_image",
-      title: article.title,
-      description,
-    },
+    twitter: { card: "summary_large_image", title: article.title, description },
   };
 }
 
 export default async function PublicWritingPage({ params }) {
-  const resolvedParams = await params;
-  const data = await getWritingData(resolvedParams.id);
+  const { id } = await params;
+  const writing = await getWriting(id);
+  if (!writing) notFound();
 
-  if (!data) {
-    notFound();
-  }
-
+  const { article, writerHref, nowAt, school, ofSchool, ofOthers } = writing;
+  const more = ofSchool.length ? ofSchool : ofOthers;
   return (
-    <main className="min-h-screen bg-surface-2 text-ink">
-      <PublicSiteNav active="student-voices" />
-      <PublicWritingReader
-        article={data.article}
-        relatedArticles={data.relatedArticles}
-        moreFromSchool={data.moreFromSchool}
-      />
-    </main>
+    <PublicPage active="home">
+      <MagazineArticleDetail
+        article={article}
+        writerHref={writerHref}
+        top={<PublicPageTop href="/student-voices" label="Student Voices" shareHref={`/writings/${article.id}`} title={article.title} />}
+      >
+        {nowAt && <Link href={`/schools/${nowAt.id}`} className="mt-4 inline-flex min-h-10 items-center text-sm font-semibold text-brand-strong">Now at {nowAt.name}</Link>}
+        {school && (
+          <Link href={`/schools/${school.id}`} className="list-row mt-5 rounded-control border border-line">
+            <SchoolLogoMark imageUrl={school.logoUrl} name={school.name} className="h-11 w-11" shapeClassName="rounded-control" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm text-muted">Written at</span>
+              <span className="block font-semibold text-ink">{school.name}</span>
+            </span>
+            <ChevronRight aria-hidden />
+          </Link>
+        )}
+      </MagazineArticleDetail>
+
+      {more.length > 0 && (
+        <section className="mx-auto max-w-3xl">
+          <h2 className="mb-2">{ofSchool.length ? `More from ${school.name}` : "More student writing"}</h2>
+          <div className="grid gap-3 md:grid-cols-2">
+            {more.map((item) => <WritingCard key={item.id} article={ofSchool.length ? { ...item, schoolName: "" } : item} href={`/writings/${item.id}`} />)}
+          </div>
+        </section>
+      )}
+    </PublicPage>
   );
 }

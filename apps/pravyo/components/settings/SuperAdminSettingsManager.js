@@ -1,14 +1,15 @@
 "use client";
-/* eslint-disable react-hooks/set-state-in-effect -- this effect starts the initial settings/admin data loads. */
 
 import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CircleAlert as FiAlertCircle, CircleCheck as FiCheckCircle, RotateCcw as FiRotateCcw, Save as FiSave, UserPlus as FiUserPlus, UserX as FiUserX } from "lucide-react";
+import { CircleAlert as FiAlertCircle, CircleCheck as FiCheckCircle, RotateCcw as FiRotateCcw, Save as FiSave } from "lucide-react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Spinner from "@/components/ui/Spinner";
-import AppDate from "@/components/common/AppDate";
+import SettingsTabs from "@/components/navigation/SettingsTabs";
 import PermissionsSection from "@/components/notifications/PermissionsSection";
+import AdminAccounts from "@/components/settings/AdminAccounts";
+import { askConfirm } from "@pravyo/ui/dialogs";
 
 // `form`: part of the platform settings, stored with the Save button.
 const SETTINGS_TABS = [
@@ -127,53 +128,15 @@ function ToggleField({ checked, onChange, label, description }) {
 }
 
 export default function SuperAdminSettingsManager() {
-  // `/admin/settings?section=admins` opens a tab directly.
   const requestedSection = useSearchParams().get("section");
-  const [activeTab, setActiveTab] = useState(
-    SETTINGS_TABS.some((tab) => tab.id === requestedSection) ? requestedSection : "general"
-  );
+  const activeTab = SETTINGS_TABS.some((tab) => tab.id === requestedSection) ? requestedSection : "general";
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ type: "", text: "" });
   const [config, setConfig] = useState(defaultConfig);
   const [savedConfig, setSavedConfig] = useState(defaultConfig);
   const [isDirty, setIsDirty] = useState(false);
-  const [adminsLoading, setAdminsLoading] = useState(true);
-  const [adminsSaving, setAdminsSaving] = useState(false);
-  const [adminMessage, setAdminMessage] = useState({ type: "", text: "" });
-  const [adminUsers, setAdminUsers] = useState([]);
-  const [currentAdminId, setCurrentAdminId] = useState("");
-  const [adminForm, setAdminForm] = useState({
-    name: "",
-    email: "",
-    password: "",
-    currentPassword: "",
-  });
-  const [adminActionPassword, setAdminActionPassword] = useState("");
   const [pendingRiskSave, setPendingRiskSave] = useState(null);
-  const [pendingAdminAction, setPendingAdminAction] = useState(null);
-  const activeAdminCount = adminUsers.filter(
-    (admin) => admin.status !== "UNSUBSCRIBED"
-  ).length;
-
-  const fetchAdminUsers = async () => {
-    try {
-      setAdminsLoading(true);
-      const res = await fetch("/api/admin/users", { cache: "no-store" });
-      const data = await readJson(res);
-      if (!res.ok) {
-        throw new Error(data.message || "Failed to load admin users");
-      }
-      setAdminUsers(data.data?.admins || []);
-      setCurrentAdminId(String(data.data?.currentAdminId || ""));
-    } catch (error) {
-      console.error("Failed to load admin users:", error);
-      setAdminMessage({ type: "error", text: error.message });
-    } finally {
-      setAdminsLoading(false);
-    }
-  };
-
   useEffect(() => {
     async function fetchSettings() {
       try {
@@ -212,7 +175,6 @@ export default function SuperAdminSettingsManager() {
     }
 
     fetchSettings();
-    fetchAdminUsers();
   }, []);
 
   useEffect(() => {
@@ -227,7 +189,7 @@ export default function SuperAdminSettingsManager() {
   }, [isDirty]);
 
   const discardChanges = async () => {
-    if (!window.confirm("Discard your unsaved changes?")) return;
+    if (!(await askConfirm({ title: "Discard your unsaved changes?", confirmLabel: "Discard", cancelLabel: "Keep editing", tone: "warning" }))) return;
     try {
       setLoading(true);
       setMessage({ type: "", text: "" });
@@ -273,10 +235,6 @@ export default function SuperAdminSettingsManager() {
         [field]: value,
       },
     }));
-  };
-
-  const updateAdminForm = (field, value) => {
-      setAdminForm((current) => ({ ...current, [field]: value }));
   };
 
   const handleSave = async (skipRiskConfirm = false) => {
@@ -383,130 +341,6 @@ export default function SuperAdminSettingsManager() {
     }
   };
 
-  const handleCreateAdmin = async () => {
-    try {
-      setAdminsSaving(true);
-      setAdminMessage({ type: "", text: "" });
-
-      const name = String(adminForm.name || "").trim();
-      const email = String(adminForm.email || "").trim().toLowerCase();
-      const password = String(adminForm.password || "");
-      const currentPassword = String(adminForm.currentPassword || "");
-
-      if (!name || !email || !password || !currentPassword) {
-        setAdminMessage({
-          type: "error",
-          text: "Admin name, email, new admin password, and your current password are required.",
-        });
-        return;
-      }
-
-      if (!isValidEmail(email)) {
-        setAdminMessage({
-          type: "error",
-          text: "Admin email must be a valid email address.",
-        });
-        return;
-      }
-
-      if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(password)) {
-        setAdminMessage({
-          type: "error",
-          text: "Admin password must be at least 8 characters and include a letter and a number.",
-        });
-        return;
-      }
-
-      const res = await fetch("/api/admin/users", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password, currentPassword }),
-      });
-      const data = await readJson(res);
-
-      if (!res.ok) {
-        setAdminMessage({
-          type: "error",
-          text:
-            data.message ||
-            "Failed to create super admin. Confirm your own current password and try again.",
-        });
-        return;
-      }
-
-      setAdminMessage({
-        type: "success",
-        text: `${name} was added as a super admin.`,
-      });
-      setAdminForm({ name: "", email: "", password: "", currentPassword: "" });
-      await fetchAdminUsers();
-    } catch (error) {
-      console.error("Failed to create super admin:", error);
-      setAdminMessage({
-        type: "error",
-        text: "Failed to create super admin. Please try again.",
-      });
-    } finally {
-      setAdminsSaving(false);
-    }
-  };
-
-  const handleAdminStatusChange = async (admin, action, skipConfirm = false) => {
-    try {
-      setAdminMessage({ type: "", text: "" });
-
-      const currentPassword = String(adminActionPassword || "");
-      if (!currentPassword) {
-        setAdminMessage({
-          type: "error",
-          text: "Enter your current password before changing another admin account.",
-        });
-        return;
-      }
-
-      const label = action === "deactivate" ? "deactivate" : "reactivate";
-      if (skipConfirm !== true) {
-        setPendingAdminAction({ admin, action, label });
-        return;
-      }
-
-      setAdminsSaving(true);
-      const res = await fetch(`/api/admin/users/${admin.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, currentPassword }),
-      });
-      const data = await readJson(res);
-
-      if (!res.ok) {
-        setAdminMessage({
-          type: "error",
-          text:
-            data.message ||
-            "Failed to update admin access. Confirm your own current password and try again.",
-        });
-        return;
-      }
-
-      setAdminMessage({
-        type: "success",
-        text:
-          action === "deactivate"
-            ? `${admin.name || admin.email} was deactivated.`
-            : `${admin.name || admin.email} was reactivated.`,
-      });
-      await fetchAdminUsers();
-    } catch (error) {
-      console.error("Failed to update admin status:", error);
-      setAdminMessage({
-        type: "error",
-        text: "Failed to update admin access. Please try again.",
-      });
-    } finally {
-      setAdminsSaving(false);
-    }
-  };
-
   if (loading) {
     return (
       <div className="rounded-card border border-line-strong bg-surface p-4 sm:p-5 text-ink">
@@ -519,26 +353,7 @@ export default function SuperAdminSettingsManager() {
 
   return (
     <div className="space-y-4">
-      <div
-        role="tablist"
-        aria-label="Platform settings sections"
-        className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
-      >
-        {SETTINGS_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            id={`settings-tab-${tab.id}`}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            aria-controls={`settings-panel-${tab.id}`}
-            onClick={() => setActiveTab(tab.id)}
-            className={`btn max-sm:px-2 ${activeTab === tab.id ? "btn-primary" : "btn-secondary"}`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <SettingsTabs tabs={SETTINGS_TABS.map(({ id, label }) => [id, label])} active={activeTab} hrefOf={(id) => `/admin/settings?section=${id}`} />
 
       {message.text && (
         <div
@@ -560,7 +375,7 @@ export default function SuperAdminSettingsManager() {
       )}
 
       {activeTab === "general" && (
-        <section id="settings-panel-general" role="tabpanel" aria-labelledby="settings-tab-general">
+        <section>
           <div className="rounded-card border border-line-strong bg-surface p-4 sm:p-5">
             <div className="grid gap-4 md:grid-cols-2">
               <div>
@@ -668,7 +483,7 @@ export default function SuperAdminSettingsManager() {
       )}
 
       {activeTab === "approvals" && (
-        <section id="settings-panel-approvals" role="tabpanel" aria-labelledby="settings-tab-approvals">
+        <section>
           <div className="rounded-card border border-line-strong bg-surface p-4 sm:p-5">
             <div className="grid gap-4 md:grid-cols-2">
               <div>
@@ -726,7 +541,7 @@ export default function SuperAdminSettingsManager() {
       )}
 
       {activeTab === "access" && (
-        <section id="settings-panel-access" role="tabpanel" aria-labelledby="settings-tab-access">
+        <section>
           <div className="rounded-card border border-line-strong bg-surface p-4 sm:p-5">
             <div className="grid gap-4">
               <ToggleField
@@ -766,212 +581,10 @@ export default function SuperAdminSettingsManager() {
         </section>
       )}
 
-      {activeTab === "admins" && (
-        <section id="settings-panel-admins" role="tabpanel" aria-labelledby="settings-tab-admins">
-          <div className="rounded-card border border-line-strong bg-surface p-4 sm:p-5">
-            {adminMessage.text && (
-              <div
-                className={`mb-4 flex items-center gap-3 rounded-card border p-4 text-sm ${
-                  adminMessage.type === "success"
-                    ? "border-success-line bg-success-soft text-success"
-                    : "border-danger-line bg-danger-soft text-danger"
-                }`}
-              >
-                {adminMessage.type === "success" ? (
-                  <FiCheckCircle />
-                ) : (
-                  <FiAlertCircle />
-                )}
-                <span>{adminMessage.text}</span>
-              </div>
-            )}
-
-            {!adminsLoading && activeAdminCount < 2 && (
-              <p className="mb-4 text-sm text-warning">
-                Only one super admin is active. Add a second, so losing one login never locks Praavyo.
-              </p>
-            )}
-
-            <div className="overflow-x-auto rounded-card border border-line-strong [&>*]:min-w-[44rem]">
-              <div className="grid grid-cols-[1.1fr_1.3fr_0.8fr_0.8fr_1fr] gap-4 border-b border-line-strong bg-surface px-4 py-3 text-xs font-semibold text-subtle">
-                <span>Admin</span>
-                <span>Email</span>
-                <span>Status</span>
-                <span>Origin</span>
-                <span>Action</span>
-              </div>
-              {adminsLoading ? (
-                <div className="px-4 py-6 text-sm text-subtle">
-                  Loading admin access...
-                </div>
-              ) : adminUsers.length === 0 ? (
-                <div className="px-4 py-6 text-sm text-subtle">
-                  No super admins found.
-                </div>
-              ) : (
-                adminUsers.map((admin) => (
-                  <div
-                    key={admin.id}
-                    className="grid grid-cols-[1.1fr_1.3fr_0.8fr_0.8fr_1fr] gap-4 border-t border-line-strong px-4 py-4 text-sm"
-                  >
-                    <div>
-                      <p className="font-semibold text-ink">{admin.name}</p>
-                      <p className="mt-1 text-xs text-muted">
-                        Added <AppDate value={admin.createdAt} />
-                      </p>
-                    </div>
-                    <div className="text-ink">{admin.email}</div>
-                    <div>
-                      <span
-                        className={`badge badge-neutral inline-flex text-xs font-semibold ${
-                          admin.status === "UNSUBSCRIBED"
-                            ? "border-line-strong bg-surface text-ink"
-                            : "border-success-line bg-success-soft text-success"
-                        }`}
-                      >
-                        {admin.status}
-                      </span>
-                    </div>
-                    <div className="text-ink">
-                      {admin.isDefaultAdmin ? "Bootstrap" : "Managed"}
-                    </div>
-                    <div>
-                      {admin.id === currentAdminId ? (
-                        <div className="space-y-2">
-                          <button
-                            type="button"
-                            disabled
-                            className="btn btn-primary btn-sm inline-flex items-center gap-2 font-semibold opacity-80"
-                            title="You cannot deactivate the super admin account you are currently using."
-                          >
-                            <FiUserX />
-                            Current account
-                          </button>
-                        </div>
-                      ) : admin.status === "UNSUBSCRIBED" ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAdminStatusChange(admin, "reactivate")
-                          }
-                          disabled={adminsSaving}
-                          className="btn btn-primary btn-sm inline-flex items-center gap-2 font-semibold transition-colors"
-                        >
-                          <FiCheckCircle />
-                          Reactivate
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAdminStatusChange(admin, "deactivate")
-                          }
-                          disabled={adminsSaving}
-                          className="btn btn-danger btn-sm inline-flex items-center gap-2 font-semibold transition-colors"
-                        >
-                          <FiUserX />
-                          Deactivate
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-
-            <div className="mt-4 grid gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-ink">
-                  Confirm with your current password
-                </label>
-                <input
-                  type="password"
-                  value={adminActionPassword}
-                  onChange={(event) => setAdminActionPassword(event.target.value)}
-                  className="input w-full"
-                  placeholder="Required for add, deactivate, or reactivate"
-                />
-              </div>
-            </div>
-
-            <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto] xl:items-end">
-              <div className="flex flex-col">
-                <label className="mb-2 block text-sm font-medium text-ink">
-                  Admin name
-                </label>
-                <input
-                  value={adminForm.name}
-                  onChange={(event) =>
-                    updateAdminForm("name", event.target.value)
-                  }
-                  className="input w-full"
-                  placeholder="Full name"
-                />
-              </div>
-              <div className="flex flex-col">
-                <label className="mb-2 block text-sm font-medium text-ink">
-                  Admin email
-                </label>
-                <input
-                  type="email"
-                  value={adminForm.email}
-                  onChange={(event) =>
-                    updateAdminForm("email", event.target.value)
-                  }
-                  className="input w-full"
-                  placeholder="admin@yourdomain.com"
-                />
-              </div>
-              <div className="flex flex-col">
-                <label className="mb-2 block text-sm font-medium text-ink">
-                  Temporary password
-                </label>
-                <input
-                  type="password"
-                  value={adminForm.password}
-                  onChange={(event) =>
-                    updateAdminForm("password", event.target.value)
-                  }
-                  className="input w-full"
-                  placeholder="At least 8 chars with letter + number"
-                />
-              </div>
-              <div className="flex flex-col">
-                <label className="mb-2 block text-sm font-medium text-ink">
-                  Your current password
-                </label>
-                <input
-                  type="password"
-                  value={adminForm.currentPassword}
-                  onChange={(event) =>
-                    updateAdminForm("currentPassword", event.target.value)
-                  }
-                  className="input w-full"
-                  placeholder="Confirms this creation"
-                />
-              </div>
-              <div className="flex flex-col xl:justify-end">
-                <span className="mb-2 hidden text-sm font-medium text-transparent xl:block">
-                  Action
-                </span>
-                <button
-                  type="button"
-                  onClick={handleCreateAdmin}
-                  disabled={adminsSaving}
-                  aria-busy={adminsSaving}
-                  className="btn btn-primary inline-flex items-center justify-center gap-2 font-semibold transition-colors"
-                >
-                  {adminsSaving ? <Spinner /> : <FiUserPlus />}
-                  {adminsSaving ? "Creating..." : "Add admin"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
+      {activeTab === "admins" && <AdminAccounts />}
 
       {activeTab === "notifications" && (
-        <section id="settings-panel-notifications" role="tabpanel" aria-labelledby="settings-tab-notifications">
+        <section>
           <div className="max-w-3xl rounded-card border border-line-strong bg-surface p-4 sm:p-5">
             <PermissionsSection role="SUPER_ADMIN" />
           </div>
@@ -1018,35 +631,6 @@ export default function SuperAdminSettingsManager() {
         onConfirm={() => {
           setPendingRiskSave(null);
           handleSave(true);
-        }}
-      />
-
-      <ConfirmDialog
-        open={Boolean(pendingAdminAction)}
-        title={
-          pendingAdminAction
-            ? `${pendingAdminAction.label === "deactivate" ? "Deactivate" : "Reactivate"} admin?`
-            : "Update admin?"
-        }
-        message={
-          pendingAdminAction
-            ? `${pendingAdminAction.admin.name || pendingAdminAction.admin.email} access will be updated.`
-            : ""
-        }
-        confirmLabel={
-          pendingAdminAction?.label === "deactivate"
-            ? "Deactivate admin"
-            : "Reactivate admin"
-        }
-        tone={pendingAdminAction?.label === "deactivate" ? "danger" : "info"}
-        busy={adminsSaving}
-        onClose={() => setPendingAdminAction(null)}
-        onConfirm={() => {
-          if (pendingAdminAction) {
-            const { admin, action } = pendingAdminAction;
-            setPendingAdminAction(null);
-            handleAdminStatusChange(admin, action, true);
-          }
         }}
       />
     </div>

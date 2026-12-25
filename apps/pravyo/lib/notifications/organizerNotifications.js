@@ -15,8 +15,8 @@ export const ADMIN_REVIEW_HREF = "/admin/dashboard?tab=approvals";
 export const ORGANIZER_HREF = {
   EVENT: "/organizer/events",
   TRAINING: "/organizer/trainings",
-  OPPORTUNITY: "/organizer/talent-discovery?view=opportunities",
-  INTRODUCTION: "/organizer/talent-discovery",
+  OPPORTUNITY: "/organizer/talent-discovery?tab=opportunities",
+  INTRODUCTION: "/organizer/talent-discovery?tab=invitations",
 };
 const LABEL = { EVENT: "event", TRAINING: "training", OPPORTUNITY: "opportunity", INTRODUCTION: "introduction request" };
 

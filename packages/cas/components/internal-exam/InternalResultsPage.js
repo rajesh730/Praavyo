@@ -6,6 +6,7 @@ import { Download, Printer, Send } from 'lucide-react';
 import { hasAttendance, hasExtraActivities } from '@pravyo/core/casSupplementary';
 import { hasActivityMarks } from '@pravyo/core/internalActivities';
 import { subjectsWithoutCreditHours } from '@pravyo/core/casGrading';
+import { showMessage } from '@pravyo/ui/dialogs';
 import { useCas } from '../layout/CasLayout.js';
 import { useCasQuery } from '../../lib/client/useCas.js';
 import { downloadSheets } from '../../lib/client/pdfDownload.js';
@@ -48,7 +49,7 @@ export default function InternalResultsPage() {
     try {
       await downloadSheets(sheetsRef.current?.querySelectorAll('.cas-a4') || [], `${exam.grade}${section ? ` ${section}` : ''} - ${exam.name}`);
     } catch (reason) {
-      window.alert(reason.message);
+      await showMessage({ title: t('The PDF could not be made', 'PDF बन्न सकेन'), message: reason.message });
     } finally {
       setDownloading(false);
     }
@@ -68,7 +69,6 @@ export default function InternalResultsPage() {
         <PageHeader
           eyebrow={t('Internal Exam', 'आन्तरिक परीक्षा')}
           title={t('Results', 'नतिजा')}
-          description={t('Published cards appear to parents and students.', 'प्रकाशित नतिजा पत्र अभिभावक र विद्यार्थीले देख्छन्।')}
           actions={exam && cards.length > 0 && (
             <>
               <Button variant="secondary" onClick={() => window.print()}><Printer size={16} aria-hidden /> {t('Print', 'प्रिन्ट')}</Button>

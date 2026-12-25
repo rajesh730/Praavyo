@@ -1,7 +1,4 @@
 /* Published report view: a readable school document on screen and paper. */
-.report-toolbar { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem; }
-.report-toolbar button { min-height:2.4rem; border:1px solid var(--brand-border); border-radius:.6rem; background:#fff; padding:.45rem .8rem; color:var(--brand-primary); font-size:.82rem; font-weight:700; }
-.report-toolbar button:hover { background:var(--brand-primary-soft); border-color:var(--brand-primary-border); }
 .report { border:1px solid var(--brand-border); border-radius:.8rem; background:#fff; padding:1.5rem; color:var(--foreground); box-shadow:var(--card-shadow); }
 .report + .report { margin-top:1rem; }
 .report-head { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:.5rem 1rem; border-bottom:1px solid var(--brand-primary-border); padding-bottom:1rem; }
@@ -21,4 +18,4 @@
 
 @media (min-width:40rem) { .student-info { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 @media (max-width:639px) { .report { padding:1rem; overflow-x:auto; }.marksheet { padding:.8rem; font-size:.72rem; }.marksheet-head { grid-template-columns:3.25rem minmax(0,1fr) 3.25rem; gap:.5rem; }.school-emblem { min-height:3.25rem; font-size:.65rem; }.identity-box,.marksheet-lower,.marksheet-signatures { grid-template-columns:1fr; }.identity-box div,.identity-box div:nth-child(n){grid-column:auto}.grade-table,.mini-table{font-size:.62rem} }
-@media print { .report-toolbar { display:none; }.report { border:0; border-radius:0; box-shadow:none; padding:0; }.marksheet { width:auto; margin:0; border:1px solid #334155; padding:10mm; box-shadow:none; break-after:page; }.marksheet:last-child { break-after:auto; }.marksheet tr,.marksheet-head,.marksheet-lower,.marksheet-signatures { break-inside:avoid; } }
+@media print { .report { border:0; border-radius:0; box-shadow:none; padding:0; }.marksheet { width:auto; margin:0; border:1px solid #334155; padding:10mm; box-shadow:none; break-after:page; }.marksheet:last-child { break-after:auto; }.marksheet tr,.marksheet-head,.marksheet-lower,.marksheet-signatures { break-inside:avoid; } }

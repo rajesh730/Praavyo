@@ -82,7 +82,7 @@ export default function StudentPublicProfileCard({ initialProfile = {} }) {
           disabled={busy}
           onChange={(visibility) => setForm((current) => ({ ...current, visibility }))}
         />
-        <Input label="Headline (optional)" name="student-profile-headline" value={form.headline} maxLength={160} disabled={busy} placeholder="e.g. Student writer and science learner" onChange={(event) => setForm((current) => ({ ...current, headline: event.target.value }))} />
+        <Input label="Headline (optional)" name="student-profile-headline" value={form.headline} maxLength={160} disabled={busy} placeholder="e.g. Writer and science fan" onChange={(event) => setForm((current) => ({ ...current, headline: event.target.value }))} />
         <div>
           <label htmlFor="student-profile-bio" className="label">About me (optional)</label>
           <textarea id="student-profile-bio" className="input w-full" rows={3} maxLength={800} value={form.bio} disabled={busy} onChange={(event) => setForm((current) => ({ ...current, bio: event.target.value }))} />

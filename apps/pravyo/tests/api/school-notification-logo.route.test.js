@@ -21,13 +21,13 @@ describe("GET /api/schools/[id]/logo (notification picture)", () => {
   it("falls back to the Praavyo logo when the school has none", async () => {
     SchoolShowcaseProfile.findOne.mockReturnValue(profile(null));
     const res = await call(SCHOOL);
-    expect(res.headers.get("location")).toBe("https://www.praavyo.com/pravyo-icon.png?v=2");
+    expect(res.headers.get("location")).toBe("https://www.praavyo.com/app-icon-192.png");
   });
 
   it("never redirects to an unsafe address, and ignores bad ids", async () => {
     SchoolShowcaseProfile.findOne.mockReturnValue(profile({ logoUrl: "javascript:alert(1)" }));
-    expect((await call(SCHOOL)).headers.get("location")).toBe("https://www.praavyo.com/pravyo-icon.png?v=2");
-    expect((await call("not-an-id")).headers.get("location")).toBe("https://www.praavyo.com/pravyo-icon.png?v=2");
+    expect((await call(SCHOOL)).headers.get("location")).toBe("https://www.praavyo.com/app-icon-192.png");
+    expect((await call("not-an-id")).headers.get("location")).toBe("https://www.praavyo.com/app-icon-192.png");
     expect(SchoolShowcaseProfile.findOne).toHaveBeenCalledTimes(1);
   });
 });

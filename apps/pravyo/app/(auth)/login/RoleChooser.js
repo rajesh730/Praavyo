@@ -1,109 +1,39 @@
 "use client";
 
 import Link from "next/link";
-import { Users as FaUserFriends, GraduationCap as FaUserGraduate, Presentation as FaChalkboardTeacher, School as FaSchool, Search as FaSearch, ChevronRight } from "lucide-react";
+import { ChevronRight, GraduationCap, Presentation, School, Trophy, Users } from "lucide-react";
 
 /**
- * "Who is signing in?" — the first thing anyone sees at /login.
- *
- * Before this, a parent arriving at the login page was shown an email and
- * password form that would never work for them: guardians sign in with a Parent
- * ID and a PIN, on a completely different route. They had no way to discover
- * that, and no reason to guess it.
- *
- * Large tiles rather than a dropdown or a tab strip. The audience
- * includes guardians with low digital confidence, so the choice has to be
- * obvious at a glance, thumb-sized, and labelled in plain words — never
- * "authentication method".
+ * "Who is signing in?", the first thing anyone sees at /login. Parents sign in
+ * on another page and with another card than everybody else, and had no way to
+ * find that out. Each row says only what that person signs in with.
  */
-
 const ROLES = [
-  {
-    href: "/parent/login",
-    icon: FaUserFriends,
-    emoji: "👨‍👩‍👧",
-    title: "Parent",
-    titleNe: "अभिभावक",
-    description: "See your child's school life",
-    hint: "Use your Parent Card, or type your Parent ID",
-    tone: "",
-  },
-  {
-    href: "/student/login",
-    icon: FaUserGraduate,
-    emoji: "🎓",
-    title: "Student",
-    titleNe: "विद्यार्थी",
-    description: "Your writing, events and journey",
-    hint: "Use your IEMIS number and password",
-    tone: "",
-  },
-  {
-    href: "/login?as=teacher",
-    icon: FaChalkboardTeacher,
-    emoji: "🧑‍🏫",
-    title: "Teacher",
-    titleNe: "शिक्षक",
-    description: "Your classes, students and marks",
-    hint: "Username or email and password, or a photo of your login card",
-    tone: "",
-  },
-  {
-    href: "/login?as=school",
-    icon: FaSchool,
-    emoji: "🏫",
-    title: "School",
-    titleNe: "विद्यालय",
-    description: "School administrators",
-    hint: "Use the school's email address and password",
-    tone: "",
-  },
-  {
-    href: "/login?as=organizer",
-    icon: FaSearch,
-    emoji: "🔎",
-    title: "Club / organiser",
-    titleNe: "आयोजक",
-    description: "Find opted-in student talent",
-    hint: "For verified clubs and organisations",
-    tone: "",
-  },
+  { href: "/parent/login", icon: Users, title: "Parent", titleNe: "अभिभावक", needs: "Parent Card or Parent ID" },
+  { href: "/student/login", icon: GraduationCap, title: "Student", titleNe: "विद्यार्थी", needs: "IEMIS number" },
+  { href: "/login?as=teacher", icon: Presentation, title: "Teacher", titleNe: "शिक्षक", needs: "Login card, username or email" },
+  { href: "/login?as=school", icon: School, title: "School", titleNe: "विद्यालय", needs: "The school's email" },
+  { href: "/login?as=organizer", icon: Trophy, title: "Club / organiser", titleNe: "आयोजक", needs: "Email" },
 ];
 
 export default function RoleChooser() {
   return (
-    <div className="space-y-2.5">
-      <p className="text-center text-sm font-medium text-muted">
-        Who is signing in? / कस्ले साइन इन गर्दै हुनुहुन्छ?
-      </p>
-
-      {ROLES.map((role) => {
-        const Icon = role.icon;
-        return (
-          <Link
-            key={role.href}
-            href={role.href}
-            className={`group flex items-center gap-3.5 rounded-card border border-line bg-surface p-3.5 transition-colors hover:border-brand-line hover:bg-brand-soft/40 ${role.tone}`}
-          >
-            <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-brand-soft text-xl text-brand">
-              <Icon />
-            </span>
-
-            <span className="min-w-0 flex-1">
-              <span className="flex flex-wrap items-baseline gap-x-2">
-                <span className="text-base font-semibold text-ink">{role.title}</span>
-                <span className="cas-ne text-sm text-muted">{role.titleNe}</span>
+    <>
+      <p className="mb-3 text-center text-sm text-muted">Who is signing in? / कस्ले साइन इन गर्दै हुनुहुन्छ?</p>
+      <ul className="list m-0 list-none divide-y divide-line p-0">
+        {ROLES.map(({ href, icon: Icon, title, titleNe, needs }) => (
+          <li key={href}>
+            <Link href={href} className="list-row">
+              <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-brand-soft text-xl text-brand"><Icon /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-ink">{title} <span className="cas-ne font-normal text-muted">{titleNe}</span></span>
+                <span className="block text-sm text-muted">{needs}</span>
               </span>
-              <span className="block text-sm text-body">{role.description}</span>
-              {/* Says what they will actually be asked for, so nobody arrives
-                  at a form expecting different credentials. */}
-              <span className="mt-0.5 block text-xs text-muted">{role.hint}</span>
-            </span>
-
-            <ChevronRight aria-hidden="true" className="shrink-0 text-lg text-subtle transition-colors group-hover:text-brand" />
-          </Link>
-        );
-      })}
-    </div>
+              <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-subtle" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

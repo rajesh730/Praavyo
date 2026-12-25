@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { LEVEL_LABELS, LEVEL_LABELS_NE } from '../ui/Kit.js';
 import { AssessmentAreaCell, ToolsCell } from '../book/BookTableParts.js';
+import DatePickerField from '../ui/DatePickerField.js';
 
 /**
  * The assessment book on a phone: one card per learning outcome with four
@@ -11,7 +12,7 @@ import { AssessmentAreaCell, ToolsCell } from '../book/BookTableParts.js';
  * (dates, extra support, locking) stay with AssessmentBook.
  */
 export default function PhoneOutcomes({
-  rows, draft, sheet, disabled, showTools, statusOf, canUseRemedial,
+  rows, draft, sheet, calendar, disabled, showTools, statusOf, canUseRemedial,
   onRegular, onRemedial, onDate, label, number, pick, lang, t,
 }) {
   return (
@@ -19,7 +20,7 @@ export default function PhoneOutcomes({
       {rows.map((row) => (
         <OutcomeCard
           key={row.outcome}
-          {...{ row, sheet, disabled, showTools, label, number, pick, lang, t, onRegular, onRemedial, onDate }}
+          {...{ row, sheet, calendar, disabled, showTools, label, number, pick, lang, t, onRegular, onRemedial, onDate }}
           value={draft[row.outcome]}
           status={statusOf(row)}
           remedial={canUseRemedial(row)}
@@ -32,7 +33,7 @@ export default function PhoneOutcomes({
 const EDGE = { needs: 'border-l-danger', support: 'border-l-warning', ok: 'border-l-success' };
 
 function OutcomeCard({
-  row, value, sheet, disabled, showTools, status, remedial, label, number, pick, lang, t, onRegular, onRemedial, onDate,
+  row, value, sheet, calendar, disabled, showTools, status, remedial, label, number, pick, lang, t, onRegular, onRemedial, onDate,
 }) {
   const [details, setDetails] = useState(false);
   return (
@@ -52,6 +53,7 @@ function OutcomeCard({
       {value.regularLevel != null && (
         <DateLine
           value={value.regularDate}
+          calendar={calendar}
           min={sheet.year.startDate}
           max={sheet.today}
           disabled={disabled}
@@ -74,6 +76,7 @@ function OutcomeCard({
           {value.remedialLevel != null && (
             <DateLine
               value={value.remedialDate}
+              calendar={calendar}
               min={value.regularDate || sheet.year.startDate}
               max={sheet.today}
               disabled={disabled}
@@ -136,35 +139,18 @@ function LevelButtons({ name, value, disabled, onChoose, number, lang }) {
   );
 }
 
-/** "Assessed 2026-12-22 · Change date · Clear"; the date fills itself. */
-function DateLine({ value, min, max, disabled, onChange, onClear, t }) {
-  const [editing, setEditing] = useState(false);
+/** The day of the score, which fills itself; tapping it opens the calendar. */
+function DateLine({ value, calendar, min, max, disabled, onChange, onClear, t }) {
   return (
-    <div className="mt-2 flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-      {editing ? (
-        <input
-          type="date"
-          aria-label={t('Assessment date', 'मूल्याङ्कन मिति')}
-          value={value}
-          min={min}
-          max={max}
-          disabled={disabled}
-          required
-          onChange={(event) => onChange(event.target.value)}
-          className="!w-auto"
-        />
-      ) : (
-        <span className={value ? 'text-muted' : 'text-danger'}>{value || t('Date missing', 'मिति छैन')}</span>
-      )}
+    <div className="mt-2 flex min-h-11 items-center gap-3 text-sm">
+      <DatePickerField
+        aria-label={t('Assessment date', 'मूल्याङ्कन मिति')}
+        className={`flex min-h-11 items-center gap-2 text-left font-medium ${value ? 'text-body' : 'text-danger'}`}
+        placeholder={t('Date missing', 'मिति छैन')}
+        {...{ value, calendar, min, max, disabled, onChange }}
+      />
       {!disabled && (
-        <>
-          {(editing ? Boolean(value) : true) && (
-            <button type="button" className="min-h-11 font-medium text-brand" onClick={() => setEditing(!editing)}>
-              {editing ? t('Done', 'भयो') : t('Change date', 'मिति बदल्नुहोस्')}
-            </button>
-          )}
-          <button type="button" className="ml-auto min-h-11 font-medium text-muted" onClick={onClear}>{t('Clear score', 'अङ्क हटाउनुहोस्')}</button>
-        </>
+        <button type="button" className="ml-auto min-h-11 shrink-0 font-medium text-muted" onClick={onClear}>{t('Clear score', 'अङ्क हटाउनुहोस्')}</button>
       )}
     </div>
   );

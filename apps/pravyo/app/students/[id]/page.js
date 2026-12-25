@@ -20,6 +20,7 @@ import {
   WritingTags,
 } from "@/components/writing/WritingMedia";
 import AppDate from "@/components/common/AppDate";
+import AppPeriod from "@/components/common/AppPeriod";
 import EnrollmentRange from "@/components/common/EnrollmentRange";
 import {
   formatAuthoredEra,
@@ -375,8 +376,7 @@ function WritingCard({ writing }) {
 }
 
 function PortfolioCard({ entry }) {
-  const start = entry.startDate ? new Date(entry.startDate).toLocaleDateString("en", { month: "short", year: "numeric" }) : "";
-  const end = entry.endDate ? new Date(entry.endDate).toLocaleDateString("en", { month: "short", year: "numeric" }) : "";
+  const dated = Boolean(entry.startDate || entry.endDate);
   return (
     <article className="card h-full p-4">
       <div className="flex flex-wrap gap-2">
@@ -384,7 +384,7 @@ function PortfolioCard({ entry }) {
         <span className={entry.trust === "VERIFIED" ? "badge badge-success text-xs" : "badge badge-neutral text-xs"}>{entry.trust === "VERIFIED" ? "Verified" : "Self-added"}</span>
       </div>
       <h3 className="mt-2 font-semibold text-ink">{entry.title}</h3>
-      <p className="mt-1 text-sm text-muted">{[entry.organisation, start && end && start !== end ? `${start} – ${end}` : start || end].filter(Boolean).join(" · ")}</p>
+      <p className="mt-1 text-sm text-muted">{entry.organisation}{entry.organisation && dated ? "\u00a0· " : ""}{dated && <AppPeriod start={entry.startDate} end={entry.endDate} />}</p>
       {entry.description && <p className="mt-3 whitespace-pre-line text-sm leading-6 text-body">{entry.description}</p>}
       {entry.skills.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{entry.skills.map((skill) => <span key={skill} className="badge badge-neutral text-xs">{skill}</span>)}</div>}
       {entry.media.length > 0 && <div className="mt-3 grid grid-cols-2 gap-2">{entry.media.map((media) => <img key={media.id} src={media.url} alt={`${entry.title} evidence`} className="h-28 w-full rounded-control object-cover" loading="lazy" />)}</div>}
@@ -434,7 +434,7 @@ export default async function StudentPortfolioPage({ params }) {
           <div className="min-w-0 flex-1">
             <h1 className="text-3xl font-semibold leading-tight text-ink [overflow-wrap:anywhere]">{name}</h1>
             <p className="mt-1 text-muted">
-              {student.grade}{student.grade && " · "}
+              {student.grade}{student.grade && "\u00a0· "}
               {schoolId ? <Link href={`/schools/${schoolId}`} className="hover:text-brand-strong">{schoolName}</Link> : schoolName}
             </p>
             {publicProfile.headline && <p className="mt-3 font-semibold text-ink [overflow-wrap:anywhere]">{publicProfile.headline}</p>}
@@ -449,7 +449,6 @@ export default async function StudentPortfolioPage({ params }) {
             {student.status === "INDEPENDENT" && <ContactParentButton studentId={String(student._id)} />}
             <PublicShareButton
               href={`/students/${student._id}`}
-              title={`${name} — Student Portfolio`}
               label="Share"
               className="btn btn-secondary btn-sm inline-flex items-center gap-2"
             />
@@ -526,7 +525,7 @@ export default async function StudentPortfolioPage({ params }) {
                         <p className="mt-0.5 text-xs text-muted">
                           {entry.grade}
                           {displayAcademicYear(entry)
-                            ? ` · ${displayAcademicYear(entry)}`
+                            ? `\u00a0· ${displayAcademicYear(entry)}`
                             : ""}
                         </p>
                         <EnrollmentRange

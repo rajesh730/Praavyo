@@ -1,0 +1,75 @@
+"use client";
+
+import { KeyRound, SquarePen, ToggleLeft, ToggleRight, Trash2 } from "lucide-react";
+import useShowMore from "@pravyo/ui/showMore";
+import { EmailLink, PhoneLink } from "@/components/shared/ContactLink";
+import EmptyState from "@/components/shared/EmptyState";
+import RowToggle from "@/components/shared/RowToggle";
+import { accountState, canSignIn } from "@/lib/admin/accounts";
+import useAccountActions from "./useAccountActions";
+import useAccountFilter from "./useAccountFilter";
+
+/**
+ * Super Admin's list of schools or of organisers (`kind`: lib/admin/accounts.js).
+ * On a phone a row is its name and place; a tap shows who to call and what can
+ * be done. `rows` are the saved records; a change comes back through `onSaved`.
+ */
+export default function AccountManager({ kind, rows, onSaved, onDeleted }) {
+  const rowOf = new Map(rows.map((row) => [kind.read(row).id, row]));
+  const [found, search] = useAccountFilter(rows.map(kind.read), kind.search);
+  const [shown, more] = useShowMore(found);
+  const { ask, edit, boxes } = useAccountActions(kind, { onSaved, onDeleted });
+
+  return (
+    <div className="space-y-3">
+      {search}
+      {found.length === 0 ? (
+        <div className="card"><EmptyState title={rows.length === 0 ? kind.none : "Nothing matches"} /></div>
+      ) : (
+        <div className="card overflow-x-auto">
+          <table className="phone-rows is-folding w-full text-left text-sm text-ink">
+            <thead className="border-b border-line bg-surface-2 text-xs font-semibold text-muted">
+              <tr>{["Name", "Contact", "Place", "Status", "Actions"].map((name) => <th key={name} scope="col" className="px-4 py-3">{name}</th>)}</tr>
+            </thead>
+            <tbody>
+              {shown.map((account) => {
+                const active = canSignIn(account.status);
+                const { label, tone } = accountState(account.status);
+                return (
+                  <tr key={account.id} className="border-b border-line align-top last:border-b-0">
+                    <td data-cell="main" className="px-4 py-3">
+                      <span className="block break-words font-semibold">{account.name}</span>
+                      {account.sub && <span className="block text-muted">{account.sub}</span>}
+                      <span className="block text-muted md:hidden">{account.place}</span>
+                      {!active && <span className={`badge badge-${tone} mt-1 md:hidden`}>{label}</span>}
+                      <RowToggle label={account.name} />
+                    </td>
+                    <td className="px-4 py-3">
+                      {account.person && <span className="block">{account.person}</span>}
+                      <span className="block">{account.phone ? <PhoneLink phone={account.phone} /> : <span className="badge badge-danger">Phone missing</span>}</span>
+                      <span className="block"><EmailLink email={account.email} /></span>
+                    </td>
+                    <td className="px-4 py-3 max-md:hidden">{account.place}</td>
+                    <td className="px-4 py-3 max-md:hidden"><span className={`badge badge-${tone}`}>{label}</span></td>
+                    <td data-cell="actions" className="px-4 py-3">
+                      <div className="grid w-full grid-cols-2 gap-2 whitespace-nowrap md:w-80">
+                        <button type="button" onClick={() => ask("RESET", account)} className="btn btn-secondary btn-sm"><KeyRound aria-hidden /> Reset password</button>
+                        <button type="button" onClick={() => edit(rowOf.get(account.id))} className="btn btn-secondary btn-sm"><SquarePen aria-hidden /> Edit details</button>
+                        <button type="button" onClick={() => ask(active ? "DEACTIVATE" : "ACTIVATE", account)} className={`btn btn-sm ${active ? "btn-soft-danger" : "btn-soft"}`}>
+                          {active ? <ToggleRight aria-hidden /> : <ToggleLeft aria-hidden />} {active ? "Deactivate" : "Activate"}
+                        </button>
+                        <button type="button" onClick={() => ask("DELETE", account)} className="btn btn-danger btn-sm"><Trash2 aria-hidden /> Delete</button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {more}
+      {boxes}
+    </div>
+  );
+}

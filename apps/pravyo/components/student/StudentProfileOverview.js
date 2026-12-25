@@ -75,7 +75,7 @@ export default function StudentProfileOverview() {
       <ProfileHeader
         name={history?.student.name || user.name || "Student"}
         photoUrl={photo?.request?.status === "PENDING" ? photo.request.url : photo?.url}
-        subtitle={[history?.student.grade, user.schoolName].filter(Boolean).join(" · ")}
+        subtitle={[history?.student.grade, user.schoolName].filter(Boolean).join("\u00a0· ")}
         headline={profile?.headline}
         badge={data && (
           <span className={`badge inline-flex items-center gap-1 text-xs ${isPublic ? "badge-success" : "badge-neutral"}`}>

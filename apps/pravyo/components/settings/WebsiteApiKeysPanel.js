@@ -2,51 +2,69 @@
 
 import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useState } from "react";
-import { Copy as FiCopy, Download, Globe, Key as FiKey, Plus as FiPlus, Trash2 as FiTrash2 } from "lucide-react";
+import { Check, ChevronDown, Copy as FiCopy, Download, Plus as FiPlus, Trash2 as FiTrash2 } from "lucide-react";
+import AppDate from "@/components/common/AppDate";
 import { GENERAL_INQUIRY_FIELDS, HONEYPOT_FIELD, admissionFields } from "@/lib/admissions/inquiryForms";
 import { KEY_PLACEHOLDER, WEBSITE_API_ENDPOINTS, websiteApiGuide } from "@/lib/public/websiteApiGuide";
+import { askConfirm, showMessage } from "@pravyo/ui/dialogs";
 
-// Step by step, what the school does to connect its own website.
-const CONNECT_STEPS = [
-  ["Create an API key", "One key per website, below. Praavyo shows it only once."],
-  ["Download the API kit", "Manual, OpenAPI spec, .env with the key and example code (PHP, Node.js, cURL)."],
-  ["Send it to your developer privately", "Never in a public group or post. They build the website; you keep publishing here."],
-];
+/** The websites connected now. A key that was disconnected is not listed any more. */
+export function WebsiteKeys({ keys, onRevoke, disabled = false }) {
+  const active = keys.filter((key) => !key.revokedAt);
+  if (!active.length) return null;
+  return (
+    <div className="mt-5">
+      <h3 className="label">Connected websites</h3>
+      <ul className="m-0 list-none divide-y divide-line rounded-card border border-line p-0">
+        {active.map((key) => (
+          <li key={key._id} className="flex items-center gap-3 py-2 pl-4 pr-1.5">
+            <span className="min-w-0 flex-1">
+              <span className="block break-words text-sm font-semibold text-ink">{key.name}</span>
+              <span className="block text-xs text-muted">
+                Key ending {key.lastFour}
+                {"\u00a0· "}
+                {key.lastUsedAt ? <>Last used <AppDate value={key.lastUsedAt} /></> : <>Added <AppDate value={key.createdAt} /></>}
+              </span>
+            </span>
+            <button type="button" onClick={() => onRevoke(key._id)} disabled={disabled} className="btn-icon btn-ghost shrink-0 text-muted" aria-label={`Disconnect ${key.name}`}>
+              <FiTrash2 aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 function FieldTable({ title, fields }) {
   return (
     <div className="mt-4 overflow-hidden rounded-card border border-line-strong">
       <p className="border-b border-line-strong bg-surface px-4 py-2 text-sm font-semibold text-ink">{title}</p>
-      <div className="table-wrap">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-surface-2 text-muted">
-            <tr>
-              <th className="px-3 py-2 font-semibold">Field</th>
-              <th className="px-3 py-2 font-semibold">Label</th>
-              <th className="px-3 py-2 font-semibold">Type</th>
-              <th className="px-3 py-2 font-semibold">Required</th>
-              <th className="px-3 py-2 font-semibold">Rules</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {fields.map((field) => (
+      <table className="phone-rows w-full text-left text-xs">
+        <thead className="bg-surface-2 text-muted">
+          <tr>
+            {["Field", "Label", "Type", "Required", "Rules"].map((head) => <th key={head} className="px-3 py-2 font-semibold">{head}</th>)}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {fields.map((field) => {
+            const rules = [
+              field.minLength ? `min ${field.minLength}` : "",
+              field.maxLength ? `max ${field.maxLength}` : "",
+              field.options ? field.options.join(" / ") : "",
+            ].filter(Boolean).join("\u00a0· ");
+            return (
               <tr key={field.name}>
-                <td className="px-3 py-2"><code className="text-ink">{field.name}</code></td>
-                <td className="px-3 py-2 text-ink">{field.label}</td>
-                <td className="px-3 py-2 text-body">{field.type}</td>
-                <td className="px-3 py-2 text-body">{field.required ? "Yes" : "No"}</td>
-                <td className="px-3 py-2 text-muted">
-                  {[
-                    field.minLength ? `min ${field.minLength}` : "",
-                    field.maxLength ? `max ${field.maxLength}` : "",
-                    field.options ? field.options.join(" / ") : "",
-                  ].filter(Boolean).join(" · ")}
-                </td>
+                <td data-cell="main" className="px-3 py-2"><code className="font-semibold text-ink">{field.name}</code></td>
+                <td data-label="Label" className="px-3 py-2 text-ink">{field.label}</td>
+                <td data-label="Type" className="px-3 py-2 text-body">{field.type}</td>
+                <td data-label="Required" className="px-3 py-2 text-body">{field.required ? "Yes" : "No"}</td>
+                {rules ? <td data-label="Rules" className="px-3 py-2 text-muted">{rules}</td> : <td className="max-sm:hidden" />}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -59,6 +77,7 @@ export default function WebsiteApiKeysPanel() {
   const [busy, setBusy] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [message, setMessage] = useState("");
+  const [keyError, setKeyError] = useState("");
   const [origin, setOrigin] = useState("");
 
   const load = useCallback(async () => {
@@ -129,7 +148,7 @@ await fetch(\`\${process.env.PRAAVYO_API_URL}/inquiries\`, {
 
   const create = async () => {
     setBusy(true);
-    setMessage("");
+    setKeyError("");
     setNewKey("");
     try {
       const response = await fetch("/api/school/settings/api-keys", {
@@ -140,19 +159,16 @@ await fetch(\`\${process.env.PRAAVYO_API_URL}/inquiries\`, {
       const json = await readJson(response);
       if (!response.ok) throw new Error(json.message || "Could not create API key");
       setNewKey(json.data.apiKey);
-      setMessage("API key created. Copy it now; Praavyo will not show it again.");
       await load();
     } catch (error) {
-      setMessage(error.message);
+      setKeyError(error.message);
     } finally {
       setBusy(false);
     }
   };
 
   const revoke = async (id) => {
-    if (!window.confirm("Revoke this API key? The connected website will stop updating.")) {
-      return;
-    }
+    if (!(await askConfirm({ title: "Disconnect this website?", message: "It stops getting news and sending inquiries.", confirmLabel: "Disconnect", tone: "danger" }))) return;
     setBusy(true);
     setMessage("");
     try {
@@ -162,7 +178,7 @@ await fetch(\`\${process.env.PRAAVYO_API_URL}/inquiries\`, {
       const json = await readJson(response);
       if (!response.ok) throw new Error(json.message || "Could not revoke API key");
       await load();
-      setMessage("API key revoked.");
+      setMessage("Website disconnected.");
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -196,11 +212,7 @@ await fetch(\`\${process.env.PRAAVYO_API_URL}/inquiries\`, {
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setMessage(
-        newKey
-          ? "API kit downloaded with the key you just created. Send it to your website developer privately."
-          : "API kit downloaded. A key named \"Developer kit\" was created for it. Send the kit to your website developer privately."
-      );
+      setMessage("Kit downloaded. Send it privately to the person who makes your website.");
       if (!newKey) await load();
     } catch (error) {
       setMessage(error.message);
@@ -209,147 +221,49 @@ await fetch(\`\${process.env.PRAAVYO_API_URL}/inquiries\`, {
     }
   };
 
-  const copyText = async (text, successMessage = "Copied.") => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setMessage(successMessage);
-    } catch {
-      setMessage("Copy failed. Select the text and copy it manually.");
-    }
-  };
-
   return (
-    <div className="space-y-4">
-      {/* Connect the school's own website through the API */}
-      <section className="card p-4 sm:p-5">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex min-w-0 items-start gap-3.5">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-card bg-brand-soft text-lg text-brand-strong">
-              <Globe aria-hidden />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-lg font-semibold text-ink">Connect your school website</h2>
-              <p className="mt-0.5 max-w-2xl text-sm text-muted">Your website developer needs the API URL and a secret key.</p>
-            </div>
-          </div>
-          <button type="button" onClick={downloadKit} disabled={downloading} className="btn btn-primary shrink-0">
-            <Download aria-hidden /> {downloading ? "Preparing…" : "Download API kit"}
+    <section className="card p-4 sm:p-5">
+      <h2 className="text-lg">Connect your school website</h2>
+      <p className="mt-0.5 max-w-2xl text-sm text-muted">
+        Download the kit and send it privately to the person who makes your website. It holds your school&apos;s secret key.
+      </p>
+      <button type="button" onClick={downloadKit} disabled={downloading} className="btn btn-primary mt-4 w-full sm:w-auto">
+        <Download aria-hidden /> {downloading ? "Preparing…" : "Download API kit"}
+      </button>
+      {message ? <p className="mt-3 text-sm font-medium text-ink" role="status">{message}</p> : null}
+      {loading ? <div className="skeleton mt-5 h-14 w-full" /> : <WebsiteKeys keys={keys} onRevoke={revoke} disabled={busy} />}
+
+      <details className="group mt-5 border-t border-line pt-1">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold text-ink [&::-webkit-details-marker]:hidden">
+          For your website developer
+          <ChevronDown className="h-5 w-5 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <p className="text-sm text-muted">The kit already has all of this. Keep the key on the website&apos;s server, never in browser code.</p>
+
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end">
+          <label className="min-w-0 flex-1">
+            <span className="label">Another key, for a second website</span>
+            <input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} className="input w-full" />
+          </label>
+          <button type="button" onClick={create} disabled={busy || !name.trim()} className="btn btn-secondary">
+            <FiPlus aria-hidden /> {busy ? "Please wait…" : "Create API key"}
           </button>
         </div>
-        <ol className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
-          {CONNECT_STEPS.map(([step, detail], index) => (
-            <li key={step} className="rounded-control border border-line bg-surface-2 px-3 py-2">
-              <p className="font-semibold text-ink">{index + 1}. {step}</p>
-              <p className="mt-0.5 text-xs text-muted">{detail}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="rounded-card border border-line-strong bg-surface p-4 sm:p-5">
-        <div className="flex items-start gap-3">
-          <span className="rounded-card bg-brand-soft p-3 text-brand">
-            <FiKey className="h-5 w-5" />
-          </span>
-          <div>
-            <h2 className="font-semibold text-ink">Website API keys</h2>
-            <p className="mt-1 text-sm text-subtle">Store the key on the website server, never in browser code.</p>
-          </div>
-        </div>
-
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-          <input
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            maxLength={80}
-            aria-label="API key name"
-            className="input flex-1"
-          />
-          <button
-            type="button"
-            onClick={create}
-            disabled={busy || !name.trim()}
-            className="btn btn-secondary inline-flex items-center justify-center gap-2 font-semibold"
-          >
-            <FiPlus /> {busy ? "Please wait..." : "Create API key"}
-          </button>
-        </div>
-
+        {keyError ? <p role="alert" className="mt-3 text-sm text-danger">{keyError}</p> : null}
         {newKey ? (
           <div className="mt-4 rounded-card border border-warning-line bg-warning-soft p-4">
-            <p className="text-sm font-semibold text-warning">Copy this key now</p>
+            <p className="text-sm font-semibold text-warning">Copy this key now. It is shown only once.</p>
             <div className="mt-2 flex gap-2">
-              <input readOnly value={newKey} className="input min-w-0 flex-1" />
-              <button
-                type="button"
-                onClick={() => copyText(newKey, "API key copied.")}
-                className="btn-icon btn-soft flex items-center justify-center"
-                aria-label="Copy API key"
-              >
-                <FiCopy />
-              </button>
+              <input readOnly value={newKey} aria-label="New API key" className="input min-w-0 flex-1" />
+              <CopyButton text={newKey} label="Copy API key" className="btn-icon btn-soft shrink-0" />
             </div>
-            <p className="mt-2 text-xs text-muted">“Download API kit” will include this key.</p>
           </div>
         ) : null}
 
-        {message ? <p className="mt-3 text-sm text-ink" role="status">{message}</p> : null}
+        <div className="mt-4">
+          <CopyButton text={fullGuide} className="btn btn-secondary max-sm:w-full">Copy complete guide</CopyButton>
 
-        <div className="mt-5 space-y-2">
-          {loading ? <p className="text-sm text-subtle">Loading keys...</p> : null}
-          {!loading && keys.length === 0 ? (
-            <p className="rounded-card border border-dashed border-line-strong p-4 text-sm text-subtle">
-              No website API keys yet.
-            </p>
-          ) : null}
-          {keys.map((key) => (
-            <div
-              key={key._id}
-              className="flex items-center gap-3 rounded-card border border-line-strong bg-surface px-4 py-3"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-ink">{key.name}</p>
-                <p className="mt-0.5 text-xs text-muted">
-                  {key.prefix}••••{key.lastFour} · {key.revokedAt ? "Revoked" : "Active"}
-                  {key.lastUsedAt
-                    ? ` · Last used ${new Date(key.lastUsedAt).toLocaleDateString()}`
-                    : " · Never used"}
-                </p>
-              </div>
-              {!key.revokedAt ? (
-                <button
-                  type="button"
-                  onClick={() => revoke(key._id)}
-                  disabled={busy}
-                  className="btn-icon btn-ghost flex items-center justify-center"
-                  aria-label={`Revoke ${key.name}`}
-                >
-                  <FiTrash2 />
-                </button>
-              ) : null}
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-4 border-t border-line-strong pt-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <h3 className="font-semibold text-ink">Developer handoff</h3>
-            </div>
-            <button
-              type="button"
-              onClick={() => copyText(fullGuide, "Complete integration guide copied.")}
-              className="btn btn-secondary inline-flex items-center justify-center gap-2 font-semibold"
-            >
-              <FiCopy /> Copy complete guide
-            </button>
-          </div>
-
-          <InfoBlock
-            title="API base URL"
-            value={apiBase}
-            onCopy={() => copyText(apiBase, "API base URL copied.")}
-          />
+          <InfoBlock title="API base URL" value={apiBase} />
 
           <div className="mt-4 overflow-hidden rounded-card border border-line-strong">
             <div className="border-b border-line-strong bg-surface px-4 py-3">
@@ -370,10 +284,7 @@ await fetch(\`\${process.env.PRAAVYO_API_URL}/inquiries\`, {
                     <code className="block truncate text-xs text-ink">GET {endpoint}</code>
                     {detail ? <code className="block truncate text-xs text-muted">GET {endpoint}/&lt;id&gt;</code> : null}
                   </div>
-                  <CopyButton
-                    label={`Copy ${label} endpoint`}
-                    onClick={() => copyText(endpoint, `${label} endpoint copied.`)}
-                  />
+                  <CopyButton text={endpoint} label={`Copy ${label} endpoint`} />
                 </div>
               );
             })}
@@ -382,28 +293,13 @@ await fetch(\`\${process.env.PRAAVYO_API_URL}/inquiries\`, {
                 <p className="text-xs text-muted">Send a general or admission inquiry</p>
                 <code className="block truncate text-xs text-ink">POST {apiBase}/inquiries</code>
               </div>
-              <CopyButton
-                label="Copy inquiries endpoint"
-                onClick={() => copyText(`${apiBase}/inquiries`, "Inquiries endpoint copied.")}
-              />
+              <CopyButton text={`${apiBase}/inquiries`} label="Copy inquiries endpoint" />
             </div>
           </div>
 
-          <CodeBlock
-            title="1. Website server environment (.env)"
-            code={envExample}
-            onCopy={() => copyText(envExample, "Environment configuration copied.")}
-          />
-          <CodeBlock
-            title="2. Test with cURL"
-            code={curlExample}
-            onCopy={() => copyText(curlExample, "cURL example copied.")}
-          />
-          <CodeBlock
-            title="3. Server-side JavaScript (read)"
-            code={javascriptExample}
-            onCopy={() => copyText(javascriptExample, "JavaScript example copied.")}
-          />
+          <CodeBlock title="1. Website server environment (.env)" code={envExample} />
+          <CodeBlock title="2. Test with cURL" code={curlExample} />
+          <CodeBlock title="3. Server-side JavaScript (read)" code={javascriptExample} />
           <FieldTable title="General inquiry form (GET /forms → general)" fields={GENERAL_INQUIRY_FIELDS} />
           <FieldTable
             title="Admission form (GET /forms → admission; grade options are your school's grades)"
@@ -415,56 +311,56 @@ await fetch(\`\${process.env.PRAAVYO_API_URL}/inquiries\`, {
             taken for next year.
           </p>
 
-          <CodeBlock
-            title="4. Send an inquiry or admission application"
-            code={inquiryExample}
-            onCopy={() => copyText(inquiryExample, "Inquiry example copied.")}
-          />
+          <CodeBlock title="4. Send an inquiry or admission application" code={inquiryExample} />
 
-          <div className="mt-4 rounded-card border border-brand-line bg-brand-soft p-4 text-xs leading-5 text-ink">
-            The API key identifies this school automatically. Do not add a school ID
-            to requests. Only approved public content is returned. The only write is
-            POST /inquiries, which lands in your Inquiries as “Through website”.
-          </div>
+          <p className="mt-4 text-xs leading-5 text-muted">
+            The key tells Praavyo which school it is, so requests need no school ID. Only public content is returned. The
+            one thing a website can send is POST /inquiries, which arrives in your Inquiries as “Through website”.
+          </p>
         </div>
-      </section>
-    </div>
+      </details>
+    </section>
   );
 }
 
-function CopyButton({ label, onClick }) {
+/** Copies `text`, and says so on the button itself. */
+function CopyButton({ text, label, children, className = "btn-icon btn-ghost shrink-0" }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      showMessage({ title: "Copy this", value: text });
+    }
+  };
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="btn-icon btn-ghost flex shrink-0 items-center justify-center"
-      aria-label={label}
-    >
-      <FiCopy />
+    <button type="button" onClick={copy} className={className} aria-label={label}>
+      {copied ? <Check aria-hidden /> : <FiCopy aria-hidden />}
+      {children && (copied ? "Copied" : children)}
     </button>
   );
 }
 
-function InfoBlock({ title, value, onCopy }) {
+function InfoBlock({ title, value }) {
   return (
-    <div className="mt-4 rounded-card border border-line-strong bg-surface p-4">
-      <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-subtle">{title}</p>
-          <code className="mt-1 block break-all text-xs text-ink">{value}</code>
-        </div>
-        <CopyButton label={`Copy ${title}`} onClick={onCopy} />
+    <div className="mt-4 flex items-center gap-3 rounded-card border border-line-strong bg-surface py-2 pl-4 pr-1.5">
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-semibold text-subtle">{title}</p>
+        <code className="mt-1 block break-all text-xs text-ink">{value}</code>
       </div>
+      <CopyButton text={value} label={`Copy ${title}`} />
     </div>
   );
 }
 
-function CodeBlock({ title, code, onCopy }) {
+function CodeBlock({ title, code }) {
   return (
     <div className="mt-4 overflow-hidden rounded-card border border-line-strong">
       <div className="flex items-center justify-between bg-surface px-4 py-2">
         <p className="text-xs font-semibold text-ink">{title}</p>
-        <CopyButton label={`Copy ${title}`} onClick={onCopy} />
+        <CopyButton text={code} label={`Copy ${title}`} />
       </div>
       <pre className="overflow-x-auto bg-surface p-4 text-xs leading-5 text-ink">
         <code>{code}</code>

@@ -64,7 +64,7 @@ describe("dashboardLinks — signed-in people never see the public site", () => 
   });
 
   it("sends trainings to each role's own trainings screen", () => {
-    expect(resolve("/trainings/t1")).toEqual({ action: "navigate", href: "/school/dashboard?tab=platform-events&kind=trainings" });
+    expect(resolve("/trainings/t1")).toEqual({ action: "navigate", href: "/school/dashboard?tab=platform-events&section=trainings" });
     expect(resolve("/trainings", "SUPER_ADMIN")).toEqual({ action: "navigate", href: "/admin/dashboard?tab=events&kind=trainings" });
     expect(resolve("/trainings/t1", "TEACHER")).toEqual({ action: "navigate", href: "/teacher/dashboard" });
     expect(resolve("/trainings/t1", "STUDENT")).toEqual({ action: "navigate", href: "/student/journey" });

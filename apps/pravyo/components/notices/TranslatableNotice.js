@@ -26,13 +26,13 @@ import { detectNoticeLanguage, translationTargetFor } from "@/lib/notices/notice
  */
 const LABELS = {
   ne: {
-    translate: "Translate · नेपाली",
+    translate: "Translate\u00a0· नेपाली",
     working: "अनुवाद हुँदैछ…",
     original: "मूल अङ्ग्रेजी हेर्नुहोस्",
     note: "AI ले अनुवाद गरेको। महत्त्वपूर्ण कुरा विद्यालयसँग पुष्टि गर्नुहोस्।",
   },
   en: {
-    translate: "Translate · English",
+    translate: "Translate\u00a0· English",
     working: "Translating…",
     original: "Show original Nepali",
     note: "Translated by AI. Check important details with the school.",

@@ -44,6 +44,8 @@ describe("lifelong student navigation", () => {
       ["/student/account", "/student/journey", "/student/learning/cas"].sort()
     );
     expect(getRoleNavigationLinks("STUDENT", { lifelong: true })).toBe(LIFELONG_STUDENT_NAV_LINKS);
+    // Progress of this year is closed to them, so it is no tab beside the results.
+    expect(LIFELONG_STUDENT_NAV_LINKS.some((link) => link.tabs)).toBe(false);
   });
 
   it("leaves active students' menu unchanged", () => {

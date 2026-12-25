@@ -1,7 +1,10 @@
 "use client";
 
+import { Archive, SquarePen } from "lucide-react";
+import OptionsMenu from "@pravyo/ui/optionsMenu";
 import AboutOrganizer from "@/components/organizer/AboutOrganizer";
 import { gradeRangeText } from "@/lib/academics/gradeRange";
+import { eventTypeText } from "@/lib/events/eventBadge";
 import { getEventStage } from "@/lib/events/eventUiStatus";
 import { isAfterEndOfDay } from "@pravyo/core/eventDates";
 import { eventTimeText } from "@/lib/events/eventWhen";
@@ -9,10 +12,12 @@ import { getEventNextActionLabel } from "@pravyo/core/eventWorkflow";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
 import { formatDate as formatCalendarDate, formatWeekday } from "@/lib/shared/nepaliDate";
 
+// Kinds that say nothing the badge and the title do not.
+const PLAIN_TYPES = ["COMPETITION", "OTHER"];
 const TONES = { emerald: "badge-success", amber: "badge-warning", rose: "badge-danger" };
 
-/** Top of an event page: what it is, where it stands, and what comes next. */
-export default function EventInfoHeader({ event, capacityInfo, showNextStep = true }) {
+/** Top of an event page: what it is, where it stands, and what comes next. `canChange`: this person may edit or archive it. */
+export default function EventInfoHeader({ event, capacityInfo, showNextStep = true, canChange = false, onEdit, onArchive }) {
   const { calendar } = useCalendarPreference();
   const formatDate = (date) => formatCalendarDate(date, calendar);
 
@@ -23,21 +28,22 @@ export default function EventInfoHeader({ event, capacityInfo, showNextStep = tr
   const nextStep = showNextStep ? getEventNextActionLabel(event) : "";
   const stage = getEventStage(event, { capacityInfo });
   const isTeam = String(event.participationFormat || "").toUpperCase() === "TEAM";
+  const schools = event.eventScope === "PLATFORM" ? capacityInfo.schoolCount || 0 : 0;
   const facts = [
     ["Date", event.date ? formatDate(event.date) : "No date", event.date ? [formatWeekday(event.date, calendar), eventTimeText(event)].filter(Boolean).join(", ") : ""],
     ...(event.location ? [["Place", event.location, ""]] : []),
-    [
+    event.registrationDeadline && [
       "Last day to join",
-      event.registrationDeadline ? formatDate(event.registrationDeadline) : "No last day",
-      daysLeft === null ? "" : closed ? "Closed" : daysLeft > 0 ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} left` : "Last day today",
+      formatDate(event.registrationDeadline),
+      closed ? "Closed" : daysLeft > 0 ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} left` : "Last day today",
     ],
     [
       "Joined",
       `${capacityInfo.filled || 0}${capacityInfo.total ? ` of ${capacityInfo.total}` : ""} ${isTeam ? "team" : "student"}${(capacityInfo.total || capacityInfo.filled) === 1 ? "" : "s"}`,
-      capacityInfo.pending > 0 ? `${capacityInfo.pending} waiting` : "",
+      [schools > 0 && `${schools} school${schools === 1 ? "" : "s"}`, capacityInfo.pending > 0 && `${capacityInfo.pending} waiting`].filter(Boolean).join(", "),
     ],
     ["Grades", gradeRangeText(event.eligibleGrades) || "Every grade", isTeam ? "In teams" : "One by one"],
-  ];
+  ].filter(Boolean);
 
   return (
     <header className="card p-4 text-ink sm:p-5">
@@ -50,10 +56,24 @@ export default function EventInfoHeader({ event, capacityInfo, showNextStep = tr
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <span className={`badge ${event.resultsPublished ? "badge-success" : TONES[stage.tone] || "badge-brand"}`}>{stage.label}</span>
+            <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+              <span className={`badge ${event.resultsPublished ? "badge-success" : TONES[stage.tone] || "badge-brand"}`}>{stage.label}</span>
+              {!PLAIN_TYPES.includes(event.eventType) && eventTypeText(event.eventType)}
+            </p>
             <h1 className="mt-1 break-words">{event.title}</h1>
             {event.organizerBrand?.name && <p className="text-sm text-muted"><AboutOrganizer id={event.organizerBrand.id} name={event.organizerBrand.name} /></p>}
           </div>
+          {canChange && (
+            <OptionsMenu
+              label={`More for ${event.title}`}
+              title={event.title}
+              options={[
+                { label: "Edit", icon: SquarePen, onSelect: onEdit },
+                { label: "Archive", icon: Archive, onSelect: onArchive, danger: true },
+              ]}
+              className="btn-icon btn-secondary shrink-0"
+            />
+          )}
         </div>
         {/* The next step is work for whoever runs the event, not for a student. */}
         {nextStep && <p className="mt-2 text-sm font-medium text-ink">Next: {nextStep}</p>}

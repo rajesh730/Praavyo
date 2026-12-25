@@ -16,6 +16,7 @@ import ReportCardImagesPanel from "@/components/settings/ReportCardImagesPanel";
 import IemisSettingsPanel from "@/components/settings/IemisSettingsPanel";
 import SchoolMapField from "@/components/settings/SchoolMapField";
 import PermissionsSection from "@/components/notifications/PermissionsSection";
+import { askConfirm } from "@pravyo/ui/dialogs";
 import { parseGoogleMapEmbed } from "@/lib/location/googleMapEmbed";
 
 const defaultConfig = {
@@ -33,22 +34,12 @@ const defaultConfig = {
   principalName: "",
   website: "",
   establishedYear: "",
-  totalStudents: 0,
-  totalTeachers: 0,
-  totalGrades: 0,
   grades: [],
 };
 
-const SETTINGS_TABS = [
-  { id: "profile", label: "School details" },
-  { id: "academic", label: "Academic Setup" },
-  // Opens/closes the admission season (public profile + connected website).
-  { id: "admission", label: "Admission" },
-  // Website API keys, developer guide and the generated school website.
-  { id: "website", label: "Website" },
-  { id: "security", label: "Security" },
-  { id: "permissions", label: "Notifications" },
-];
+// The parts drawn here; Sections, Subjects and History are screens of their own.
+// The row of tabs above (ScreenTabs) opens each one with `&section=`.
+const PARTS = ["profile", "academic", "admission", "website", "security", "permissions"];
 
 function isValidEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
@@ -129,12 +120,8 @@ export default function SchoolSettingsManager() {
   const [passwordMessage, setPasswordMessage] = useState({ type: "", text: "" });
   const [config, setConfig] = useState(defaultConfig);
   const [savedConfig, setSavedConfig] = useState(defaultConfig);
-  // `?tab=settings&section=admission` opens a section directly.
-  const searchParams = useSearchParams();
-  const requestedSection = searchParams?.get("section");
-  const [activeSettingsTab, setActiveSettingsTab] = useState(
-    SETTINGS_TABS.some((tab) => tab.id === requestedSection) ? requestedSection : "profile"
-  );
+  const asked = useSearchParams()?.get("section");
+  const part = PARTS.includes(asked) ? asked : "profile";
   const [reportCard, setReportCard] = useState({ logoUrl: "", imageUrl: "" });
   const [isDirty, setIsDirty] = useState(false);
   const [passwordForm, setPasswordForm] = useState({
@@ -171,7 +158,6 @@ export default function SchoolSettingsManager() {
       const payload = data.data || {};
       const identity = payload.identity || {};
       const settingsConfig = payload.config || {};
-      const stats = payload.stats || {};
       setReportCard({
         logoUrl: payload.reportCard?.logoUrl || "",
         imageUrl: payload.reportCard?.imageUrl || "",
@@ -191,9 +177,6 @@ export default function SchoolSettingsManager() {
         principalName: identity.principalName || "",
         website: identity.website || "",
         establishedYear: identity.establishedYear || "",
-        totalStudents: stats.totalStudents || 0,
-        totalTeachers: stats.totalTeachers || 0,
-        totalGrades: stats.totalGrades || 0,
         grades: settingsConfig.grades || [],
       });
       setSavedConfig({
@@ -211,9 +194,6 @@ export default function SchoolSettingsManager() {
         principalName: identity.principalName || "",
         website: identity.website || "",
         establishedYear: identity.establishedYear || "",
-        totalStudents: stats.totalStudents || 0,
-        totalTeachers: stats.totalTeachers || 0,
-        totalGrades: stats.totalGrades || 0,
         grades: settingsConfig.grades || [],
       });
       setIsDirty(false);
@@ -243,7 +223,7 @@ export default function SchoolSettingsManager() {
   };
 
   const discardChanges = async () => {
-    if (!window.confirm("Discard your unsaved changes?")) return;
+    if (!(await askConfirm({ title: "Discard your unsaved changes?", confirmLabel: "Discard", cancelLabel: "Keep editing", tone: "warning" }))) return;
     try {
       setLoading(true);
       setMessage({ type: "", text: "" });
@@ -497,7 +477,7 @@ export default function SchoolSettingsManager() {
     }
   };
 
-  if (loading) {
+  if (loading && part === "profile") {
     return (
       <div className="flex h-96 items-center justify-center">
         <p className="text-subtle">Loading settings...</p>
@@ -507,63 +487,19 @@ export default function SchoolSettingsManager() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1>Settings</h1>
-      </div>
+      <h1 className="sr-only">Settings</h1>
 
-      <div
-        role="tablist"
-        aria-label="School settings sections"
-        className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap"
-      >
-        {SETTINGS_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            id={`settings-tab-${tab.id}`}
-            type="button"
-            role="tab"
-            aria-selected={activeSettingsTab === tab.id}
-            aria-controls={`settings-panel-${tab.id}`}
-            onClick={() => setActiveSettingsTab(tab.id)}
-            className={`btn max-sm:px-2 ${
-              activeSettingsTab === tab.id
-                ? "btn-primary"
-                : "btn-secondary"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {activeSettingsTab === "academic" && (
-      <div className="rounded-card border border-line-strong bg-surface p-4 sm:p-5">
-        <h2 className="font-semibold text-ink">Date display</h2>
-        <p className="mt-1 max-w-3xl text-sm text-subtle">Changes only what you see. Report cards keep their printed format.</p>
-        <CalendarToggle variant="cards" className="mt-4 max-w-2xl" />
-      </div>
-      )}
-
-      {activeSettingsTab === "permissions" && (
+      {part === "permissions" && (
         <div className="max-w-3xl rounded-card border border-line-strong bg-surface p-4 sm:p-5">
           {/* Turn on, check, or test phone/laptop notifications. */}
           <PermissionsSection role="SCHOOL_ADMIN" />
         </div>
       )}
 
-      {activeSettingsTab === "admission" && (
-        <div id="settings-panel-admission" role="tabpanel" aria-labelledby="settings-tab-admission">
-          <AdmissionSettingsPanel />
-        </div>
-      )}
+      {part === "admission" && <AdmissionSettingsPanel />}
+      {part === "website" && <WebsiteApiKeysPanel />}
 
-      {activeSettingsTab === "website" && (
-        <div id="settings-panel-website" role="tabpanel" aria-labelledby="settings-tab-website">
-          <WebsiteApiKeysPanel />
-        </div>
-      )}
-
-      {message.text && (
+      {part === "profile" && message.text && (
         <div
           className={`flex items-center gap-3 rounded-card border p-4 text-sm ${
             message.type === "success"
@@ -576,7 +512,7 @@ export default function SchoolSettingsManager() {
         </div>
       )}
 
-      {activeSettingsTab === "profile" && (
+      {part === "profile" && (
         <IemisSettingsPanel
           value={savedConfig.iemisNumber}
           onSaved={(iemisNumber) => {
@@ -586,19 +522,11 @@ export default function SchoolSettingsManager() {
         />
       )}
 
-      {activeSettingsTab === "profile" && (
-        <p className="text-sm text-muted">
-          <strong className="text-ink">{config.totalStudents}</strong> students,{" "}
-          <strong className="text-ink">{config.totalTeachers}</strong> teachers and{" "}
-          <strong className="text-ink">{config.totalGrades}</strong> grades
-        </p>
-      )}
-
-      {activeSettingsTab === "academic" && <AcademicYearManager />}
+      {part === "academic" && <AcademicYearManager />}
 
       <div className="space-y-4">
-        {activeSettingsTab === "profile" && (
-        <section id="settings-panel-profile" role="tabpanel" aria-labelledby="settings-tab-profile" className="space-y-4">
+        {part === "profile" && (
+        <section className="space-y-4">
           <div className="rounded-card border border-line-strong bg-surface p-4 sm:p-5">
             <h2 className="mb-5 flex items-center gap-2 font-semibold text-ink">
               <FiBookOpen className="text-brand" />
@@ -694,7 +622,7 @@ export default function SchoolSettingsManager() {
 
           <ReportCardImagesPanel logoUrl={reportCard.logoUrl} imageUrl={reportCard.imageUrl} />
 
-          <div id="settings-panel-academic" role="tabpanel" aria-labelledby="settings-tab-academic" className="rounded-card border border-line-strong bg-surface p-4 sm:p-5">
+          <div className="rounded-card border border-line-strong bg-surface p-4 sm:p-5">
             <h2 className="mb-5 flex items-center gap-2 font-semibold text-ink">
               <FiMail className="text-warning" />
               Contact & Location
@@ -775,18 +703,26 @@ export default function SchoolSettingsManager() {
         )}
 
         <section className="space-y-4">
-          {activeSettingsTab === "academic" && (
+          {part === "academic" && (
             // Add or remove the school's grades (Nursery–Grade 12); every
             // grade list in Praavyo follows.
             <GradeManagementPanel
               onSaved={(grades) => {
-                setConfig((current) => ({ ...current, grades, totalGrades: grades.length }));
-                setSavedConfig((current) => ({ ...current, grades, totalGrades: grades.length }));
+                setConfig((current) => ({ ...current, grades }));
+                setSavedConfig((current) => ({ ...current, grades }));
               }}
             />
           )}
 
-          {activeSettingsTab === "security" && (
+          {part === "academic" && (
+            <div className="rounded-card border border-line-strong bg-surface p-4 sm:p-5">
+              <h2 className="font-semibold text-ink">Date display</h2>
+              <p className="mt-1 max-w-3xl text-sm text-subtle">Changes only what you see. Report cards keep their printed format.</p>
+              <CalendarToggle variant="cards" className="mt-4 max-w-2xl" />
+            </div>
+          )}
+
+          {part === "security" && (
           <>
             <div className="rounded-card border border-line-strong bg-surface p-4 sm:p-5">
             <h2 className="mb-5 flex items-center gap-2 font-semibold text-ink">
@@ -868,11 +804,8 @@ export default function SchoolSettingsManager() {
         </section>
       </div>
 
-      {/* Only the School details form uses this button; every other tab
-          (Academic Setup with Grades, Admission, Website, Security,
-          Permissions) saves its own changes, so one screen never shows two
-          save buttons. */}
-      {activeSettingsTab === "profile" && (
+      {/* Only School details uses this button: every other part saves itself. */}
+      {part === "profile" && (
         <div className={isDirty ? "action-bar" : "flex justify-end"}>
           {isDirty && (
             <button type="button" onClick={discardChanges} disabled={saving} className="btn btn-secondary flex-1 lg:flex-none">

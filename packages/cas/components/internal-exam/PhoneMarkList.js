@@ -4,38 +4,40 @@
  * Mark entry on a phone: one subject, one student per row, one large box per
  * mark. NG (didn't attempt the exam) is a button because a phone's number pad
  * can't type letters; `ngHere` is false in the step that doesn't ask for it.
+ * Extra activities use it too: an activity is then the "subject" (`pickLabel`).
+ * A row with `locked` can only be read.
  *
- * All text and rules stay with InternalMarkEntryPage; this only draws them.
+ * All text and rules stay with the page that uses it; this only draws them.
  */
 export default function PhoneMarkList({
   t, subjects, subject, onSubject, columns, rows, readOnly,
-  cellText, isDirty, onType, onKeyDown, ngHere, notAttempted, onNotAttempted, status,
+  cellText, isDirty, onType, onKeyDown, ngHere, notAttempted, onNotAttempted, status, pickLabel = t('Subject', 'विषय'),
 }) {
   const single = columns.length === 1;
   const takers = rows.filter(({ student }) => student.takes.includes(subject.id));
+  const nameOf = (item) => t(item.titleEn, item.titleNe) || item.code;
+  // Tabs for a few short names; a list for more, so the marks stay near the top.
+  const asTabs = subjects.length <= 3 && subjects.every((item) => nameOf(item).length <= 16);
 
   return (
     <>
-      {subjects.length > 1 && (
-        <div className="scrollbar-hidden -mx-4 mb-3 flex gap-2 overflow-x-auto px-4" role="group" aria-label={t('Subject', 'विषय')}>
+      {subjects.length > 1 && (asTabs ? (
+        <div className="tabs mb-3" role="tablist" aria-label={pickLabel}>
           {subjects.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={item.id === subject.id}
-              onClick={() => onSubject(item.id)}
-              className={`btn shrink-0 rounded-full ${item.id === subject.id ? 'btn-primary' : 'btn-secondary'}`}
-            >
-              {t(item.titleEn, item.titleNe) || item.code}
-            </button>
+            <button key={item.id} type="button" role="tab" className="tab" aria-selected={item.id === subject.id} onClick={() => onSubject(item.id)}>{nameOf(item)}</button>
           ))}
         </div>
-      )}
+      ) : (
+        <select className="input mb-3 w-full" aria-label={pickLabel} value={subject.id} onChange={(event) => onSubject(event.target.value)}>
+          {subjects.map((item) => <option key={item.id} value={item.id}>{nameOf(item)}</option>)}
+        </select>
+      ))}
 
       <section className="card overflow-hidden p-0">
-        <header className="flex items-baseline justify-between gap-3 border-b border-line px-3.5 py-3">
-          <h2 className="min-w-0 text-base">{t(subject.titleEn, subject.titleNe) || subject.code}</h2>
-          <p className="shrink-0 text-sm text-muted">
+        <header className="flex items-baseline justify-between gap-3 border-b border-line px-3.5 py-2.5">
+          {/* With a choice above, its name already stands there. */}
+          {subjects.length === 1 && <h2 className="min-w-0 text-base">{nameOf(subject)}</h2>}
+          <p className="ml-auto shrink-0 text-sm text-muted">
             {single
               ? t(`Out of ${columns[0].fullMarks}`, `पूर्णाङ्क ${columns[0].fullMarks}`)
               : t(`${columns.length} parts`, `${columns.length} भाग`)}
@@ -44,12 +46,13 @@ export default function PhoneMarkList({
         {!takers.length && (
           <p className="px-3.5 py-6 text-center text-sm text-muted">{t('No student here takes this subject.', 'यहाँ यो विषय लिने विद्यार्थी छैनन्।')}</p>
         )}
-        <ul className="divide-y divide-line">
+        <ul className="m-0 list-none divide-y divide-line p-0">
           {takers.map((row) => {
             const { student } = row;
             const ng = ngHere && notAttempted(student.id);
             const rowIndex = rows.indexOf(row);
-            const ngButton = ngHere && !readOnly && (
+            const canType = !readOnly && !row.locked;
+            const ngButton = ngHere && canType && (
               <button
                 type="button"
                 aria-pressed={ng}
@@ -64,7 +67,7 @@ export default function PhoneMarkList({
             );
             const box = (column) => {
               const text = cellText(student.id, subject.id, column);
-              if (readOnly) return <span className="grid h-12 min-w-16 place-items-center text-lg font-semibold tabular-nums text-ink">{text || '—'}</span>;
+              if (!canType) return <span className="grid h-12 min-w-16 place-items-center text-lg font-semibold tabular-nums text-ink">{text || '—'}</span>;
               const invalid = row.invalid.has(`${subject.id}:${column.key}`);
               return (
                 <input
@@ -91,7 +94,7 @@ export default function PhoneMarkList({
                     {!single && status(student)}
                   </span>
                   {single && !ng && box(columns[0])}
-                  {ng && <span className="text-sm font-semibold text-danger">{t("Didn't attempt", 'परीक्षा नदिएको')}{readOnly && ' · NG'}</span>}
+                  {ng && <span className="text-sm font-semibold text-danger">{t("Didn't attempt", 'परीक्षा नदिएको')}{!canType && '\u00a0· NG'}</span>}
                   {ngButton}
                 </div>
                 {!single && !ng && (

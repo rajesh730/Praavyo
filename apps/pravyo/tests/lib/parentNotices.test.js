@@ -33,6 +33,7 @@ import {
   getGuardianReadStates,
   sectionNotices,
   buildNoticeQuery,
+  countOutstandingNotices,
 } from "@/lib/parents/parentNotices";
 
 /**
@@ -355,5 +356,46 @@ describe("sectionNotices", () => {
     expect(sections.actionRequired.map((n) => n.id)).toEqual(["1", "4"]);
     expect(sections.unread.map((n) => n.id)).toEqual(["2"]);
     expect(sections.read.map((n) => n.id)).toEqual(["3"]);
+  });
+});
+
+describe("the same notice sent more than once", () => {
+  const sent = (id, publishedAt, more = {}) => ({ _id: id, title: "The magazine is live", content: "Read it now.", publishedAt: new Date(publishedAt), type: "GENERAL", priority: "NORMAL", ...more });
+  const COPIES = [sent("n3", "2026-12-20T09:00:00Z"), sent("n2", "2026-12-20T08:00:00Z"), sent("n1", "2026-12-20T07:00:00Z")];
+  const opened = (id) => ({ notice: id, openedAt: new Date("2026-12-20T10:00:00Z") });
+  const receipts = (rows) => NoticeReceipt.find.mockReturnValue({ lean: () => Promise.resolve(rows), select: () => ({ lean: () => Promise.resolve(rows) }) });
+  const list = async (rows) => {
+    Notice.find.mockReturnValue(noticeQuery(rows));
+    Notice.countDocuments.mockResolvedValue(rows.length);
+    return (await listNoticesForStudent({ parentId: PARENT_A, student })).notices;
+  };
+  const count = async (rows) => {
+    Notice.find.mockReturnValue({ select: () => ({ lean: () => Promise.resolve(rows) }) });
+    return countOutstandingNotices({ parentId: PARENT_A, student });
+  };
+
+  it("stands once in the list, and still records that every copy arrived", async () => {
+    expect((await list(COPIES)).map((notice) => notice.id)).toEqual(["n3"]);
+    expect(NoticeReceipt.bulkWrite.mock.calls[0][0]).toHaveLength(3);
+  });
+
+  it("is read once the parent opened one copy, in the list and in the number", async () => {
+    expect(await count(COPIES)).toEqual({ actionRequired: 0, unread: 1 });
+    receipts([opened("n1")]);
+    expect((await list(COPIES))[0].status).toBe("COMPLETE");
+    expect(await count(COPIES)).toEqual({ actionRequired: 0, unread: 0 });
+  });
+
+  it("asks again when the school repeats it on another day", async () => {
+    receipts([opened("n1")]);
+    const rows = [sent("n4", "2026-12-22T09:00:00Z"), ...COPIES];
+    expect((await list(rows)).map((notice) => [notice.id, notice.status])).toEqual([["n4", "NEEDS_ATTENTION"], ["n3", "COMPLETE"]]);
+    expect(await count(rows)).toEqual({ actionRequired: 0, unread: 1 });
+  });
+
+  it("keeps every notice that needs an answer", async () => {
+    const consent = COPIES.map((notice) => ({ ...notice, requiresConsent: true }));
+    expect(await list(consent)).toHaveLength(3);
+    expect(await count(consent)).toEqual({ actionRequired: 3, unread: 0 });
   });
 });

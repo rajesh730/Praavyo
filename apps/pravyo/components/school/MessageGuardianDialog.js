@@ -3,8 +3,8 @@
 import { readJson } from "@/lib/client/readJson";
 import { useState } from "react";
 import Link from "next/link";
-import { X as FaTimes, Send as FaPaperPlane, UserLock as FaUserLock } from "lucide-react";
-import Glyph from "@/components/ui/Glyph";
+import { CircleCheck, UserLock as FaUserLock } from "lucide-react";
+import Modal from "@/components/shared/Modal";
 
 /**
  * Message ONE specific guardian.
@@ -46,110 +46,48 @@ export default function MessageGuardianDialog({
     }
   };
 
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Message ${guardianName}`}
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-scrim p-4"
-    >
-      <div className="mt-6 w-full max-w-md rounded-card bg-surface shadow-pop">
-        <header className="flex items-center gap-3 border-b border-line px-5 py-4">
-          <FaPaperPlane className="text-brand-strong" />
-          <h2 className="flex-1 font-semibold text-ink">
-            Message {guardianName}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="btn-icon btn-ghost flex items-center justify-center"
-          >
-            <FaTimes />
-          </button>
-        </header>
-
-        <div className="px-5 py-5">
-          {sent ? (
-            <div className="text-center">
-              <p className="text-2xl" aria-hidden="true">
-                <Glyph emoji="✓" />
-              </p>
-              <p className="mt-3 font-semibold text-ink">
-                Sent to {guardianName}
-              </p>
-              <p className="mt-1 text-sm text-muted">
-                Their reply will appear in{" "}
-                <Link
-                  href="/school/messages"
-                  className="font-semibold text-brand-strong underline"
-                >
-                  Inbox
-                </Link>
-                .
-              </p>
-              <button
-                type="button"
-                onClick={onClose}
-                className="btn btn-primary mt-5 w-full"
-              >
-                Done
-              </button>
-            </div>
-          ) : (
-            <>
-              <p className="rounded-card bg-brand-soft px-4 py-3 text-sm text-brand-strong">
-                Only <strong>{guardianName}</strong> will see this. Other
-                guardians of {studentName} will not.
-              </p>
-
-              {!canReply ? (
-                <p className="mt-3 flex items-start gap-2 rounded-card bg-warning-soft px-4 py-3 text-xs text-warning">
-                  <FaUserLock className="mt-0.5 shrink-0" />
-                  <span>
-                    Messaging is switched off for this guardian, so they will
-                    receive this but <strong>cannot reply</strong>. Turn on
-                    &quot;Message the school&quot; under Change access if you
-                    want an answer.
-                  </span>
-                </p>
-              ) : null}
-
-              <textarea
-                rows={5}
-                value={message}
-                onChange={(event) => setMessage(event.target.value)}
-                placeholder={`Write to ${guardianName} about ${studentName}...`}
-                className="input mt-4 w-full leading-relaxed"
-              />
-
-              {error ? (
-                <p className="mt-3 rounded-card bg-danger-soft px-4 py-3 text-sm text-danger">
-                  {error}
-                </p>
-              ) : null}
-
-              <div className="mt-4 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="btn btn-ghost"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={send}
-                  disabled={sending || !message.trim()}
-                  className="btn btn-primary"
-                >
-                  {sending ? "Sending…" : "Send"}
-                </button>
-              </div>
-            </>
-          )}
+  if (sent) {
+    return (
+      <Modal title={`Message ${guardianName}`} size="sm" onClose={onClose} footer={<button type="button" onClick={onClose} className="btn btn-primary">Done</button>}>
+        <div className="py-2 text-center">
+          <CircleCheck aria-hidden className="mx-auto text-success" size={32} />
+          <p className="mt-2 font-semibold text-ink">Sent to {guardianName}</p>
+          <p className="mt-1 text-sm text-muted">
+            Their reply comes to your <Link href="/school/messages" className="font-semibold text-brand hover:underline">Inbox</Link>.
+          </p>
         </div>
-      </div>
-    </div>
+      </Modal>
+    );
+  }
+
+  return (
+    <Modal
+      title={`Message ${guardianName}`}
+      size="sm"
+      keepOpen={Boolean(message.trim())}
+      onClose={onClose}
+      footer={(
+        <button type="button" onClick={send} disabled={sending || !message.trim()} className="btn btn-primary">
+          {sending ? "Sending…" : "Send"}
+        </button>
+      )}
+    >
+      <p className="text-sm text-muted">Only {guardianName} will see this. Other guardians of {studentName} will not.</p>
+      {!canReply && (
+        <p className="mt-3 flex items-start gap-2 rounded-control bg-warning-soft px-3 py-2 text-sm text-warning">
+          <FaUserLock aria-hidden size={16} className="mt-0.5 shrink-0" />
+          <span>They cannot reply. Turn on &quot;Message the school&quot; under Change access if you want an answer.</span>
+        </p>
+      )}
+      <textarea
+        rows={5}
+        value={message}
+        onChange={(event) => setMessage(event.target.value)}
+        aria-label={`Message to ${guardianName}`}
+        placeholder={`Write to ${guardianName} about ${studentName}...`}
+        className="input mt-3 w-full"
+      />
+      {error && <p role="alert" className="mt-3 rounded-control bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
+    </Modal>
   );
 }

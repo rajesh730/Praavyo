@@ -37,7 +37,7 @@ it("has a short menu with four phone tabs and one current item", () => {
 it("shows the next event on Home, and nothing when there is none", async () => {
   nextOrganizerEvent.mockResolvedValue({ id: "e1", title: "City Quiz", date: "2027-01-05T00:00:00.000Z", startTime: "", endTime: "", location: "Town Hall", joined: 1 });
   const html = await draw(HomePage());
-  for (const text of ["City Quiz", "1 student joined", "/organizer/events/e1/manage", "Find talent"]) expect(html).toContain(text);
+  for (const text of ["City Quiz", "1 student joined", "/organizer/events/e1/manage", "Opportunities"]) expect(html).toContain(text);
   nextOrganizerEvent.mockResolvedValue(null);
   expect(await draw(HomePage())).not.toContain("Next event");
 });

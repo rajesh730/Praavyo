@@ -18,7 +18,9 @@ import {
   X,
 } from "lucide-react";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
+import { gradeRangeText } from "@/lib/academics/gradeRange";
 import { formatDate } from "@/lib/shared/nepaliDate";
+import { plural } from "@/lib/shared/plural";
 import DatePickerField from "@pravyo/cas/components/ui/DatePickerField";
 import { isoOfDate } from "@pravyo/cas/components/ui/NepaliCalendar";
 import EmptyState from "@/components/shared/EmptyState";
@@ -29,7 +31,7 @@ import PeoplePicker, { groupByGrade } from "@/components/trainings/PeoplePicker"
 import ParticipantTable from "@/components/trainings/ParticipantTable";
 
 /**
- * Trainings, school side (Platform Events → Trainings).
+ * Trainings, school side (Events → Trainings).
  *
  *   1 Register   whole grades, or students inside a grade (only the grades the
  *                training is for), or teachers.
@@ -50,7 +52,6 @@ async function api(url, options = {}) {
   return json.data || {};
 }
 
-const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 export default function SchoolTrainings() {
   const { calendar } = useCalendarPreference();
@@ -88,9 +89,8 @@ export default function SchoolTrainings() {
     <div className="space-y-4">
       {feedback && <AlertBanner type={feedback.type} title={feedback.title} message={feedback.message} />}
 
-      <div className="card p-4 sm:p-5">
-        <h2 className="text-lg font-semibold text-ink">Trainings</h2>
-      </div>
+      {/* The tabs above already name the screen. */}
+      <h1 className="sr-only">Trainings</h1>
 
       {loading ? (
         <div className="card space-y-2 p-4"><div className="skeleton h-4 w-1/3" /><div className="skeleton h-3 w-2/3" /></div>
@@ -115,30 +115,20 @@ export default function SchoolTrainings() {
   );
 }
 
-const STEPS = ["Registered", "Attendance sent", "Certificates issued"];
-const stepOf = (registration) =>
-  !registration ? -1 : registration.status === "COMPLETED" ? 2 : registration.status === "SUBMITTED" ? 1 : 0;
+const STEPS = ["Registered", "Attendance", "Certificates"];
 
+/** The step that is due stands out; the ones before it are done. */
 function Steps({ current }) {
   return (
-    <ol className="flex items-center gap-1.5" aria-label="Progress">
-      {STEPS.map((label, index) => {
-        const done = index <= current;
-        return (
-          <li key={label} className="flex min-w-0 flex-1 items-center gap-1.5">
-            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-2xs font-semibold ${done ? "bg-success text-white" : "border border-line-strong bg-surface text-muted"}`}>
-              {done ? <Check className="h-3 w-3" aria-hidden /> : index + 1}
-            </span>
-            <span className={`truncate text-xs ${done ? "font-semibold text-ink" : "text-muted"}`}>{label}</span>
-            {index < STEPS.length - 1 && <span className={`h-px min-w-3 flex-1 ${index < current ? "bg-success" : "bg-line"}`} aria-hidden />}
-          </li>
-        );
-      })}
+    <ol className="steps mt-4" aria-label="Steps">
+      {STEPS.map((name, index) => (
+        <li key={name} className={index === current ? "is-now" : index < current ? "is-done" : ""} aria-current={index === current ? "step" : undefined}>{name}</li>
+      ))}
     </ol>
   );
 }
 
-function TrainingCard({ training, calendar, onRegister, onAttendance }) {
+export function TrainingCard({ training, calendar, onRegister, onAttendance }) {
   const nepali = calendar === "BS";
   const registration = training.registration;
   const status = registration?.status;
@@ -159,18 +149,18 @@ function TrainingCard({ training, calendar, onRegister, onAttendance }) {
       <span className="text-success">
         <BadgeCheck className="mr-1 inline" aria-hidden />
         {plural(certificates.length, "certificate")} issued
-        {registration.absentCount > 0 && <span className="text-muted"> · {registration.absentCount} absent</span>}
+        {registration.absentCount > 0 && <span className="text-muted">&nbsp;· {registration.absentCount} absent</span>}
       </span>
     ) : status === "SUBMITTED" ? (
       <span>
         <Clock className="mr-1 inline text-muted" aria-hidden />
-        Sent · {registration.presentCount} present · {registration.absentCount} absent
+        Sent&nbsp;· {registration.presentCount} present&nbsp;· {registration.absentCount} absent
       </span>
     ) : status === "REGISTERED" ? (
       <span>
         <Users className="mr-1 inline text-muted" aria-hidden />
         {plural(registration.participantCount, people)} registered
-        {marked > 0 && <span className="text-muted"> · {marked} marked</span>}
+        {marked > 0 && <span className="text-muted">&nbsp;· {marked} marked</span>}
       </span>
     ) : null;
 
@@ -199,7 +189,7 @@ function TrainingCard({ training, calendar, onRegister, onAttendance }) {
               </>
             )}
             <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
-              {!forTeachers && <span>{training.grades.length ? training.grades.join(", ") : "All grades"}</span>}
+              {!forTeachers && <span>{gradeRangeText(training.grades) || "All grades"}</span>}
               {training.registrationDeadline && training.registrationOpen && !registration && (
                 <span className="inline-flex items-center gap-1"><CalendarDays aria-hidden /> Register by <span lang={nepali ? "ne" : undefined}>{formatDate(training.registrationDeadline, calendar)}</span></span>
               )}
@@ -237,11 +227,8 @@ function TrainingCard({ training, calendar, onRegister, onAttendance }) {
         </div>
       </div>
 
-      {registration && (
-        <div className="mt-4 border-t border-line pt-3">
-          <Steps current={stepOf(registration)} />
-        </div>
-      )}
+      {/* The host has the attendance next, and then the certificates. */}
+      {registration && status !== "COMPLETED" && <Steps current={status === "SUBMITTED" ? 2 : 1} />}
 
       {status === "REGISTERED" && registration.returnReason && (
         <div className="mt-3 flex gap-2 rounded-card border border-warning-line bg-warning-soft p-3 text-sm">
@@ -368,7 +355,7 @@ function RegistrationForm({ trainingId, onClose }) {
       <div className="sticky bottom-0 flex flex-col gap-3 border-t border-line bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <p className="min-w-0 text-sm text-ink">
           <span className="font-semibold tabular-nums">{plural(picked.size, forTeachers ? "teacher" : "student")}</span>
-          {summary && <span className="text-muted"> · {summary}</span>}
+          {summary && <span className="text-muted">&nbsp;· {summary}</span>}
         </p>
         <div className="flex flex-wrap gap-2">
           {registration && <button type="button" onClick={() => setConfirmCancel(true)} className="btn btn-ghost text-danger">Cancel registration</button>}
@@ -553,7 +540,7 @@ function AttendanceForm({ trainingId, calendar, onClose }) {
                   <div key={group.grade || "_"}>
                     {groups.length > 1 && (
                       <p className="sticky top-0 z-10 border-b border-line bg-surface-2 px-3 py-1.5 text-xs font-semibold text-muted">
-                        {group.grade} · {group.rows.filter((person) => !absent.has(person.id)).length} of {group.rows.length} present
+                        {group.grade}&nbsp;· {group.rows.filter((person) => !absent.has(person.id)).length} of {group.rows.length} present
                       </p>
                     )}
                     <ul className="grid gap-px bg-line sm:grid-cols-2">

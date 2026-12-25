@@ -144,7 +144,7 @@ export function EarlierCorrections({ corrections }) {
         {corrections.map(({ id, at, reason, byName, ...change }) => (
           <li key={id} className="py-2.5 text-sm first:pt-0 last:pb-0">
             <Changes {...change} />
-            <p className="mt-0.5 text-muted">{[formatDate(at, actor?.calendar), reason, byName].filter(Boolean).join(' · ')}</p>
+            <p className="mt-0.5 text-muted">{[formatDate(at, actor?.calendar), reason, byName].filter(Boolean).join('\u00a0· ')}</p>
           </li>
         ))}
       </ul>

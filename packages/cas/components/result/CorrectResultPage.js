@@ -33,7 +33,7 @@ export default function CorrectResultPage({ kind }) {
         title={t('Correct a result', 'नतिजा सच्याउनुहोस्')}
         description={card && [
           card.student.name, card.student.rollNumber && t(`Roll ${card.student.rollNumber}`, `रोल ${card.student.rollNumber}`), card.grade, card.exam.name,
-        ].filter(Boolean).join(' · ')}
+        ].filter(Boolean).join('\u00a0· ')}
         actions={<Link href={PUBLISH_KINDS[kind].published} className="btn btn-secondary max-sm:hidden"><ArrowLeft aria-hidden />{t('Published Results', 'प्रकाशित नतिजा')}</Link>}
       />
       {error ? <Alert tone="danger">{error}</Alert>
@@ -140,7 +140,7 @@ function Correction({ kind, card, reloading, onReload }) {
       </Alert>
       <div className="action-bar mb-[var(--section-gap)]">
         <p className={`min-w-0 flex-1 text-sm ${still ? 'text-muted' : 'font-semibold text-ink'}`} aria-live="polite">
-          {still || reviews.map((row) => changeText(row, t)).join(' · ')}
+          {still || reviews.map((row) => changeText(row, t)).join('\u00a0· ')}
         </p>
         <Button onClick={save} disabled={Boolean(still) || pending}>
           <Save size={16} aria-hidden /> {pending ? t('Saving…', 'सुरक्षित हुँदैछ…') : t('Save correction', 'सच्याइ सुरक्षित गर्नुहोस्')}

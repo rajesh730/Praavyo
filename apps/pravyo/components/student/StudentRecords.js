@@ -12,7 +12,7 @@ import useCalendarPreference from "@/lib/client/useCalendarPreference";
 import usePortfolioCertificates from "@/lib/client/usePortfolioCertificates";
 import { readJson } from "@/lib/client/readJson";
 import { formatPlacement } from "@/lib/shared/displayFormat";
-import { formatMonthYear } from "@/lib/shared/nepaliDate";
+import { academicYearInCalendar, formatMonthYear } from "@/lib/shared/nepaliDate";
 import { settingsTab } from "@/lib/students/studentScreens";
 
 const SCHOOL_STATUS = {
@@ -31,6 +31,9 @@ function schoolPeriod(entry, calendar) {
   if (start && end) return `${start} – ${end}`;
   return start ? `From ${start}` : end ? `Until ${end}` : "";
 }
+
+/** The school year in the calendar of the dates beside it. */
+const yearText = (start, saved, calendar) => academicYearInCalendar(start, calendar) || saved;
 
 /** One kind of the student's own records, on its own page, by school year. */
 export default function StudentRecords({ kind, lifelong = false, independent = false }) {
@@ -80,7 +83,7 @@ export default function StudentRecords({ kind, lifelong = false, independent = f
         {years.length > 1 ? (
           <select aria-label="School year" className="input w-auto" value={year} onChange={(event) => setYear(event.target.value)}>
             <option value="ALL">All years</option>
-            {years.map((row) => <option key={row.yearStart} value={String(row.yearStart)}>{row.year}</option>)}
+            {years.map((row) => <option key={row.yearStart} value={String(row.yearStart)}>{yearText(row.yearStart, row.year, calendar)}</option>)}
           </select>
         ) : <span />}
         <CalendarToggle />
@@ -107,7 +110,7 @@ function Schools({ rows, calendar }) {
                 <span className={`badge ${tone} text-xs`}>{label}</span>
               </div>
               <p className="text-sm text-ink">{entry.schoolName}</p>
-              <p className="mt-0.5 text-sm text-muted">{[entry.academicYear, schoolPeriod(entry, calendar)].filter(Boolean).join(" · ")}</p>
+              <p className="mt-0.5 text-sm text-muted">{[yearText(entry.academicYearStart, entry.academicYear, calendar), schoolPeriod(entry, calendar)].filter(Boolean).join("\u00a0· ")}</p>
             </div>
           </li>
         );
@@ -128,7 +131,7 @@ function Achievements({ rows, calendar }) {
             <span className={`flex h-16 w-16 items-center justify-center rounded-full ${won ? "bg-warning-soft text-warning" : "bg-brand-soft text-brand-strong"}`}><Icon aria-hidden size={30} /></span>
             <p className={`mt-3 text-sm font-semibold ${won ? "text-warning" : "text-brand-strong"}`}>{formatPlacement(row.placement || "PARTICIPANT")}</p>
             <h2 className="mt-1 text-base [overflow-wrap:anywhere]">{row.eventTitle || row.title}</h2>
-            <p className="mt-1 text-sm text-muted">{[row.schoolName, row.awardedAt && formatMonthYear(row.awardedAt, calendar)].filter(Boolean).join(" · ")}</p>
+            <p className="mt-1 text-sm text-muted">{[row.schoolName, row.awardedAt && formatMonthYear(row.awardedAt, calendar)].filter(Boolean).join("\u00a0· ")}</p>
             {row.certificateUrl && <a href={row.certificateUrl} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm mt-4">View certificate</a>}
           </li>
         );
@@ -152,7 +155,7 @@ function Certificates({ rows, calendar }) {
             <Award aria-hidden size={32} className="text-warning" />
             <p className="mt-2 text-sm font-semibold text-brand-strong">{CERTIFICATE_KIND[row.kind] || formatPlacement(row.placement || "PARTICIPANT")}</p>
             <h2 className="mt-1 text-base [overflow-wrap:anywhere]">{row.eventTitle || row.title}</h2>
-            <p className="mt-1 text-sm text-muted">{[row.schoolName, row.awardedAt && formatMonthYear(row.awardedAt, calendar)].filter(Boolean).join(" · ")}</p>
+            <p className="mt-1 text-sm text-muted">{[row.schoolName, row.awardedAt && formatMonthYear(row.awardedAt, calendar)].filter(Boolean).join("\u00a0· ")}</p>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <a href={row.certificateUrl} target="_blank" rel="noreferrer" className="btn btn-primary btn-sm inline-flex items-center justify-center gap-1.5"><Eye aria-hidden size={16} /> View</a>

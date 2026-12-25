@@ -1,63 +1,39 @@
 "use client";
 
-import { PenTool as FaPenNib } from "lucide-react";
+import Link from "next/link";
+import AppDate from "@/components/common/AppDate";
+import { writtenIn } from "@/components/writing/WritingCard";
 import WritingContent from "@/components/writing/WritingContent";
 import { WritingCover, WritingTags } from "@/components/writing/WritingMedia";
-import { MagazineArticleMeta } from "@/components/student/MagazineArticleCard";
 
-function MagazineArt() {
-  return (
-    <div className="card surface-brand relative min-h-72 overflow-hidden p-6">
-      <div className="card absolute left-10 top-10 h-32 w-44 rotate-[-8deg] shadow-pop" />
-      <div className="card absolute left-32 top-16 h-32 w-44 rotate-[8deg] shadow-pop" />
-      <div className="absolute bottom-12 right-16 h-1.5 w-48 rotate-[-18deg] rounded-full bg-surface" />
-      <div className="absolute bottom-20 right-24 h-1.5 w-32 rotate-[-18deg] rounded-full bg-surface" />
-      <FaPenNib className="absolute bottom-12 left-12 text-2xl text-white" />
-    </div>
-  );
+function minutesToRead(content = "") {
+  const words = String(content || "").trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.ceil(words / 180));
 }
 
-export default function MagazineArticleDetail({ article, student = null }) {
+/**
+ * One piece of writing, ready to read: title, writer, picture, text. `top` is
+ * the way back, `writerHref` the public page of the writer; what follows the
+ * text is given inside.
+ */
+export default function MagazineArticleDetail({ article, top, writerHref, children }) {
+  const grade = writtenIn(article);
+  const writer = article.authorStudent?.name || "Student";
   return (
-    <article className="card overflow-hidden shadow-pop">
-      <div className="grid gap-4 p-5 md:p-6 xl:grid-cols-[1fr_0.72fr]">
-        <div className="min-w-0">
-          <h1 className="max-w-4xl font-semibold leading-tight text-ink md:text-2xl">
-            {article.title}
-          </h1>
-          <MagazineArticleMeta
-            article={article}
-            showIssue
-            className="mt-4 gap-4 text-sm font-normal"
-          />
-          {student && (
-            <p className="mt-3 text-sm text-muted sm:block">
-              Reading as {student.name} - {student.grade} - Roll{" "}
-              {student.rollNumber || "-"}
-            </p>
-          )}
-        </div>
-
-        <div className="sm:block">
-          {article.coverImage?.url ? (
-            <WritingCover
-              coverImage={article.coverImage}
-              title={article.title}
-              className="aspect-[16/9] min-h-72"
-            />
-          ) : (
-            <MagazineArt />
-          )}
-        </div>
-      </div>
-
-      <div className="border-t border-line-strong bg-surface px-5 py-6 md:px-6">
-        <WritingTags tags={article.tags} className="mx-auto mb-4 max-w-3xl" />
-        <WritingContent
-          content={article.content}
-          className="mx-auto max-w-3xl text-base leading-7 text-ink md:text-lg"
-        />
-      </div>
+    <article className="card mx-auto max-w-3xl p-4 sm:p-6">
+      {top && <div className="mb-3">{top}</div>}
+      <h1 className="leading-tight">{article.title}</h1>
+      <p className="mt-1.5 text-sm text-muted">
+        {writerHref ? <Link href={writerHref} className="font-semibold text-brand-strong">{writer}</Link> : <span className="font-semibold text-ink">{writer}</span>}
+        {grade && `\u00a0· ${grade}`}
+        {article.publishedAt && <>&nbsp;· <AppDate value={article.publishedAt} /></>}
+        {`\u00a0· ${minutesToRead(article.content)} min read`}
+        {article.magazineIssue?.title && `\u00a0· ${article.magazineIssue.title}`}
+      </p>
+      <WritingCover coverImage={article.coverImage} title={article.title} className="mt-4" imageClassName="max-h-[28rem] w-full object-contain" />
+      <WritingContent content={article.content} className="mt-4 text-base leading-7 text-ink md:text-lg" />
+      <WritingTags tags={article.tags} className="mt-5" />
+      {children}
     </article>
   );
 }

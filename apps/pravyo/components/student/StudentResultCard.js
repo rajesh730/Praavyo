@@ -29,12 +29,12 @@ export function NewestResult({ reports, failed = false }) {
   const latest = reports?.[0];
   const { examTitle, academicYear, student, gpa } = latest?.snapshot || {};
   const year = academicYearDisplayLabel(academicYear?.label, { yearStart: academicYear?.yearStart });
-  const gradeAndYear = [student?.grade, year].filter(Boolean).join(" · ");
+  const gradeAndYear = [student?.grade, year].filter(Boolean).join("\u00a0· ");
   const title = failed ? "Couldn't load your result"
     : !reports ? "Checking for results…"
       : !latest ? "No result published yet"
         : examTitle || gradeAndYear || "Result published";
-  const details = [examTitle && gradeAndYear, typeof gpa === "number" && `GPA ${gpa.toFixed(2)}`].filter(Boolean).join(" · ");
+  const details = [examTitle && gradeAndYear, typeof gpa === "number" && `GPA ${gpa.toFixed(2)}`].filter(Boolean).join("\u00a0· ");
 
   return (
     <Link

@@ -1,10 +1,10 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
-import { UserRound } from "lucide-react";
 import { authOptions } from "@/lib/auth/authOptions";
 import DashboardLayout from "@/components/layout/DashboardLayout";
-import PageHeader from "@/components/ui/PageHeader";
-import IndependentStudentsTabs from "@/components/admin/IndependentStudentsTabs";
+import IndependentStudentsPanel from "@/components/admin/IndependentStudentsPanel";
+import IndependentWritingList from "@/components/admin/IndependentWritingList";
+import StudentPhotoReview from "@/components/student/StudentPhotoReview";
 
 export const metadata = {
   title: "Independent Students - Admin Panel",
@@ -14,16 +14,12 @@ export const metadata = {
 export default async function AdminIndependentStudentsPage({ searchParams }) {
   const session = await getServerSession(authOptions);
   if (!session || session.user.role !== "SUPER_ADMIN") redirect("/login");
-  const asked = (await searchParams)?.tab;
-  const tab = ["writing", "photos"].includes(asked) ? asked : "students";
+  const { tab } = await searchParams;
   return (
     <DashboardLayout>
-      <PageHeader
-        icon={UserRound}
-        eyebrow="Admin"
-        title="Independent Students"
-      />
-      <IndependentStudentsTabs initial={tab} />
+      {tab === "writing" ? <><h1 className="sr-only">Writing</h1><IndependentWritingList /></>
+        : tab === "photos" ? <><h1 className="sr-only">Photos</h1><StudentPhotoReview /></>
+        : <IndependentStudentsPanel />}
     </DashboardLayout>
   );
 }

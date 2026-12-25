@@ -30,7 +30,7 @@ export default async function StudentSchoolWallArticlePage({ params }) {
           backHref="/student/school-wall"
           backLabel="Back to school wall"
           relatedHrefPrefix="/student/school-wall/"
-          relatedTitle="More School Wall Writing"
+          relatedTitle="More from the School Wall"
         />
       </div>
     </DashboardLayout>

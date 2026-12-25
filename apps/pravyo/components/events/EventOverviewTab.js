@@ -1,102 +1,42 @@
 "use client";
 
-import { CalendarDays as FaCalendarAlt, School as FaSchool, Trophy as FaTrophy } from "lucide-react";
 import AppDate from "@/components/common/AppDate";
-import {
-  getRegistrationCloseReason,
-  getEventWorkflowStatus,
-} from "@pravyo/core/eventWorkflow";
+import { getRegistrationCloseReason, getEventWorkflowStatus } from "@pravyo/core/eventWorkflow";
+import { isTeamEventLike } from "@/lib/events/eventParticipationFormat";
 
-function readable(value) {
-  const text = String(value).replaceAll("_", " ").toLowerCase();
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
+const teamOf = (request) => `${request.school?._id || request.school || ""}:${String(request.teamName || "").trim().toLowerCase()}`;
 
-export default function EventOverviewTab({
-  event,
-  requests,
-}) {
-  const isTeamEvent =
-    String(event?.participationFormat || "INDIVIDUAL").toUpperCase() === "TEAM";
-  const countRequestUnits = (items = []) => {
-    if (!isTeamEvent) return items.length;
-    return new Set(
-      items.map(
-        (item) =>
-          `${String(item.school?._id || item.school || "")}::${String(
-            item.teamName || ""
-          )
-            .trim()
-            .toLowerCase() || "default-team"}`
-      )
-    ).size;
-  };
+/** What the event is about, and how far it is. */
+export default function EventOverviewTab({ event, requests, roundsSummary = null, certificatesIssued = 0 }) {
+  const waiting = requests.PENDING || [];
+  const waitingCount = isTeamEventLike(event) ? new Set(waiting.map(teamOf)).size : waiting.length;
   const workflowStatus = getEventWorkflowStatus(event);
-  const pendingCount = countRequestUnits(requests.PENDING || []);
   const started = ["ROUND_ACTIVE", "RESULTS_DRAFT", "RESULTS_PUBLISHED", "COMPLETED"].includes(workflowStatus);
   const published = Boolean(event.resultsPublished) || ["RESULTS_PUBLISHED", "COMPLETED"].includes(workflowStatus);
-  const timeline = [
-    ["Joining closed", event.registrationDeadline, Boolean(getRegistrationCloseReason(event)) || started || published],
-    ["Rounds", event.date, workflowStatus === "RESULTS_DRAFT" || published],
-    ["Results published", null, published],
-  ];
-  const detailItems = [
-    ["Organized By", event.school?.schoolName || event.school?.name || event.organizerBrand?.name || "Praavyo", FaSchool],
-    ["Event Type", readable(event.eventType || "Competition"), FaTrophy],
-    ...(event.createdAt ? [["Created On", <AppDate key="created" value={event.createdAt} />, FaCalendarAlt]] : []),
+  const steps = [
+    { name: "Joining closed", date: event.registrationDeadline, done: Boolean(getRegistrationCloseReason(event)) || started || published },
+    {
+      name: "Rounds",
+      date: event.date,
+      done: workflowStatus === "RESULTS_DRAFT" || published,
+      note: roundsSummary?.total > 0 && `${roundsSummary.completed} of ${roundsSummary.total} finished`,
+    },
+    { name: "Results published", done: published, note: certificatesIssued > 0 && `${certificatesIssued} certificate${certificatesIssued === 1 ? "" : "s"} given` },
   ];
 
   return (
     <div className="space-y-4">
+      {waitingCount > 0 && <p className="text-sm font-medium text-warning">{waitingCount} request{waitingCount === 1 ? "" : "s"} to answer.</p>}
       {event.description && <p className="max-w-3xl whitespace-pre-line text-sm leading-6 text-ink">{event.description}</p>}
-
-      <div>
-        <div className="grid gap-5 lg:grid-cols-2">
-          <div>
-            <h3 className="mb-4 font-semibold text-ink">Event Details</h3>
-            <div className="space-y-4">
-              {detailItems.map(([label, value, Icon]) => (
-                <div key={label} className="flex gap-3 text-sm">
-                  <Icon className="mt-1 shrink-0 text-brand-strong" />
-                  <div>
-                    <p className="text-muted">{label}</p>
-                    <p className="font-semibold text-ink">{value}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="border-t border-line pt-5 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
-            <h3 className="mb-4 font-semibold text-ink">Progress</h3>
-            <div className="space-y-4">
-              {timeline.map(([label, date, complete]) => (
-                <div key={label} className="flex items-start gap-3 text-sm">
-                  <span
-                    className={`mt-1 h-3 w-3 rounded-full ${
-                      complete ? "bg-success" : "bg-line"
-                    }`}
-                  />
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between gap-4">
-                      <p className="font-semibold text-ink">{label}</p>
-                      <p className="text-xs text-muted">
-                        {complete ? "Done" : date ? <AppDate value={date} /> : "Not yet"}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {pendingCount > 0 && (
-        <p className="text-sm font-medium text-warning">
-          {pendingCount} request{pendingCount === 1 ? "" : "s"} to answer.
-        </p>
-      )}
+      <ul className="m-0 max-w-xl list-none space-y-3 p-0">
+        {steps.map(({ name, date, done, note }) => (
+          <li key={name} className="flex items-center gap-3 text-sm">
+            <span aria-hidden className={`h-3 w-3 shrink-0 rounded-full ${done ? "bg-success" : "bg-line-strong"}`} />
+            <span className="flex-1 font-semibold text-ink">{name}</span>
+            <span className="text-right text-muted">{note || (done ? "Done" : date ? <AppDate value={date} /> : "Not yet")}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

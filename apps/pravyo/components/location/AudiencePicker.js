@@ -13,11 +13,11 @@ import { canonicalDistrict, canonicalProvince, isUsableMunicipality } from "@/li
  * { reachType, province, district, municipality, selectedSchools: [{ id, name }] }.
  */
 const REACH_OPTIONS = [
-  ["NATIONWIDE", "All Nepal", "Every active school."],
-  ["PROVINCE", "One province", "Schools in one province."],
-  ["DISTRICT", "One district", "Schools in one district."],
-  ["MUNICIPALITY", "One municipality", "Schools in one municipality."],
-  ["SELECTED_SCHOOLS", "Chosen schools", "Only the schools you pick."],
+  ["NATIONWIDE", "All Nepal"],
+  ["PROVINCE", "One province"],
+  ["DISTRICT", "One district"],
+  ["MUNICIPALITY", "One municipality"],
+  ["SELECTED_SCHOOLS", "Chosen schools"],
 ];
 
 /** Form fields from saved targeting. Saved schools are ids until named. */

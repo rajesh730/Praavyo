@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import PrintableAccessCard from "@/components/school/PrintableAccessCard";
 import PrintButton from "@/components/school/PrintButton";
-import Glyph from "@/components/ui/Glyph";
+import { Printer } from "lucide-react";
 import { printableOrigin } from "@/lib/public/siteUrl";
 
 /**
@@ -63,18 +63,9 @@ export default function BulkCardsPage() {
     return (
       <main className="card-page">
         <div className="card-page-missing">
-          <p aria-hidden="true">
-            <Glyph emoji="🖨️" />
-          </p>
-          <h1>These cards have been printed</h1>
-          <p>
-            The batch is cleared once it is shown, so that a list of Parent IDs
-            is not left sitting in a shared office browser.
-          </p>
-          <p>
-            If you still need them, generate the batch again — the same cards
-            come out, and the ones you already handed over keep working.
-          </p>
+          <Printer aria-hidden className="mx-auto h-8 w-8 text-muted" />
+          <h1>These cards are shown only once</h1>
+          <p>Print them again from Parents &amp; Guardians: the same cards come out, and cards you gave out keep working.</p>
           <button
             type="button"
             onClick={() => router.push("/school/guardians")}
@@ -98,10 +89,7 @@ export default function BulkCardsPage() {
             {batch.cards.length} Parent Access Card
             {batch.cards.length === 1 ? "" : "s"}
           </h1>
-          <p>
-            Each card prints on its own page. Hand each one to the guardian
-            named on it.
-          </p>
+          <p>One card per page. Give each to the parent named on it.</p>
           {batch.failures?.length > 0 ? (
             <p className="mt-1 text-xs font-semibold text-warning">
               {batch.failures.length} could not be generated.

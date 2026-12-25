@@ -1,9 +1,9 @@
-/** Super Admin deletes a school: setup goes with it, real history blocks it. */
+/** Super Admin changes or deletes a school: setup goes with it, real history blocks it. */
 // A function declaration: jest lifts the mocks above any const.
 function mockModel() {
   return {
     __esModule: true,
-    default: { countDocuments: jest.fn(), deleteMany: jest.fn(), deleteOne: jest.fn(), findOne: jest.fn() },
+    default: { countDocuments: jest.fn(), deleteMany: jest.fn(), deleteOne: jest.fn(), findOne: jest.fn(), findOneAndUpdate: jest.fn() },
   };
 }
 jest.mock("@/lib/auth/authz", () => ({ requireApiSession: jest.fn() }));
@@ -37,7 +37,8 @@ import Student from "@/models/Student";
 import SchoolConfig from "@pravyo/db/models/SchoolConfig";
 import CasSubject from "@pravyo/db/models/cas/CasSubject";
 import CasLearningOutcome from "@pravyo/db/models/cas/CasLearningOutcome";
-import { DELETE } from "@/app/api/schools/[id]/status/route";
+import { DELETE, PUT } from "@/app/api/schools/[id]/status/route";
+import { recordActivity } from "@pravyo/db/platformTracking";
 
 const ID = "6aebb7be2854d61f3b46d4e7";
 const remove = () => DELETE(new Request("http://localhost/x", { method: "DELETE" }), { params: Promise.resolve({ id: ID }) });
@@ -71,4 +72,12 @@ it("refuses anyone but the Super Admin", async () => {
   requireApiSession.mockResolvedValue({ session: { user: { id: "1", role: "SCHOOL_ADMIN" } } });
   expect((await remove()).status).toBe(401);
   expect(User.deleteOne).not.toHaveBeenCalled();
+});
+
+it("writes in the activity list what was done, in words and not in codes", async () => {
+  User.findOne.mockReturnValue({ select: () => ({ lean: () => Promise.resolve({ _id: ID, schoolName: "Demo", schoolPhone: "015550001", status: "PENDING" }) }) });
+  User.findOneAndUpdate.mockResolvedValue({ _id: ID, schoolName: "Demo", status: "APPROVED" });
+  const change = new Request("http://localhost/x", { method: "PUT", body: JSON.stringify({ status: "APPROVED" }) });
+  expect((await PUT(change, { params: Promise.resolve({ id: ID }) })).status).toBe(200);
+  expect(recordActivity).toHaveBeenCalledWith(expect.objectContaining({ summary: "Approved Demo", details: { from: "PENDING", to: "APPROVED" } }));
 });

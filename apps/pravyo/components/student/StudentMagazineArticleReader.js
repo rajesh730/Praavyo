@@ -3,11 +3,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft as FaArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
-import MagazineArticleCard from "@/components/student/MagazineArticleCard";
 import MagazineArticleDetail from "@/components/student/MagazineArticleDetail";
+import WritingCard from "@/components/writing/WritingCard";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 
 export default function StudentMagazineArticleReader({
@@ -17,11 +17,12 @@ export default function StudentMagazineArticleReader({
   backLabel = "Back to magazine",
   issueHrefPrefix = "/student/magazine/issues/",
   relatedHrefPrefix = "/student/magazine/",
-  relatedTitle = "",
+  relatedTitle = "More writing",
+  // Inside a dashboard the phone's top bar already has a Back arrow.
+  onPublicPage = false,
 }) {
   const [article, setArticle] = useState(null);
   const [relatedArticles, setRelatedArticles] = useState([]);
-  const [student, setStudent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -43,7 +44,6 @@ export default function StudentMagazineArticleReader({
         setRelatedArticles(
           Array.isArray(payload.relatedArticles) ? payload.relatedArticles : []
         );
-        setStudent(payload.student || null);
       } catch (loadError) {
         setError(loadError.message || "Failed to load article");
       } finally {
@@ -67,8 +67,8 @@ export default function StudentMagazineArticleReader({
   if (loading) {
     return (
       <LoadingState
-        title="Opening article"
-        message="Preparing the full magazine reading page."
+        title="Opening writing"
+        message="Loading the full text."
       />
     );
   }
@@ -77,7 +77,7 @@ export default function StudentMagazineArticleReader({
     return (
       <AlertBanner
         type="error"
-        title="Unable to open article"
+        title="Unable to open this writing"
         message={error || "Article not found."}
       />
     );
@@ -88,30 +88,22 @@ export default function StudentMagazineArticleReader({
     : backHref;
 
   return (
-    <div className="space-y-4 text-ink">
+    <div className="space-y-4">
       <Link
         href={issueBackHref}
-        className="btn btn-secondary inline-flex items-center gap-2 font-semibold transition-colors"
+        className={`items-center gap-1.5 text-sm font-semibold text-brand-strong ${onPublicPage ? "inline-flex" : "hidden lg:inline-flex"}`}
       >
-        <FaArrowLeft />
-        {article.magazineIssue?.id ? "Back" : backLabel}
+        <ArrowLeft aria-hidden size={16} /> {article.magazineIssue?.id ? "Back" : backLabel}
       </Link>
 
-      <MagazineArticleDetail article={article} student={student} />
+      <MagazineArticleDetail article={article} />
 
       {relatedArticles.length > 0 && (
-        <section className="card p-4">
-          <h2 className="font-semibold text-ink">
-            {relatedTitle || "More writing"}
-          </h2>
-          <div className="mt-4 grid gap-4 md:grid-cols-3">
+        <section>
+          <h2 className="mb-2">{relatedTitle}</h2>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {relatedArticles.map((related) => (
-              <MagazineArticleCard
-                key={related.id}
-                article={related}
-                href={`${relatedHrefPrefix}${related.id}`}
-                compact
-              />
+              <WritingCard key={related.id} article={related} href={`${relatedHrefPrefix}${related.id}`} />
             ))}
           </div>
         </section>

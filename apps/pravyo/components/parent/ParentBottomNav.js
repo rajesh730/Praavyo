@@ -80,7 +80,7 @@ export default function ParentBottomNav({ badges = {} }) {
 export function ParentNavRail({ badges = {} }) {
   const { t } = useParentApp();
   return <nav className={`${styles.rail} cas-print-hide`} aria-label={t("nav.parentNavigation")}>
-    <div className={styles.railBrand}><Link href="/parent" className={styles.brand}><strong>Praavyo</strong><span>{t("home.parentSpace")}</span></Link></div>
+    <div className={styles.railBrand}><Link href="/parent" className={styles.brand}><strong>Praavyo</strong></Link></div>
     <ul className={styles.navList}>{RAIL.map((item) => <li key={item.href}><NavLink item={item} badges={badges} /></li>)}</ul>
   </nav>;
 }

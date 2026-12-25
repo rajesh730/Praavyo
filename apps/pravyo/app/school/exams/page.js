@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ClipboardCheck, FileSpreadsheet } from "lucide-react";
+import { ChevronRight, ClipboardCheck, FileSpreadsheet } from "lucide-react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import PageHeader from "@/components/ui/PageHeader";
 
@@ -14,14 +14,12 @@ const OPTIONS = [
     icon: ClipboardCheck,
     title: "CAS",
     grades: "Grades 1–5",
-    text: "Continuous assessment for Grades 1–5.",
   },
   {
     href: "/school/internal-exam/marks",
     icon: FileSpreadsheet,
     title: "Internal Exam",
     grades: "Grades 1–10",
-    text: "Marks from your own question papers, Grades 1–10.",
   },
 ];
 
@@ -32,18 +30,16 @@ export default function ExamsPage() {
         title="Exams"
       />
       <div className="grid gap-4 md:grid-cols-2">
-        {OPTIONS.map(({ href, icon: Icon, title, grades, text }) => (
-          <Link key={href} href={href} className="card group flex gap-4 p-5 transition hover:border-brand">
+        {OPTIONS.map(({ href, icon: Icon, title, grades }) => (
+          <Link key={href} href={href} className="card group flex items-center gap-4 p-5 transition hover:border-brand">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-card bg-brand-soft text-brand">
               <Icon aria-hidden />
             </span>
-            <span className="min-w-0">
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="text-lg font-semibold text-ink group-hover:text-brand">{title}</span>
-                <span className="badge badge-neutral text-xs">{grades}</span>
-              </span>
-              <span className="mt-1 block text-sm text-muted">{text}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-lg font-semibold text-ink group-hover:text-brand">{title}</span>
+              <span className="block text-sm text-muted">{grades}</span>
             </span>
+            <ChevronRight aria-hidden className="shrink-0 text-muted" />
           </Link>
         ))}
       </div>

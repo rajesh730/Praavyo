@@ -2,7 +2,9 @@
 
 import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from "react";
-import { Check, Copy, ImageDown, KeyRound, LoaderCircle, Printer, X } from "lucide-react";
+import { Check, Copy, ImageDown, KeyRound, LoaderCircle, Printer } from "lucide-react";
+import { askConfirm } from "@pravyo/ui/dialogs";
+import Modal from "@/components/shared/Modal";
 import { cardQrSvg, renderCardImage, shareOrDownloadImage } from "@/lib/shared/cardQr";
 import { teacherCardTokenUrl, teacherCardUrl } from "@/lib/teachers/teacherCard";
 import { printableOrigin } from "@/lib/public/siteUrl";
@@ -48,14 +50,13 @@ export default function TeacherLoginCardDialog({ teacher, onClose }) {
     return () => { active = false; };
   }, [cardUrl]);
 
-  useEffect(() => {
-    const onKey = (event) => event.key === "Escape" && !busy && onClose();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [busy, onClose]);
-
   const resetPassword = async () => {
-    if (!window.confirm(`Reset ${teacher.name}'s password to password@123?\n\nTheir current password and every printed login card will stop working immediately.`)) return;
+    if (!(await askConfirm({
+      title: `Reset ${teacher.name}'s password to password@123?`,
+      message: "The current password and every printed login card stop working at once.",
+      confirmLabel: "Reset password",
+      tone: "warning",
+    }))) return;
     setBusy(true);
     setError("");
     try {
@@ -107,22 +108,19 @@ export default function TeacherLoginCardDialog({ teacher, onClose }) {
   };
 
   return (
-    <div className="modal-overlay" role="dialog" aria-modal="true" aria-label={`${teacher.name} login card`}>
-      <div className="modal-panel max-w-sm">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-ink">{teacher.name}</h2>
-            <p className="text-sm text-muted">Teacher login card</p>
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            <button type="button" onClick={sendImage} disabled={imageBusy || !qrSvg} className="btn-icon btn-ghost" aria-label="Download card as a picture" title="Download card as a picture">
-              {imageBusy ? <LoaderCircle size={16} className="animate-spin" /> : <ImageDown size={16} />}
-            </button>
-            <button type="button" onClick={onClose} disabled={busy} className="btn-icon btn-ghost" aria-label="Close"><X size={16} /></button>
-          </div>
-        </div>
-
-        <div className="mt-4 flex flex-col items-center rounded-card border border-line bg-white p-4 text-black">
+    <Modal
+      title={teacher.name}
+      about="Teacher login card"
+      size="sm"
+      keepOpen={busy}
+      onClose={onClose}
+      actions={(
+        <button type="button" onClick={sendImage} disabled={imageBusy || !qrSvg} className="btn-icon btn-ghost btn-sm" aria-label="Download card as a picture" title="Download card as a picture">
+          {imageBusy ? <LoaderCircle aria-hidden className="animate-spin" /> : <ImageDown aria-hidden />}
+        </button>
+      )}
+    >
+        <div className="flex flex-col items-center rounded-card border border-line bg-white p-4 text-black">
           <div
             className="h-48 w-48 [&>svg]:h-full [&>svg]:w-full"
             // Generated locally by the qrcode package from our own URL.
@@ -145,21 +143,20 @@ export default function TeacherLoginCardDialog({ teacher, onClose }) {
         {error && <p className="mt-2 text-sm text-danger">{error}</p>}
 
         <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" onClick={copy} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5">
-            {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? "Copied" : "Copy login"}
+          <button type="button" onClick={copy} className="btn btn-secondary flex-1">
+            {copied ? <Check aria-hidden /> : <Copy aria-hidden />} {copied ? "Copied" : "Copy login"}
           </button>
-          <a href={`/school/teachers/card?id=${teacher._id}`} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm inline-flex items-center gap-1.5">
-            <Printer size={14} /> Print card
+          <a href={`/school/teachers/card?id=${teacher._id}`} target="_blank" rel="noopener noreferrer" className="btn btn-secondary flex-1">
+            <Printer aria-hidden /> Print card
           </a>
           {teacher.worksElsewhere ? (
             <p className="w-full text-xs text-muted">This teacher also works at another school, so only they can change their password.</p>
           ) : (
-            <button type="button" onClick={resetPassword} disabled={busy} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5">
-              <KeyRound size={14} /> {busy ? "Resetting..." : "Reset password"}
+            <button type="button" onClick={resetPassword} disabled={busy} className="btn btn-secondary basis-full">
+              <KeyRound aria-hidden /> {busy ? "Resetting..." : "Reset password"}
             </button>
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

@@ -130,7 +130,7 @@ describe("describeEventForFamilies", () => {
 
     expect(text).toContain("Inter-house quiz");
     expect(text).toContain("Date: 14 March 2026");
-    expect(text).toContain("For: Grade 9, Grade 10");
+    expect(text).toContain("For: Grades 9–10");
     expect(text).toContain("Open Events to see the details.");
   });
 

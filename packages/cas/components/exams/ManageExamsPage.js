@@ -1,15 +1,45 @@
 'use client';
 
 import { useState } from 'react';
+import { askConfirm } from '@pravyo/ui/dialogs';
 import { useRememberedState } from '@pravyo/ui/rememberedState';
 import useIsPhone from '@pravyo/ui/useIsPhone';
-import Link from 'next/link';
-import { ArrowLeft as FaArrowLeft, BookOpen as FaBookOpen, Check as FaCheck, ChevronDown as FaChevronDown, ChevronUp as FaChevronUp, Lock as FaLock, Pen as FaPen, Plus as FaPlus, Send as FaPaperPlane, Star as FaStar, Trash2 as FaTrash, X as FaTimes, Undo2 as FaUndo } from 'lucide-react';
+import { ChevronDown as FaChevronDown, Plus as FaPlus } from 'lucide-react';
 import { useCas } from '../layout/CasLayout.js';
 import { useCasMutation, useCasQuery } from '../../lib/client/useCas.js';
 import { Alert, Badge, Button, Card, EmptyState, Field, Input, PageHeader, Select, Spinner } from '../ui/Kit.js';
 import IssueDateInput from '../ui/IssueDateInput.js';
+import CasExamRow from './CasExamRow.js';
 import { todayBsNumeric } from '@pravyo/core/nepaliDate';
+
+/** Name, title on the card and issue date; `years` lets an exam move to another year. */
+function ExamForm({ value, onChange, years, onSubmit, onCancel, pending, calendar, t }) {
+  const set = (field) => (event) => onChange({ ...value, [field]: event.target.value });
+  return (
+    <form onSubmit={onSubmit}>
+      <div className="grid gap-x-3 sm:grid-cols-2">
+        <Field label={t('Exam name', 'परीक्षाको नाम')} required>
+          <Input autoFocus required minLength={2} maxLength={120} value={value.name} placeholder="First Terminal Exam 2083" onChange={set('name')} />
+        </Field>
+        <Field label={t('Title on the report card', 'नतिजा पत्रको शीर्षक')}>
+          <Input maxLength={120} value={value.reportTitle} placeholder={value.name || 'First Terminal Exam'} onChange={set('reportTitle')} />
+        </Field>
+        <Field label={t('Issue date (B.S.)', 'जारी मिति (वि.सं.)')} required>
+          <IssueDateInput required value={value.issueDate} onChange={(issueDate) => onChange({ ...value, issueDate })} calendar={calendar} t={t} />
+        </Field>
+        {years && (
+          <Field label={t('Academic year', 'शैक्षिक वर्ष')}>
+            <Select value={value.academicYear} onChange={set('academicYear')}>{years.map((year) => <option key={year.id} value={year.id}>{year.label}</option>)}</Select>
+          </Field>
+        )}
+      </div>
+      <div className="flex gap-2">
+        <Button type="submit" disabled={pending} className="max-sm:flex-1">{t('Save', 'सुरक्षित गर्नुहोस्')}</Button>
+        <Button variant="secondary" onClick={onCancel}>{t('Cancel', 'रद्द गर्नुहोस्')}</Button>
+      </div>
+    </form>
+  );
+}
 
 export default function ManageExamsPage() {
   const { actor, academicYear, years, school, t } = useCas();
@@ -17,12 +47,9 @@ export default function ManageExamsPage() {
   // Filters are remembered until the page is refreshed.
   const [yearId, setYearId] = useRememberedState('cas-exams:year', '');
   const [gradeChoice, setGradeChoice] = useRememberedState('cas-exams:grade', '');
-  const [examName, setExamName] = useState('');
-  const [reportTitle, setReportTitle] = useState('');
-  const [issueDate, setIssueDate] = useState(() => todayBsNumeric());
+  const [creating, setCreating] = useState(null);
   const [editing, setEditing] = useState(null);
   const [openExamId, setOpenExamId] = useState('');
-  const [showCreate, setShowCreate] = useState(false);
   const canEdit = actor?.role === 'SCHOOL_ADMIN';
   const selectedYearId = (years.some((year) => year.id === yearId) && yearId) || academicYear?.id || '';
   const grades = school?.grades || [];
@@ -57,16 +84,18 @@ export default function ManageExamsPage() {
   );
   const gradeStudents = publishingQuery.data?.students || 0;
   const publishedCount = (exam) => publishingQuery.data?.exams?.find((row) => row.exam === exam.id)?.published || 0;
+  const startCreate = () => {
+    setEditing(null);
+    setCreating({ name: '', reportTitle: '', issueDate: todayBsNumeric() });
+  };
+
   async function createExam(event) {
     event.preventDefault();
     const result = await run('/api/cas/exams', {
-      method: 'POST', body: { academicYear: selectedYearId, name: examName, reportTitle, issueDate },
+      method: 'POST', body: { academicYear: selectedYearId, name: creating.name, reportTitle: creating.reportTitle, issueDate: creating.issueDate },
     }, { successMessage: t('Exam created', 'परीक्षा सिर्जना भयो') });
     if (result.ok) {
-      setExamName('');
-      setReportTitle('');
-      setIssueDate(todayBsNumeric());
-      setShowCreate(false);
+      setCreating(null);
       examsQuery.reload();
     }
   }
@@ -89,13 +118,15 @@ export default function ManageExamsPage() {
   }
 
   async function deleteExam(exam) {
-    if (!window.confirm(t(
-      `Delete "${exam.name}"?\n\nIf no marks or results exist yet, it is removed completely. ` +
-      'If it already has marks or results, it is archived instead: it leaves assessment, ' +
-      'but every published result stays in Student Result.',
-      `"${exam.name}" हटाउने?\n\nअङ्क वा नतिजा नभएको परीक्षा पूर्ण रूपमा हट्छ। ` +
-      'अङ्क वा नतिजा भएको परीक्षा संग्रहित हुन्छ, र प्रकाशित नतिजा Student Result मा रहिरहन्छ।',
-    ))) return;
+    if (!(await askConfirm({
+      title: t(`Delete “${exam.name}”?`, `“${exam.name}” हटाउने?`),
+      message: t(
+        'If it already has marks or results it is archived instead, and every published result stays in Student Result.',
+        'अङ्क वा नतिजा भएको परीक्षा हट्दैन, सङ्ग्रहमा राखिन्छ, र प्रकाशित नतिजा Student Result मा रहिरहन्छ।',
+      ),
+      confirmLabel: t('Delete exam', 'परीक्षा हटाउनुहोस्'),
+      cancelLabel: t('Cancel', 'रद्द गर्नुहोस्'),
+    }))) return;
     const result = await run('/api/cas/exams', {
       method: 'DELETE', body: { exam: exam.id },
     });
@@ -184,7 +215,7 @@ export default function ManageExamsPage() {
     <>
       <PageHeader
         title={t('Manage Exams', 'परीक्षा व्यवस्थापन')}
-        actions={<Link href="/school/cas/curriculum" className="btn btn-secondary max-sm:hidden"><FaArrowLeft aria-hidden />{t('Curriculum', 'पाठ्यक्रम')}</Link>}
+        actions={canEdit && !creating && <Button disabled={!selectedYearId} onClick={startCreate}><FaPlus aria-hidden />{t('Create exam', 'परीक्षा सिर्जना गर्नुहोस्')}</Button>}
       />
 
       {(error || examsQuery.error) && <Alert tone="danger">{error || examsQuery.error}</Alert>}
@@ -210,35 +241,21 @@ export default function ManageExamsPage() {
         </div>
       </Card>
 
-      <Card
-        title={t('Exams', 'परीक्षाहरू')}
-        actions={canEdit && <Button onClick={() => { setShowCreate((value) => !value); setEditing(null); }}><FaPlus aria-hidden />{showCreate ? t('Cancel', 'रद्द गर्नुहोस्') : t('Create exam', 'परीक्षा सिर्जना गर्नुहोस्')}</Button>}
-      >
-        {showCreate && (
-          <form onSubmit={createExam} className="mb-4 grid gap-3 border-b border-line pb-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_10rem_auto] xl:items-end">
-            <Field label={t('Exam name', 'परीक्षाको नाम')} required>
-              <Input autoFocus required minLength={2} maxLength={120} value={examName} placeholder="First Terminal Examination 2083" onChange={(event) => setExamName(event.target.value)} />
-            </Field>
-            <Field label={t('Report title', 'नतिजा शीर्षक')}>
-              <Input maxLength={120} value={reportTitle} placeholder={examName || 'First Terminal Exam'} onChange={(event) => setReportTitle(event.target.value)} />
-            </Field>
-            <Field label={t('Issue date (B.S.)', 'जारी मिति (वि.सं.)')} required>
-              <IssueDateInput required value={issueDate} onChange={setIssueDate} calendar={actor?.calendar} t={t} />
-            </Field>
-            <Button type="submit" disabled={pending || !selectedYearId}>{t('Save exam', 'परीक्षा सुरक्षित गर्नुहोस्')}</Button>
-          </form>
-        )}
+      {creating && (
+        <Card title={t('New exam', 'नयाँ परीक्षा')}>
+          <ExamForm value={creating} onChange={setCreating} onSubmit={createExam} onCancel={() => setCreating(null)} pending={pending || !selectedYearId} calendar={actor?.calendar} t={t} />
+        </Card>
+      )}
 
+      <Card>
         {canEdit && !examsQuery.loading && exams.some((exam) => exam.status === 'ACTIVE') && !exams.some((exam) => exam.isCurrent) && (
-          <p className="mb-3 flex items-start gap-2 rounded-control bg-surface-2 px-3 py-2 text-sm text-muted">
-            <FaStar aria-hidden size={14} className="mt-0.5 shrink-0 text-brand" />
-            {t('Mark the exam that is running now or coming next as the current exam. Teachers, assessment and Student Result then open on it automatically.', 'अहिले चलिरहेको वा आउने परीक्षालाई चालु परीक्षा बनाउनुहोस्। शिक्षक, मूल्याङ्कन र नतिजा सोही परीक्षामा खुल्छन्।')}
+          <p className="mb-3 rounded-control bg-surface-2 px-3 py-2 text-sm text-muted">
+            {t('No current exam yet. Choose it with ⋮ beside the exam, so teachers and results open on it.', 'चालु परीक्षा छैन। परीक्षाको ⋮ बाट छान्नुहोस्, अनि शिक्षक र नतिजा सोही परीक्षामा खुल्छन्।')}
           </p>
         )}
         {examsQuery.loading ? <Spinner label={t('Loading exams…', 'परीक्षा लोड हुँदैछ…')} /> : exams.length ? (
           <div className="divide-line">
             {exams.map((exam) => {
-              const assignedGrades = [...new Set(assignments.filter((assignment) => assignment.exam === exam.id).map((assignment) => assignment.grade))];
               // Theme keys this exam covers in the selected grade, per subject.
               const assignedBySubject = new Map();
               for (const assignment of assignments) {
@@ -246,108 +263,34 @@ export default function ManageExamsPage() {
                 if (!assignedBySubject.has(assignment.subject)) assignedBySubject.set(assignment.subject, new Set());
                 assignedBySubject.get(assignment.subject).add(assignment.themeKey);
               }
-              const assignedSubjects = subjects
-                .map((subject) => ({
-                  subject,
-                  themes: (subject.themes || []).filter((theme) => assignedBySubject.get(subject.id)?.has(theme.key)),
-                }))
-                .filter((entry) => entry.themes.length);
+              const themeCount = curriculumQuery.loading ? null : subjects.reduce(
+                (sum, subject) => sum + (subject.themes || []).filter((theme) => assignedBySubject.get(subject.id)?.has(theme.key)).length, 0);
               const isEditing = editing?.id === exam.id;
               const isThemePanelOpen = openExamId === exam.id;
               const published = publishedCount(exam);
-              const fullyPublished = published > 0 && published >= gradeStudents;
               return (
                 <div key={exam.id} className="py-3">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   {isEditing ? (
-                    <form onSubmit={saveExam} className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_10rem_10rem_auto] xl:items-end">
-                      <Field label={t('Exam name', 'परीक्षाको नाम')}><Input autoFocus required minLength={2} maxLength={120} value={editing.name} onChange={(event) => setEditing({ ...editing, name: event.target.value })} /></Field>
-                      <Field label={t('Report title', 'नतिजा शीर्षक')}><Input maxLength={120} value={editing.reportTitle} onChange={(event) => setEditing({ ...editing, reportTitle: event.target.value })} /></Field>
-                      <Field label={t('Issue date (B.S.)', 'जारी मिति (वि.सं.)')} required><IssueDateInput required value={editing.issueDate} onChange={(issueDate) => setEditing({ ...editing, issueDate })} calendar={actor?.calendar} t={t} /></Field>
-                      <Field label={t('Academic year', 'शैक्षिक वर्ष')}><Select value={editing.academicYear} onChange={(event) => setEditing({ ...editing, academicYear: event.target.value })}>{years.map((year) => <option key={year.id} value={year.id}>{year.label}</option>)}</Select></Field>
-                      <div className="mb-3 flex gap-2">
-                        <Button type="submit" disabled={pending}><FaCheck aria-hidden />{t('Save', 'सुरक्षित')}</Button>
-                        <Button variant="secondary" onClick={() => setEditing(null)}><FaTimes aria-hidden />{t('Cancel', 'रद्द')}</Button>
-                      </div>
-                    </form>
+                    <ExamForm value={editing} onChange={setEditing} years={years} onSubmit={saveExam} onCancel={() => setEditing(null)} pending={pending} calendar={actor?.calendar} t={t} />
                   ) : (
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="break-words font-semibold text-ink">{exam.name}</h3>
-                        {exam.isCurrent ? (
-                          <>
-                            <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success">
-                              <FaStar aria-hidden size={12} />{t('Current exam', 'चालु परीक्षा')}
-                            </span>
-                            {canEdit && (
-                              <button type="button" className="text-xs text-muted underline-offset-2 hover:text-ink hover:underline" disabled={pending} onClick={() => setCurrent(exam, false)}>
-                                {t('Clear', 'हटाउनुहोस्')}
-                              </button>
-                            )}
-                          </>
-                        ) : canEdit && exam.status === 'ACTIVE' && (
-                          <button type="button" className="inline-flex items-center gap-1 text-xs font-semibold text-brand underline-offset-2 hover:underline" disabled={pending} onClick={() => setCurrent(exam, true)}>
-                            <FaStar aria-hidden size={12} />{t('Set as current exam', 'चालु परीक्षा बनाउनुहोस्')}
-                          </button>
-                        )}
-                      </div>
-                      <div className="mt-3 grid gap-1">
-                        <span className="text-xs text-muted">{selectedGrade}</span>
-                        {curriculumQuery.loading ? <span className="text-xs text-muted">{t('Loading themes...', 'Loading themes...')}</span> : assignedSubjects.length ? (
-                          assignedSubjects.map(({ subject, themes }) => (
-                            <span key={subject.id} className="text-sm text-ink">
-                              <span className="font-semibold">{subjectName(subject)}:</span>{' '}
-                              {themes.map(themeName).join(' · ')}
-                            </span>
-                          ))
-                        ) : (
-                          <span className="text-xs text-muted">{t('No themes added for this grade', 'यस कक्षाका लागि थिम छैन')}</span>
-                        )}
-                      </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-                        {exam.issueDate
-                          ? <Badge tone="neutral">{t(`Issue date: ${exam.issueDate}`, `जारी मिति: ${exam.issueDate}`)}</Badge>
-                          : <Badge tone="warning">{t('No issue date: edit to set one before publishing', 'जारी मिति छैन: प्रकाशन अघि सम्पादन गरी राख्नुहोस्')}</Badge>}
-                        {exam.status === 'ARCHIVED' && <Badge tone="warning">{t('Archived', 'संग्रहित')}</Badge>}
-                        {canEdit && !publishingQuery.loading && (
-                          published === 0
-                            ? <Badge tone="neutral">{t(`Not published for ${selectedGrade}`, `${selectedGrade} मा अप्रकाशित`)}</Badge>
-                            : fullyPublished
-                              ? <Badge tone="success"><FaLock aria-hidden size={11} className="mr-1 inline" />{t(`Published for ${selectedGrade} · marks locked`, `${selectedGrade} मा प्रकाशित · अङ्क लक`)}</Badge>
-                              // Results publish for the whole grade at once; this only
-                              // appears when students joined the grade after publishing.
-                              : <Badge tone="warning"><FaLock aria-hidden size={11} className="mr-1 inline" />{t(`Published · ${gradeStudents - published} new student${gradeStudents - published === 1 ? '' : 's'} still to publish`, `प्रकाशित · ${gradeStudents - published} नयाँ विद्यार्थी बाँकी`)}</Badge>
-                        )}
-                        <Badge tone={assignedGrades.length ? 'success' : 'neutral'}>{assignedGrades.length ? t(`Assigned in ${assignedGrades.length} grades`, `${assignedGrades.length} कक्षामा तोकिएको`) : t('No themes assigned', 'थिम तोकिएको छैन')}</Badge>
-                      </div>
-                    </div>
+                    <CasExamRow
+                      exam={exam}
+                      grade={selectedGrade}
+                      calendar={actor?.calendar}
+                      themeCount={themeCount}
+                      published={published}
+                      students={gradeStudents}
+                      canEdit={canEdit}
+                      pending={pending}
+                      open={isThemePanelOpen}
+                      onToggle={() => setOpenExamId(isThemePanelOpen ? '' : exam.id)}
+                      onCurrent={(current) => setCurrent(exam, current)}
+                      onEdit={() => { setCreating(null); setEditing({ id: exam.id, name: exam.name, reportTitle: exam.reportTitle || exam.name, issueDate: exam.issueDate || '', academicYear: exam.academicYear }); }}
+                      onDelete={() => deleteExam(exam)}
+                      onRestore={() => restoreExam(exam)}
+                      t={t}
+                    />
                   )}
-                  {!isEditing && (
-                    <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:max-w-sm sm:flex-wrap sm:justify-end">
-                      <Button variant="secondary" className="max-sm:col-span-2" aria-expanded={isThemePanelOpen} aria-controls={`exam-themes-${exam.id}`} onClick={() => setOpenExamId(isThemePanelOpen ? '' : exam.id)}>
-                        <FaBookOpen aria-hidden />{t('Themes and teachers', 'थिम र शिक्षक')}
-                        {isThemePanelOpen ? <FaChevronUp aria-hidden /> : <FaChevronDown aria-hidden />}
-                      </Button>
-                      {canEdit && exam.status !== 'ARCHIVED' && (
-                        <Link href={`/school/cas/exams/publish?exam=${exam.id}`} className="btn btn-primary max-sm:order-first max-sm:col-span-2">
-                          <FaPaperPlane aria-hidden />{t('Publish results', 'नतिजा प्रकाशन')}
-                        </Link>
-                      )}
-                      {canEdit && <>
-                      <Button variant="secondary" onClick={() => { setEditing({ id: exam.id, name: exam.name, reportTitle: exam.reportTitle || exam.name, issueDate: exam.issueDate || '', academicYear: exam.academicYear }); setShowCreate(false); }} disabled={pending}><FaPen aria-hidden />{t('Edit', 'सम्पादन')}</Button>
-                      {exam.status === 'ARCHIVED' ? (
-                        <Button variant="secondary" onClick={() => restoreExam(exam)} disabled={pending}>
-                          <FaUndo aria-hidden />{t('Restore', 'पुनः सक्रिय')}
-                        </Button>
-                      ) : (
-                        <Button variant="secondary" className="text-danger" onClick={() => deleteExam(exam)} disabled={pending}>
-                          <FaTrash aria-hidden />{t('Delete', 'हटाउनुहोस्')}
-                        </Button>
-                      )}
-                      </>}
-                    </div>
-                  )}
-                  </div>
                   {isThemePanelOpen && !isEditing && (
                     <section id={`exam-themes-${exam.id}`} className="mt-4 border-t border-line pt-4" aria-label={`${exam.name} themes`}>
                       {!selectedGrade ? <p className="text-sm text-muted">{t('No grades are configured for this school.', 'No grades are configured for this school.')}</p>
@@ -355,7 +298,6 @@ export default function ManageExamsPage() {
                           : curriculumQuery.error ? <Alert tone="danger">{curriculumQuery.error}</Alert>
                             : subjects.length ? (
                                 <>
-                                  <p className="mb-3 text-sm text-muted">{selectedGrade}</p>
                                   <div className="grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]">
                                     {subjects.map((subject) => {
                                       const themes = subject.themes || [];
@@ -454,8 +396,7 @@ export default function ManageExamsPage() {
         ) : (
           <EmptyState
             title={t('No exams yet', 'अहिलेसम्म परीक्षा छैन')}
-            description={t('Create an exam for this year, then assign themes from Manage Exams.', 'यस वर्षका लागि परीक्षा सिर्जना गरी परीक्षा व्यवस्थापनबाट थिम तोक्नुहोस्।')}
-            action={canEdit && <Button onClick={() => setShowCreate(true)}><FaPlus aria-hidden />{t('Create exam', 'परीक्षा सिर्जना गर्नुहोस्')}</Button>}
+            description={t('Create an exam for this year, then add its themes.', 'यस वर्षको परीक्षा सिर्जना गरी थिम थप्नुहोस्।')}
           />
         )}
       </Card>

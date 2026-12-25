@@ -23,9 +23,15 @@ import {
 import AppDate from "@/components/common/AppDate";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
+import Modal from "@/components/shared/Modal";
+import { askConfirm } from "@pravyo/ui/dialogs";
+import ListSearch from "@/components/shared/ListSearch";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
 import { academicYearInCalendar } from "@/lib/shared/nepaliDate";
+import DatePickerField from "@pravyo/cas/components/ui/DatePickerField";
 import ProgramCountdown from "./ProgramCountdown";
+import { plural } from "@/lib/shared/plural";
+import ProgramList, { ProgramStepper } from "./ProgramList";
 
 /**
  * Performance programs (no competition): Dashain Program → Group dance on a
@@ -33,25 +39,20 @@ import ProgramCountdown from "./ProgramCountdown";
  * teachers (`mode="teacher"`, no lock/publish/assign/delete).
  */
 
-const STAGE = {
-  OPEN: { label: "Taking names", tone: "badge-brand" },
-  LOCKED: { label: "List locked", tone: "badge-warning" },
-  PUBLISHED: { label: "Certificates published", tone: "badge-success" },
+const ASK_UNPUBLISH = {
+  title: "Unpublish the result?",
+  message: "All certificates of this program are deleted, and students and parents no longer see them. You can publish again.",
+  confirmLabel: "Unpublish",
 };
+const askPublish = (program, certificates) => ({
+  title: `Publish the result of “${program.title}”?`,
+  message: `${plural(certificates, "certificate")} will be issued. Students and their parents see them straight away and get a notification.`,
+  confirmLabel: "Publish result",
+  tone: "info",
+});
 
 /** A session's year in the viewer's calendar: "2026-27" is "२०८३" in BS. */
 const yearText = (year, calendar) => academicYearInCalendar(year, calendar) || year;
-
-/**
- * One status per program. "Taking names" stops once the day is over, and the
- * countdown disappears then, so a program never says two things at once.
- */
-export function ProgramStatus({ program, className = "" }) {
-  const [now] = useState(() => Date.now());
-  const over = program.stage === "OPEN" && new Date(program.date).setHours(23, 59, 59, 999) < now;
-  const { label, tone } = over ? { label: "Finished", tone: "badge-neutral" } : STAGE[program.stage];
-  return <span className={`badge ${tone} text-xs ${className}`}>{label}</span>;
-}
 
 function toLocalInput(value) {
   if (!value) return "";
@@ -71,6 +72,9 @@ async function api(url, options = {}) {
   if (!res.ok) throw new Error(payload.message || "Something went wrong. Please try again.");
   return payload.data;
 }
+
+/** A teacher without programs sees nothing of them; the school can always add one. */
+export const showsPrograms = ({ isSchool, loading, error, programs }) => isSchool || loading || Boolean(error) || programs.length > 0;
 
 export default function ProgramManager({ mode = "school", teachers = [] }) {
   const isSchool = mode === "school";
@@ -104,14 +108,7 @@ export default function ProgramManager({ mode = "school", teachers = [] }) {
   const [viewing, setViewing] = useState(null);
   // Publish / unpublish straight from the list, without opening the program.
   const changeResult = async (program, action) => {
-    const message = action === "publish"
-      ? `Publish the result of “${program.title}”?
-
-${plural(program.performedCount, "certificate")} will be issued. Students and their parents see them straight away and get a notification.`
-      : `Unpublish the result of “${program.title}”?
-
-All its certificates are deleted. Students and parents will no longer see them. You can publish again.`;
-    if (!window.confirm(message)) return;
+    if (!(await askConfirm(action === "publish" ? askPublish(program, program.performedCount) : ASK_UNPUBLISH))) return;
     setBusyId(program._id);
     setError("");
     try {
@@ -151,30 +148,18 @@ All its certificates are deleted. Students and parents will no longer see them. 
     );
   }
 
+  // A chosen year without programs keeps the list, to choose another.
+  if (!year && !showsPrograms({ isSchool, loading, error, programs })) return null;
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-ink">Performance programs</h2>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {years.length > 0 && (
-            <label className="flex items-center gap-2 text-sm text-muted">
-              <span>Academic year</span>
-              <select className="input py-1.5" value={year} onChange={(e) => setYear(e.target.value)}>
-                <option value="">All years</option>
-                {years.map((y) => (
-                  <option key={y} value={y}>{yearText(y, calendar)}</option>
-                ))}
-              </select>
-            </label>
-          )}
-          {isSchool && (
-            <button type="button" className="btn btn-primary inline-flex items-center gap-2" onClick={() => setView({ name: "create" })}>
-              <Plus aria-hidden size={16} /> New program
-            </button>
-          )}
-        </div>
+      {/* The school's tab already names the screen; a teacher has competitions below. */}
+      <h2 className={isSchool ? "sr-only" : "font-semibold text-ink"}>Performance programs</h2>
+      <div className="flex flex-wrap items-center gap-2 empty:hidden sm:justify-between">
+        {isSchool && (
+          <button type="button" className="btn btn-primary max-sm:w-full" onClick={() => setView({ name: "create" })}><Plus aria-hidden /> New program</button>
+        )}
+        <ListSearch onClear={() => setYear("")} selects={[{ name: "All years", value: year, onChange: setYear, options: years.map((y) => [y, yearText(y, calendar)]) }]} />
       </div>
 
       {error && <AlertBanner type="error" message={error} />}
@@ -183,14 +168,12 @@ All its certificates are deleted. Students and parents will no longer see them. 
         <LoadingState title="Loading programs" message="Fetching your school programs." />
       ) : programs.length === 0 ? (
         <div className="card px-4 py-5 text-center text-sm text-muted">
-          {isSchool
-            ? "No programs yet. Create one, for example “Dashain Program”."
-            : "No programs yet. When your school assigns you a program, it shows here."}
+          {isSchool && !year ? "No programs yet. Create one, for example “Dashain Program”." : "No programs in this year."}
         </div>
       ) : (
         <>
         {viewing && <CertificatesDialog program={viewing} onClose={() => setViewing(null)} />}
-        <ProgramTable programs={programs} isSchool={isSchool} busyId={busyId} onPublish={changeResult}
+        <ProgramList programs={programs} isSchool={isSchool} busyId={busyId} onPublish={changeResult}
           onView={setViewing} onOpen={(id) => setView({ name: "detail", id })} />
         </>
       )}
@@ -198,162 +181,21 @@ All its certificates are deleted. Students and parents will no longer see them. 
   );
 }
 
-/* ---------- the list of programs, one row each ---------- */
-
-function inCharge(program) {
-  return program.assignedTeachers.map((t) => t.name).join(", ");
-}
-
-/** The result control of one row: publish when ready, unpublish when out. */
-function ResultAction({ program, busy, onPublish, onView, isSchool }) {
-  const stop = (e) => e.stopPropagation();
-  if (program.stage === "PUBLISHED") {
-    return (
-      <span className="inline-flex flex-wrap items-center gap-2">
-        <button type="button" className="btn btn-primary btn-sm inline-flex items-center gap-1 whitespace-nowrap"
-          onClick={(e) => { stop(e); onView(program); }}>
-          <BadgeCheck aria-hidden size={14} /> View certificates
-        </button>
-        {isSchool && (
-          <button type="button" disabled={busy} className="btn btn-soft-danger btn-sm whitespace-nowrap"
-            onClick={(e) => { stop(e); onPublish(program, "unpublish"); }}>
-            {busy ? "Working…" : "Unpublish"}
-          </button>
-        )}
-      </span>
-    );
-  }
-  if (!isSchool) return <span className="text-xs text-muted">Not published yet</span>;
-  const ready = program.stage === "LOCKED" && program.performedCount > 0;
-  const why = program.stage !== "LOCKED"
-    ? "Lock every performance's list first"
-    : "Mark at least one student as success first";
-  return (
-    <span className="inline-flex flex-col items-start gap-1" onClick={stop}>
-      <button type="button" disabled={busy || !ready} title={ready ? "" : why}
-        className="btn btn-primary btn-sm inline-flex items-center gap-1 whitespace-nowrap"
-        onClick={(e) => { stop(e); onPublish(program, "publish"); }}>
-        <BadgeCheck aria-hidden size={14} /> {busy ? "Publishing…" : "Publish result"}
-      </button>
-      {!ready && <span className="text-[11px] text-muted">{why}</span>}
-    </span>
-  );
-}
-
 /** Every certificate of one published program, over the list. */
 function CertificatesDialog({ program, onClose }) {
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  return (
-    <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="program-certificates-title" onClick={onClose}>
-      <div className="modal-panel !max-w-2xl space-y-3" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 id="program-certificates-title" className="text-lg font-bold text-ink">{program.title}</h2>
-          </div>
-          <button type="button" onClick={onClose} className="btn-icon btn-ghost btn-sm -mr-1 -mt-1" aria-label="Close">
-            <X aria-hidden size={18} />
-          </button>
-        </div>
-        <IssuedCertificates program={program} />
-      </div>
-    </div>
-  );
-}
-
-function ProgramTable({ programs, isSchool, busyId, onPublish, onView, onOpen }) {
-  const { calendar } = useCalendarPreference();
-  return (
-    <div className="card overflow-hidden">
-      {/* Wide screens: a real table. */}
-      <table className="hidden w-full text-left text-sm md:table">
-        <thead className="border-b border-line bg-surface-2 text-xs font-semibold text-muted">
-          <tr>
-            <th scope="col" className="px-4 py-3">Program</th>
-            <th scope="col" className="px-4 py-3">Date</th>
-            <th scope="col" className="px-4 py-3 text-center">Performances</th>
-            <th scope="col" className="px-4 py-3 text-center">Students</th>
-            <th scope="col" className="px-4 py-3">In charge</th>
-            <th scope="col" className="px-4 py-3">Status</th>
-            <th scope="col" className="px-4 py-3">Result</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {programs.map((program) => (
-            <tr key={program._id} onClick={() => onOpen(program._id)} className="cursor-pointer align-top transition-colors hover:bg-surface-2">
-              <td className="px-4 py-3">
-                <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(program._id); }}
-                  className="text-left text-base font-bold text-ink hover:text-brand">
-                  {program.title}
-                </button>
-                {program.venue && (
-                  <span className="mt-0.5 flex items-center gap-1 text-xs text-muted"><MapPin aria-hidden size={12} />{program.venue}</span>
-                )}
-              </td>
-              <td className="whitespace-nowrap px-4 py-3">
-                <span className="block text-ink"><AppDate value={program.date} mode="dateTime" /></span>
-                <span className="mt-1 inline-block"><ProgramCountdown date={program.date} /></span>
-              </td>
-              <td className="px-4 py-3 text-center font-semibold tabular-nums text-ink">{program.performances.length}</td>
-              <td className="px-4 py-3 text-center tabular-nums text-ink">
-                <span className="font-semibold">{program.performerCount}</span>
-                {program.stage !== "OPEN" && (
-                  <span className="block text-xs text-muted">{program.performedCount} performed</span>
-                )}
-              </td>
-              <td className="px-4 py-3 text-muted">{inCharge(program) || "—"}</td>
-              <td className="px-4 py-3">
-                <ProgramStatus program={program} className="whitespace-nowrap" />
-                {program.academicYear && <span className="mt-1 block text-xs text-muted">AY {yearText(program.academicYear, calendar)}</span>}
-              </td>
-              <td className="px-4 py-3">
-                <ResultAction program={program} isSchool={isSchool} busy={busyId === program._id} onPublish={onPublish} onView={onView} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      {/* Phones: the same rows, stacked. */}
-      <ul className="divide-y divide-line md:hidden">
-        {programs.map((program) => (
-          <li key={program._id}>
-            <button type="button" onClick={() => onOpen(program._id)} className="block w-full px-4 py-3 text-left hover:bg-surface-2">
-              <span className="flex items-start justify-between gap-2">
-                <span className="min-w-0 text-base font-bold text-ink">{program.title}</span>
-                <ProgramStatus program={program} className="shrink-0" />
-              </span>
-              <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-                <span className="inline-flex items-center gap-1"><CalendarDays aria-hidden size={12} /><AppDate value={program.date} mode="dateTime" /></span>
-                <ProgramCountdown date={program.date} />
-              </span>
-              <span className="mt-1 block text-sm text-ink">
-                {plural(program.performances.length, "performance")} · {plural(program.performerCount, "student")}
-                {program.stage !== "OPEN" && ` · ${program.performedCount} performed`}
-              </span>
-              {inCharge(program) && <span className="mt-0.5 block text-xs text-muted">In charge: {inCharge(program)}</span>}
-            </button>
-            <div className="px-4 pb-3">
-              <ResultAction program={program} isSchool={isSchool} busy={busyId === program._id} onPublish={onPublish} onView={onView} />
-            </div>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+  return <Modal title={program.title} size="lg" onClose={onClose}><IssuedCertificates program={program} /></Modal>;
 }
 
 /* ---------- create / edit program details ---------- */
 
 function ProgramForm({ program, teachers = [], onCancel, onSaved }) {
   const editing = Boolean(program);
+  const { calendar } = useCalendarPreference();
+  const [day, time] = toLocalInput(program?.date).split("T");
   const [form, setForm] = useState({
     title: program?.title || "",
-    date: toLocalInput(program?.date),
+    day,
+    time: time || "",
     venue: program?.venue || "",
     description: program?.description || "",
     teacherIds: [],
@@ -364,10 +206,12 @@ function ProgramForm({ program, teachers = [], onCancel, onSaved }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (!form.day) return setError("Choose the date.");
     setBusy(true);
     setError("");
+    const { day: chosenDay, time: chosenTime, ...details } = form;
     try {
-      const date = form.date ? new Date(form.date).toISOString() : "";
+      const date = new Date(`${chosenDay}T${chosenTime}`).toISOString();
       const data = editing
         ? await api(`/api/programs/${program._id}`, {
             method: "PATCH",
@@ -375,7 +219,7 @@ function ProgramForm({ program, teachers = [], onCancel, onSaved }) {
           })
         : await api("/api/programs", {
             method: "POST",
-            body: JSON.stringify({ ...form, date }),
+            body: JSON.stringify({ ...details, date }),
           });
       onSaved(data.program);
     } catch (reason) {
@@ -403,9 +247,13 @@ function ProgramForm({ program, teachers = [], onCancel, onSaved }) {
         <input className="input mt-1" value={form.title} onChange={set("title")} placeholder="e.g. Dashain Program" required maxLength={160} />
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="program-day" className="mb-1 block text-sm font-medium text-ink">Date</label>
+          <DatePickerField id="program-day" value={form.day} calendar={calendar} clearable={false} onChange={(chosen) => setForm((prev) => ({ ...prev, day: chosen }))} />
+        </div>
         <label className="block">
-          <span className="text-sm font-medium text-ink">Date and time</span>
-          <input type="datetime-local" className="input mt-1" value={form.date} onChange={set("date")} required />
+          <span className="text-sm font-medium text-ink">Starts at</span>
+          <input type="time" className="input mt-1" value={form.time} onChange={set("time")} required />
         </label>
         <label className="block">
           <span className="text-sm font-medium text-ink">Venue (optional)</span>
@@ -448,14 +296,6 @@ function ProgramForm({ program, teachers = [], onCancel, onSaved }) {
  * editing details, teachers, unlocking, unpublishing, deleting — sits behind
  * Settings so it never competes with the job at hand.
  */
-const STEPS = [
-  { stage: "OPEN", title: "Add students" },
-  { stage: "LOCKED", title: "Mark success" },
-  { stage: "PUBLISHED", title: "Certificates" },
-];
-
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
 function ProgramDetail({ id, teachers, isSchoolMode, onBack }) {
   const [program, setProgram] = useState(null);
   const [error, setError] = useState("");
@@ -469,8 +309,9 @@ function ProgramDetail({ id, teachers, isSchoolMode, onBack }) {
       .catch((reason) => setError(reason.message));
   }, [id]);
 
-  const act = async (body, confirmText) => {
-    if (confirmText && !window.confirm(confirmText)) return false;
+  // `question`: what to ask first, for steps that others notice or that delete.
+  const act = async (body, question) => {
+    if (question && !(await askConfirm(question))) return false;
     setBusy(true);
     setError("");
     try {
@@ -486,7 +327,11 @@ function ProgramDetail({ id, teachers, isSchoolMode, onBack }) {
   };
 
   const remove = async () => {
-    if (!window.confirm(`Delete “${program.title}”?\n\nAll its performances, names and any published certificates are removed. This cannot be undone.`)) return;
+    if (!(await askConfirm({
+      title: `Delete “${program.title}”?`,
+      message: "All its performances, names and published certificates are deleted too. This cannot be undone.",
+      confirmLabel: "Delete program",
+    }))) return;
     setBusy(true);
     try {
       await api(`/api/programs/${id}`, { method: "DELETE" });
@@ -551,7 +396,7 @@ function ProgramDetail({ id, teachers, isSchoolMode, onBack }) {
             </button>
           )}
         </div>
-        <Stepper stage={program.stage} />
+        <ProgramStepper stage={program.stage} className="mt-4" />
       </section>
 
       {showSettings && (
@@ -576,30 +421,6 @@ function ProgramDetail({ id, teachers, isSchoolMode, onBack }) {
   );
 }
 
-function Stepper({ stage }) {
-  const current = STEPS.findIndex((step) => step.stage === stage);
-  const finished = stage === "PUBLISHED";
-  return (
-    <ol className="mt-4 flex items-center gap-2 border-t border-line pt-4 text-sm">
-      {STEPS.map((step, index) => {
-        const done = index < current || finished;
-        const active = index === current && !finished;
-        return (
-          <li key={step.stage} className="flex min-w-0 flex-1 items-center gap-2" aria-current={active ? "step" : undefined}>
-            <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold ${done ? "bg-success text-white" : active ? "bg-brand text-white" : "bg-surface-2 text-muted"}`}>
-              {done ? <Check aria-hidden size={14} /> : index + 1}
-            </span>
-            <span className={`truncate ${active ? "font-semibold text-ink" : done ? "text-ink" : "hidden text-muted sm:inline"}`}>
-              {step.title}
-            </span>
-            {index < STEPS.length - 1 && <span aria-hidden className="h-px min-w-3 flex-1 bg-line" />}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
 /** "What to do now" — one sentence and the one button that moves the program on. */
 function NextStep({ program, school, busy, act }) {
   const total = program.performerCount;
@@ -619,7 +440,12 @@ function NextStep({ program, school, busy, act }) {
       : `${lockedCount} of ${plural(count, "performance")} locked. When a performance is done, mark it as success or not success at the bottom of its card (that locks its list).`;
     action = unlocked > 1 ? (
       <button type="button" disabled={busy} className="btn btn-secondary inline-flex items-center gap-2"
-        onClick={() => act({ action: "lock" }, `Lock every list?\n\nNo more students can be added or removed in any performance.${school ? " You can unlock each one again." : " Only the school can unlock them."}`)}>
+        onClick={() => act({ action: "lock" }, {
+          title: "Lock every list?",
+          message: `No more students can be added or removed in any performance. ${school ? "You can unlock each one again." : "Only the school can unlock them."}`,
+          confirmLabel: "Lock all lists",
+          tone: "warning",
+        })}>
         <Lock aria-hidden size={16} /> Lock all lists
       </button>
     ) : null;
@@ -628,7 +454,7 @@ function NextStep({ program, school, busy, act }) {
     text = `${performed} of ${total} marked as success. Only successful students get a certificate.`;
     action = school ? (
       <button type="button" disabled={busy || performed === 0} className="btn btn-primary inline-flex items-center gap-2"
-        onClick={() => act({ action: "publish" }, `Publish the result of “${program.title}”?\n\n${plural(performed, "certificate")} will be issued. Students and their parents see them straight away and get a notification.`)}>
+        onClick={() => act({ action: "publish" }, askPublish(program, performed))}>
         <BadgeCheck aria-hidden size={16} /> Publish result
       </button>
     ) : (
@@ -763,7 +589,7 @@ function PerformanceHeading({ performance, number, meta, open, onToggle, childre
             <span className="sr-only">Performance {number}: </span>{performance.title}
           </span>
           <span className="mt-0.5 block text-xs font-medium text-muted">
-            {performance.performanceType === "GROUP" ? "Group" : "Solo"} · {meta}
+            {performance.performanceType === "GROUP" ? "Group" : "Solo"}&nbsp;· {meta}
           </span>
           <span className="mt-1 flex items-start gap-1 text-sm text-ink">
             <BadgeCheck aria-hidden size={15} className="mt-0.5 shrink-0 text-success" />
@@ -859,7 +685,7 @@ function PerformanceFields({ value, onChange, programTitle, autoFocus = false })
 function classLine(person) {
   return [person.grade, person.section && `Sec ${person.section}`, person.rollNumber && `Roll ${person.rollNumber}`]
     .filter(Boolean)
-    .join(" · ");
+    .join("\u00a0· ");
 }
 
 /**
@@ -883,7 +709,7 @@ function PerformanceCard({ program, performance, number, others, open, onToggle,
 
   const meta = locked ? (
     <>
-      {ticked} success · {failed} not success ·{" "}
+      {ticked} success&nbsp;· {failed} not success&nbsp;·{" "}
       <span className="inline-flex items-center gap-0.5 font-semibold text-warning"><Lock aria-hidden size={11} /> Locked</span>
     </>
   ) : (
@@ -904,9 +730,12 @@ function PerformanceCard({ program, performance, number, others, open, onToggle,
       : "None of them gets a certificate.";
     act(
       { action: "markPerformer", performanceId: performance._id, status, lock: true },
-      `Mark all ${plural(count, "student")} in “${performance.title}” as ${word}?
-
-${note}${locked ? "" : " This also locks the list."} You can still change single students afterwards.`
+      {
+        title: `Mark all ${plural(count, "student")} in “${performance.title}” as ${word}?`,
+        message: `${note}${locked ? "" : " This also locks the list."} You can still change single students afterwards.`,
+        confirmLabel: `Mark as ${word}`,
+        tone: "info",
+      }
     );
   };
 
@@ -931,7 +760,12 @@ ${note}${locked ? "" : " This also locks the list."} You can still change single
         className="btn btn-secondary btn-sm col-span-2 inline-flex min-h-10 items-center justify-center gap-1"
         onClick={() => act(
           { action: "lockPerformance", performanceId: performance._id },
-          `Lock the list of “${performance.title}”?\n\nStudents can no longer be added or removed in this performance, and you can tick who performed.${school ? " You can unlock it again." : " Only the school can unlock it."}`
+          {
+            title: `Lock the list of “${performance.title}”?`,
+            message: `Students can no longer be added or removed, and you can tick who performed. ${school ? "You can unlock it again." : "Only the school can unlock it."}`,
+            confirmLabel: "Lock list",
+            tone: "warning",
+          }
         )}>
         <Lock aria-hidden size={14} /> Lock list
       </button>
@@ -972,7 +806,11 @@ ${note}${locked ? "" : " This also locks the list."} You can still change single
             </button>
             {!locked && (
               <button type="button" disabled={busy} className="btn btn-ghost btn-sm text-danger" aria-label={`Delete ${performance.title}`}
-                onClick={() => act({ action: "removePerformance", performanceId: performance._id }, `Delete “${performance.title}”${count ? ` and its ${plural(count, "name")}` : ""}?`)}>
+                onClick={() => act({ action: "removePerformance", performanceId: performance._id }, {
+                  title: `Delete “${performance.title}”?`,
+                  message: count ? `Its ${plural(count, "name")} ${count === 1 ? "is" : "are"} deleted too.` : "",
+                  confirmLabel: "Delete",
+                })}>
                 <Trash2 aria-hidden size={14} />
               </button>
             )}
@@ -1214,7 +1052,7 @@ function SettingsPanel({ program, school, teachers, busy, act, onEdit, onDelete 
       {school && published && (
         <SettingRow title="Unpublish the result" text="Deletes every certificate of this program. Students and parents stop seeing them. You can publish again.">
           <button type="button" disabled={busy} className="btn btn-soft-danger btn-sm"
-            onClick={() => act({ action: "unpublish" }, "Unpublish the result?\n\nAll certificates of this program are deleted. Students and parents will no longer see them. You can publish again after making changes.")}>
+            onClick={() => act({ action: "unpublish" }, ASK_UNPUBLISH)}>
             Unpublish
           </button>
         </SettingRow>
@@ -1269,7 +1107,7 @@ function TeachersPanel({ program, teachers, busy, onSave }) {
           <option value="">{available.length ? "Add a teacher…" : "All active teachers are added"}</option>
           {available.map((teacher) => (
             <option key={teacher._id} value={String(teacher._id)}>
-              {teacher.name}{teacher.designation ? ` · ${teacher.designation}` : ""}
+              {teacher.name}{teacher.designation ? `\u00a0· ${teacher.designation}` : ""}
             </option>
           ))}
         </select>

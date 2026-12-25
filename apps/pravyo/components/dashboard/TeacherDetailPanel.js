@@ -5,6 +5,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Copy, X as FaTimes } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import AppDate from "@/components/common/AppDate";
+import ExamAccessTable from "@/components/dashboard/ExamAccessTable";
+import { askConfirm } from "@pravyo/ui/dialogs";
+import useCalendarPreference from "@/lib/client/useCalendarPreference";
+import DatePickerField from "@pravyo/cas/components/ui/DatePickerField";
 
 const TABS = [
   { id: "responsibilities", label: "Responsibilities" },
@@ -79,7 +83,7 @@ export default function TeacherDetailPanel({ teacherId, onClose, onChanged }) {
             {teacher && (
               <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
                 <span className={STATUS_BADGE[teacher.status]}>{STATUS_LABEL[teacher.status]}</span>
-                <span>{teacher.username ? `@${teacher.username}` : "No username"} · {teacher.email}</span>
+                <span>{teacher.username ? `@${teacher.username}` : "No username"}&nbsp;· {teacher.email}</span>
                 {teacher.worksElsewhere && <span className="badge badge-brand">Also teaches at another school</span>}
               </p>
             )}
@@ -87,18 +91,15 @@ export default function TeacherDetailPanel({ teacherId, onClose, onChanged }) {
           <button type="button" onClick={onClose} className="btn-icon btn-ghost" aria-label="Close"><FaTimes /></button>
         </header>
 
-        <nav className="flex gap-1 overflow-x-auto border-b border-line px-4" aria-label="Teacher sections">
-          {tabs.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => { setTab(item.id); setNotice(null); }}
-              className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium ${tab === item.id ? "border-brand text-ink" : "border-transparent text-muted hover:text-ink"}`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
+        <div className="border-b border-line p-3">
+          <div role="tablist" className="tabs" aria-label="Teacher sections">
+            {tabs.map((item) => (
+              <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => { setTab(item.id); setNotice(null); }} className="tab">
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="flex-1 overflow-y-auto p-4">
           {error && <AlertBanner type="error" title="Teacher unavailable" message={error} />}
@@ -313,38 +314,8 @@ function ExamAccess({ teacher, onSaved, onError }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted">Tick the exams this teacher may enter marks for in {data.year.label}. Unticking stops future mark entry. Marks already entered are kept.</p>
-      <div className="overflow-x-auto rounded-control border border-line">
-        <table className="w-full min-w-[420px] text-left text-sm">
-          <thead className="bg-surface-2 text-xs text-muted">
-            <tr>
-              <th className="px-3 py-2">Grade · Subject</th>
-              {data.exams.map((exam) => <th key={exam.id} className="px-3 py-2 text-center">{exam.name}</th>)}
-            </tr>
-          </thead>
-          <tbody className="divide-line">
-            {data.rows.map((row) => (
-              <tr key={`${row.grade}-${row.subject}`}>
-                <td className="px-3 py-2 text-ink">
-                  {row.grade} · {row.title}
-                  {!row.teaches && <span className="ml-1 text-xs text-muted">(not in responsibilities)</span>}
-                </td>
-                {data.exams.map((exam) => {
-                  const key = `${exam.id}|${row.grade}|${row.subject}`;
-                  const applies = !exam.grade || exam.grade === row.grade;
-                  return (
-                    <td key={exam.id} className="px-3 py-2 text-center">
-                      {applies
-                        ? <input type="checkbox" className="h-4 w-4" checked={granted.has(key)} onChange={() => toggle(key)} aria-label={`${exam.name}: ${row.grade} ${row.title}`} />
-                        : <span className="text-muted">—</span>}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <p className="text-sm text-muted">Tick the exams this teacher may enter marks for in {data.year.label}. Marks already entered are kept.</p>
+      <ExamAccessTable exams={data.exams} rows={data.rows} granted={granted} onToggle={toggle} />
       <div className="flex justify-end border-t border-line pt-4">
         <button type="button" onClick={save} disabled={saving} className="btn btn-primary">{saving ? "Saving…" : "Save exam access"}</button>
       </div>
@@ -448,6 +419,7 @@ function Details({ teacher, onSaved, onError }) {
 function Account({ teacher, onSaved, onError }) {
   const [leaving, setLeaving] = useState(false);
   const [leftAt, setLeftAt] = useState(() => new Date().toISOString().slice(0, 10));
+  const { calendar } = useCalendarPreference();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [credentials, setCredentials] = useState(null);
@@ -470,7 +442,12 @@ function Account({ teacher, onSaved, onError }) {
   };
 
   const resetPassword = async () => {
-    if (!window.confirm(`Reset ${teacher.name}'s password?\n\nTheir current password will stop working immediately. You will need to give them the new one.`)) return;
+    if (!(await askConfirm({
+      title: `Reset ${teacher.name}'s password?`,
+      message: "The current password stops working at once. You will need to give them the new one.",
+      confirmLabel: "Reset password",
+      tone: "warning",
+    }))) return;
     setBusy(true);
     try {
       const payload = await api(`/api/teachers/${teacher._id}/password`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
@@ -511,7 +488,7 @@ function Account({ teacher, onSaved, onError }) {
           <div className="space-y-3 rounded-control border border-warning-line bg-warning-soft p-3">
             <p className="text-ink">Marking as left removes {teacher.name}’s access to <strong>your school only</strong>. Their responsibilities are archived and exam mark entry is withdrawn. Nothing is deleted: past marks and results stay.{teacher.worksElsewhere ? " Their other school is not affected." : ""}</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block"><span className="mb-1 block font-medium text-ink">Leaving date</span><input type="date" className="input w-full" value={leftAt} onChange={(event) => setLeftAt(event.target.value)} /></label>
+              <div><label htmlFor="teacher-left" className="mb-1 block font-medium text-ink">Leaving date</label><DatePickerField id="teacher-left" value={leftAt} calendar={calendar} clearable={false} onChange={setLeftAt} /></div>
               <label className="block"><span className="mb-1 block font-medium text-ink">Note (optional)</span><input className="input w-full" maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} placeholder="e.g. Transferred" /></label>
             </div>
             <div className="flex gap-2">

@@ -68,9 +68,12 @@ describe("nepalLocations", () => {
 
   it("describes audiences for people", () => {
     expect(describeAudience({ reachType: "NATIONWIDE" })).toBe("All Nepal");
-    expect(describeAudience({ reachType: "MUNICIPALITY", municipality: "Suryabinayak", district: "Bhaktapur" })).toBe(
-      "Municipality: Suryabinayak, Bhaktapur"
-    );
+    expect(describeAudience({ reachType: "PROVINCE", province: "Bagmati Province" })).toBe("Bagmati Province");
+    expect(describeAudience({ reachType: "PROVINCE", province: "Koshi" })).toBe("Koshi Province");
+    expect(describeAudience({ reachType: "DISTRICT", district: "Morang" })).toBe("Morang district");
+    expect(describeAudience({ reachType: "MUNICIPALITY", municipality: "Suryabinayak", district: "Bhaktapur" })).toBe("Suryabinayak, Bhaktapur");
+    expect(describeAudience({ reachType: "SELECTED_SCHOOLS", selectedSchools: ["a"] })).toBe("1 chosen school");
+    expect(describeAudience({ reachType: "SELECTED_SCHOOLS", selectedSchools: ["a", "b", "c"] })).toBe("3 chosen schools");
   });
 });
 

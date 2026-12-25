@@ -1,14 +1,15 @@
 import Link from "next/link";
+import { Trophy } from "lucide-react";
 import connectDB from "@/lib/infrastructure/db";
-import Achievement from "@/models/Achievement";
-import { getActiveCertificateFilter } from "@/lib/events/certificates";
-import { publicResultIdentity } from "@pravyo/core/independentStudents";
+import { getActiveCertificateFilter, isPrize, ONLY_PRIZES } from "@/lib/events/certificates";
 import { formatPlacement } from "@/lib/shared/displayFormat";
-import PublicExplorePanel from "@/components/public/PublicExplorePanel";
-import PublicSiteNav from "@/components/public/PublicSiteNav";
-import { ArrowRight as FaArrowRight, Medal as FaMedal, School as FaSchool, Trophy as FaTrophy } from "lucide-react";
-import AppDate from "@/components/common/AppDate";
-import "@/models/Event";
+import { publicResultIdentity } from "@pravyo/core/independentStudents";
+import PublicPage from "@/components/public/PublicPage";
+import PublicPeopleList from "@/components/public/PublicPeopleList";
+import EmptyState from "@/components/shared/EmptyState";
+import PageHeader from "@/components/ui/PageHeader";
+import Achievement from "@/models/Achievement";
+import Event from "@/models/Event";
 import "@/models/Student";
 import "@/models/User";
 
@@ -19,158 +20,52 @@ export const metadata = {
   description: "Public Praavyo winners, certificates, and school achievements.",
 };
 
+/** The latest prizes of events whose results are public. Taking part is no prize. */
 async function getWinners() {
   await connectDB();
-
-  const achievements = await Achievement.find({
+  const events = await Event.find({ eventScope: "PLATFORM", publicResultsEnabled: true, resultsPublished: true })
+    .select("title visibility lifecycleStatus")
+    .lean();
+  const eventOf = new Map(events.map((event) => [String(event._id), event]));
+  const awards = await Achievement.find({
     isPublic: true,
     ...getActiveCertificateFilter(),
+    event: { $in: events.map(({ _id }) => _id) },
+    ...ONLY_PRIZES,
   })
-    .select("title placement level awardedAt certificateUrl certificateRecipientName")
+    .select("event placement certificateUrl certificateRecipientName")
     .sort({ awardedAt: -1, createdAt: -1 })
-    .limit(40)
+    .limit(100)
     .populate("student", "name grade")
     .populate("school", "schoolName")
-    .populate("event", "title eventScope publicResultsEnabled resultsPublished")
     .lean();
 
-  return achievements
-    .filter(
-      (achievement) =>
-        achievement.event?.eventScope === "PLATFORM" &&
-        achievement.event?.publicResultsEnabled &&
-        achievement.event?.resultsPublished
-    )
-    .map((achievement) => ({
-    id: String(achievement._id),
-    studentName: publicResultIdentity(achievement).name,
-    grade: achievement.student?.grade || "",
-    schoolName: publicResultIdentity(achievement).schoolName,
-    schoolHref: achievement.school?._id ? `/schools/${achievement.school._id}` : "",
-    eventTitle: achievement.event?.title || achievement.title || "Event",
-    eventHref: achievement.event?._id ? `/events/${achievement.event._id}` : "/events",
-    certificateHref: publicResultIdentity(achievement).certificateUrl,
-    placement: achievement.placement,
-    date: achievement.awardedAt,
-  }));
-}
-
-function WinnerCard({ winner, featured = false }) {
-  return (
-    <article className={`card p-4 ${featured ? "md:p-7" : ""}`}>
-      <div className="flex items-start gap-4">
-        <span className={`${featured ? "h-20 w-20 text-3xl" : "h-14 w-14 text-xl"} flex shrink-0 items-center justify-center rounded-full bg-warning-soft text-warning`}>
-          <FaTrophy />
-        </span>
-        <div className="min-w-0 flex-1">
-          <span className="badge badge-warning uppercase">
-            {formatPlacement(winner.placement)}
-          </span>
-          <h2 className={`${featured ? "mt-4 text-3xl" : "mt-3 text-xl"} font-semibold leading-tight text-ink`}>
-            {winner.studentName}
-          </h2>
-          <p className="mt-2 text-sm text-muted">
-            {winner.eventTitle}
-          </p>
-          {winner.schoolHref && (
-            <Link
-              href={winner.schoolHref}
-              className="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-brand-strong"
-            >
-              <FaSchool />
-              {winner.schoolName}
-            </Link>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-5 grid gap-3 border-t border-line pt-4 sm:grid-cols-3">
-        <div>
-          <p className="text-2xs font-semibold text-muted">Awarded</p>
-          <p className="mt-1 text-sm font-semibold text-ink"><AppDate value={winner.date} fallback="Recently" /></p>
-        </div>
-        <div>
-          <p className="text-2xs font-semibold text-muted">Certificate</p>
-          <p className="mt-1 text-sm font-semibold text-ink">
-            {winner.certificateHref ? "Issued" : "Not public"}
-          </p>
-        </div>
-        <div className="flex items-end justify-start gap-2 sm:justify-end">
-          <Link
-            href={winner.eventHref}
-            className="btn btn-secondary btn-sm inline-flex items-center justify-center"
-          >
-            Event
-          </Link>
-          {winner.certificateHref && (
-            <a
-              href={winner.certificateHref}
-              target="_blank"
-              rel="noreferrer"
-              className="btn btn-primary btn-sm inline-flex items-center justify-center"
-            >
-              Certificate
-            </a>
-          )}
-        </div>
-      </div>
-    </article>
-  );
+  return awards.filter((award) => isPrize(award) && eventOf.has(String(award.event))).map((award) => {
+    const shown = publicResultIdentity(award);
+    const event = eventOf.get(String(award.event));
+    // An event that was put away has no page any more, but its winners stay.
+    const isOpen = event.visibility === "PUBLIC" && event.lifecycleStatus !== "ARCHIVED";
+    return {
+      id: String(award._id),
+      name: shown.name,
+      prize: formatPlacement(award.placement),
+      schoolId: award.school?._id ? String(award.school._id) : "",
+      schoolName: shown.schoolName,
+      grade: award.school ? award.student?.grade || "" : "",
+      url: shown.certificateUrl,
+      event: { title: event.title, href: isOpen ? `/events/${event._id}` : "" },
+    };
+  });
 }
 
 export default async function WinnersPage() {
   const winners = await getWinners();
-  const featured = winners[0] || null;
-  const schools = new Set(winners.filter((winner) => winner.schoolHref).map((winner) => winner.schoolName)).size;
-
   return (
-    <main className="min-h-screen bg-surface text-ink">
-      <PublicSiteNav active="winners" searchPlaceholder="Search winners and achievements..." />
-
-      <div className="mx-auto grid max-w-[1500px] gap-4 px-4 py-6 pb-16 sm:px-6 xl:grid-cols-[230px_minmax(0,1fr)]">
-        <PublicExplorePanel active="winners" />
-
-        <div className="min-w-0 space-y-4">
-          <section>
-            <h1 className="font-semibold text-ink">Winners</h1>
-            {winners.length > 0 && (
-              <p className="mt-2 text-sm text-ink">
-                <strong>{winners.length}</strong> {winners.length === 1 ? "award" : "awards"} from <strong>{schools}</strong>{" "}
-                {schools === 1 ? "school" : "schools"}
-              </p>
-            )}
-          </section>
-
-          {featured ? (
-            <WinnerCard winner={featured} featured />
-          ) : (
-            <section className="card border-dashed p-6 text-center">
-              <FaMedal className="mx-auto text-3xl text-warning" />
-              <h2 className="mt-4 text-xl font-semibold text-ink">
-                No public winners yet
-              </h2>
-              <p className="mt-2 text-sm text-muted">
-                Winners will appear after results and certificates are published.
-              </p>
-              <Link
-                href="/events"
-                className="btn btn-primary mt-5 inline-flex items-center gap-2"
-              >
-                Explore Events
-                <FaArrowRight />
-              </Link>
-            </section>
-          )}
-
-          {winners.length > 1 && (
-            <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {winners.slice(1).map((winner) => (
-                <WinnerCard key={winner.id} winner={winner} />
-              ))}
-            </section>
-          )}
-        </div>
-      </div>
-    </main>
+    <PublicPage active="winners">
+      <PageHeader title="Winners" />
+      {winners.length === 0
+        ? <EmptyState icon={Trophy} title="No winners yet" action={<Link href="/events" className="btn btn-secondary">See events</Link>} />
+        : <section className="card p-4"><PublicPeopleList searchLabel="Search name, school or event" people={winners} /></section>}
+    </PublicPage>
   );
 }

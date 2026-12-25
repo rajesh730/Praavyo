@@ -4,7 +4,8 @@ import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import Link from "next/link";
-import { Bell as FaBell, Circle as FaCircle, Globe as FaGlobe, CircleX as FaTimesCircle, Trophy as FaTrophy, UserPlus as FaUserPlus } from "lucide-react";
+import { Globe, LogOut } from "lucide-react";
+import EventCard from "@/components/events/EventCard";
 import EventFilterBar from "@/components/events/EventFilterBar";
 import EmptyState from "@/components/shared/EmptyState";
 import LoadingState from "@/components/ui/LoadingState";
@@ -16,17 +17,13 @@ import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 import { isTeamEventLike } from "@/lib/events/eventParticipationFormat";
 import { gradeRangeText } from "@/lib/academics/gradeRange";
-import { whenLine } from "@/lib/events/eventWhen";
+import { entriesText, eventBadge } from "@/lib/events/eventBadge";
+import useShowMore from "@pravyo/ui/showMore";
 import {
   formatEventWorkflowStatus,
-  getRegistrationCloseReason,
   getEventWorkflowStatus,
   isRegistrationOpen,
 } from "@pravyo/core/eventWorkflow";
-
-function formatType(value) {
-  return String(value || "EVENT").replaceAll("_", " ");
-}
 
 // The per-school invitation drives the school-side state of a platform event.
 // A missing invitation behaves like a fresh, actionable one.
@@ -38,12 +35,12 @@ function getSchoolRegistrationCount(event) {
   return Number(event.myParticipation?.studentCount || 0) || 0;
 }
 
-function getUnitLabel(event) {
-  return isTeamEventLike(event) ? "Teams" : "Students";
-}
-
 function isArchivedEvent(event) {
   return String(event.lifecycleStatus || "ACTIVE").toUpperCase() === "ARCHIVED";
+}
+
+function isCancelledEvent(event) {
+  return String(event.lifecycleStatus || "").toUpperCase() === "CANCELLED";
 }
 
 function isCompletedEvent(event) {
@@ -71,33 +68,67 @@ function isJoinable(event) {
   );
 }
 
-// A single label that blends the school's invitation decision with the
-// event stage, so a stale (started) invitation never looks actionable.
-function getDisplayStatus(event) {
-  if (String(event.lifecycleStatus || "").toUpperCase() === "CANCELLED") {
-    return { label: "Cancelled", classes: "bg-danger-soft text-danger" };
-  }
+/** One label for both the school's answer and the event's stage. */
+function invitedBadge(event) {
   const status = getInvitationStatus(event);
-  if (status === "APPROVED") {
-    return { label: "Joined", classes: "bg-success-soft text-success" };
-  }
-  if (status === "DISAPPROVED") {
-    return { label: "Declined", classes: "bg-danger-soft text-danger" };
-  }
-  if (status === "WITHDRAWN") {
-    return { label: "Closed", classes: "bg-surface-2 text-muted" };
-  }
-  if (getRegistrationCloseReason(event) === "EVENT_DATE") {
-    return { label: "Registration Expired", classes: "bg-surface-2 text-muted" };
-  }
-  if (getEventWorkflowStatus(event) === "REGISTRATION_CLOSED") {
-    return { label: "Registration Closed", classes: "bg-surface-2 text-muted" };
-  }
-  // PENDING
-  if (isJoinable(event)) {
-    return { label: "Invitation", classes: "bg-warning-soft text-warning" };
-  }
-  return { label: "Missed", classes: "bg-surface-2 text-muted" };
+  if (isCancelledEvent(event) || (status === "APPROVED" && isCompletedEvent(event))) return eventBadge(event);
+  if (status === "APPROVED") return { label: "Joined", tone: "success" };
+  if (status === "DISAPPROVED") return { label: "Declined", tone: "neutral" };
+  if (status === "WITHDRAWN") return { label: "No longer available", tone: "neutral" };
+  return isJoinable(event) ? { label: "Invitation", tone: "warning" } : { label: "Missed", tone: "neutral" };
+}
+
+/** One event for a school that is invited to it: the answer, then its students. */
+export function InvitedEventCard({ event, busy = false, onAnswer, onLeave, onToggleSelf }) {
+  const status = getInvitationStatus(event);
+  const joined = status === "APPROVED";
+  const joinable = isJoinable(event);
+  // Schools may join, or join again, only while the event is still open.
+  const canAnswer = ["PENDING", "DISAPPROVED"].includes(status) && joinable;
+  const ours = getSchoolRegistrationCount(event);
+  const schools = Number(event.schoolCount || 0) || 0;
+  const total = Number(event.studentCount || 0) || 0;
+  const manageHref = `/school/events/${event._id}/manage`;
+  const running = joined && !joinable && !isCompletedEvent(event) && !isCancelledEvent(event);
+  return (
+    <EventCard
+      event={event}
+      href={joined ? manageHref : undefined}
+      logo={event.organizerBrand?.logoUrl}
+      by={event.organizerBrand?.name && <AboutOrganizer id={event.organizerBrand.id} name={event.organizerBrand.name} />}
+      status={invitedBadge(event)}
+      details={[gradeRangeText(event.eligibleGrades) || "All grades"]}
+      action={
+        joined ? (
+          <Link href={joinable ? `${manageHref}?tab=registrations` : manageHref} className={`btn ${joinable ? "btn-primary" : "btn-secondary"}`}>
+            {joinable ? "Add students" : event.resultsPublished ? "See results" : "Open event"}
+          </Link>
+        ) : canAnswer && (
+          <>
+            <button type="button" disabled={busy} onClick={() => onAnswer("approve")} className="btn btn-primary">
+              {busy ? "Saving…" : status === "DISAPPROVED" ? "Join again" : "Join event"}
+            </button>
+            {status === "PENDING" && (
+              <button type="button" disabled={busy} onClick={() => onAnswer("decline")} className="btn btn-secondary">Decline</button>
+            )}
+          </>
+        )
+      }
+      options={[joined && joinable && { label: "Leave event", icon: LogOut, onSelect: onLeave, disabled: busy, danger: true }]}
+      footer={joined && joinable && !isTeamEventLike(event) && (
+        <label className="flex min-h-12 cursor-pointer items-center gap-3 border-t border-line px-3.5 py-2 text-sm text-ink sm:px-4">
+          <input type="checkbox" checked={Boolean(event.studentSelfRegistration)} disabled={busy} onChange={onToggleSelf} className="h-5 w-5 shrink-0 accent-brand" />
+          Students can also join by themselves
+        </label>
+      )}
+    >
+      {canAnswer && event.description && <p className="line-clamp-2">{event.description}</p>}
+      {event.registrationDeadline && joinable && <p>Join by <AppDate value={event.registrationDeadline} fallback="" /></p>}
+      {joined && <p className="text-ink">{entriesText(event, ours)} from your school</p>}
+      {(joined || canAnswer) && schools > 0 && <p>{schools} {schools === 1 ? "school" : "schools"} and {entriesText(event, total)} in all</p>}
+      {running && <p>Now: {formatEventWorkflowStatus(getEventWorkflowStatus(event)).toLowerCase()}</p>}
+    </EventCard>
+  );
 }
 
 function isOpenInvitation(event) {
@@ -119,7 +150,6 @@ export default function PlatformEventsManager() {
   const [search, setSearch] = useRememberedState("platform-events:search", "");
   const [typeFilter, setTypeFilter] = useRememberedState("platform-events:type", "");
   const [gradeFilter, setGradeFilter] = useRememberedState("platform-events:grade", "");
-  const [showFilters, setShowFilters] = useRememberedState("platform-events:show-filters", true);
   const [feedback, setFeedback] = useState(null);
   const [busyId, setBusyId] = useState("");
   const [declineTarget, setDeclineTarget] = useState(null);
@@ -306,20 +336,20 @@ export default function PlatformEventsManager() {
     });
   }, [activeFilter, events, gradeFilter, matchesBucket, search, typeFilter]);
 
+  const [shown, more] = useShowMore(filteredEvents);
+
   const filterTabs = [
-    { key: "ALL", label: "All", icon: FaGlobe, count: metrics.total },
-    { key: "INVITATIONS", label: "Invitations", icon: FaBell, count: metrics.invitations, surface: TAB_SEEN_SURFACE.INVITATIONS },
-    { key: "REGISTRATION", label: "Add students", icon: FaUserPlus, count: metrics.registration },
-    { key: "LIVE", label: "Live", icon: FaCircle, count: metrics.live },
-    { key: "COMPLETED", label: "Finished", icon: FaTrophy, count: metrics.completed, surface: TAB_SEEN_SURFACE.COMPLETED },
-    { key: "DECLINED", label: "Declined", icon: FaTimesCircle, count: metrics.declined },
+    { key: "ALL", label: "All", count: metrics.total },
+    { key: "INVITATIONS", label: "Invitations", count: metrics.invitations, surface: TAB_SEEN_SURFACE.INVITATIONS },
+    { key: "REGISTRATION", label: "Add students", count: metrics.registration },
+    { key: "LIVE", label: "Running", count: metrics.live },
+    { key: "COMPLETED", label: "Finished", count: metrics.completed, surface: TAB_SEEN_SURFACE.COMPLETED },
+    { key: "DECLINED", label: "Declined", count: metrics.declined },
   ];
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="font-semibold text-ink">Platform Events</h1>
-      </div>
+      <h1 className="font-semibold text-ink">Praavyo events</h1>
 
       {feedback && (
         <AlertBanner
@@ -329,253 +359,56 @@ export default function PlatformEventsManager() {
         />
       )}
 
-      <section className="card overflow-hidden">
-        <EventFilterBar
-          tabs={filterTabs}
-          activeFilter={activeFilter}
-          onFilterChange={setActiveFilter}
-          search={search}
-          onSearchChange={setSearch}
-          typeFilter={typeFilter}
-          onTypeChange={setTypeFilter}
-          typeOptions={eventTypes}
-          gradeFilter={gradeFilter}
-          onGradeChange={setGradeFilter}
-          gradeOptions={gradeOptions}
-          showFilters={showFilters}
-          onToggleFilters={() => setShowFilters((value) => !value)}
-          onClear={() => {
-            setSearch("");
-            setTypeFilter("");
-            setGradeFilter("");
-          }}
-          getNotificationCount={(surface) => getIndicator(surface).count}
-          onSurfaceSeen={(surface) => void markSurfaceSeen(surface)}
+      <EventFilterBar
+        tabs={filterTabs}
+        activeFilter={activeFilter}
+        onFilterChange={setActiveFilter}
+        search={search}
+        onSearchChange={setSearch}
+        typeFilter={typeFilter}
+        onTypeChange={setTypeFilter}
+        typeOptions={eventTypes}
+        gradeFilter={gradeFilter}
+        onGradeChange={setGradeFilter}
+        gradeOptions={gradeOptions}
+        onClear={() => {
+          setSearch("");
+          setTypeFilter("");
+          setGradeFilter("");
+        }}
+        getNotificationCount={(surface) => getIndicator(surface).count}
+        onSurfaceSeen={(surface) => void markSurfaceSeen(surface)}
+      />
+
+      {loading ? (
+        <LoadingState title="Loading events" message="One moment." />
+      ) : filteredEvents.length === 0 ? (
+        <EmptyState
+          icon={Globe}
+          title={events.length > 0 ? "No events match" : "No events yet"}
+          description={events.length > 0 ? "Try another tab or clear the search." : "Events from Praavyo and organisations appear here."}
         />
-
-        <div className="p-4">
-          {loading ? (
-            <LoadingState
-              title="Loading platform events"
-              message="One moment."
-            />
-          ) : filteredEvents.length === 0 ? (
-            <EmptyState
-              icon={FaGlobe}
-              title="No platform events found"
-              description="Events from Praavyo and organisations appear here."
-            />
-          ) : (
-            <div className="space-y-3">
-              {filteredEvents.map((event) => {
-                const status = getInvitationStatus(event);
-                const meta = getDisplayStatus(event);
-                const isTeamEvent = isTeamEventLike(event);
-                const workflowStatus = getEventWorkflowStatus(event);
-                const stageLabel = formatEventWorkflowStatus(workflowStatus);
-                const gradeSummary = gradeRangeText(event.eligibleGrades) || "All grades";
-                const gradeTitle =
-                  event.eligibleGrades?.length > 0
-                    ? event.eligibleGrades.join(", ")
-                    : "All grades";
-                const registered = getSchoolRegistrationCount(event);
-                const totalParticipants = Number(event.studentCount || 0) || 0;
-                const schoolCount = Number(event.schoolCount || 0) || 0;
-                const isBusy = busyId === event._id;
-                const isApproved = status === "APPROVED";
-                const isWithdrawn = status === "WITHDRAWN";
-                const joinable = isJoinable(event);
-                // Pending or previously-declined schools may (re)join only while
-                // the event is still open. Started events are no longer joinable.
-                const canJoin =
-                  ["PENDING", "DISAPPROVED"].includes(status) && joinable;
-                const registrationClosedForJoin =
-                  ["PENDING", "DISAPPROVED"].includes(status) && !joinable;
-                const manageHref = `/school/events/${event._id}/manage`;
-
-                const steps = [
-                  {
-                    label: "Joined",
-                    active: status === "PENDING",
-                    complete: isApproved,
-                  },
-                  {
-                    label: "Registration",
-                    active:
-                      isApproved &&
-                      ["OPEN_FOR_REGISTRATION", "REGISTRATION_CLOSED"].includes(
-                        workflowStatus
-                      ),
-                    complete:
-                      isApproved &&
-                      !["DRAFT", "OPEN_FOR_REGISTRATION"].includes(workflowStatus),
-                  },
-                  {
-                    label: "Rounds",
-                    active: workflowStatus === "ROUND_ACTIVE",
-                    complete: [
-                      "RESULTS_DRAFT",
-                      "RESULTS_PUBLISHED",
-                      "COMPLETED",
-                    ].includes(workflowStatus),
-                  },
-                  {
-                    label: "Results",
-                    active: workflowStatus === "RESULTS_DRAFT",
-                    complete: ["RESULTS_PUBLISHED", "COMPLETED"].includes(
-                      workflowStatus
-                    ),
-                  },
-                  {
-                    label: "Completed",
-                    active: false,
-                    complete:
-                      event.resultsPublished ||
-                      ["ARCHIVED"].includes(
-                        String(event.lifecycleStatus || "").toUpperCase()
-                      ),
-                  },
-                ];
-
-                return (
-                  <div
-                    key={event._id}
-                    className="card overflow-hidden transition-colors hover:border-brand-line"
-                  >
-                    <div className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-6">
-                      <div className="min-w-0">
-                        <div className="flex items-start gap-3">
-                          {event.organizerBrand?.logoUrl && (
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line bg-white">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={event.organizerBrand.logoUrl}
-                                alt={`${event.organizerBrand.name} logo`}
-                                className="h-full w-full object-contain p-1"
-                              />
-                            </span>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <h3 className="break-words text-base">{event.title}</h3>
-                            {event.organizerBrand?.name && (
-                              <p className="text-sm text-muted"><AboutOrganizer id={event.organizerBrand.id} name={event.organizerBrand.name} /></p>
-                            )}
-                          </div>
-                          <span className={`badge shrink-0 ${meta.classes}`}>{meta.label}</span>
-                        </div>
-                        <p className="mt-1 text-sm text-muted">
-                          <AppDate value={event.date} fallback="No date" />{whenLine(event)}, {isTeamEvent ? "teams" : "one by one"},{" "}
-                          <span title={gradeTitle}>{gradeSummary}</span>
-                        </p>
-                        {event.registrationDeadline && joinable && (
-                          <p className="text-sm text-muted">
-                            Join by <AppDate value={event.registrationDeadline} fallback="Not set" />
-                          </p>
-                        )}
-                        <p className="mt-1 line-clamp-2 text-sm text-ink">{event.description}</p>
-                        <p className="mt-2 text-sm text-ink">
-                          {isApproved && (
-                            <><strong>{registered}</strong> {getUnitLabel(event)} from your school. </>
-                          )}
-                          <strong>{schoolCount}</strong> {schoolCount === 1 ? "school" : "schools"} and{" "}
-                          <strong>{totalParticipants}</strong> {getUnitLabel(event).toLowerCase()} in total.
-                        </p>
-                        {isApproved && (
-                          <>
-                            <ol className="steps mt-3" aria-label="Progress">
-                              {steps.map((step) => (
-                                <li key={step.label} className={step.active ? "is-now" : step.complete ? "is-done" : ""} aria-current={step.active ? "step" : undefined}>
-                                  <span className="max-sm:sr-only">{step.label}</span>
-                                </li>
-                              ))}
-                            </ol>
-                          </>
-                        )}
-                        <p className="mt-1 text-sm text-muted">Now: {stageLabel}</p>
-                      </div>
-
-                      <div className="flex flex-wrap gap-2 lg:w-48 lg:flex-col">
-                        {isWithdrawn ? (
-                          <span className="self-center text-sm text-muted">No longer available</span>
-                        ) : isApproved ? (
-                          <>
-                            <Link
-                              href={joinable ? `${manageHref}?tab=registrations` : manageHref}
-                              className="btn btn-primary max-lg:w-full"
-                            >
-                              {joinable ? "Add students" : event.resultsPublished ? "See results" : "Open event"}
-                            </Link>
-                            {joinable && (
-                              <>
-                                <Link href={manageHref} className="btn btn-secondary max-lg:flex-1">
-                                  Open event
-                                </Link>
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() => setDeclineTarget(event)}
-                                  className="btn btn-soft-danger max-lg:flex-1"
-                                >
-                                  Leave event
-                                </button>
-                              </>
-                            )}
-                          </>
-                        ) : canJoin ? (
-                          <>
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => decideInvitation(event, "approve")}
-                              className="btn btn-primary max-lg:flex-1"
-                            >
-                              {isBusy ? "Saving..." : status === "DISAPPROVED" ? "Join again" : "Join event"}
-                            </button>
-                            {status === "PENDING" && (
-                              <button
-                                type="button"
-                                disabled={isBusy}
-                                onClick={() => decideInvitation(event, "decline")}
-                                className="btn btn-secondary max-lg:flex-1"
-                              >
-                                Decline
-                              </button>
-                            )}
-                          </>
-                        ) : (
-                          <span className="self-center text-sm text-muted">
-                            {registrationClosedForJoin
-                              ? getRegistrationCloseReason(event) === "EVENT_DATE"
-                                ? "Registration expired"
-                                : "Registration closed"
-                              : "View only"}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    {isApproved && joinable && !isTeamEvent && (
-                      <label className="flex min-h-12 cursor-pointer items-center gap-3 border-t border-line px-4 py-2 text-sm text-ink">
-                        <input
-                          type="checkbox"
-                          checked={Boolean(event.studentSelfRegistration)}
-                          disabled={isBusy}
-                          onChange={() => toggleSelfRegistration(event)}
-                          className="h-5 w-5 shrink-0 accent-brand"
-                        />
-                        Students can also join by themselves
-                      </label>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </section>
+      ) : (
+        <>
+          <div className="space-y-3">
+            {shown.map((event) => (
+              <InvitedEventCard
+                key={event._id}
+                event={event}
+                busy={busyId === event._id}
+                onAnswer={(answer) => decideInvitation(event, answer)}
+                onLeave={() => setDeclineTarget(event)}
+                onToggleSelf={() => toggleSelfRegistration(event)}
+              />
+            ))}
+          </div>
+          {more}
+        </>
+      )}
 
       <ConfirmDialog
         open={Boolean(declineTarget)}
-        title="Leave this platform event?"
+        title="Leave this event?"
         message={
           declineTarget
             ? `Your school will leave "${declineTarget.title}". Your students are taken off the list and told.`

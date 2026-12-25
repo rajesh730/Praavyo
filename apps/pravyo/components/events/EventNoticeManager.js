@@ -1,78 +1,63 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect -- this effect starts async notice loading. */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bell as FaBell, CalendarDays as FaCalendarAlt, SquarePen as FaEdit, Ellipsis as FaEllipsisH, Eye as FaEye, FileText as FaFileAlt, ListFilter as FaFilter, Globe as FaGlobe, Send as FaPaperPlane, Plus as FaPlus, Save as FaSave, Search as FaSearch, Trash2 as FaTrash } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Archive, Bell, Plus, SquarePen } from "lucide-react";
+import OptionsMenu from "@pravyo/ui/optionsMenu";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
-import AppDate from "@/components/common/AppDate";
+import ListTabs from "@pravyo/ui/listTabs";
+import EmptyState from "@/components/shared/EmptyState";
+import { NoticeRow } from "@/components/notices/NoticeFeed";
+import useShowMore from "@pravyo/ui/showMore";
+import { NOTICE_TYPE_NAMES } from "@/lib/events/eventNoticeTypes";
 
-const NOTICE_TYPES = [
-  "GENERAL",
-  "REGISTRATION",
-  "ROUND_INSTRUCTIONS",
-  "SCHEDULE_UPDATE",
-  "SHORTLIST",
-  "POSTPONEMENT",
-  "CANCELLATION",
-  "FINAL_RESULT",
-];
+const EMPTY_FORM = { title: "", message: "", type: "GENERAL", status: "" };
+const isDraft = (notice) => String(notice.status || "").toUpperCase() !== "PUBLISHED";
 
-const EMPTY_FORM = {
-  title: "",
-  message: "",
-  type: "GENERAL",
-  status: "PUBLISHED",
-};
-
-
-function label(value) {
-  return String(value || "GENERAL").replaceAll("_", " ");
+/** One notice of an event: the shared notice row, with what its writer can do. */
+export function EventNoticeRow({ notice, open, onToggle, onEdit, onRemove, readOnly = false }) {
+  return (
+    <NoticeRow
+      notice={{ ...notice, publishedAt: notice.publishedAt || notice.createdAt, isRead: true }}
+      open={open}
+      onToggle={onToggle}
+      about={NOTICE_TYPE_NAMES[notice.type] || NOTICE_TYPE_NAMES.GENERAL}
+      draft={isDraft(notice)}
+      menu={readOnly ? null : (
+        <OptionsMenu
+          label={`More for ${notice.title}`}
+          title={notice.title}
+          options={[
+            { label: "Edit", icon: SquarePen, onSelect: () => onEdit(notice) },
+            { label: "Archive", icon: Archive, onSelect: () => onRemove(notice), danger: true },
+          ]}
+          className="btn-icon btn-ghost btn-sm shrink-0"
+        />
+      )}
+    />
+  );
 }
 
-function statusClass(status) {
-  if (status === "PUBLISHED") return "bg-success-soft text-success";
-  if (status === "DRAFT") return "bg-warning-soft text-warning";
-  return "bg-surface-2 text-ink";
-}
-
-function noticeIconClass(type = "") {
-  const normalized = String(type).toUpperCase();
-  if (normalized.includes("IMPORTANT")) return "bg-danger-soft text-danger";
-  if (normalized.includes("SCHEDULE")) return "bg-warning-soft text-warning";
-  if (normalized.includes("RESULT")) return "bg-brand-soft text-brand-strong";
-  return "bg-brand-soft text-brand-strong";
-}
-
-export default function EventNoticeManager({ eventId, eventTitle = "Event", readOnly = false }) {
+export default function EventNoticeManager({ eventId, readOnly = false }) {
   const [notices, setNotices] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [editingNoticeId, setEditingNoticeId] = useState("");
-  const [selectedNotice, setSelectedNotice] = useState(null);
-  const [statusMessage, setStatusMessage] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [deleteTarget, setDeleteTarget] = useState(null);
-  const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [visibilityFilter, setVisibilityFilter] = useState("");
-  const [activeView, setActiveView] = useState("ALL");
-  const [openMenuId, setOpenMenuId] = useState("");
+  const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
+  // The notice being written: null, or its form (with an `_id` when it exists).
+  const [form, setForm] = useState(null);
+  const [removing, setRemoving] = useState(null);
+  const [openedId, setOpenedId] = useState("");
+  const [view, setView] = useState("ALL");
 
   const fetchNotices = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch(`/api/events/${eventId}/notices`, {
-        cache: "no-store",
-      });
+      const res = await fetch(`/api/events/${eventId}/notices`, { cache: "no-store" });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.message || "Failed to load notices.");
-      }
+      if (!res.ok) throw new Error(data.message || "Failed to load notices.");
       setNotices(Array.isArray(data.notices) ? data.notices : []);
     } catch (error) {
-      setStatusMessage(error.message);
+      setMessage(error.message);
     } finally {
       setLoading(false);
     }
@@ -82,528 +67,139 @@ export default function EventNoticeManager({ eventId, eventTitle = "Event", read
     fetchNotices();
   }, [fetchNotices]);
 
-  const metrics = useMemo(
-    () => ({
-      total: notices.length,
-      published: notices.filter((notice) => notice.status === "PUBLISHED").length,
-      drafts: notices.filter((notice) => notice.status === "DRAFT").length,
-      public: notices.filter(
-        (notice) => String(notice.visibility || "PUBLIC").toUpperCase() === "PUBLIC"
-      ).length,
-    }),
-    [notices]
-  );
+  const drafts = notices.filter(isDraft).length;
+  const visible = notices.filter((notice) => view === "ALL" || isDraft(notice) === (view === "DRAFT"));
+  const [shown, more] = useShowMore(visible);
 
-  const typeOptions = useMemo(
-    () =>
-      Array.from(
-        new Set([
-          ...NOTICE_TYPES,
-          ...notices.map((notice) => notice.type).filter(Boolean),
-        ])
-      ),
-    [notices]
-  );
-
-  const filteredNotices = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    return notices.filter((notice) => {
-      const status = String(notice.status || "").toUpperCase();
-      const visibility = String(notice.visibility || "PUBLIC").toUpperCase();
-      const matchesView =
-        activeView === "ALL" ||
-        (activeView === "PUBLISHED" && status === "PUBLISHED") ||
-        (activeView === "DRAFT" && status === "DRAFT") ||
-        (activeView === "SCHEDULED" && status === "SCHEDULED");
-      const matchesSearch =
-        !needle ||
-        String(notice.title || "").toLowerCase().includes(needle) ||
-        String(notice.message || "").toLowerCase().includes(needle);
-      const matchesType =
-        !typeFilter || String(notice.type || "GENERAL").toUpperCase() === typeFilter;
-      const matchesStatus = !statusFilter || status === statusFilter;
-      const matchesVisibility = !visibilityFilter || visibility === visibilityFilter;
-
-      return (
-        matchesView &&
-        matchesSearch &&
-        matchesType &&
-        matchesStatus &&
-        matchesVisibility
-      );
-    });
-  }, [activeView, notices, search, statusFilter, typeFilter, visibilityFilter]);
-
-  const resetForm = () => {
-    setForm(EMPTY_FORM);
-    setEditingNoticeId("");
-  };
-
-  const openCreate = () => {
-    resetForm();
-    setSelectedNotice(null);
-    setShowForm(true);
-  };
-
-  const openEdit = (notice) => {
-    setEditingNoticeId(notice._id);
-    setSelectedNotice(null);
-    setForm({
-      title: notice.title || "",
-      message: notice.message || "",
-      type: notice.type || "GENERAL",
-      status: notice.status || "DRAFT",
-    });
-    setShowForm(true);
-  };
-
-  const saveNotice = async (e) => {
-    e.preventDefault();
+  const save = async (status) => {
     try {
-      setSubmitting(true);
-      setStatusMessage("");
-      const method = editingNoticeId ? "PATCH" : "POST";
-      const url = editingNoticeId
-        ? `/api/events/${eventId}/notices/${editingNoticeId}`
-        : `/api/events/${eventId}/notices`;
-      const res = await fetch(url, {
-        method,
+      setSaving(true);
+      setMessage("");
+      const res = await fetch(`/api/events/${eventId}/notices${form._id ? `/${form._id}` : ""}`, {
+        method: form._id ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ title: form.title, message: form.message, type: form.type, status }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.message || "Failed to save notice.");
-      }
-      setStatusMessage(data.message || "Notice saved.");
-      setShowForm(false);
-      resetForm();
+      if (!res.ok) throw new Error(data.message || "Failed to save notice.");
+      setMessage(data.message || "Notice saved.");
+      setForm(null);
       await fetchNotices();
     } catch (error) {
-      setStatusMessage(error.message);
+      setMessage(error.message);
     } finally {
-      setSubmitting(false);
+      setSaving(false);
     }
   };
 
-  const deleteNotice = async () => {
-    if (!deleteTarget) return;
+  const remove = async () => {
     try {
-      const res = await fetch(`/api/events/${eventId}/notices/${deleteTarget._id}`, {
-        method: "DELETE",
-      });
+      const res = await fetch(`/api/events/${eventId}/notices/${removing._id}`, { method: "DELETE" });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.message || "Failed to delete notice.");
-      }
-      setStatusMessage(data.message || "Notice archived.");
-      if (selectedNotice?._id === deleteTarget._id) {
-        setSelectedNotice(null);
-      }
-      setDeleteTarget(null);
+      if (!res.ok) throw new Error(data.message || "Failed to delete notice.");
+      setMessage(data.message || "Notice archived.");
       await fetchNotices();
     } catch (error) {
-      setStatusMessage(error.message);
-      setDeleteTarget(null);
+      setMessage(error.message);
+    } finally {
+      setRemoving(null);
     }
   };
+
+  const set = (key) => (change) => setForm((current) => ({ ...current, [key]: change.target.value }));
+  const alreadySent = form?.status === "PUBLISHED";
 
   return (
-    <div className="space-y-4">
-      <section className="card p-4">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-card bg-brand-soft text-2xl text-brand-strong">
-              <FaBell />
-            </span>
-            <div>
-              <h2 className="font-semibold text-ink">Event Notices</h2>
-              {!readOnly && <p className="mt-1 text-sm text-muted">Shown on the public event page and to its schools.</p>}
-            </div>
-          </div>
-          {!readOnly && (
-            <button
-              type="button"
-              onClick={showForm ? () => setShowForm(false) : openCreate}
-              className="btn btn-primary inline-flex items-center justify-center gap-2 transition-colors"
-            >
-              <FaPlus />
-              {showForm ? "Close" : "Create Notice"}
-            </button>
-          )}
-        </div>
-
-        {statusMessage && (
-          <div className="mt-4 rounded-card border border-brand-line bg-brand-soft px-4 py-3 text-sm font-semibold text-brand-strong">
-            {statusMessage}
-          </div>
-        )}
-      </section>
-
-      <div className="grid gap-4 md:grid-cols-4">
-        {[
-          ["Total Notices", metrics.total, "All time", FaFileAlt, "purple"],
-          ["Published", metrics.published, "Live on event page", FaPaperPlane, "emerald"],
-          ["Drafts", metrics.drafts, "Not yet published", FaCalendarAlt, "amber"],
-          ["Public", metrics.public, "Visible to public", FaGlobe, "blue"],
-        ].map(([title, value, detail, Icon, tone]) => {
-          const toneClass =
-            tone === "emerald"
-              ? "bg-success-soft text-success"
-              : tone === "amber"
-              ? "bg-warning-soft text-warning"
-              : tone === "blue"
-              ? "bg-brand-soft text-brand-strong"
-              : "bg-brand-soft text-brand-strong";
-          return (
-            <button
-              key={title}
-              type="button"
-              onClick={() => {
-                if (title === "Published") setActiveView("PUBLISHED");
-                if (title === "Drafts") setActiveView("DRAFT");
-                if (title === "Total Notices") setActiveView("ALL");
-              }}
-              className="card transition-colors hover:border-brand-line hover:bg-surface-2 p-4 text-left transition-colors hover:border-brand-line hover:bg-surface"
-            >
-              <div className="flex items-center gap-3">
-                <span className={`flex h-11 w-11 items-center justify-center rounded-control ${toneClass}`}>
-                  <Icon />
-                </span>
-                <span>
-                  <span className="block text-xs text-muted">
-                    {title}
-                  </span>
-                  <strong className="block text-2xl font-semibold text-ink">
-                    {value}
-                  </strong>
-                  <span className="block text-xs text-muted">
-                    {detail}
-                  </span>
-                </span>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      {showForm && (
-        <section className="card p-4">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="font-semibold text-ink">
-              {editingNoticeId ? "Edit Event Notice" : `Create Notice for ${eventTitle}`}
-            </h3>
-          </div>
-          <form onSubmit={saveNotice} className="space-y-4">
-            <label className="block">
-              <span className="mb-1 block text-sm text-muted">
-                Title
-              </span>
-              <input
-                required
-                value={form.title}
-                onChange={(e) =>
-                  setForm((current) => ({ ...current, title: e.target.value }))
-                }
-                className="input w-full"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-sm text-muted">
-                Message
-              </span>
-              <textarea
-                required
-                value={form.message}
-                onChange={(e) =>
-                  setForm((current) => ({ ...current, message: e.target.value }))
-                }
-                className="input w-full"
-              />
-            </label>
-            <div className="grid gap-4 md:grid-cols-2">
-              <label>
-                <span className="mb-1 block text-sm text-muted">
-                  Notice Type
-                </span>
-                <select
-                  value={form.type}
-                  onChange={(e) =>
-                    setForm((current) => ({ ...current, type: e.target.value }))
-                  }
-                  className="input w-full"
-                >
-                  {NOTICE_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {label(type)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span className="mb-1 block text-sm text-muted">
-                  Save As
-                </span>
-                <select
-                  value={form.status}
-                  onChange={(e) =>
-                    setForm((current) => ({ ...current, status: e.target.value }))
-                  }
-                  className="input w-full"
-                >
-                  <option value="DRAFT">Draft</option>
-                  <option value="PUBLISHED">Publish Notice</option>
-                </select>
-              </label>
-            </div>
-            <div className="flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowForm(false);
-                  resetForm();
-                }}
-                className="btn btn-secondary inline-flex items-center transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="btn btn-primary inline-flex items-center gap-2 transition-colors"
-              >
-                <FaSave />
-                {submitting ? "Saving..." : "Save Notice"}
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
-
-      {selectedNotice && (
-        <section className="card p-4">
-          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-            <div>
-              <h3 className="font-semibold text-ink">
-                {selectedNotice.title}
-              </h3>
-              <p className="mt-2 text-sm text-muted">
-                {label(selectedNotice.type)} - Public event notice -{" "}
-                <AppDate value={selectedNotice.publishedAt} mode="dateTime" fallback="Draft" />
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSelectedNotice(null)}
-              className="btn btn-secondary"
-            >
-              Close
-            </button>
-          </div>
-          <p className="mt-5 whitespace-pre-wrap text-ink">
-            {selectedNotice.message}
-          </p>
-        </section>
-      )}
-
-      <section className="card overflow-hidden">
-        <div className="grid gap-3 border-b border-line p-4 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_150px_150px_150px_auto]">
-          <div className="card flex h-11 items-center gap-3 px-4">
-            <FaSearch className="text-muted" />
-            <input
-              type="text"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search notices..."
-              className="input min-w-0 flex-1"
-            />
-          </div>
-          <select
-            value={typeFilter}
-            onChange={(event) => setTypeFilter(event.target.value)}
-            className="input"
-          >
-            <option value="">All Types</option>
-            {typeOptions.map((type) => (
-              <option key={type} value={String(type).toUpperCase()}>
-                {label(type)}
-              </option>
-            ))}
-          </select>
-          <select
-            value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
-            className="input"
-          >
-            <option value="">All Status</option>
-            <option value="PUBLISHED">Published</option>
-            <option value="DRAFT">Draft</option>
-          </select>
-          <select
-            value={visibilityFilter}
-            onChange={(event) => setVisibilityFilter(event.target.value)}
-            className="input"
-          >
-            <option value="">All Visibility</option>
-            <option value="PUBLIC">Public</option>
-          </select>
-          <button
-            type="button"
-            onClick={() => {
-              setSearch("");
-              setTypeFilter("");
-              setStatusFilter("");
-              setVisibilityFilter("");
-              setActiveView("ALL");
-            }}
-            className="btn btn-secondary inline-flex items-center justify-center gap-2 transition-colors"
-          >
-            <FaFilter />
-            Clear
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2>{form ? (form._id ? "Edit notice" : "New notice") : "Notices"}</h2>
+        {!readOnly && !form && (
+          <button type="button" onClick={() => setForm(EMPTY_FORM)} className="btn btn-primary btn-sm">
+            <Plus aria-hidden /> New notice
           </button>
-        </div>
+        )}
+      </div>
+      {message && <p role="status" className="rounded-control bg-brand-soft px-3 py-2.5 text-sm font-medium text-brand-strong">{message}</p>}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4">
-          <div className="flex flex-wrap">
-            {[
-              ["ALL", "All"],
-              ["PUBLISHED", "Published"],
-              ["DRAFT", "Drafts"],
-              ["SCHEDULED", "Scheduled"],
-            ].map(([id, title]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setActiveView(id)}
-                className={`relative min-h-11 px-4 text-xs font-semibold transition-colors ${
-                  activeView === id
-                    ? "text-brand-strong after:absolute after:bottom-0 after:left-0 after:h-[3px] after:w-full after:rounded-full after:bg-brand"
-                    : "text-muted hover:text-brand-strong"
-                }`}
-              >
-                {title}
-              </button>
-            ))}
+      {form ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            save("PUBLISHED");
+          }}
+          className="space-y-3"
+        >
+          <p className="text-sm text-muted">Everyone can read it on the public event page.</p>
+          <label className="block">
+            <span className="label">Title</span>
+            <input required value={form.title} onChange={set("title")} className="input w-full" />
+          </label>
+          <label className="block">
+            <span className="label">Message</span>
+            <textarea required rows={5} value={form.message} onChange={set("message")} className="input w-full" />
+          </label>
+          <label className="block">
+            <span className="label">About</span>
+            <select value={form.type} onChange={set("type")} className="input w-full sm:w-72">
+              {Object.entries(NOTICE_TYPE_NAMES).map(([type, name]) => <option key={type} value={type}>{name}</option>)}
+            </select>
+          </label>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" onClick={() => setForm(null)} className="btn btn-ghost">Cancel</button>
+            {!alreadySent && (
+              <button type="button" disabled={saving || !form.title.trim() || !form.message.trim()} onClick={() => save("DRAFT")} className="btn btn-secondary">Save as draft</button>
+            )}
+            <button type="submit" disabled={saving} className="btn btn-primary">{saving ? "Saving…" : alreadySent ? "Save" : "Publish"}</button>
           </div>
-          <span className="text-xs text-muted">Sort by: Newest</span>
-        </div>
-
-        <div>
-          {loading ? (
-            <p className="p-6 text-center text-sm text-muted">
-              Loading notices...
-            </p>
-          ) : filteredNotices.length === 0 ? (
-            <p className="p-6 text-center text-sm text-muted">
-              No notices match this view yet.
-            </p>
+        </form>
+      ) : (
+        <>
+          <ListTabs
+            label="Notices"
+            tabs={[
+              { key: "ALL", label: "All", count: notices.length },
+              { key: "PUBLISHED", label: "Published", count: notices.length - drafts },
+              { key: "DRAFT", label: "Drafts", count: drafts },
+            ]}
+            active={view}
+            onChange={setView}
+          />
+          {loading && notices.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted">Loading notices…</p>
+          ) : visible.length === 0 ? (
+            <EmptyState icon={Bell} title="No notices yet" />
           ) : (
-            <div className="divide-line">
-              {filteredNotices.map((notice) => (
-                <article
-                  key={notice._id}
-                  className="grid gap-4 px-4 py-4 transition-colors hover:bg-surface lg:grid-cols-[1fr_230px]"
-                >
-                  <div className="flex gap-4">
-                    <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-xl ${noticeIconClass(
-                        notice.type
-                      )}`}
-                    >
-                      <FaBell />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="badge badge-brand uppercase">
-                          {label(notice.type)}
-                        </span>
-                        <span
-                          className={`badge badge-neutral uppercase ${statusClass(
-                            notice.status
-                          )}`}
-                        >
-                          {notice.status === "PUBLISHED" ? "Published" : "Draft"}
-                        </span>
-                      </div>
-                      <h3 className="mt-2 font-semibold text-ink">
-                        {notice.title}
-                      </h3>
-                      <p className="mt-1 line-clamp-2 text-sm text-muted">
-                        {notice.message}
-                      </p>
-                      <p className="mt-2 text-xs text-muted">
-                        <AppDate value={notice.publishedAt || notice.createdAt} mode="dateTime" fallback="Draft" /> - Public
-                      </p>
-                    </div>
-                  </div>
-                  <div className="relative flex items-center justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedNotice(notice)}
-                      className="btn btn-secondary btn-sm inline-flex items-center gap-2"
-                    >
-                      <FaEye />
-                      Preview
-                    </button>
-                    {!readOnly && (
-                    <button
-                      type="button"
-                      onClick={() => openEdit(notice)}
-                      className="btn btn-secondary btn-sm inline-flex items-center gap-2"
-                    >
-                      <FaEdit />
-                      Edit
-                    </button>
-                    )}
-                    {!readOnly && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setOpenMenuId((current) =>
-                          current === notice._id ? "" : notice._id
-                        )
-                      }
-                      className="btn btn-secondary btn-sm inline-flex items-center gap-2"
-                    >
-                      <FaEllipsisH />
-                      More
-                    </button>
-                    )}
-                    {!readOnly && openMenuId === notice._id && (
-                      <div className="card absolute right-0 top-10 z-10 w-44 p-2 shadow-pop">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setOpenMenuId("");
-                            setDeleteTarget(notice);
-                          }}
-                          className="btn btn-ghost btn-sm flex w-full items-center gap-2 text-left"
-                        >
-                          <FaTrash />
-                          Archive notice
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </article>
-              ))}
+            <div>
+              <ul className="list m-0 list-none divide-y divide-line p-0">
+                {shown.map((notice) => (
+                  <EventNoticeRow
+                    key={notice._id}
+                    notice={notice}
+                    open={openedId === notice._id}
+                    onToggle={() => setOpenedId(openedId === notice._id ? "" : notice._id)}
+                    onEdit={(chosen) => {
+                      setMessage("");
+                      setForm({ _id: chosen._id, title: chosen.title || "", message: chosen.message || "", type: NOTICE_TYPE_NAMES[chosen.type] ? chosen.type : "GENERAL", status: chosen.status });
+                    }}
+                    onRemove={setRemoving}
+                    readOnly={readOnly}
+                  />
+                ))}
+              </ul>
+              {more}
             </div>
           )}
-        </div>
-      </section>
+        </>
+      )}
 
       <ConfirmDialog
-        open={Boolean(deleteTarget)}
-        title="Archive this event notice?"
-        message={
-          deleteTarget
-            ? `"${deleteTarget.title}" will no longer be shown on the event notice stream.`
-            : ""
-        }
-        confirmLabel="Archive notice"
+        open={Boolean(removing)}
+        title="Archive this notice?"
+        message={removing ? `"${removing.title}" will no longer be shown.` : ""}
+        confirmLabel="Archive"
         tone="danger"
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={deleteNotice}
+        onClose={() => setRemoving(null)}
+        onConfirm={remove}
       />
     </div>
   );

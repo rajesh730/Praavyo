@@ -92,10 +92,9 @@ same product with different data — same chrome, same cards, same buttons.
       certificate in X" → links to the certificate; per-student, idempotent)
 - [x] Student dashboard "Your public profile" card (view + share), gated to
       students whose public profile exists
-- [~] Standardize dashboards on shared primitives — canonical `components/ui/StatTile`
-      created and adopted in the student dashboard + student portfolio. Admin/School
-      "command center" overviews still use bespoke cards; converge them to StatTile +
-      `PageHeader` with the app running (cosmetic-only, needs a visual pass).
+- [x] Standardize dashboards on shared parts — every Home uses `TodayPanel` (what is
+      waiting first). Number tiles were removed on 2026-12-25: a count sits beside its
+      name in a tab or list row.
 - [ ] Shared `EventCard` / `EventList`; retire `SchoolOwnedEventsManager` duplication
       (needs visual testing — do with the app running)
 - [ ] Student event detail (read-only rounds/notices/result)
@@ -103,7 +102,7 @@ same product with different data — same chrome, same cards, same buttons.
 
 ## Canonical UI primitives (use these — do not re-roll)
 
-- Stat tile: `components/ui/StatTile` (white card, optional icon, value + label).
+- Phone rules: the "Phone rules" section of `docs/project-tracking/design.md`.
 - Page header: `components/ui/PageHeader`.
 - Buttons: `components/ui/Button` (`Button`, `ButtonLink`).
 - Banners/empty/loading: `AlertBanner`, `EmptyState`, `LoadingState`.

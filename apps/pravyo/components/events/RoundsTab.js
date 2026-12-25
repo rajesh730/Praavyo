@@ -4,7 +4,10 @@
 import { participantSchoolName } from "@pravyo/core/independentStudents";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
-import { Bell as FaBell, CircleCheck as FaCheckCircle, SquarePen as FaEdit, Ellipsis as FaEllipsisH, Play as FaPlay, Plus as FaPlus, Save as FaSave, Search as FaSearch, Trash2 as FaTrash, Trophy as FaTrophy } from "lucide-react";
+import { Ban, Bell as FaBell, CircleCheck as FaCheckCircle, SquarePen as FaEdit, Play as FaPlay, Plus as FaPlus, Search as FaSearch, Trash2 as FaTrash, Trophy as FaTrophy, UserX } from "lucide-react";
+import OptionsMenu from "@pravyo/ui/optionsMenu";
+import ListTabs from "@pravyo/ui/listTabs";
+import useShowMore from "@pravyo/ui/showMore";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Spinner from "@/components/ui/Spinner";
 import AppDate from "@/components/common/AppDate";
@@ -14,22 +17,23 @@ import { askConfirm } from "@pravyo/ui/dialogs";
 import { eventTimeText } from "@/lib/events/eventWhen";
 import { getEventStartState } from "@/lib/events/eventStartRules";
 
-const NON_FINAL_STATUS_BUTTONS = [
-  { value: "SELECTED", label: "Selected" },
-  { value: "NOT_SELECTED", label: "Took part" },
-  { value: "DISQUALIFIED", label: "Disqualified" },
-  { value: "NOT_ATTEMPTED", label: "Not Attempted" },
-];
+// What can be decided about a student in a round. The final gives the places.
+const STATUS_NAMES = {
+  WINNER: "Winner",
+  RUNNER_UP: "1st Runner Up",
+  THIRD_PLACE: "2nd Runner Up",
+  FINALIST: "Finalist",
+  SELECTED: "Selected",
+  NOT_SELECTED: "Took part",
+  DISQUALIFIED: "Disqualified",
+  NOT_ATTEMPTED: "Did not attempt",
+};
+const ROUND_ANSWERS = ["SELECTED", "NOT_SELECTED"];
+const RARE_ANSWERS = ["NOT_ATTEMPTED", "DISQUALIFIED"];
+const FINAL_ANSWERS = ["WINNER", "RUNNER_UP", "THIRD_PLACE", "FINALIST", "NOT_SELECTED", ...RARE_ANSWERS];
 
-const FINAL_STATUS_BUTTONS = [
-  { value: "WINNER", label: "Winner" },
-  { value: "RUNNER_UP", label: "1st Runner Up" },
-  { value: "THIRD_PLACE", label: "2nd Runner Up" },
-  { value: "FINALIST", label: "Finalist" },
-  { value: "NOT_SELECTED", label: "Took part" },
-  { value: "DISQUALIFIED", label: "Disqualified" },
-  { value: "NOT_ATTEMPTED", label: "Not Attempted" },
-];
+// Fewer entries than this are found faster by looking than by searching.
+const FEW = 10;
 
 const EMPTY_ROUND_FORM = {
   title: "",
@@ -52,15 +56,6 @@ function countNeverMarked(rounds) {
     marked.set(key, Boolean(marked.get(key)) || !isUnmarked(entry));
   }));
   return [...marked.values()].filter((value) => !value).length;
-}
-
-function label(value) {
-  if (value === "RUNNER_UP") return "1st Runner Up";
-  if (value === "THIRD_PLACE") return "2nd Runner Up";
-  if (value === "NOT_ATTEMPTED") return "Not Attempted";
-  if (value === "NOT_SELECTED") return "Took part";
-  if (value === "SHORTLIST_PUBLISHED") return "Shortlist Published";
-  return String(value || "").replaceAll("_", " ");
 }
 
 function buildRoundForm(round) {
@@ -89,6 +84,73 @@ function summarizeTeamRoundParticipant(participant) {
     members,
     memberCount: participant?.memberCount || members.length || 0,
   };
+}
+
+/** The rounds in a row, each with how many are in it. */
+export function RoundTabs({ rounds, selected, onSelect }) {
+  return (
+    <div role="tablist" aria-label="Rounds" className="tabs">
+      {rounds.map((round) => (
+        <button key={round._id} type="button" role="tab" aria-selected={String(round._id) === String(selected)} onClick={() => onSelect(String(round._id))} className="tab">
+          {isFinalRoundRecord(round) && <FaTrophy aria-hidden size={16} />}
+          {round.title || `Round ${round.roundNumber}`}
+          <span className="font-medium text-muted">{(round.participants || []).length}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** One student or team in a round, and what was decided about them. */
+export function RoundEntry({ entry, isTeam = false, final = false, readOnly = false, disabled = false, showSchool = false, onMark }) {
+  const team = isTeam ? summarizeTeamRoundParticipant(entry) : null;
+  const name = team ? team.teamName : entry.student?.name || "Student";
+  const school = showSchool && (team ? team.schoolName : participantSchoolName(entry.school));
+  const unmarked = isUnmarked(entry);
+  const status = unmarked ? "" : entry.status || "NOT_ATTEMPTED";
+  const parentPhone = entry.student?.parentPhone;
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3 sm:px-4">
+      <div className="min-w-0 flex-1 basis-52">
+        <p className="break-words font-semibold leading-snug text-ink">{name}</p>
+        <p className="break-words text-sm text-muted">
+          {[team ? `Captain ${team.captainName}` : entry.student?.grade, school].filter(Boolean).join("\u00a0· ")}
+        </p>
+        {team && team.members.length > 0 && (
+          <p className="break-words text-sm text-muted">{team.memberCount} member{team.memberCount === 1 ? "" : "s"}: {team.members.map((member) => member?.name || "Member").join(", ")}</p>
+        )}
+        {parentPhone && (
+          <p className="break-words text-sm text-muted">Parent <a href={`tel:${parentPhone.replace(/[^\d+]/g, "")}`} className="font-semibold text-brand hover:underline">{parentPhone}</a></p>
+        )}
+        {!readOnly && !final && RARE_ANSWERS.includes(status) && <p className="text-sm font-medium text-danger">{STATUS_NAMES[status]}</p>}
+      </div>
+      {readOnly ? (
+        <span className={`badge ${ROUND_ANSWERS[0] === status || status === "WINNER" ? "badge-success" : "badge-neutral"}`}>{unmarked ? "Not decided yet" : STATUS_NAMES[status] || "Took part"}</span>
+      ) : final ? (
+        <select value={status} disabled={disabled} onChange={(event) => onMark(event.target.value)} aria-label={`Place for ${name}`} className="input w-full sm:w-52">
+          {unmarked && <option value="" disabled>Choose the place</option>}
+          {FINAL_ANSWERS.map((answer) => <option key={answer} value={answer}>{STATUS_NAMES[answer]}</option>)}
+        </select>
+      ) : (
+        <div className="flex w-full gap-2 sm:w-auto" role="group" aria-label={`Result for ${name}`}>
+          {ROUND_ANSWERS.map((answer) => (
+            <button key={answer} type="button" aria-pressed={status === answer} disabled={disabled} onClick={() => onMark(answer)} className={`btn flex-1 sm:w-28 ${status === answer ? "btn-primary" : "btn-secondary"}`}>
+              {STATUS_NAMES[answer]}
+            </button>
+          ))}
+          <OptionsMenu
+            label={`More for ${name}`}
+            title={name}
+            disabled={disabled}
+            options={[
+              { label: "Did not attempt", icon: UserX, onSelect: () => onMark("NOT_ATTEMPTED") },
+              { label: "Disqualified", icon: Ban, onSelect: () => onMark("DISQUALIFIED"), danger: true },
+            ]}
+          />
+        </div>
+      )}
+    </li>
+  );
 }
 
 export default function RoundsTab({
@@ -120,7 +182,6 @@ export default function RoundsTab({
   const [roundForm, setRoundForm] = useState(EMPTY_ROUND_FORM);
   const [busyKey, setBusyKey] = useState("");
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [openRoundMenuId, setOpenRoundMenuId] = useState("");
   const startState = useMemo(
     () => getEventStartState(event, requests),
     [event, requests]
@@ -152,17 +213,6 @@ export default function RoundsTab({
     fetchRounds();
   }, [fetchRounds]);
 
-  useEffect(() => {
-    if (!openRoundMenuId) return undefined;
-    const closeMenu = (event) => {
-      if (!event.target.closest("[data-round-action-menu]")) {
-        setOpenRoundMenuId("");
-      }
-    };
-    document.addEventListener("pointerdown", closeMenu);
-    return () => document.removeEventListener("pointerdown", closeMenu);
-  }, [openRoundMenuId]);
-
   const selectedRound =
     rounds.find((round) => round._id === selectedRoundId) || rounds[0] || null;
   const isFinalRound = isFinalRoundRecord(selectedRound);
@@ -171,7 +221,6 @@ export default function RoundsTab({
     selectedRound && latestRound
       ? String(selectedRound._id) === String(latestRound._id)
       : false;
-  const statusButtons = isFinalRound ? FINAL_STATUS_BUTTONS : NON_FINAL_STATUS_BUTTONS;
 
   const selectedCount = useMemo(
     () =>
@@ -223,6 +272,12 @@ export default function RoundsTab({
     }
     return participants;
   }, [participantFilter, selectedRound, isFinalRound, isTeamEvent, gradeFilter, searchTerm]);
+
+  const [shownParticipants, moreParticipants] = useShowMore(visibleParticipants);
+  // With one school in the round, its name on every line says nothing.
+  const manySchools = new Set((selectedRound?.participants || []).map(({ school }) => String(school?._id || school || ""))).size > 1;
+  const filtering = Boolean(searchTerm) || gradeFilter !== "all";
+  const searchable = (selectedRound?.participants || []).length > FEW || filtering;
 
   const roundMetrics = useMemo(() => {
     const participants = selectedRound?.participants || [];
@@ -478,17 +533,15 @@ export default function RoundsTab({
 
       <section>
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h2>Rounds</h2>
+          <h2 className="break-words">{rounds.length === 1 ? rounds[0].title : "Rounds"}</h2>
           {!competitionLocked && !readOnly && (startState.mode === "STARTED" || rounds.length > 0) && (
             <button type="button" onClick={openCreateRound} className="btn btn-secondary btn-sm">
               <FaPlus aria-hidden /> Add round
             </button>
           )}
         </div>
-        {competitionLocked && (
-          <p className="mb-3 rounded-control bg-success-soft px-3 py-2.5 text-sm font-medium text-success">
-            This competition is finished, so its rounds cannot change. See the Results tab for the winners.
-          </p>
+        {competitionLocked && !readOnly && (
+          <p className="mb-3 text-sm text-muted">Finished. To correct a place, open Results and choose Reopen to correct.</p>
         )}
 
         {loading ? (
@@ -517,47 +570,15 @@ export default function RoundsTab({
             )}
           </div>
         ) : (
-          <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3">
-            {rounds.map((round, index) => {
-              const on = String(selectedRoundId) === String(round._id);
-              const entries = (round.participants || []).length;
-              const chosen = (round.participants || []).filter((participant) => participant.status === "SELECTED").length;
-              const final = isFinalRoundRecord(round);
-              return (
-                <li key={String(round?._id || `${round?.roundNumber ?? "round"}-${index}`)}>
-                  <button
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setSelectedRoundId(String(round._id))}
-                    className={`flex w-full items-center gap-3 rounded-card border p-3 text-left ${on ? "border-brand bg-brand-soft" : "border-line bg-surface hover:bg-surface-2"}`}
-                  >
-                    <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full font-semibold ${on ? "bg-brand text-white" : "bg-surface-2 text-ink"}`}>
-                      {final ? <FaTrophy aria-label="Final" size={18} /> : round.roundNumber}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-ink">{round.title}</span>
-                      <span className="block truncate text-xs text-muted">
-                        {entries} {isTeamEvent ? (entries === 1 ? "team" : "teams") : entries === 1 ? "student" : "students"}
-                        {final ? ", final" : `, ${chosen} selected`}
-                      </span>
-                      <span className="block truncate text-xs text-muted">
-                        {round.date && <><AppDate value={round.date} />{eventTimeText(round) && `, ${eventTimeText(round)}`}, </>}{label(round.status).toLowerCase()}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          rounds.length > 1 && <RoundTabs rounds={rounds} selected={selectedRound?._id} onSelect={setSelectedRoundId} />
         )}
       </section>
 
       {selectedRound && (
-        <section className="border-t border-line pt-4">
-          <div className="flex items-start justify-between gap-3">
+        <section>
+          <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="break-words">{selectedRound.title}</h2>
-              <p className="mt-0.5 text-sm text-muted">
+              <p className="text-sm text-muted">
                 {isFinalRound
                   ? `${roundMetrics.winners + roundMetrics.runnerUps + roundMetrics.thirdPlaces + roundMetrics.finalists} of ${roundMetrics.total} given a place`
                   : `${roundMetrics.selected} of ${roundMetrics.total} selected so far`}
@@ -569,71 +590,43 @@ export default function RoundsTab({
                 </p>
               )}
             </div>
-            {!readOnly && (
-              <div className="relative shrink-0" data-round-action-menu>
-                <button
-                  type="button"
-                  onClick={() => setOpenRoundMenuId((current) => (current === String(selectedRound._id) ? "" : String(selectedRound._id)))}
-                  disabled={competitionLocked}
-                  className="btn btn-secondary btn-icon"
-                  aria-label="More for this round"
-                  aria-haspopup="menu"
-                  aria-expanded={openRoundMenuId === String(selectedRound._id)}
-                >
-                  <FaEllipsisH aria-hidden />
-                </button>
-                {openRoundMenuId === String(selectedRound._id) && (
-                  <div role="menu" className="card absolute right-0 top-12 z-20 w-48 overflow-hidden py-1 shadow-pop">
-                    <button type="button" role="menuitem" onClick={() => { setOpenRoundMenuId(""); onAddNotice?.(selectedRound); }} className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm font-medium text-ink hover:bg-surface-2">
-                      <FaBell aria-hidden /> Send a notice
-                    </button>
-                    <button type="button" role="menuitem" onClick={() => { setOpenRoundMenuId(""); openEditRound(selectedRound); }} className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm font-medium text-ink hover:bg-surface-2">
-                      <FaEdit aria-hidden /> Edit round
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      disabled={busyKey === `delete-${selectedRound._id}`}
-                      onClick={() => { setOpenRoundMenuId(""); setDeleteTarget(selectedRound); }}
-                      className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm font-medium text-danger hover:bg-danger-soft"
-                    >
-                      <FaTrash aria-hidden /> Delete round
-                    </button>
-                  </div>
-                )}
-              </div>
+            {!readOnly && !competitionLocked && (
+              <OptionsMenu
+                label={`More for ${selectedRound.title}`}
+                title={selectedRound.title}
+                options={[
+                  { label: "Send a notice", icon: FaBell, onSelect: () => onAddNotice?.(selectedRound) },
+                  { label: "Edit round", icon: FaEdit, onSelect: () => openEditRound(selectedRound) },
+                  { label: "Delete round", icon: FaTrash, onSelect: () => setDeleteTarget(selectedRound), danger: true, disabled: busyKey === `delete-${selectedRound._id}` },
+                ]}
+                className="btn-icon btn-secondary shrink-0"
+              />
             )}
           </div>
 
           {!isFinalRound && (
-          <div className="tabs tabs-fill mt-3" role="group" aria-label="Show">
-            {[["all", `All (${roundMetrics.total})`], ["selected", `Selected (${selectedCount})`]].map(([id, name]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={participantFilter === id}
-                onClick={() => setParticipantFilter(id)}
-                className={`tab ${participantFilter === id ? "is-active" : ""}`}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
+            <ListTabs
+              label="Show"
+              className="tabs-fill mt-3"
+              tabs={[{ key: "ALL", label: "All", count: roundMetrics.total }, { key: "SELECTED", label: "Selected", count: selectedCount }]}
+              active={participantFilter === "selected" ? "SELECTED" : "ALL"}
+              onChange={(key) => setParticipantFilter(key.toLowerCase())}
+            />
           )}
 
-          <div className="mt-3 flex gap-2">
+          {searchable && <div className="mt-3 flex gap-2">
             <div className="relative min-w-0 flex-1">
               <FaSearch className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
               <input
                 type="search"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder={isTeamEvent ? "Search team or school" : "Search student or school"}
+                placeholder={`Search ${isTeamEvent ? "team" : "student"}${manySchools ? " or school" : ""}`}
                 aria-label="Search"
                 className="input w-full pl-11"
               />
             </div>
-            {!isTeamEvent && gradeOptions.length > 0 && (
+            {!isTeamEvent && (gradeOptions.length > 1 || gradeFilter !== "all") && (
               <select value={gradeFilter} onChange={(e) => setGradeFilter(e.target.value)} className="input w-32 shrink-0 sm:w-48" aria-label="Grade">
                 <option value="all">All grades</option>
                 {gradeOptions.map((grade) => (
@@ -641,7 +634,7 @@ export default function RoundsTab({
                 ))}
               </select>
             )}
-          </div>
+          </div>}
 
           {!readOnly && !competitionLocked && roundMetrics.notMarked > 0 && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-control bg-warning-soft px-3 py-2">
@@ -655,65 +648,30 @@ export default function RoundsTab({
           {visibleParticipants.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted">
               No {isTeamEvent ? "teams" : "students"} to show.
-              {(searchTerm || gradeFilter !== "all") && (
+              {filtering && (
                 <button type="button" onClick={() => { setSearchTerm(""); setGradeFilter("all"); }} className="btn btn-ghost btn-sm ml-2">
                   Clear search
                 </button>
               )}
             </p>
           ) : (
+            <>
             <ul className="m-0 mt-3 list-none divide-y divide-line rounded-card border border-line p-0">
-              {visibleParticipants.map((participant) => {
-                const team = isTeamEvent ? summarizeTeamRoundParticipant(participant) : null;
-                const school = team ? team.schoolName : participantSchoolName(participant.school);
-                const key = String(
-                  participant._id || participant.student?._id || participant.student || `${participant.school?._id || participant.school}-${participant.student?.name || "student"}`
-                );
-                const busy = busyKey === `participant-${participant.teamKey || participant._id}`;
-                return (
-                  <li key={key} className="grid gap-2 p-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center xl:gap-4">
-                    <div className="min-w-0">
-                      <p className="break-words font-semibold text-ink">{team ? team.teamName : participant.student?.name || "Student"}</p>
-                      <p className="break-words text-sm text-muted">
-                        {team ? `Captain ${team.captainName}` : participant.student?.grade || "No grade"}, {school}
-                      </p>
-                      {participant.student?.parentPhone && (
-                        <p className="break-words text-sm text-muted">
-                          Parent&apos;s phone: <a href={`tel:${participant.student.parentPhone.replace(/[^\d+]/g, "")}`} className="font-semibold text-brand hover:underline">{participant.student.parentPhone}</a>
-                        </p>
-                      )}
-                      {team && (
-                        <p className="mt-0.5 break-words text-sm text-muted">
-                          {team.memberCount} member{team.memberCount === 1 ? "" : "s"}
-                          {team.members.length > 0 && `: ${team.members.map((member) => member?.name || "Member").join(", ")}`}
-                        </p>
-                      )}
-                    </div>
-                    {readOnly ? (
-                      <span className="badge badge-neutral justify-self-start">{isUnmarked(participant) ? "Not decided yet" : label(participant.status)}</span>
-                    ) : (
-                      <div className={`grid gap-1.5 ${isFinalRound ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2 sm:grid-cols-4"}`} role="group" aria-label={`Result for ${team ? team.teamName : participant.student?.name || "student"}`}>
-                        {statusButtons.map((button) => {
-                          const on = participant.status === button.value && !isUnmarked(participant);
-                          return (
-                            <button
-                              key={button.value}
-                              type="button"
-                              aria-pressed={on}
-                              disabled={competitionLocked || busy}
-                              onClick={() => updateParticipantStatus(participant, button.value)}
-                              className={`btn h-auto min-h-11 whitespace-normal px-1.5 py-1.5 text-sm leading-tight ${on ? (button.value === "DISQUALIFIED" ? "btn-danger" : "btn-primary") : "btn-secondary"}`}
-                            >
-                              {button.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
+              {shownParticipants.map((participant) => (
+                <RoundEntry
+                  key={String(participant._id || entryKey(participant))}
+                  entry={participant}
+                  isTeam={isTeamEvent}
+                  final={isFinalRound}
+                  readOnly={readOnly || competitionLocked}
+                  showSchool={manySchools}
+                  disabled={busyKey === `participant-${participant.teamKey || participant._id}`}
+                  onMark={(status) => updateParticipantStatus(participant, status)}
+                />
+              ))}
             </ul>
+            {moreParticipants}
+            </>
           )}
 
           {!readOnly && !competitionLocked && (
@@ -755,78 +713,46 @@ export default function RoundsTab({
       )}
 
       {roundModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4">
-          <form
-            onSubmit={saveRound}
-            className="w-full max-w-2xl rounded-card bg-surface p-4 sm:p-5 shadow-pop"
-          >
-            <div className="mb-5 flex items-center justify-between">
-              <h3 className="font-semibold text-ink">
-                {editingRoundId ? "Edit Round" : "Create Round"}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setRoundModalOpen(false)}
-                className="text-sm text-muted hover:text-ink"
-              >
-                Close
-              </button>
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-label={editingRoundId ? "Edit round" : "Add a round"}>
+          <form onSubmit={saveRound} className="modal-panel space-y-3">
+            <h2 className="text-base">{editingRoundId ? "Edit round" : "Add a round"}</h2>
+            <label className="block">
+              <span className="label">Name</span>
+              <input required value={roundForm.title} onChange={(e) => setRoundForm((current) => ({ ...current, title: e.target.value }))} className="input" />
+            </label>
+            <div>
+              <span className="label">Date (optional)</span>
+              <DatePickerField id="round-date" aria-label="Date of the round" calendar={calendar} value={roundForm.date} onChange={(date) => setRoundForm((current) => ({ ...current, date: date || "" }))} />
             </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              <label className="md:col-span-2">
-                <div className="mb-1 text-sm font-medium text-ink">Round Name</div>
-                <input
-                  required
-                  value={roundForm.title}
-                  onChange={(e) =>
-                    setRoundForm((current) => ({ ...current, title: e.target.value }))
-                  }
-                  className="input w-full"
-                />
-              </label>
-              <div>
-                <div className="mb-1 text-sm font-medium text-ink">Date (optional)</div>
-                <DatePickerField id="round-date" aria-label="Date of the round" calendar={calendar} value={roundForm.date} onChange={(date) => setRoundForm((current) => ({ ...current, date: date || "" }))} />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                {[["startTime", "Starts (optional)"], ["endTime", "Ends (optional)"]].map(([key, name]) => (
-                  <label key={key}>
-                    <div className="mb-1 text-sm font-medium text-ink">{name}</div>
-                    <input type="time" value={roundForm[key]} onChange={(e) => setRoundForm((current) => ({ ...current, [key]: e.target.value }))} className="input w-full" />
-                  </label>
-                ))}
-              </div>
-              <label className="md:col-span-2">
-                <div className="mb-1 text-sm font-medium text-ink">Place (optional)</div>
-                <input value={roundForm.location} maxLength={160} onChange={(e) => setRoundForm((current) => ({ ...current, location: e.target.value }))} className="input w-full" />
-              </label>
-              <label className="flex min-h-12 cursor-pointer items-center gap-3 text-sm font-medium text-ink md:col-span-2">
-                <input
-                  type="checkbox"
-                  checked={Boolean(roundForm.isFinal)}
-                  onChange={(e) =>
-                    setRoundForm((current) => ({
-                      ...current,
-                      isFinal: e.target.checked,
-                      title:
-                        e.target.checked && !current.title
-                          ? "Final Round"
-                          : current.title,
-                    }))
-                  }
-                />
-                Mark this as the final round
-              </label>
+            <div className="grid grid-cols-2 gap-3">
+              {[["startTime", "Starts (optional)"], ["endTime", "Ends (optional)"]].map(([key, name]) => (
+                <label key={key} className="min-w-0">
+                  <span className="label">{name}</span>
+                  <input type="time" value={roundForm[key]} onChange={(e) => setRoundForm((current) => ({ ...current, [key]: e.target.value }))} className="input" />
+                </label>
+              ))}
             </div>
-            <div className="mt-5 flex justify-end">
-              <button
-                type="submit"
-                disabled={busyKey === "round-save"}
-                className="btn btn-primary inline-flex items-center gap-2 font-semibold"
-              >
-                <FaSave />
-                {busyKey === "round-save" ? "Saving..." : "Save round"}
-              </button>
+            <label className="block">
+              <span className="label">Place (optional)</span>
+              <input value={roundForm.location} maxLength={160} onChange={(e) => setRoundForm((current) => ({ ...current, location: e.target.value }))} className="input" />
+            </label>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-ink">
+              <input
+                type="checkbox"
+                checked={Boolean(roundForm.isFinal)}
+                onChange={(e) =>
+                  setRoundForm((current) => ({
+                    ...current,
+                    isFinal: e.target.checked,
+                    title: e.target.checked && !current.title ? "Final Round" : current.title,
+                  }))
+                }
+              />
+              This is the final round
+            </label>
+            <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+              <button type="button" onClick={() => setRoundModalOpen(false)} className="btn btn-secondary">Cancel</button>
+              <button type="submit" disabled={busyKey === "round-save"} className="btn btn-primary">{busyKey === "round-save" ? "Saving…" : "Save round"}</button>
             </div>
           </form>
         </div>

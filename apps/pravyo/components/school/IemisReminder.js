@@ -72,7 +72,7 @@ export default function IemisReminder() {
 
   return (
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="iemis-reminder-title">
-      <form onSubmit={save} className="modal-panel max-w-md">
+      <form onSubmit={save} className="modal-panel">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-brand-soft text-brand">
             <BadgeCheck aria-hidden size={20} />

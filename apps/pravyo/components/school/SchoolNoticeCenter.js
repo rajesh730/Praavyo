@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Inbox, Megaphone } from "lucide-react";
 import NoticeManager from "@/components/notices/NoticeManager";
 import SchoolNoticeBoard from "@/components/school/SchoolNoticeBoard";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
@@ -27,8 +26,8 @@ import useWorkIndicators from "@/lib/client/useWorkIndicators";
  * filter (old Student/Teacher Notices links).
  */
 const SECTIONS = [
-  { id: "school", label: "School notices", icon: Megaphone },
-  { id: "received", label: "Received", icon: Inbox },
+  { id: "school", label: "School notices" },
+  { id: "received", label: "Received" },
 ];
 
 export default function SchoolNoticeCenter() {
@@ -48,34 +47,18 @@ export default function SchoolNoticeCenter() {
 
   return (
     <div className="space-y-4">
-      <div className="card p-2">
-        <div className="tabs w-full overflow-x-auto" role="tablist" aria-label="Notice sections">
-          {SECTIONS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={section === item.id}
-                onClick={() => open(item.id)}
-                className="tab whitespace-nowrap"
-              >
-                <Icon aria-hidden /> {item.label}
-                {item.id === "received" && unreadReceived > 0 && (
-                  <span className="count-badge">{unreadReceived}</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+      <h1 className="sr-only">Notices</h1>
+      <div className="tabs tabs-fill" role="tablist" aria-label="Notice sections">
+        {SECTIONS.map(({ id, label }) => (
+          <button key={id} type="button" role="tab" aria-selected={section === id} onClick={() => open(id)} className="tab">
+            {label}
+            {id === "received" && unreadReceived > 0 && <span className="count-badge">{unreadReceived}</span>}
+          </button>
+        ))}
       </div>
 
       {section === "school" && (
-        <NoticeManager
-          title="School notices"
-          initialAudience={audience}
-        />
+        <NoticeManager initialAudience={audience} />
       )}
       {section === "received" && <SchoolNoticeBoard />}
     </div>

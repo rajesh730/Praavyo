@@ -73,7 +73,7 @@ export function notifyTalentOrganizerOfSchoolDecision(request, { approved = true
     message: approved
       ? `Your request for ${talent} was forwarded for student review.`
       : `Your request for ${talent} was not forwarded by the school.`,
-    href: "/organizer/talent-discovery",
+    href: "/organizer/talent-discovery?tab=invitations",
     entityId: request?._id,
   });
 }
@@ -91,7 +91,7 @@ export async function notifyTalentOrganizerOfStudentDecision(request, { accepted
     message: accepted
       ? `Your ${talent} opportunity was accepted. Open it to see the student and the school to call.`
       : `Your ${talent} opportunity was declined by the student.`,
-    href: "/organizer/talent-discovery",
+    href: "/organizer/talent-discovery?tab=invitations",
     entityId: request?._id,
     metadata: { action: accepted ? "STUDENT_ACCEPTED" : "STUDENT_DECLINED" },
   });

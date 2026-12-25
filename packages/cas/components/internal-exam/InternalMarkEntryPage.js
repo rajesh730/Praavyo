@@ -9,6 +9,8 @@ import { cellText as textIn, columnsOf, draftChange, examPart, invalidCells, isN
 import { Alert, Badge, Button, Card, EmptyState, PageHeader, Spinner } from '../ui/Kit.js';
 import { InternalExamFilterBar, useInternalExamFilters } from './InternalExamFilters.js';
 import StudentSearchBox from '../ui/StudentSearchBox.js';
+import SaveBar from '../ui/SaveBar.js';
+import ListTabs from '@pravyo/ui/listTabs';
 import useIsPhone from '@pravyo/ui/useIsPhone';
 import { useRememberedState } from '@pravyo/ui/rememberedState';
 import PhoneMarkList from './PhoneMarkList.js';
@@ -19,9 +21,9 @@ import LockedMarks from '../result/LockedMarks.js';
  * Assessment: green = every mark in, yellow = some, red = none.
  */
 const MARK_STATUS = {
-  complete: { dot: 'bg-success', cell: 'bg-success-soft', en: 'All marks entered', ne: 'सबै अङ्क भरियो', shortEn: 'Done', shortNe: 'पूरा' },
-  partial: { dot: 'bg-warning', cell: 'bg-warning-soft', en: 'Some marks entered', ne: 'केही अङ्क भरियो', shortEn: 'Partly', shortNe: 'केही' },
-  none: { dot: 'bg-danger', cell: 'bg-danger-soft', en: 'No marks yet', ne: 'अङ्क भरिएको छैन', shortEn: 'Not yet', shortNe: 'बाँकी' },
+  complete: { dot: 'bg-success', cell: 'bg-success-soft', en: 'Done', ne: 'पूरा' },
+  partial: { dot: 'bg-warning', cell: 'bg-warning-soft', en: 'Partly', ne: 'केही' },
+  none: { dot: 'bg-danger', cell: 'bg-danger-soft', en: 'Not yet', ne: 'बाँकी' },
 };
 
 function statusOf(progress) {
@@ -31,6 +33,8 @@ function statusOf(progress) {
 }
 
 const EMPTY = {};
+/** A shorter list is seen at a glance, so it needs no search. */
+const SEARCH_FROM = 8;
 
 function entryColumnsFor(subject, entryMode) {
   return columnsOf(subject).filter((column) => column.part === entryMode);
@@ -64,7 +68,7 @@ export default function InternalMarkEntryPage() {
   // Find a student (one box: pick or type) and show only a status.
   const [findStudent, setFindStudent] = useState('');
   const [findText, setFindText] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('ALL');
   const drafts = draftState.scope === scope ? draftState.cells : EMPTY;
   const setDrafts = (update) => setDraftState((current) => ({
     scope,
@@ -200,7 +204,7 @@ export default function InternalMarkEntryPage() {
   const pickedStudent = rows.some(({ student }) => student.id === findStudent) ? findStudent : '';
   const visibleRows = rows.filter(({ student }) => (!pickedStudent || student.id === pickedStudent)
     && (!wanted || student.name.toLowerCase().includes(wanted) || String(student.rollNumber || '').toLowerCase().startsWith(wanted))
-    && (statusFilter === 'all' || statusById.get(student.id)?.savedStatus === statusFilter));
+    && (statusFilter === 'ALL' || statusById.get(student.id)?.savedStatus === statusFilter));
 
   const th = 'px-3 py-2 text-center text-xs text-muted';
   const thLeft = 'px-3 py-2 text-left text-xs text-muted';
@@ -224,7 +228,7 @@ export default function InternalMarkEntryPage() {
       <>
         <td className="w-12 min-w-12 bg-surface px-3 py-1.5 text-center text-muted tabular-nums sm:sticky sm:left-0 sm:z-10">{serial.get(student.id)}</td>
         <td className="px-3 py-1.5 text-center text-muted">{student.rollNumber || '—'}</td>
-        <td className={`sticky left-0 z-10 whitespace-nowrap px-2 py-1.5 font-medium text-ink sm:left-12 sm:px-3 ${look?.cell || 'bg-surface'}`} title={look ? `${student.name} · ${t(look.en, look.ne)}` : student.name}>
+        <td className={`sticky left-0 z-10 whitespace-nowrap px-2 py-1.5 font-medium text-ink sm:left-12 sm:px-3 ${look?.cell || 'bg-surface'}`} title={look ? `${student.name}\u00a0· ${t(look.en, look.ne)}` : student.name}>
           {/* A long name shortens on phones; the full name is in the title. */}
           <span className="flex max-w-[10rem] items-center gap-2 sm:max-w-none">
             {look && <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${look.dot}`} aria-hidden />}
@@ -357,7 +361,7 @@ export default function InternalMarkEntryPage() {
         {SubjectPicker({ list: internalSubjects, value: internalSubject.id, onChange: setInternalSubjectId })}
         <div className="card overflow-x-auto p-0">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
-            <p className="font-semibold text-ink">{t(internalSubject.titleEn, internalSubject.titleNe) || internalSubject.code} · {t('Internal / Practical', 'आन्तरिक / प्रयोगात्मक')} / {internalSubject.structure?.internalFullMarks}</p>
+            <p className="font-semibold text-ink">{t(internalSubject.titleEn, internalSubject.titleNe) || internalSubject.code}&nbsp;· {t('Internal / Practical', 'आन्तरिक / प्रयोगात्मक')} / {internalSubject.structure?.internalFullMarks}</p>
             {progress(internalSubject)}
           </div>
           <table className="w-full min-w-max border-collapse text-sm">
@@ -386,49 +390,42 @@ export default function InternalMarkEntryPage() {
     );
   }
 
-  /** Find a student (pick or type) and show only green / yellow / red students. */
+  /** Find a student (pick or type) and show only the ones done, partly done or not yet. */
   function FindBar() {
-    const chips = [
-      { key: 'all', label: t('All', 'सबै'), count: rows.length },
-      ...Object.entries(MARK_STATUS).map(([key, look]) => ({ key, look, label: t(look.en, look.ne), count: statusCounts[key] })),
+    const kinds = [
+      { key: 'ALL', label: t('All', 'सबै'), count: rows.length },
+      ...Object.entries(MARK_STATUS).map(([key, look]) => ({
+        key,
+        label: <><span className={`h-2.5 w-2.5 shrink-0 rounded-full ${look.dot}`} aria-hidden />{t(look.en, look.ne)}</>,
+        count: statusCounts[key],
+      })),
     ];
     return (
-      <div className={isPhone ? 'mb-3 flex flex-col gap-2' : 'card mb-3 flex flex-wrap items-center gap-3 p-3'}>
-        <div className="sm:min-w-[16rem] sm:max-w-md sm:flex-1">
-          <StudentSearchBox
-            t={t}
-            students={rows.map(({ student }) => ({ id: student.id, name: student.name, rollNumber: student.rollNumber }))}
-            studentId={pickedStudent}
-            search={findText}
-            onSelectStudent={setFindStudent}
-            onSearch={setFindText}
-            placeholder={t('Find a student by name or roll', 'नाम वा रोलले विद्यार्थी खोज्नुहोस्')}
-            searchHint={t('name or roll', 'नाम वा रोल')}
-            meta={(student) => {
-              const { progress, status } = statusById.get(student.id) || {};
-              const look = MARK_STATUS[status];
-              return look ? (
-                <span className="inline-flex items-center gap-1.5 text-xs tabular-nums text-muted">
-                  <span className={`h-2 w-2 rounded-full ${look.dot}`} aria-hidden />{progress.entered}/{progress.total}
-                </span>
-              ) : null;
-            }}
-          />
-        </div>
-        <div className="scrollbar-hidden -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label={t('Show students by marks entered', 'अङ्क भरिएअनुसार विद्यार्थी देखाउनुहोस्')}>
-          {chips.map(({ key, look, label, count }) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={statusFilter === key}
-              onClick={() => setStatusFilter(key)}
-              className={`btn btn-sm shrink-0 ${statusFilter === key ? 'btn-primary' : 'btn-secondary'}`}
-            >
-              {look && <span className={`h-2.5 w-2.5 rounded-full ${look.dot}`} aria-hidden />}
-              {isPhone && look ? t(look.shortEn, look.shortNe) : label} <span className="tabular-nums opacity-80">({count})</span>
-            </button>
-          ))}
-        </div>
+      <div className="mb-3 flex flex-col gap-2 empty:hidden lg:flex-row lg:items-center lg:gap-4">
+        {(rows.length > SEARCH_FROM || pickedStudent || findText) && (
+          <div className="w-full lg:max-w-md">
+            <StudentSearchBox
+              t={t}
+              students={rows.map(({ student }) => ({ id: student.id, name: student.name, rollNumber: student.rollNumber }))}
+              studentId={pickedStudent}
+              search={findText}
+              onSelectStudent={setFindStudent}
+              onSearch={setFindText}
+              placeholder={t('Find a student', 'विद्यार्थी खोज्नुहोस्')}
+              searchHint={t('name or roll', 'नाम वा रोल')}
+              meta={(student) => {
+                const { progress, status } = statusById.get(student.id) || {};
+                const look = MARK_STATUS[status];
+                return look ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs tabular-nums text-muted">
+                    <span className={`h-2 w-2 rounded-full ${look.dot}`} aria-hidden />{progress.entered}/{progress.total}
+                  </span>
+                ) : null;
+              }}
+            />
+          </div>
+        )}
+        <ListTabs label={t('Show students by marks entered', 'अङ्क भरिएअनुसार विद्यार्थी देखाउनुहोस्')} tabs={kinds} active={statusFilter} onChange={setStatusFilter} />
       </div>
     );
   }
@@ -477,14 +474,7 @@ export default function InternalMarkEntryPage() {
                 )}
                 {entryMode === 'theory' ? TheoryTable() : InternalTable()}
                 {isPhone && anyEditable && !published && (
-                  <div className="action-bar">
-                    <p className="min-w-0 flex-1 text-sm" role="status">
-                      {error ? <span className="text-danger">{error}</span>
-                        : dirtyCount ? <span className="font-semibold text-ink">{t(`${dirtyCount} not saved yet`, `${dirtyCount} सुरक्षित भएको छैन`)}</span>
-                          : <span className="text-muted">{success ? t('All saved', 'सबै सुरक्षित भयो') : t('No changes', 'परिवर्तन छैन')}</span>}
-                    </p>
-                    <Button onClick={save} disabled={pending || !dirtyCount}><Save size={18} aria-hidden /> {pending ? t('Saving…', 'सुरक्षित हुँदैछ…') : t('Save marks', 'अङ्क सुरक्षित')}</Button>
-                  </div>
+                  <SaveBar changes={dirtyCount} saved={Boolean(success)} problem={error} pending={pending} label={t('Save marks', 'अङ्क सुरक्षित')} onSave={save} t={t} />
                 )}
               </>
             )}

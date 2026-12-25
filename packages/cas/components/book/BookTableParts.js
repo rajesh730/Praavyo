@@ -169,7 +169,7 @@ export function AssessmentAreaCell({ row, label, number, pick }) {
 }
 
 /** The tools of one row: the school's tools, else the ones on each indicator. */
-function rowTools(row, pick) {
+export function rowTools(row, pick) {
   const tools = pickEntries(row.assessmentTool, row.assessmentToolNe, pick);
   if (!tools.length) {
     tools.push(...new Set((row.indicators || []).map((indicator) => indicator.tool).filter(Boolean)));

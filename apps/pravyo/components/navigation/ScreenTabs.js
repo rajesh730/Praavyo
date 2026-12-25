@@ -5,15 +5,20 @@ import { HREF_INDICATOR_KEYS, currentScreen } from "@/components/navigation/appN
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 
 /** The row of tabs above screens that share one menu item; nothing elsewhere. */
-export default function ScreenTabs({ links = [], pathname, currentTab, indicatorsEnabled = true }) {
+export default function ScreenTabs({ links = [], pathname, currentTab, section, indicatorsEnabled = true }) {
   const { getCount } = useWorkIndicators({ enabled: indicatorsEnabled });
   const current = currentScreen(pathname, currentTab);
-  const item = links.find((link) => link.tabs?.some(([, href]) => href === current));
+  // `keepTabs`: the pages inside a tab show the row as well.
+  const isInside = (link, href) => Boolean(link.keepTabs && pathname?.startsWith(`${href}/`));
+  const item = links.find((link) => link.tabs?.some(([, href]) => href === current || isInside(link, href)));
   if (!item) return null;
+  // Settings: some tabs are a part of one screen, named by `&section=`.
+  const part = `${current}&section=${section}`;
+  const open = section && item.tabs.some(([, href]) => href === part) ? part : current;
   return (
     <nav aria-label={item.name} className="tabs tabs-fill mb-4 max-w-full cas-print-hide">
       {item.tabs.map(([label, href]) => {
-        const active = href === current;
+        const active = href === open || isInside(item, href);
         const count = HREF_INDICATOR_KEYS[href] ? getCount(HREF_INDICATOR_KEYS[href]) : 0;
         return (
           <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`tab ${active ? "is-active" : ""}`}>

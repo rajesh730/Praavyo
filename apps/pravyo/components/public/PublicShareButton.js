@@ -2,30 +2,15 @@
 
 import { useState } from "react";
 import { Check as FaCheck, Share2 as FaShareAlt } from "lucide-react";
+import { copyLink } from "@/lib/client/copyLink";
 
-export default function PublicShareButton({
-  href,
-  title = "Praavyo",
-  label = "Share",
-  className = "",
-}) {
+export default function PublicShareButton({ href, label = "Share", className = "" }) {
   const [copied, setCopied] = useState(false);
 
   async function handleShare() {
-    const url = new URL(href, window.location.origin).toString();
-
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(url);
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 1800);
-        return;
-      }
-    } catch (error) {
-      console.error(`Failed to copy ${title} link`, error);
-    }
-
-    window.prompt("Copy this link", url);
+    if (!(await copyLink(href))) return;
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1800);
   }
 
   return (

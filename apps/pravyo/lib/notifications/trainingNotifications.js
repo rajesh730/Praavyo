@@ -29,7 +29,7 @@ import { isOrganizerTraining, ORGANIZER_FIELDS, trainingHost } from "@/lib/train
  * Nothing here may undo the action that triggered it — callers catch and log.
  */
 const ACTIVE_SCHOOL_STATUSES = ["APPROVED", "SUBSCRIBED"];
-export const SCHOOL_TRAININGS_HREF = "/school/dashboard?tab=platform-events&kind=trainings";
+export const SCHOOL_TRAININGS_HREF = "/school/dashboard?tab=platform-events&section=trainings";
 const STUDENT_HREF = "/student/dashboard";
 const TEACHER_HREF = "/teacher/dashboard";
 const PARENT_CHILD_HREF = "/parent/child";

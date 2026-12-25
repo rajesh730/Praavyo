@@ -83,8 +83,7 @@ export function classifyCoverage(student, links) {
 export const COVERAGE_LABELS = {
   NO_GUARDIAN: {
     label: "No guardian",
-    emoji: "⚪",
-    tone: "bg-slate-100 text-slate-700",
+    badge: "badge-neutral",
     hint: "Nobody is connected and no parent details are on file.",
   },
   UNLINKED_DATA: {
@@ -92,26 +91,22 @@ export const COVERAGE_LABELS = {
     // failed for a reason a human has to look at — an unusable name, or a
     // contact detail that clashes with an existing account.
     label: "Needs checking",
-    emoji: "🟠",
-    tone: "bg-orange-100 text-orange-800",
+    badge: "badge-warning",
     hint: "The parent details on the student record could not be connected automatically.",
   },
   NOT_ACTIVATED: {
     label: "Card not used",
-    emoji: "🟡",
-    tone: "bg-amber-100 text-amber-900",
+    badge: "badge-warning",
     hint: "A guardian exists but has not connected with their card yet.",
   },
   ACTIVATED: {
     label: "Connected",
-    emoji: "🟢",
-    tone: "bg-emerald-100 text-emerald-800",
+    badge: "badge-success",
     hint: "At least one guardian is using the Parent App.",
   },
   REVOKED: {
     label: "Access removed",
-    emoji: "⛔",
-    tone: "bg-red-100 text-red-800",
+    badge: "badge-danger",
     hint: "Every guardian link for this student has been withdrawn.",
   },
 };
@@ -213,4 +208,9 @@ export function summariseCoverage(rows) {
   });
 
   return summary;
+}
+
+/** "Grade 1 · Roll 4": which student this is, in a list without columns. */
+export function studentLine({ grade, rollNumber }) {
+  return [grade, rollNumber && `Roll ${rollNumber}`].filter(Boolean).join(" · ");
 }

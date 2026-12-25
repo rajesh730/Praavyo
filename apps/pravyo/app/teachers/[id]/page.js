@@ -11,6 +11,7 @@ import "@/models/MediaAsset";
 import PublicSiteNav from "@/components/public/PublicSiteNav";
 import PublicShareButton from "@/components/public/PublicShareButton";
 import { Initials } from "@/components/teacher/workspace/ui";
+import AppPeriod from "@/components/common/AppPeriod";
 import { portfolioKindLabel } from "@/lib/portfolio/portfolioKinds";
 import { attachCertificates } from "@/lib/portfolio/portfolioCertificates";
 import { serializeTeacherPublicProfile } from "@/lib/portfolio/teacherPublicProfile";
@@ -22,19 +23,6 @@ const STATUS = {
   INACTIVE: { label: "On hold", className: "badge badge-warning text-xs" },
   LEFT: { label: "Former school", className: "badge badge-neutral text-xs" },
 };
-
-function monthYear(value) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("en", { month: "short", year: "numeric" }).format(date);
-}
-
-function period(row) {
-  const start = monthYear(row.dateOfJoining || row.createdAt);
-  const end = row.status === "LEFT" ? monthYear(row.leftAt) : "Present";
-  return [start, end].filter(Boolean).join(" – ");
-}
 
 async function getTeacherProfile(id) {
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
@@ -70,7 +58,8 @@ async function getTeacherProfile(id) {
       status: row.status,
       designation: row.designation || "Teacher",
       employmentType: row.employmentType || "",
-      period: period(row),
+      from: row.dateOfJoining || row.createdAt,
+      until: row.status === "LEFT" ? row.leftAt : null,
     }))
     .sort((a, b) => (a.status === "LEFT" ? 1 : -1) - (b.status === "LEFT" ? 1 : -1));
 
@@ -121,9 +110,7 @@ export async function generateMetadata({ params }) {
 }
 
 function EntryCard({ entry }) {
-  const start = monthYear(entry.startDate);
-  const end = monthYear(entry.endDate);
-  const dates = start && end && start !== end ? `${start} – ${end}` : start || end;
+  const dated = Boolean(entry.startDate || entry.endDate);
   return (
     <article className="card h-full p-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -133,7 +120,7 @@ function EntryCard({ entry }) {
         </span>
       </div>
       <h3 className="mt-2 font-semibold text-ink">{entry.title}</h3>
-      <p className="mt-1 text-sm text-muted">{[entry.organisation, dates].filter(Boolean).join(" · ")}</p>
+      <p className="mt-1 text-sm text-muted">{entry.organisation}{entry.organisation && dated ? "\u00a0· " : ""}{dated && <AppPeriod start={entry.startDate} end={entry.endDate} />}</p>
       {entry.description && <p className="mt-3 whitespace-pre-line text-sm leading-6 text-body">{entry.description}</p>}
       {entry.skills?.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{entry.skills.map((skill) => <span key={skill} className="badge badge-neutral text-xs">{skill}</span>)}</div>}
       {entry.media?.length > 0 && <div className="mt-3 grid grid-cols-2 gap-2">{entry.media.map((media) => <img key={media.id} src={media.url} alt={`${entry.title} evidence`} className="h-28 w-full rounded-control object-cover" loading="lazy" />)}</div>}
@@ -155,7 +142,7 @@ export default async function TeacherPublicProfilePage({ params }) {
 
   return (
     <main className="min-h-screen bg-surface-2 pb-24 text-ink">
-      <PublicSiteNav active="home" searchPlaceholder="Search Praavyo" />
+      <PublicSiteNav active="home" />
       <div className="mx-auto max-w-5xl space-y-4 px-0 py-4 sm:px-6 sm:py-5">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 text-xs text-muted sm:px-0">
           <div className="flex items-center gap-2">
@@ -165,7 +152,6 @@ export default async function TeacherPublicProfilePage({ params }) {
           </div>
           <PublicShareButton
             href={`/teachers/${data.id}`}
-            title={`${data.name} — Teacher portfolio`}
             label="Share portfolio"
             className="inline-flex items-center gap-2 rounded-control border border-line bg-surface px-3 py-2 text-brand-strong shadow-card transition-colors hover:bg-surface"
           />
@@ -209,7 +195,7 @@ export default async function TeacherPublicProfilePage({ params }) {
                   <li key={school.id} className="flex flex-wrap items-start justify-between gap-3 py-4 first:pt-0 last:pb-0">
                     <div className="min-w-0">
                       <p className="font-semibold text-ink">{school.schoolName}</p>
-                      <p className="mt-1 text-sm text-muted">{[school.designation, school.employmentType, school.period].filter(Boolean).join(" · ")}</p>
+                      <p className="mt-1 text-sm text-muted">{[school.designation, school.employmentType].filter(Boolean).join("\u00a0· ")}&nbsp;· <AppPeriod start={school.from} end={school.until} endWords={school.status === "LEFT" ? "" : "Present"} /></p>
                     </div>
                     <span className={badge.className}>{badge.label}</span>
                   </li>

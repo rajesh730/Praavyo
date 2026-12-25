@@ -1,7 +1,7 @@
 jest.mock("next-auth/react", () => ({ useSession: jest.fn(() => ({ data: { user: { role: "TEACHER" } } })) }));
 import { renderToStaticMarkup } from "react-dom/server";
 import { gradeRangeText } from "@/lib/academics/gradeRange";
-import { ProgramStatus } from "@/components/programs/ProgramManager";
+import { ProgramStatus } from "@/components/programs/ProgramList";
 import ProgramCountdown from "@/components/programs/ProgramCountdown";
 import ExamsTab from "@/components/teacher/workspace/ExamsTab";
 
@@ -10,7 +10,8 @@ it("shortens a run of grades", () => {
   expect(gradeRangeText(grades)).toBe("Grades 1–10");
   expect(gradeRangeText(["Grade 7", "Grade 3", "Grade 2", "Grade 1"])).toBe("Grades 1–3, Grade 7");
   expect(gradeRangeText(["Nursery", "LKG", "UKG", "Grade 1"])).toBe("Nursery–Grade 1");
-  expect(gradeRangeText(["Grade 4", "Grade 5"])).toBe("Grade 4, Grade 5");
+  expect(gradeRangeText(["Grade 4", "Grade 5"])).toBe("Grades 4–5");
+  expect(gradeRangeText(["Nursery", "LKG"])).toBe("Nursery, LKG");
   expect(gradeRangeText([])).toBe("");
   expect(gradeRangeText(undefined)).toBe("");
 });

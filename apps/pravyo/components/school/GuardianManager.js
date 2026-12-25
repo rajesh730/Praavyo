@@ -3,11 +3,9 @@
 
 import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useState } from "react";
-import { Plus as FaPlus, CircleCheck as FaCheckCircle, Ban as FaBan, Eye as FaEye, Copy as FaCopy, Send as FaPaperPlane } from "lucide-react";
-import GuardianAccess from "./GuardianAccess";
-import ParentAccessPanel from "./ParentAccessPanel";
-import AssistedAccessDialog from "./AssistedAccessDialog";
-import MessageGuardianDialog from "./MessageGuardianDialog";
+import { Copy as FaCopy, Plus as FaPlus } from "lucide-react";
+import { relationshipLabel } from "./GuardianCard";
+import GuardianEntry from "./GuardianEntry";
 
 /**
  * Manage one student's guardians (§19, §20, §27).
@@ -17,10 +15,8 @@ import MessageGuardianDialog from "./MessageGuardianDialog";
  *  1. **An invitation code is shown ONCE.** It is stored hashed, so it cannot be
  *     retrieved later. The panel says so plainly and offers a copy button.
  *
- *  2. **Guardians of the same child can have different rights.** The permission
- *     checkboxes are visible on every row, not hidden behind an "advanced"
- *     disclosure, because the separated-family case (§20) is common and getting
- *     it wrong means a non-custodial parent can consent on the child's behalf.
+ *  2. **Guardians of the same child can have different rights** (§20): each has
+ *     its own "Change access".
  */
 
 const ACCESS_LEVELS = [
@@ -67,9 +63,7 @@ export default function GuardianManager({
   const [state, setState] = useState({ loading: true, error: "", data: null });
   const [inviting, setInviting] = useState(false);
   const [issuedCode, setIssuedCode] = useState(null);
-  const [assisting, setAssisting] = useState(null);
   const [prefill, setPrefill] = useState(null);
-  const [messagingGuardian, setMessagingGuardian] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -130,25 +124,6 @@ export default function GuardianManager({
 
   return (
     <div className="space-y-4">
-      <header className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="font-semibold text-ink">
-            {student.name}
-          </h2>
-          <p className="text-sm text-muted">
-            {[student.grade, (state.data.student?.iemisNumber || student.iemisNumber) && `IEMIS ${state.data.student?.iemisNumber || student.iemisNumber}`].filter(Boolean).join(" · ")}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setInviting((value) => !value)}
-          className="btn btn-primary flex items-center gap-2"
-        >
-          <FaPlus aria-hidden="true" className="h-3.5 w-3.5" />
-          {guardians.length === 0 ? "Add guardian" : "Add another guardian"}
-        </button>
-      </header>
-
       {issuedCode ? (
         <div className="rounded-card border border-success-line bg-success-soft p-4">
           <p className="text-sm font-semibold text-success">
@@ -191,12 +166,7 @@ export default function GuardianManager({
               registrationParent.email,
             ]
               .filter(Boolean)
-              .join(" · ")}
-          </p>
-          <p className="mt-2 text-xs leading-relaxed text-warning">
-            These details were entered when {student.name.split(" ")[0]} was
-            registered, but no guardian account exists yet, so this family
-            cannot use the Parent App.
+              .join("\u00a0· ")}
           </p>
           <button
             type="button"
@@ -204,9 +174,9 @@ export default function GuardianManager({
               setPrefill(registrationParent);
               setInviting(true);
             }}
-            className="btn btn-primary mt-3 w-full"
+            className="btn btn-primary mt-3 max-sm:w-full"
           >
-            Add {registrationParent.name} as guardian
+            Add as guardian
           </button>
         </section>
       ) : null}
@@ -244,26 +214,6 @@ export default function GuardianManager({
         />
       ) : null}
 
-      {messagingGuardian ? (
-        <MessageGuardianDialog
-          linkId={messagingGuardian.linkId}
-          guardianName={messagingGuardian.guardianName}
-          studentName={student.name}
-          canReply={messagingGuardian.canReply}
-          onClose={() => setMessagingGuardian(null)}
-        />
-      ) : null}
-
-      {assisting ? (
-        <AssistedAccessDialog
-          studentId={student.id}
-          studentName={student.name}
-          linkId={assisting.linkId}
-          guardianName={assisting.guardianName}
-          onClose={() => setAssisting(null)}
-        />
-      ) : null}
-
       {pendingInvitations.length > 0 ? (
         <section className="rounded-card border border-warning-line bg-warning-soft p-4">
           <h3 className="font-semibold text-warning">
@@ -290,146 +240,18 @@ export default function GuardianManager({
         </section>
       ) : null}
 
-      {guardians.length === 0 ? (
-        <div className="card border-dashed px-6 py-7 text-center">
-          <p className="font-semibold text-ink">
-            No guardians connected yet
-          </p>
-          <p className="mt-1 text-sm text-muted">
-            Invite a parent so they can follow {student.name}&apos;s journey.
-          </p>
-        </div>
-      ) : (
+      {guardians.length > 0 && (
         <ul className="space-y-3">
           {guardians.map((guardian) => (
-            <li
-              key={guardian.id}
-              className={[
-                "card p-4",
-                guardian.status === "REVOKED"
-                  ? "border-line bg-surface-2 opacity-70"
-                  : "border-line bg-surface",
-              ].join(" ")}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-semibold text-ink">
-                    {guardian.name}
-                    {guardian.isPrimaryGuardian ? (
-                      <span className="badge badge-brand ml-2 font-semibold">
-                        Primary
-                      </span>
-                    ) : null}
-                  </p>
-                  <p className="text-xs text-muted">
-                    {relationshipLabel(guardian.relationshipType)}
-                    {guardian.email ? ` · ${guardian.email}` : ""}
-                    {guardian.phone ? ` · ${guardian.phone}` : ""}
-                  </p>
-                </div>
-
-                <span
-                  className={[
-                    "badge badge-neutral flex shrink-0 items-center gap-1.5",
-                    guardian.status === "ACTIVE"
-                      ? "bg-success-soft text-success"
-                      : "bg-line text-ink",
-                  ].join(" ")}
-                >
-                  {guardian.status === "ACTIVE" ? (
-                    <FaCheckCircle aria-hidden="true" className="h-3 w-3" />
-                  ) : (
-                    <FaBan aria-hidden="true" className="h-3 w-3" />
-                  )}
-                  {guardian.status}
-                </span>
-              </div>
-
-              {/* Per-guardian permissions (§20), closed until needed. */}
-              {guardian.status === "ACTIVE" ? (
-                <GuardianAccess
-                  permissions={guardian.permissions}
-                  onChange={(change) => updateGuardian({ linkId: guardian.id, ...change })}
-                />
-              ) : null}
-
-              {/* Parent Access: card, PIN, reachability (§4, §58). */}
-              {guardian.status === "ACTIVE" ? (
-                <div className="mt-3">
-                  <ParentAccessPanel
-                    linkId={guardian.id}
-                    guardianName={guardian.name}
-                    studentName={student.name}
-                    onChanged={refresh}
-                  />
-                </div>
-              ) : null}
-
-              <div className="mt-3 flex flex-wrap justify-end gap-2">
-                {/* Message THIS guardian only. Messaging the student would
-                    reach every guardian, which is exactly wrong when the
-                    school needs a private word with one of them (§19). */}
-                {guardian.status === "ACTIVE" ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setMessagingGuardian({
-                        linkId: guardian.id,
-                        guardianName: guardian.name,
-                        canReply: guardian.permissions.canMessageSchool,
-                      })
-                    }
-                    className="btn btn-ghost flex items-center gap-2 font-semibold"
-                  >
-                    <FaPaperPlane aria-hidden="true" className="h-3.5 w-3.5" />
-                    Message
-                  </button>
-                ) : null}
-
-                {guardian.status === "ACTIVE" ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setAssisting({
-                        linkId: guardian.id,
-                        guardianName: guardian.name,
-                      })
-                    }
-                    className="btn btn-ghost flex items-center gap-2 font-semibold"
-                  >
-                    <FaEye aria-hidden="true" className="h-3.5 w-3.5" />
-                    Assisted view
-                  </button>
-                ) : null}
-
-                {guardian.status === "ACTIVE" ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateGuardian({ linkId: guardian.id, action: "REVOKE" })
-                    }
-                    // Removes THIS child only. The guardian keeps any other
-                    // children they are linked to (§44).
-                    title="Removes this child only"
-                    className="btn btn-ghost font-semibold"
-                  >
-                    Remove from {student.name.split(" ")[0]}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateGuardian({ linkId: guardian.id, action: "REACTIVATE" })
-                    }
-                    className="btn btn-ghost font-semibold"
-                  >
-                    Restore access
-                  </button>
-                )}
-              </div>
-            </li>
+            <GuardianEntry key={guardian.id} guardian={guardian} student={student} onUpdate={updateGuardian} onChanged={refresh} />
           ))}
         </ul>
+      )}
+
+      {!inviting && !(registrationParent && guardians.length === 0) && (
+        <button type="button" onClick={() => setInviting(true)} className="btn btn-secondary max-sm:w-full">
+          <FaPlus aria-hidden /> {guardians.length === 0 ? "Add a guardian" : "Add another guardian"}
+        </button>
       )}
     </div>
   );
@@ -529,24 +351,13 @@ function InviteForm({
       onSubmit={submit}
       className="card space-y-4 p-4"
     >
-      <div className="flex flex-wrap gap-2">
+      <div role="group" aria-label="How to add them" className="tabs tabs-fill">
         {[
           { key: "NEW", label: "New guardian" },
-          { key: "EXISTING", label: "Existing Parent ID" },
-          { key: "CODE", label: "Use invitation code" },
+          { key: "EXISTING", label: "Has a Parent ID" },
+          { key: "CODE", label: "Invitation code" },
         ].map((option) => (
-          <button
-            key={option.key}
-            type="button"
-            onClick={() => setMode(option.key)}
-            aria-pressed={mode === option.key}
-            className={[
-              "btn btn-ghost btn-sm font-semibold transition-colors",
-              mode === option.key
-                ? "bg-brand text-white"
-                : "bg-surface-2 text-muted",
-            ].join(" ")}
-          >
+          <button key={option.key} type="button" onClick={() => setMode(option.key)} aria-pressed={mode === option.key} className={`tab ${mode === option.key ? "is-active" : ""}`}>
             {option.label}
           </button>
         ))}
@@ -561,18 +372,13 @@ function InviteForm({
             placeholder="PRV-P-XXXXXX"
             required
           />
-          <p className="mt-1 text-xs text-muted">
-            Ask the guardian to read the Parent ID from their card. They keep
-            the same ID — no new card is needed.
-          </p>
+          <p className="mt-1 text-xs text-muted">It is on their card. They keep the same card.</p>
         </div>
       ) : null}
 
       {mode === "CODE" ? (
-        <p className="badge badge-warning text-xs">
-          Legacy flow: the guardian must register themselves and type an
-          8-character code. Prefer &quot;New guardian&quot;, which prints a card
-          and needs no email or phone.
+        <p className="text-sm text-muted">
+          They register by themselves and type an 8-letter code. &quot;New guardian&quot; is easier: it prints a card.
         </p>
       ) : null}
 
@@ -614,11 +420,7 @@ function InviteForm({
       </div>
 
       {mode === "NEW" ? (
-        <p className="badge badge-brand text-xs">
-          A phone number and email are <strong>not required</strong>. The
-          guardian signs in by scanning their printed card, or by typing the
-          Parent ID on it.
-        </p>
+        <p className="text-sm text-muted">They sign in with the printed card, so phone and email can stay empty.</p>
       ) : null}
 
       <fieldset>
@@ -629,7 +431,7 @@ function InviteForm({
           {ACCESS_LEVELS.map((level) => (
             <label
               key={level.value}
-              className="btn btn-secondary flex cursor-pointer items-start gap-3"
+              className="flex cursor-pointer items-start gap-3 rounded-control border border-line p-3"
             >
               <input
                 type="radio"
@@ -738,9 +540,3 @@ function Field({ label, ...props }) {
   );
 }
 
-function relationshipLabel(value) {
-  return String(value || "Guardian")
-    .replaceAll("_", " ")
-    .toLowerCase()
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}

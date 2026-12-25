@@ -1,110 +1,83 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { Feather, Trash2 } from "lucide-react";
+import AppDate from "@/components/common/AppDate";
+import { useNotification } from "@/components/notifications/NotificationSystem";
+import EmptyState from "@/components/shared/EmptyState";
+import PaginationControls from "@/components/shared/PaginationControls";
 import AlertBanner from "@/components/ui/AlertBanner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
-import AppDate from "@/components/common/AppDate";
-import WritingContent from "@/components/writing/WritingContent";
-import { WritingCover } from "@/components/writing/WritingMedia";
+import LoadingState from "@/components/ui/LoadingState";
+import WritingCard from "@/components/writing/WritingCard";
+import WritingReader from "@/components/writing/WritingReader";
+import { sendJson } from "@/lib/client/sendJson";
+import useAnswer from "@/lib/client/useAnswer";
 
-/** Public writing by students without a school, or by one. Praavyo can delete it. */
+export function WritingList({ items, onOpen }) {
+  return (
+    <div className="grid gap-3 md:grid-cols-2">
+      {items.map((writing) => <WritingCard key={writing.id} article={{ ...writing, authorStudent: writing.author, publishedAt: writing.postedAt }} onOpen={() => onOpen(writing)} />)}
+    </div>
+  );
+}
+
+/** Public writing by students without a school (`studentId`: by one of them). Praavyo can delete it. */
 export default function IndependentWritingList({ studentId = "", onDeleted }) {
-  const [view, setView] = useState({ page: 1 });
-  const [data, setData] = useState(null);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [deleting, setDeleting] = useState(null);
+  const { success, error: failed } = useNotification();
+  const [page, setPage] = useState(1);
+  const { answer, error, loading, again } = useAnswer(`/api/admin/student-writing?${new URLSearchParams({ page, ...(studentId && { student: studentId }) })}`);
+  const [open, setOpen] = useState(null);
+  const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const { items = [], pages = 1 } = answer?.data || {};
 
-  const load = useCallback(async () => {
-    try {
-      const response = await fetch(`/api/admin/student-writing?${new URLSearchParams(studentId ? { ...view, student: studentId } : view)}`, { cache: "no-store" });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Could not load the writing.");
-      setData(payload.data);
-      setError("");
-    } catch (failure) {
-      setError(failure.message);
-    }
-  }, [view, studentId]);
-
-  useEffect(() => {
-    // Fetching when the view changes is this screen's whole job.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
-  }, [load]);
-
-  const show = (change) => { setData(null); setNotice(""); setView(change); };
-
-  const remove = async (writing) => {
+  const remove = async () => {
     setBusy(true);
-    setError("");
-    setNotice("");
     try {
-      const response = await fetch(`/api/admin/student-writing/${writing.id}`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason }),
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Could not delete the writing.");
-      await load();
-      setNotice(payload.message);
+      const { message } = await sendJson("DELETE", `/api/admin/student-writing/${open.id}`, { reason });
+      success(message);
+      setOpen(null);
+      again();
       onDeleted?.();
-    } catch (failure) {
-      setError(failure.message);
+    } catch (refusal) {
+      failed(refusal.message);
     } finally {
       setBusy(false);
-      setDeleting(null);
+      setAsking(false);
     }
   };
 
   return (
     <div className="space-y-4">
       {error && <AlertBanner type="error" message={error} />}
-      {notice && <AlertBanner type="success" message={notice} />}
+      {!answer && !error && <LoadingState title="Loading writing" message="" />}
+      {answer && items.length === 0 && <div className="card"><EmptyState icon={Feather} title="No public writing yet" /></div>}
+      <div aria-busy={loading} className={loading ? "opacity-60" : ""}>
+        <WritingList items={items} onOpen={setOpen} />
+        <PaginationControls currentPage={page} totalPages={pages} onPageChange={setPage} />
+      </div>
 
-      {!data && !error && <p className="card p-6 text-center text-sm text-muted">Loading…</p>}
-      {data?.items.length === 0 && <p className="card p-6 text-center text-sm text-muted">No public writing yet.</p>}
-
-      {data?.items.map((writing) => {
-        return (
-          <article key={writing.id} className="card p-4">
-            <h2 className="font-semibold text-ink [overflow-wrap:anywhere]">{writing.title}</h2>
-            <p className="mt-0.5 text-sm text-muted">
-              {writing.author.name} · {writing.author.grade} · {writing.author.platformStudentId} · <AppDate value={writing.postedAt} />
-            </p>
-            <div className="mt-3 max-h-96 overflow-y-auto rounded-card bg-surface-2 p-4 [overflow-wrap:anywhere]">
-              <WritingCover coverImage={writing.coverImage} title={writing.title} className="mb-4" imageClassName="h-auto max-h-[26rem] w-full object-contain" />
-              <WritingContent content={writing.content} />
-            </div>
-            <button type="button" className="btn btn-soft-danger btn-sm mt-3" disabled={busy} onClick={() => { setReason(""); setDeleting(writing); }}>Delete</button>
-          </article>
-        );
-      })}
-
-      {data && data.pages > 1 && (
-        <div className="flex items-center justify-between gap-3 text-sm">
-          <span className="text-muted">Page {data.page} of {data.pages}</span>
-          <div className="flex gap-2">
-            <button type="button" className="btn btn-secondary btn-sm" disabled={data.page <= 1} onClick={() => show({ page: data.page - 1 })}>Previous</button>
-            <button type="button" className="btn btn-secondary btn-sm" disabled={data.page >= data.pages} onClick={() => show({ page: data.page + 1 })}>Next</button>
-          </div>
-        </div>
+      {open && (
+        <WritingReader
+          writing={open}
+          about={<>{[open.author.name, open.author.grade, open.author.platformStudentId].filter(Boolean).join("\u00a0· ")}&nbsp;· <AppDate value={open.postedAt} /></>}
+          footer={<button type="button" className="btn btn-soft-danger" onClick={() => { setReason(""); setAsking(true); }}><Trash2 aria-hidden /> Delete</button>}
+          onClose={() => setOpen(null)}
+        />
       )}
-
       <ConfirmDialog
-        open={Boolean(deleting)}
+        open={asking}
         title="Delete this writing?"
-        message={deleting ? `“${deleting.title}” is removed for everyone, and ${deleting.author.name} is told.` : ""}
+        message={open ? `“${open.title}” is removed for everyone, and ${open.author.name} is told.` : ""}
         confirmLabel="Delete"
         busy={busy}
-        onConfirm={() => remove(deleting)}
-        onClose={() => setDeleting(null)}
+        onConfirm={remove}
+        onClose={() => setAsking(false)}
       >
         <label className="mt-3 block">
-          <span className="label">Reason (optional)</span>
+          <span className="label">Reason <span className="font-normal text-muted">(optional)</span></span>
           <textarea name="delete-reason" className="input w-full" rows={3} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
         </label>
       </ConfirmDialog>

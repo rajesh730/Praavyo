@@ -1,32 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { SubjectCard } from '@/components/parent/ChildProgress';
 import { createTranslator } from '@/lib/parents/parentI18n';
+import styles from './PublishedResults.module.css';
 
 const t = createTranslator('en');
 const pick = (en) => en;
-
-/** Results | Progress, at the top of the student's Learning pages. */
-export function StudentLearningSwitch() {
-  const pathname = usePathname();
-  const tabs = [
-    { href: '/student/learning/cas', label: 'Results' },
-    { href: '/student/learning/progress', label: 'Progress' },
-  ];
-  return (
-    <nav className="tabs mb-4 w-fit" aria-label="Learning">
-      {tabs.map((tab) => (
-        <Link key={tab.href} href={tab.href} className={`tab ${pathname.startsWith(tab.href) ? 'is-active' : ''}`}
-          aria-current={pathname.startsWith(tab.href) ? 'page' : undefined}>
-          {tab.label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
 
 /**
  * The student's own progress this year, subject by subject, from the results
@@ -51,11 +31,8 @@ export default function StudentProgress() {
 
   const { loading, error, data } = state;
   return (
-    <section className="mx-auto max-w-5xl px-4 py-6">
-      <StudentLearningSwitch />
-      <header className="mb-4">
-        <h1 className="text-xl font-semibold text-ink">My progress</h1>
-      </header>
+    <section className={styles.page}>
+      <h1 className="sr-only">My progress</h1>
       {loading ? (
         <div className="h-72 animate-pulse rounded-card bg-surface-2" />
       ) : error || !data ? (

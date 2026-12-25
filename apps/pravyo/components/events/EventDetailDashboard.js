@@ -9,6 +9,8 @@ import EventInfoHeader from "./EventInfoHeader";
 import ManagementTabs from "./ManagementTabs";
 import EventManagersPanel from "./EventManagersPanel";
 import EventEditorForm from "./EventEditorForm";
+import Modal from "@/components/shared/Modal";
+import { canChangeEvent, isEventOver } from "@/lib/events/eventPage";
 import { useSession } from "next-auth/react";
 import { ArrowLeft as FaArrowLeft } from "lucide-react";
 import LoadingState from "@/components/ui/LoadingState";
@@ -51,9 +53,10 @@ function EventDetail() {
     }
   }, [searchParams]);
 
+  // Also runs whenever something changes on the server: what is on the screen
+  // stays there meanwhile, so nobody loses their place or their ticks.
   const fetchEventData = useCallback(async () => {
     try {
-      setLoading(true);
       setLoadError("");
       const res = await fetch(`/api/events/${eventId}/manage`);
       const data = await res.json().catch(() => ({}));
@@ -66,7 +69,6 @@ function EventDetail() {
         setLoadError(data.message || "Failed to load event data.");
       }
     } catch (error) {
-      setEventData(null);
       setLoadError(error.message || "Failed to load event data.");
     } finally {
       setLoading(false);
@@ -105,7 +107,7 @@ function EventDetail() {
     }, [fetchEventData])
   );
 
-  if (loading) {
+  if (loading && !eventData) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <LoadingState
@@ -135,10 +137,13 @@ function EventDetail() {
             )}
             <button
               type="button"
-              onClick={fetchEventData}
-              className="btn btn-danger font-semibold"
+              onClick={() => {
+                setLoading(true);
+                fetchEventData();
+              }}
+              className="btn btn-primary"
             >
-              Try Again
+              Try again
             </button>
           </div>
         </div>
@@ -146,8 +151,9 @@ function EventDetail() {
     );
   }
 
-  const { event, requests, capacityInfo, perSchoolBreakdown, roundsSummary, certificatesIssued } =
-    eventData;
+  const { event, requests, capacityInfo, roundsSummary, certificatesIssued } = eventData;
+  const role = session?.user?.role;
+  const independentViewer = Boolean(session?.user?.independent);
   const handleArchive = async () => {
     if (!archiveTarget) return;
     try {
@@ -201,7 +207,15 @@ function EventDetail() {
           </Link>
         </div>
       {/* Header */}
-      <EventInfoHeader event={event} capacityInfo={capacityInfo} showNextStep={session?.user?.role !== "STUDENT"} />
+      <EventInfoHeader
+        event={event}
+        // A student with no school is not told how many schools join.
+        capacityInfo={independentViewer ? { ...capacityInfo, schoolCount: 0 } : capacityInfo}
+        showNextStep={role !== "STUDENT"}
+        canChange={canChangeEvent(event, role)}
+        onEdit={() => setEditingEvent(event)}
+        onArchive={() => setArchiveTarget(event)}
+      />
 
       {/* Main Content */}
       <div className="mt-4">
@@ -217,52 +231,44 @@ function EventDetail() {
         {/* Management Tabs */}
         <ManagementTabs
           requests={requests}
-          capacityInfo={capacityInfo}
-          perSchoolBreakdown={perSchoolBreakdown}
           roundsSummary={roundsSummary}
           certificatesIssued={certificatesIssued}
           event={event}
-          currentUserRole={session?.user?.role}
-          independentViewer={Boolean(session?.user?.independent)}
-          // The manage API only serves an organiser their own events, so an
-          // organiser here runs it like the super admin runs a platform event.
-          canManagePlatformOperations={["SUPER_ADMIN", "ORGANIZER"].includes(session?.user?.role)}
+          currentUserRole={role}
+          independentViewer={independentViewer}
           activeTab={activeTab}
           setActiveTab={setActiveTab}
           onDataChange={fetchEventData}
-          onEdit={() => setEditingEvent(event)}
-          onArchive={() => setArchiveTarget(event)}
-        />
-        {event.eventScope === "SCHOOL" && (
-          <EventManagersPanel
-            // Remount when the saved list changes (another admin, realtime).
-            key={(event.assignedMentors || []).map((teacher) => String(teacher?._id || teacher)).join(",")}
-            event={event}
-            teachers={teachers}
-            canEdit={session?.user?.role === "SCHOOL_ADMIN"}
-          />
-        )}
+        >
+          {event.eventScope === "SCHOOL" && (
+            <EventManagersPanel
+              // Remount when the saved list changes (another admin, realtime).
+              key={(event.assignedMentors || []).map((teacher) => String(teacher?._id || teacher)).join(",")}
+              event={event}
+              teachers={teachers}
+              canEdit={role === "SCHOOL_ADMIN" && !isEventOver(event)}
+            />
+          )}
+        </ManagementTabs>
       </div>
       {editingEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim sm:p-4">
-          <div className="h-full w-full max-w-3xl overflow-y-auto bg-surface sm:h-auto sm:max-h-[90vh] sm:rounded-card sm:shadow-pop">
-            <EventEditorForm
-              teachers={teachers}
-              ownerMode={
-                session?.user?.role === "SUPER_ADMIN" || event.eventScope === "PLATFORM"
-                  ? "platform"
-                  : "school"
-              }
-              showFeaturedOnLanding={session?.user?.role === "SUPER_ADMIN"}
-              initialData={editingEvent}
-              onEventCreated={async () => {
-                setEditingEvent(null);
-                await fetchEventData();
-              }}
-              onCancel={() => setEditingEvent(null)}
-            />
-          </div>
-        </div>
+        <Modal bare size="lg" title="Edit event" onClose={() => setEditingEvent(null)}>
+          <EventEditorForm
+            teachers={teachers}
+            ownerMode={
+              session?.user?.role === "SUPER_ADMIN" || event.eventScope === "PLATFORM"
+                ? "platform"
+                : "school"
+            }
+            showFeaturedOnLanding={session?.user?.role === "SUPER_ADMIN"}
+            initialData={editingEvent}
+            onEventCreated={async () => {
+              setEditingEvent(null);
+              await fetchEventData();
+            }}
+            onCancel={() => setEditingEvent(null)}
+          />
+        </Modal>
       )}
       <ConfirmDialog
         open={Boolean(archiveTarget)}

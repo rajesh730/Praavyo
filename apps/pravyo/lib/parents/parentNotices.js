@@ -1,3 +1,4 @@
+import { foldRepeats } from "@/lib/notices/repeatedNotices";
 import connectDB from "@/lib/infrastructure/db";
 import Notice from "@/models/Notice";
 import NoticeReceipt from "@/models/NoticeReceipt";
@@ -147,13 +148,32 @@ export async function listNoticesForStudent({
   );
 
   return {
-    notices: notices.map((notice) =>
-      decorateNotice(notice, receiptByNotice.get(String(notice._id)))
-    ),
+    notices: withoutRepeats(notices, receiptByNotice).map(({ notice, isRead }) => {
+      const row = decorateNotice(notice, receiptByNotice.get(String(notice._id)));
+      return isRead ? { ...row, status: "COMPLETE" } : row;
+    }),
     total,
     page,
     limit,
   };
+}
+
+/**
+ * The same notice sent twice the same day stands once, read as soon as the
+ * parent opened one copy. One that asks for consent or an acknowledgement is
+ * answered on its own record, so it always stands alone.
+ */
+export function withoutRepeats(notices, receiptByNotice) {
+  return foldRepeats(
+    notices.map((notice) => ({
+      notice,
+      title: notice.title,
+      message: notice.content,
+      publishedAt: notice.publishedAt,
+      needsAnswer: Boolean(notice.requiresConsent || notice.requiresAcknowledgement),
+      isRead: noticeStatus(notice, receiptByNotice.get(String(notice._id))).key === "COMPLETE",
+    }))
+  );
 }
 
 /**
@@ -413,7 +433,8 @@ export async function countOutstandingNotices({ parentId, student }) {
   await connectDB();
 
   const notices = await Notice.find(buildNoticeQuery(student))
-    .select("requiresAcknowledgement requiresConsent priority type")
+    // The words and the day: a repeated notice counts once, as it is listed.
+    .select("title content publishedAt requiresAcknowledgement requiresConsent priority type")
     .lean();
 
   if (notices.length === 0) {
@@ -435,7 +456,8 @@ export async function countOutstandingNotices({ parentId, student }) {
   let actionRequired = 0;
   let unread = 0;
 
-  notices.forEach((notice) => {
+  withoutRepeats(notices, receiptByNotice).forEach(({ notice, isRead }) => {
+    if (isRead) return;
     const status = noticeStatus(notice, receiptByNotice.get(String(notice._id)));
     if (status.key === "ACTION_REQUIRED") actionRequired += 1;
     else if (status.key === "NEEDS_ATTENTION") unread += 1;

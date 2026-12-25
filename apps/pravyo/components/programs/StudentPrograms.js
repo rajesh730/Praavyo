@@ -83,7 +83,7 @@ export default function StudentPrograms() {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-ink">{performance.title}</span>
                     <span className="block text-xs text-muted">
-                      {performance.performanceType === "GROUP" ? "Group" : "Solo"} · {performance.performerCount} student{performance.performerCount === 1 ? "" : "s"}
+                      {performance.performanceType === "GROUP" ? "Group" : "Solo"}&nbsp;· {performance.performerCount} student{performance.performerCount === 1 ? "" : "s"}
                     </span>
                   </span>
                   {performance.joined && MY_STATUS[performance.myStatus] && (

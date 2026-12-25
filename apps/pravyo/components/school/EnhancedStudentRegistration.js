@@ -463,7 +463,7 @@ const EnhancedStudentRegistration = ({ schoolId, onSuccess }) => {
           if (!loading) setDuplicateWarning(null);
         }}
         title={duplicateWarning?.details?.canConfirmDifferent ? "Possible duplicate student" : "Student already registered"}
-        panelClassName="max-w-xl"
+        size="md"
       >
         <div className="space-y-4">
           <div className="rounded-control border border-warning-line bg-warning-soft p-4 text-sm text-warning-strong">
@@ -523,34 +523,11 @@ const EnhancedStudentRegistration = ({ schoolId, onSuccess }) => {
           </div>
         </div>
       </Modal>
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1>Add student</h1>
-      <div className="grid grid-cols-3 gap-1 rounded-card bg-brand-soft p-1">
-            <button 
-                type="button"
-                aria-pressed={activeTab === "single"}
-                onClick={() => chooseTab("single")}
-                className={`btn btn-ghost font-semibold transition-colors ${activeTab === 'single' ? 'bg-brand text-white' : 'text-muted hover:bg-surface hover:text-brand-strong'}`}
-            >
-                One student
-            </button>
-            <button
-                type="button"
-                aria-pressed={activeTab === "code"}
-                onClick={() => chooseTab("code")}
-                className={`btn btn-ghost font-semibold transition-colors ${activeTab === 'code' ? 'bg-brand text-white' : 'text-muted hover:bg-surface hover:text-brand-strong'}`}
-            >
-                Has a code
-            </button>
-            <button 
-                type="button"
-                aria-pressed={activeTab === "bulk"}
-                onClick={() => chooseTab("bulk")}
-                className={`btn btn-ghost font-semibold transition-colors ${activeTab === 'bulk' ? 'bg-brand text-white' : 'text-muted hover:bg-surface hover:text-brand-strong'}`}
-            >
-                Many (CSV file)
-            </button>
-        </div>
+      <h1 className="mb-3">Add student</h1>
+      <div className="tabs tabs-fill mb-4" role="tablist" aria-label="How to add">
+        {[["single", "One student"], ["code", "With a code"], ["bulk", "CSV file"]].map(([id, name]) => (
+          <button key={id} type="button" role="tab" aria-selected={activeTab === id} onClick={() => chooseTab(id)} className="tab">{name}</button>
+        ))}
       </div>
 
       {error && (

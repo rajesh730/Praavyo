@@ -12,6 +12,9 @@ import NepaliCalendar, { dateOfIso } from './NepaliCalendar.js';
  * The value is an AD day, "YYYY-MM-DD" — what <input type="date"> gives — so
  * it saves exactly as before; only what the person sees follows their AD/BS
  * setting: "शुक्रबार, कात्तिक २०, २०८३" or "Friday, Nov 6, 2026".
+ *
+ * `className` gives it another look, for a line of text or a table cell; then
+ * it shows the date alone, which can be changed but not emptied.
  */
 export default function DatePickerField({
   value = '',
@@ -26,9 +29,11 @@ export default function DatePickerField({
   disabled = false,
   'aria-label': ariaLabel,
   align = 'left',
+  className = '',
 }) {
   const system = normalizeCalendar(calendar);
   const nepali = system === 'BS';
+  const short = Boolean(className);
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
   const popRef = useRef(null);
@@ -90,21 +95,21 @@ export default function DatePickerField({
         id={id}
         type="button"
         disabled={disabled}
-        aria-label={ariaLabel}
+        aria-label={ariaLabel && date ? `${ariaLabel}: ${formatDate(date, system)}` : ariaLabel}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className={`flex min-h-[var(--control-h)] w-full items-center gap-2 rounded-control border bg-surface px-3 text-left text-base transition-colors disabled:bg-surface-2 disabled:text-muted ${
+        className={className || `flex min-h-[var(--control-h)] w-full items-center gap-2 rounded-control border bg-surface px-3 text-left text-base transition-colors disabled:bg-surface-2 disabled:text-muted ${
           open ? 'border-brand shadow-[var(--ring)]' : 'border-line-strong hover:border-[#b8c3d3]'
         }`}
       >
-        <CalendarDays className="shrink-0 text-brand" aria-hidden />
-        <span className={`min-w-0 flex-1 truncate ${date ? 'text-ink' : 'text-subtle'}`} lang={nepali && date ? 'ne' : undefined}>
+        <CalendarDays className={`shrink-0 ${short ? 'h-3.5 w-3.5' : 'text-brand'}`} aria-hidden />
+        <span className={`min-w-0 flex-1 truncate ${short ? '' : date ? 'text-ink' : 'text-subtle'}`} lang={nepali && date ? 'ne' : undefined}>
           {date
-            ? `${formatWeekday(date, system)}, ${formatDate(date, system)}`
+            ? short ? formatDate(date, system) : `${formatWeekday(date, system)}, ${formatDate(date, system)}`
             : placeholder || (nepali ? 'मिति छान्नुहोस्' : 'Choose a date')}
         </span>
-        {clearable && date && !disabled && (
+        {clearable && !short && date && !disabled && (
           <span
             role="button"
             tabIndex={0}

@@ -2,34 +2,20 @@
 
 import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from "react";
-import { useRememberedState } from "@pravyo/ui/rememberedState";
-import { ArrowLeft, Music, Trophy } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import EventEditorForm from "./EventEditorForm";
 import SchoolOwnedEventsManager from "./SchoolOwnedEventsManager";
 import ProgramManager from "@/components/programs/ProgramManager";
 
-// School events come in two kinds: competitions (rounds, scores, winners —
-// everything below) and performance programs (Dashain, Tihar: no competition,
-// a participation certificate for each student who performs).
-const KINDS = [
-  { id: "competition", label: "Competitions", hint: "Rounds, scores and winners", icon: Trophy },
-  { id: "performance", label: "Programs", hint: "Dashain, Tihar… no competition", icon: Music },
-];
-
-const SCHOOL_TABS = [
-  { id: "hosted", label: "My School Events" },
-  { id: "create", label: "Create School Event" },
-];
-
-export default function SchoolEventWorkspace() {
+/**
+ * The school's own events: competitions (rounds, scores, winners) or, with
+ * `programs`, performances such as Dashain or Tihar (no competition, a
+ * certificate for each student who performs).
+ */
+export default function SchoolEventWorkspace({ programs = false }) {
   const [teachers, setTeachers] = useState([]);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [activeSection, setActiveSection] = useState("hosted");
-  const [kind, setKind] = useRememberedState("school-events:kind", "competition");
-  const tabs = SCHOOL_TABS;
-  const selectedSection = tabs.some((tab) => tab.id === activeSection)
-    ? activeSection
-    : tabs[0].id;
+  const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     const loadDependencies = async () => {
@@ -55,23 +41,13 @@ export default function SchoolEventWorkspace() {
     loadDependencies();
   }, []);
 
+  if (programs) return <ProgramManager mode="school" teachers={teachers} />;
+
   return (
     <div className="space-y-4">
-      {!(kind === "competition" && selectedSection === "create") && (
-        <div role="tablist" aria-label="Event kind" className="tabs tabs-fill">
-          {KINDS.map(({ id, label, hint, icon: Icon }) => (
-            <button key={id} type="button" role="tab" aria-selected={kind === id} title={hint} onClick={() => setKind(id)} className="tab">
-              <Icon aria-hidden size={18} /> {label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {kind === "performance" && <ProgramManager mode="school" teachers={teachers} />}
-
-      {kind === "competition" && selectedSection === "create" && (
+      {creating ? (
         <div className="space-y-1">
-          <button type="button" onClick={() => setActiveSection("hosted")} className="btn btn-ghost -ml-3">
+          <button type="button" onClick={() => setCreating(false)} className="btn btn-ghost -ml-3">
             <ArrowLeft aria-hidden /> School events
           </button>
           <EventEditorForm
@@ -79,17 +55,15 @@ export default function SchoolEventWorkspace() {
             ownerMode="school"
             onEventCreated={() => {
               setRefreshKey((value) => value + 1);
-              setActiveSection("hosted");
+              setCreating(false);
             }}
           />
         </div>
-      )}
-
-      {kind === "competition" && selectedSection === "hosted" && (
+      ) : (
         <SchoolOwnedEventsManager
           teachers={teachers}
           refreshKey={refreshKey}
-          onCreate={() => setActiveSection("create")}
+          onCreate={() => setCreating(true)}
           onChanged={() => setRefreshKey((value) => value + 1)}
         />
       )}

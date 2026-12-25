@@ -3,14 +3,15 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Award, BookOpen, Ellipsis, ExternalLink, Hammer, Lightbulb, Pencil, PencilLine, Plus, Sparkles, Trash2, Trophy } from "lucide-react";
+import { Award, BookOpen, Ellipsis, ExternalLink, Hammer, Lightbulb, Pencil, PencilLine, Plus, Trash2, Trophy } from "lucide-react";
 import Input from "@/components/ui/Input";
 import PublicShareButton from "@/components/public/PublicShareButton";
 import AlertBanner from "@/components/ui/AlertBanner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import ImageUploadField from "@/components/media/ImageUploadField";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
-import { formatMonthYear } from "@/lib/shared/nepaliDate";
+import DatePickerField from "@pravyo/cas/components/ui/DatePickerField";
+import AppPeriod from "@/components/common/AppPeriod";
 import { PORTFOLIO_KIND_LABELS, portfolioKindLabel } from "@/lib/portfolio/portfolioKinds";
 import { announcePortfolioChange, PORTFOLIO_CHANGED } from "@/lib/client/usePortfolioCertificates";
 import CertificatePicker from "./CertificatePicker";
@@ -67,7 +68,7 @@ export function SharePortfolio({ sharing, isTeacher = false }) {
   }
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <PublicShareButton href={`${sharing.publicPath}#portfolio`} title="My portfolio" label="Copy public link" className="btn btn-primary btn-sm inline-flex items-center gap-2" />
+      <PublicShareButton href={`${sharing.publicPath}#portfolio`} label="Copy public link" className="btn btn-primary btn-sm inline-flex items-center gap-2" />
       <p className="text-sm text-muted">Your profile is public, so everyone can see this.</p>
     </div>
   );
@@ -79,7 +80,7 @@ export function TrustBadge({ entry }) {
     return <span className="badge badge-success text-xs">Verified</span>;
   }
   if (entry.verification?.status === "REQUESTED") {
-    return <span className="badge badge-warning text-xs">Self-added · waiting for verification</span>;
+    return <span className="badge badge-warning text-xs">Self-added&nbsp;· waiting for verification</span>;
   }
   return <span className="badge badge-neutral text-xs">Self-added</span>;
 }
@@ -202,26 +203,17 @@ export default function MyPortfolio({ role = "STUDENT", withoutSchool = false })
     }
   };
 
-  const period = (entry) => {
-    const start = formatMonthYear(entry.startDate, calendar);
-    const end = formatMonthYear(entry.endDate, calendar);
-    if (start && end && start !== end) return `${start} – ${end}`;
-    return start || end;
-  };
-
   const isTeacher = role === "TEACHER";
   const fields = form ? portfolioFields(form) : null;
 
   return (
     <section className="card overflow-hidden">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line-strong p-4">
-        <div className="min-w-0">
-          <h2 className="flex items-center gap-2 font-semibold text-ink">
-            <Sparkles className="text-brand-strong" aria-hidden /> {isTeacher ? "Professional portfolio" : "My Portfolio"}
-          </h2>
+      {!form && !adding && (
+        <div className="flex flex-wrap gap-2 border-b border-line-strong p-4">
+          <button type="button" onClick={() => { setAdding("choose"); setNotice(""); }} className="btn btn-primary btn-sm inline-flex items-center gap-1.5"><Plus aria-hidden size={16} /> Add to my portfolio</button>
+          {entries?.length > 0 && <a href="/portfolio/export" className="btn btn-secondary btn-sm inline-flex items-center gap-1.5">Export</a>}
         </div>
-        {!form && !adding && <div className="flex flex-wrap gap-2"><a href="/portfolio/export" className="btn btn-secondary btn-sm inline-flex items-center gap-1.5">Export</a><button type="button" onClick={() => { setAdding("choose"); setNotice(""); }} className="btn btn-primary btn-sm inline-flex items-center gap-1.5"><Plus aria-hidden size={16} /> Add to my portfolio</button></div>}
-      </div>
+      )}
 
       <div className="space-y-3 p-4">
         {error && <AlertBanner type="error" title="Portfolio" message={error} />}
@@ -287,8 +279,13 @@ export default function MyPortfolio({ role = "STUDENT", withoutSchool = false })
                 placeholder={fields.example} />
               {fields.organisationLabel && <Input label={`${fields.organisationLabel} (optional)`} name="portfolio-organisation" value={form.organisation} onChange={field("organisation")}
                 maxLength={120} disabled={busy} />}
-              {fields.shows("startDate") && <Input label={fields.period ? "From (optional)" : "When (optional)"} name="portfolio-start" type="date" value={form.startDate} onChange={field("startDate")} disabled={busy} />}
-              {fields.shows("endDate") && <Input label="To (optional)" name="portfolio-end" type="date" value={form.endDate} onChange={field("endDate")} disabled={busy} />}
+              {[["startDate", fields.period ? "From (optional)" : "When (optional)", { max: form.endDate }], ["endDate", "To (optional)", { min: form.startDate }]].map(([key, words, limits]) => fields.shows(key) && (
+                <div key={key}>
+                  <label htmlFor={`portfolio-${key}`} className="label">{words}</label>
+                  <DatePickerField id={`portfolio-${key}`} value={form[key]} calendar={calendar} yearsBack={60} disabled={busy} {...limits}
+                    onChange={(day) => setForm((current) => ({ ...current, [key]: day }))} />
+                </div>
+              ))}
               {fields.shows("link") && <Input label="Web link (optional)" name="portfolio-link" type="url" value={form.link} onChange={field("link")} maxLength={300}
                 disabled={busy} placeholder="https://" />}
               {fields.shows("videoUrl") && <Input label="Video link (optional)" name="portfolio-video" type="url" value={form.videoUrl} onChange={field("videoUrl")} maxLength={300}
@@ -312,7 +309,6 @@ export default function MyPortfolio({ role = "STUDENT", withoutSchool = false })
                   <ImageUploadField
                     purpose="PORTFOLIO_IMAGE"
                     label="Add a photo"
-                    hint=""
                     value={null}
                     onChange={(asset) => asset && setForm((current) => ({ ...current, media: [...(current.media || []), asset] }))}
                   />
@@ -361,7 +357,7 @@ export default function MyPortfolio({ role = "STUDENT", withoutSchool = false })
                       <TrustBadge entry={entry} />
                     </div>
                     <p className="mt-1.5 font-semibold text-ink">{entry.title}</p>
-                    <p className="text-sm text-muted">{[entry.organisation, period(entry)].filter(Boolean).join(" · ")}</p>
+                    <p className="text-sm text-muted">{entry.organisation}{entry.organisation && (entry.startDate || entry.endDate) ? "\u00a0· " : ""}<AppPeriod start={entry.startDate} end={entry.endDate} /></p>
                   </div>
                   <div className="flex shrink-0 gap-1.5">
                     <button type="button" onClick={() => openEdit(entry)} className="btn btn-ghost btn-sm" aria-label={`Edit ${entry.title}`}>

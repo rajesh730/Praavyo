@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth/authOptions";
 import DashboardLayout from "@/components/layout/DashboardLayout";
+import SettingsTabs from "@/components/navigation/SettingsTabs";
 import PageHeader from "@/components/ui/PageHeader";
 import PermissionsSection from "@/components/notifications/PermissionsSection";
 import ChangePasswordCard from "@/components/teacher/workspace/ChangePasswordCard";
@@ -24,13 +24,7 @@ export default async function TeacherSettingsPage({ searchParams }) {
   return (
     <DashboardLayout>
       <PageHeader title="Settings" />
-      <nav aria-label="Settings" className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-        {tabs.map(([id, label]) => (
-          <Link key={id} href={`${TEACHER_SETTINGS_PATH}?tab=${id}`} aria-current={active === id ? "page" : undefined} className={`btn ${active === id ? "btn-primary" : "btn-secondary"}`}>
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <SettingsTabs tabs={tabs} active={active} hrefOf={(id) => `${TEACHER_SETTINGS_PATH}?tab=${id}`} />
       <div className="max-w-2xl">
         {active === "personal" && <TeacherProfilePart part="personal" />}
         {active === "security" && (

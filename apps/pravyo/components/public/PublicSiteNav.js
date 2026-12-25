@@ -9,11 +9,7 @@ import MobileTabBar from "@/components/public/MobileTabBar";
 import InstallAppButton from "@pravyo/ui/installApp";
 import useIsFramed from "@/lib/client/useIsFramed";
 
-export default function PublicSiteNav({
-  active = "home",
-  searchPlaceholder = "Search students, schools…",
-  searchAction = "/search",
-}) {
+export default function PublicSiteNav({ active = "home" }) {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   // Shown inside a signed-in dashboard's viewer (DashboardLinkProvider): the
@@ -77,14 +73,14 @@ export default function PublicSiteNav({
 
           {/* Desktop search */}
           <form
-            action={searchAction}
+            action="/search"
             className="hidden h-[var(--control-h)] max-w-md flex-1 items-center gap-2.5 rounded-control border border-line-strong bg-surface-2 px-3 text-sm text-muted transition-colors focus-within:border-brand focus-within:bg-surface focus-within:shadow-[var(--ring)] xl:flex"
           >
             <FaSearch className="shrink-0 text-muted" />
             <input
               name="q"
               type="search"
-              placeholder={searchPlaceholder}
+              placeholder="Search students, schools…"
               className="min-h-0 min-w-0 flex-1 border-0 bg-transparent p-0 shadow-none focus:shadow-none"
             />
           </form>
@@ -106,15 +102,9 @@ export default function PublicSiteNav({
           {/* Navigation trigger for screens where the public sidebar is hidden */}
           <div className="ml-auto flex items-center gap-2 xl:hidden">
             <InstallAppButton />
-            {/* Compact search pill */}
-            <form
-              action={searchAction}
-              className="btn-icon btn-ghost sm:hidden"
-            >
-              <button type="submit" aria-label="Search">
-                <FaSearch className="text-sm" />
-              </button>
-            </form>
+            <Link href="/search" aria-label="Search" className="btn-icon btn-ghost">
+              <FaSearch aria-hidden />
+            </Link>
 
             {/* Hamburger */}
             <button

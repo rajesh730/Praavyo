@@ -69,7 +69,7 @@ export function TeacherSchools({ schools }) {
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="font-semibold text-ink">{entry.schoolName}</p>
-                <p className="text-sm text-muted">{[entry.designation || "Teacher", period(entry)].filter(Boolean).join(" · ")}</p>
+                <p className="text-sm text-muted">{[entry.designation || "Teacher", period(entry)].filter(Boolean).join("\u00a0· ")}</p>
               </div>
               <span className={badge.className}>{badge.label}</span>
             </div>
@@ -80,7 +80,7 @@ export function TeacherSchools({ schools }) {
                     key={`${role.grade}-${role.type}-${role.subject}-${index}`}
                     className={role.type === "CLASS_TEACHER" ? "badge badge-brand text-xs" : "badge badge-neutral text-xs"}
                   >
-                    {role.type === "CLASS_TEACHER" ? `Class teacher · ${role.grade}` : [role.grade, role.subject].filter(Boolean).join(" · ")}
+                    {role.type === "CLASS_TEACHER" ? `Class teacher\u00a0· ${role.grade}` : [role.grade, role.subject].filter(Boolean).join("\u00a0· ")}
                   </span>
                 ))}
               </div>

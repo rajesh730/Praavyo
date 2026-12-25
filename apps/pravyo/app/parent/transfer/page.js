@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useParentApp } from "@/components/parent/ParentAppContext";
 import SchoolLogoMark from "@/components/public/SchoolLogoMark";
 import { formatParentDate } from "@/lib/parents/parentFormat";
+import { askConfirm } from "@pravyo/ui/dialogs";
+import { TransferSteps } from "./TransferSteps";
 
 /**
  * Moving the selected child to another school, in three steps the parent can
@@ -73,6 +75,26 @@ export default function ParentTransferPage() {
     }
   };
 
+  const cancelTransfer = async () => {
+    const sure = await askConfirm({
+      title: t("transfer.cancelConfirm"),
+      message: t("transfer.cancelNote"),
+      confirmLabel: t("transfer.cancel"),
+      cancelLabel: t("transfer.keep"),
+    });
+    if (sure) await run("PATCH", { action: "cancel" }, t("transfer.cancelled"));
+  };
+
+  const chooseSchool = async (school) => {
+    const sure = await askConfirm({
+      title: t("transfer.chooseConfirm", { school: school.name }),
+      confirmLabel: t("transfer.choose"),
+      cancelLabel: t("common.cancel"),
+      tone: "info",
+    });
+    if (sure) await run("PATCH", { action: "choose_school", toSchool: school.id }, t("transfer.chosen", { school: school.name }));
+  };
+
   return (
     <div className="space-y-4">
       <div>
@@ -94,7 +116,7 @@ export default function ParentTransferPage() {
         <p className="rounded-card bg-danger-soft px-4 py-3 text-sm text-danger">{state.error}</p>
       ) : (
         <>
-          <Steps step={step} t={t} />
+          <TransferSteps step={step} t={t} />
 
           {/* ---- what to do now ---- */}
           {!transfer && (
@@ -119,7 +141,7 @@ export default function ParentTransferPage() {
             <StatusCard
               title={t("transfer.waitingRelease")}
               text={t("transfer.waitingReleaseText", { school: transfer.fromSchool?.name || "" })}
-              onCancel={() => window.confirm(t("transfer.cancelConfirm")) && run("PATCH", { action: "cancel" }, t("transfer.cancelled"))}
+              onCancel={cancelTransfer}
               busy={busy}
               t={t}
             />
@@ -143,14 +165,11 @@ export default function ParentTransferPage() {
                 schools={data?.schools || []}
                 busy={busy}
                 t={t}
-                onChoose={(school) =>
-                  window.confirm(t("transfer.chooseConfirm", { school: school.name })) &&
-                  run("PATCH", { action: "choose_school", toSchool: school.id }, t("transfer.chosen", { school: school.name }))
-                }
+                onChoose={chooseSchool}
               />
               <div className="border-t border-line pt-3">
                 <button type="button" disabled={busy} className="btn btn-ghost btn-sm text-danger"
-                  onClick={() => window.confirm(t("transfer.cancelConfirm")) && run("PATCH", { action: "cancel" }, t("transfer.cancelled"))}>
+                  onClick={cancelTransfer}>
                   {t("transfer.cancel")}
                 </button>
               </div>
@@ -162,37 +181,16 @@ export default function ParentTransferPage() {
               title={t("transfer.waitingAdmission", { school: transfer.toSchool?.name || "" })}
               text={t("transfer.waitingAdmissionText")}
               code={transfer.transferCode}
-              onCancel={() => window.confirm(t("transfer.cancelConfirm")) && run("PATCH", { action: "cancel" }, t("transfer.cancelled"))}
+              onCancel={cancelTransfer}
               busy={busy}
               t={t}
             />
           )}
 
-          {(data?.history || []).length > 0 && <History rows={data.history} t={t} />}
+          {(data?.history || []).length > 0 && <TransferHistory rows={data.history} t={t} />}
         </>
       )}
     </div>
-  );
-}
-
-function Steps({ step, t }) {
-  const items = [t("transfer.step1"), t("transfer.step2"), t("transfer.step3")];
-  return (
-    <ol className="grid grid-cols-3 gap-2">
-      {items.map((label, index) => {
-        const n = index + 1;
-        const done = step > n;
-        const active = step === n;
-        return (
-          <li key={label} className={`rounded-card border p-2.5 text-center text-xs font-semibold sm:text-sm ${active ? "border-brand bg-brand-soft text-brand-strong" : done ? "border-success-line bg-success-soft text-success" : "border-line bg-surface text-muted"}`}>
-            <span className={`mx-auto mb-1 grid h-6 w-6 place-items-center rounded-full text-xs ${active ? "bg-brand text-white" : done ? "bg-success text-white" : "bg-surface-2 text-muted"}`}>
-              {done ? <Check aria-hidden size={13} /> : n}
-            </span>
-            {label}
-          </li>
-        );
-      })}
-    </ol>
   );
 }
 
@@ -279,7 +277,7 @@ function SchoolPicker({ schools, busy, onChoose, t }) {
 
 const RESULT_TONE = { COMPLETED: "text-success", APPROVED: "text-success", REJECTED: "text-danger", CANCELLED: "text-muted" };
 
-function History({ rows, t }) {
+export function TransferHistory({ rows, t }) {
   const { preferences } = useParentApp();
   return (
     <section className="card p-4">
@@ -288,7 +286,7 @@ function History({ rows, t }) {
         {rows.map((row) => (
           <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
             <span className="min-w-0 text-ink">
-              {row.fromSchool?.name || "—"} → {row.toSchool?.name || "—"}
+              {[row.fromSchool?.name, row.toSchool?.name].filter(Boolean).join(" → ")}
               {row.decisionReason ? <span className="block text-xs text-muted">{row.decisionReason}</span> : null}
             </span>
             <span className="text-right text-xs">

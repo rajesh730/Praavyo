@@ -2,31 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { signIn, useSession } from "next-auth/react";
-import { signOutAndForgetDevice } from "@pravyo/ui/signOutDevice";
 import Link from "next/link";
 import { readJson } from "@/lib/client/readJson";
 import useHydrated from "@/lib/client/useHydrated";
-import AuthShell, { AuthSessionPanel } from "@/components/auth/AuthShell";
-import Button, { ButtonLink } from "@/components/ui/Button";
+import AlreadySignedIn from "@/components/auth/AlreadySignedIn";
+import AuthShell from "@/components/auth/AuthShell";
+import Button from "@/components/ui/Button";
 import Input, { PasswordInput } from "@/components/ui/Input";
 import AlertBanner from "@/components/ui/AlertBanner";
-
-const AUTH_LINKS = [
-  { href: "/events", label: "Events" },
-  // Back to "who is signing in?" rather than straight to the staff form — a
-  // student who lands here by mistake is more likely to be a parent.
-  { href: "/login", label: "Not a student?" },
-];
-
-function destinationForRole(role) {
-  const destinations = {
-    STUDENT: "/student/dashboard",
-    SUPER_ADMIN: "/admin/dashboard",
-    SCHOOL_ADMIN: "/school/dashboard",
-    TEACHER: "/teacher/dashboard",
-  };
-  return destinations[role] || "/";
-}
 
 export default function StudentLogin() {
   const [username, setUsername] = useState("");
@@ -75,42 +58,11 @@ export default function StudentLogin() {
     }
   };
 
-  if (status === "authenticated") {
-    return (
-      <AuthShell
-        links={AUTH_LINKS}
-        title="Already signed in"
-        description="Sign out first to log in as a student on this device, or continue with the current account."
-      >
-        <AuthSessionPanel
-          role={String(session?.user?.role || "").replaceAll("_", " ")}
-          name={session?.user?.name}
-          email={session?.user?.email}
-        />
-        <div className="mt-4 space-y-3">
-          <ButtonLink
-            fullWidth
-            href={destinationForRole(session?.user?.role)}
-          >
-            Continue with this account
-          </ButtonLink>
-          <Button
-            fullWidth
-            variant="secondary"
-            onClick={() => signOutAndForgetDevice({ callbackUrl: "/login" })}
-          >
-            Sign out and log in as student
-          </Button>
-        </div>
-      </AuthShell>
-    );
-  }
+  if (status === "authenticated") return <AlreadySignedIn user={session?.user} />;
 
   return (
     <AuthShell
-      links={AUTH_LINKS}
-      title="Student portal"
-      description="One sign-in for every student. Your account stays the same if you change school."
+      title="Student sign in"
       footer={
         <div className="space-y-2 text-center text-sm text-muted">
           {canJoin && (
@@ -126,7 +78,9 @@ export default function StudentLogin() {
               Forgot your password?
             </Link>
           </p>
-          <p>If your school gave you your login, its office can help you sign in.</p>
+          <p>
+            <Link href="/login" className="font-semibold text-brand hover:underline">← Not a student? Choose again</Link>
+          </p>
         </div>
       }
     >
@@ -144,7 +98,6 @@ export default function StudentLogin() {
           type="text"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          placeholder="Enter any one of them"
           required
           disabled={loading}
           autoComplete="username"
@@ -154,7 +107,7 @@ export default function StudentLogin() {
           aria-describedby="iemis-hint"
         />
         <p id="iemis-hint" className="-mt-2 text-xs text-muted">
-          Your IEMIS number is printed on your report card. Your old username still works for now.
+          Your IEMIS number is on your report card. Your old username still works.
         </p>
         <PasswordInput
           label="Password"
@@ -164,7 +117,6 @@ export default function StudentLogin() {
           onChange={(e) => setPassword(e.target.value)}
           showPassword={showPassword}
           onToggleShow={() => setShowPassword((v) => !v)}
-          placeholder="Enter your password"
           required
           disabled={loading}
           autoComplete="current-password"
@@ -174,14 +126,6 @@ export default function StudentLogin() {
         </Button>
       </form>
 
-      <div className="mt-5 text-center">
-        <Link
-          href="/login"
-          className="text-sm font-semibold text-brand hover:underline"
-        >
-          School or admin login
-        </Link>
-      </div>
     </AuthShell>
   );
 }

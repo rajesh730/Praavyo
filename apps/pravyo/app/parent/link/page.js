@@ -53,7 +53,7 @@ export default function ParentLinkPage() {
     <main className="flex min-h-screen flex-col justify-center bg-surface-2 px-5 py-7">
       <div className="mx-auto w-full max-w-sm">
         <div className="mb-5 text-center">
-          <p className="text-2xl" aria-hidden="true">
+          <p className="flex justify-center text-2xl" aria-hidden="true">
             <Glyph emoji="🔗" />
           </p>
           <h1 className="mt-3 font-semibold text-ink">

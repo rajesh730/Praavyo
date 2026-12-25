@@ -86,14 +86,14 @@ export default function PortfolioVerification({ entry, role = "STUDENT", onChang
       <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-success">
         <BadgeCheck aria-hidden size={14} />
         Verified by {verification.decidedByName || "the issuer"}
-        {verification.decidedAt ? ` · ${formatDate(verification.decidedAt, calendar)}` : ""}
+        {verification.decidedAt ? `\u00a0· ${formatDate(verification.decidedAt, calendar)}` : ""}
       </p>
     );
   }
 
   const asked = verification.method === "TEACHER"
     ? [verification.teacherName, verification.schoolName].filter(Boolean).join(", ")
-    : [verification.issuerName, verification.issuerEmail].filter(Boolean).join(" · ");
+    : [verification.issuerName, verification.issuerEmail].filter(Boolean).join("\u00a0· ");
 
   return (
     <div className="mt-2 space-y-2">

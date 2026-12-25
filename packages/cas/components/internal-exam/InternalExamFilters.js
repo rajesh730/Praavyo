@@ -54,6 +54,7 @@ export function InternalExamFilterBar({ filters, t, showExam = true, withSection
   // The school can create an exam right from the picker (teachers cannot).
   const canCreate = showExam && actor?.role === 'SCHOOL_ADMIN' && api.audience === 'school' && Boolean(grade && academicYear?.id);
   const [creating, setCreating] = useState(false);
+  const showSection = withSection && sections.length > 0;
 
   function chooseExam(value) {
     if (value === CREATE_EXAM) setCreating(true);
@@ -81,7 +82,7 @@ export function InternalExamFilterBar({ filters, t, showExam = true, withSection
           }}
         />
       )}
-      <div className="grid grid-cols-2 items-end gap-3 lg:grid-cols-4">
+      <div className={`grid grid-cols-2 items-end gap-3 ${showSection ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
         <Field label={t('Academic year', 'शैक्षिक वर्ष')}>
           <Select value={academicYear?.id || ''} onChange={(event) => { setYearId(event.target.value); setExam(''); }}>
             {(years || []).map((year) => <option key={year.id} value={year.id}>{year.label}</option>)}
@@ -93,16 +94,16 @@ export function InternalExamFilterBar({ filters, t, showExam = true, withSection
             {grades.map((item) => <option key={item} value={item}>{item}</option>)}
           </Select>
         </Field>
-        {withSection && (
+        {showSection && (
           <Field label={t('Section', 'सेक्सन')}>
-            <Select value={section} onChange={(event) => setSection(event.target.value)} disabled={!sections.length}>
-              <option value="">{sections.length ? t('All sections', 'सबै सेक्सन') : t('No sections', 'सेक्सन छैन')}</option>
+            <Select value={section} onChange={(event) => setSection(event.target.value)}>
+              <option value="">{t('All sections', 'सबै सेक्सन')}</option>
               {sections.map((item) => <option key={item} value={item}>{item}</option>)}
             </Select>
           </Field>
         )}
         {showExam && (
-          <Field label={t('Exam', 'परीक्षा')}>
+          <Field label={t('Exam', 'परीक्षा')} className={showSection ? '' : 'max-lg:col-span-2'}>
             <Select value={exam?.id || ''} onChange={(event) => chooseExam(event.target.value)} disabled={!exams.length && !canCreate}>
               {!exams.length && <option value="">{t('No exams yet', 'परीक्षा छैन')}</option>}
               {exams.map((item) => <option key={item.id} value={item.id}>{item.name}{item.published ? ` (${t('published', 'प्रकाशित')})` : ''}</option>)}

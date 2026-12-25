@@ -59,7 +59,7 @@ export default function TeacherCertificates({ emptyMessage = '' }) {
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold text-ink">{certificate.title}</p>
               <p className="truncate text-xs text-muted">
-                Training{certificate.duration ? ` · ${certificate.duration}` : ''}{certificate.schoolName ? ` · ${certificate.schoolName}` : ''}
+                Training{certificate.duration ? `\u00a0· ${certificate.duration}` : ''}{certificate.schoolName ? `\u00a0· ${certificate.schoolName}` : ''}
               </p>
             </div>
             <AddToPortfolioButton id={certificate.id} portfolio={portfolio} />

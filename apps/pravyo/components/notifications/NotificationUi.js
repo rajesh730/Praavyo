@@ -1,6 +1,7 @@
 "use client";
 
 import { BookOpen as FaBookOpen, Megaphone as FaBullhorn, CalendarDays as FaCalendarAlt, MessageSquareText as FaCommentDots, ArrowLeftRight as FaExchangeAlt, Inbox, Presentation as FaPresentation, School as FaSchool, Trophy as FaTrophy } from "lucide-react";
+import { formatDate } from "@/lib/shared/nepaliDate";
 
 // Per-type visual identity (icon + colored avatar) so each category is instantly
 // scannable, the way Instagram/Facebook colour-code notification kinds.
@@ -51,7 +52,7 @@ export const NOTIFICATION_TYPES = {
     circle: "bg-success-soft text-success",
   },
   GENERAL: {
-    label: "Platform",
+    label: "Praavyo",
     Icon: FaBullhorn,
     circle: "bg-surface-2 text-muted",
   },
@@ -66,8 +67,9 @@ export function getNotificationType(noticeType) {
   return NOTIFICATION_TYPES[noticeType] || NOTIFICATION_TYPES.SCHOOL;
 }
 
-// Compact relative time ("now", "5m", "3h", "2d", "1w") falling back to a date.
-export function formatRelativeTime(value) {
+// Compact relative time ("now", "5m", "3h", "2d", "1w") falling back to a date
+// in the reader's calendar.
+export function formatRelativeTime(value, calendar) {
   if (!value) return "";
   const then = new Date(value).getTime();
   if (!Number.isFinite(then)) return "";
@@ -83,11 +85,7 @@ export function formatRelativeTime(value) {
   if (day < 7) return `${day}d`;
   const wk = Math.floor(day / 7);
   if (wk < 5) return `${wk}w`;
-  return new Date(value).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  return formatDate(value, calendar);
 }
 
 // Buckets the feed into Today / This Week / Earlier sections (FB-style).
@@ -118,33 +116,7 @@ export function groupNotificationsByTime(notifications = []) {
   ].filter((group) => group.items.length > 0);
 }
 
-// ── Legacy exports (still used by the full notices pages) ─────────────────────
-
-export function getNotificationTypeLabel(noticeType, { detailed = false } = {}) {
-  if (noticeType === "EVENT") return detailed ? "Event Notice" : "Event";
-  if (noticeType === "MAGAZINE") return detailed ? "Magazine Notice" : "Magazine";
-  if (noticeType === "ACHIEVEMENT") return detailed ? "Achievement" : "Achievement";
-  if (noticeType === "TRANSFER") return detailed ? "Transfer Notice" : "Transfer";
-  if (noticeType === "TRAINING") return detailed ? "Training" : "Training";
-  if (noticeType === "INQUIRY") return "Inquiry";
-  if (noticeType === "GENERAL") return detailed ? "Platform Notice" : "Platform";
-  return detailed ? "School Notice" : "School";
+/** What a notice is about, in one word. */
+export function getNotificationTypeLabel(noticeType) {
+  return getNotificationType(noticeType).label;
 }
-
-export function NotificationTypeBadge({ noticeType, detailed = false }) {
-  return (
-    <span className="badge badge-brand inline-flex">
-      {getNotificationTypeLabel(noticeType, { detailed })}
-    </span>
-  );
-}
-
-export function NotificationNewBadge({ isRead }) {
-  if (isRead) return null;
-  return (
-    <span className="badge badge-danger inline-flex font-semibold">
-      New
-    </span>
-  );
-}
-

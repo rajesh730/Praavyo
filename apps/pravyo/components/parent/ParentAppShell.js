@@ -13,6 +13,15 @@ import styles from "./ParentDesign.module.css";
 import InstallAppButton from "@pravyo/ui/installApp";
 import DevicePushBanner from "@/components/notifications/DevicePushBanner";
 
+/** Whose page this is. Home and the child switcher name the child themselves. */
+export function ParentBrand({ atHome, childList, selectedChild }) {
+  const child = !atHome && childList.length === 1 ? selectedChild : null;
+  return <Link href="/parent" className={styles.brand} data-app={!child}>
+    <strong>{child?.name || "Praavyo"}</strong>
+    {child?.school?.name && <span>{child.school.name}</span>}
+  </Link>;
+}
+
 export default function ParentAppShell({ children }) {
   const { loading, error, needsChildLink, selectedChildId, childList, selectedChild, simpleMode, t, reload, badges } = useParentApp();
   const pathname = usePathname();
@@ -51,9 +60,7 @@ export default function ParentAppShell({ children }) {
       <div className={styles.workspace}>
         <header ref={headerRef} className={`${styles.header} cas-print-hide`}>
           <div className={styles.toolbar}>
-            <Link href="/parent" className={styles.brand}>
-              <strong>Praavyo</strong><span>{t("home.parentSpace")}</span>
-            </Link>
+            <ParentBrand atHome={pathname === "/parent"} childList={childList} selectedChild={selectedChild} />
             <div className={styles.tools}>
               <InstallAppButton />
               <ParentNotificationBell />
@@ -69,16 +76,13 @@ export default function ParentAppShell({ children }) {
             </div>
           </div>
           <ChildSwitcher />
-          {childList.length === 1 && pathname !== "/parent" && selectedChild && <div className={styles.singleContext}>
-            <span>{selectedChild.name}</span><small>{selectedChild.school?.name}</small>
-          </div>}
         </header>
         <main id="parent-content" tabIndex={-1} className={styles.main}>
           {/* Remount child-specific pages immediately, so old data/drafts never
               remain under a newly selected child's name while requests load. */}
           <div key={selectedChildId} className={styles.content}>
-            {/* Asks to turn on phone notifications (hidden on shared phones). */}
-            {pathname !== "/parent/settings" && <DevicePushBanner role="PARENT" t={t} />}
+            {/* Keeps this phone's alerts working; asks to turn them on, on Home. */}
+            {pathname !== "/parent/settings" && <DevicePushBanner role="PARENT" t={t} quiet={pathname !== "/parent"} />}
             {children}
           </div>
         </main>

@@ -66,7 +66,7 @@ export default function ReportCardImagesPanel({ logoUrl = "", imageUrl = "" }) {
           <p className="mt-2 text-xs text-muted">
             Change it under{" "}
             <Link href="/school/dashboard?tab=showcase" className="font-semibold text-brand hover:underline">
-              Showcase profile
+              School Profile
             </Link>
             .
           </p>

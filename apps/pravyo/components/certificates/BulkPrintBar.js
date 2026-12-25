@@ -6,9 +6,11 @@ import {
   answerPdfRequest,
   downloadSheets,
 } from "@pravyo/cas/lib/client/pdfDownload";
+import { showMessage } from "@pravyo/ui/dialogs";
 
 // The unscaled sheets, so each PDF page is full A4 whatever the screen width.
 const sheets = () => document.querySelectorAll(".certificate-viewport-inner");
+const tellFailure = (error) => showMessage({ title: "The PDF could not be made", message: error.message });
 
 export default function BulkPrintBar({
   count,
@@ -21,9 +23,7 @@ export default function BulkPrintBar({
   useEffect(() => {
     if (!autoDownload || answeredRef.current) return;
     answeredRef.current = true;
-    answerPdfRequest(sheets(), fileName).catch((error) =>
-      window.alert(error.message)
-    );
+    answerPdfRequest(sheets(), fileName).catch(tellFailure);
   }, [autoDownload, fileName]);
 
   const download = async () => {
@@ -31,7 +31,7 @@ export default function BulkPrintBar({
     try {
       await downloadSheets(sheets(), fileName);
     } catch (error) {
-      window.alert(error.message);
+      tellFailure(error);
     } finally {
       setDownloading(false);
     }

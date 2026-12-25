@@ -35,7 +35,7 @@ export const TOPIC_CATALOGUE = [
   { topic: "TRANSPORT", emoji: "🚌", labelKey: "messages.topicTransport", defaultLabel: "Transport" },
   { topic: "FEES", emoji: "💳", labelKey: "messages.topicFees", defaultLabel: "Fees / Accounts" },
   { topic: "ADMINISTRATION", emoji: "🏫", labelKey: "messages.topicAdministration", defaultLabel: "Administration" },
-  { topic: "WELLBEING", emoji: "❤️", labelKey: "messages.topicWellbeing", defaultLabel: "Student Wellbeing" },
+  { topic: "WELLBEING", emoji: "❤️", labelKey: "messages.topicWellbeing", defaultLabel: "Student wellbeing" },
   { topic: "OTHER", emoji: "❓", labelKey: "messages.topicOther", defaultLabel: "Other" },
 ];
 

@@ -33,6 +33,8 @@ export function isResultOut(achievement) {
 
 /** Achievements are prizes; taking part only gives a certificate. */
 export const isPrize = (achievement) => (achievement?.placement || "PARTICIPANT") !== "PARTICIPANT";
+/** The same rule for a database search. */
+export const ONLY_PRIZES = { placement: { $nin: ["PARTICIPANT", "", null] } };
 
 /**
  * Training statuses the public site shows (/trainings, /trainings/[id]).

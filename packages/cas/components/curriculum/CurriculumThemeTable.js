@@ -1,11 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Pen as FaPen, Plus as FaPlus, Save as FaSave, Trash2 as FaTrash } from 'lucide-react';
-import { Alert, Badge, Button, Field, Input } from '../ui/Kit.js';
+import { askConfirm } from '@pravyo/ui/dialogs';
+import OptionsMenu from '@pravyo/ui/optionsMenu';
+import useIsPhone from '@pravyo/ui/useIsPhone';
+import { ChevronDown, Pen as FaPen, Plus as FaPlus, Save as FaSave, Trash2 as FaTrash } from 'lucide-react';
+import { Alert, Button, Field, Input } from '../ui/Kit.js';
 import { useCas } from '../layout/CasLayout.js';
 import {
-  AssessmentAreaCell, BookColgroup, BookHead, ToolsCell, bookEntries, bookLanguage, joinEntries,
+  AssessmentAreaCell, BookColgroup, BookHead, ToolsCell, bookEntries, bookLanguage, joinEntries, rowTools,
 } from '../book/BookTableParts.js';
 
 const TEXT_FIELDS = ['titleEn', 'titleNe'];
@@ -71,11 +74,13 @@ const savedShape = (draft) =>
   });
 
 /**
- * One theme on the Curriculum screen, drawn as the assessment book itself.
+ * One theme on the Curriculum screen: a closed row until it is opened.
  *
- * Saved: read-only, identical to the book a teacher fills in. Editing: every
- * cell the school owns is open — name, hours, rows added, reworded or deleted — and nothing is
- * written until "Save changes", which commits the whole theme at once.
+ * Opened on a computer it is the assessment book itself, identical to the one
+ * a teacher fills in; on a phone the same rows stand under each other. While
+ * editing, every cell the school owns is open (name, hours, rows added,
+ * reworded or deleted) and nothing is written until "Save changes", which
+ * commits the whole theme at once.
  */
 export default function CurriculumThemeTable({
   subject,
@@ -88,6 +93,7 @@ export default function CurriculumThemeTable({
   onSave,
   onDeleteTheme,
 }) {
+  const isPhone = useIsPhone();
   const { lang, label, number, pick } = bookLanguage(useCas().lang);
   const [editing, setEditing] = useState(() => canEdit && startEditing);
   const [draft, setDraft] = useState(() => {
@@ -95,11 +101,19 @@ export default function CurriculumThemeTable({
     if (startEditing && initial.rows.length === 0) initial.rows.push(blankRow());
     return initial;
   });
-  const [focusKey, setFocusKey] = useState(null);
+  const [open, setOpen] = useState(startEditing);
+  // The row whose box takes the cursor: the first one of a theme just added.
+  const [focusKey, setFocusKey] = useState(() => (startEditing ? draft.rows[0]?.key : null));
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const dirty = editing && savedShape(draft) !== savedShape(makeDraft(theme, rows));
   const shownRows = editing ? draft.rows : rows;
+  const facts = [
+    rows.length
+      ? t(`${rows.length} outcome${rows.length === 1 ? '' : 's'}`, `${number(rows.length)} उपलब्धि`)
+      : t('No outcomes yet', 'सिकाइ उपलब्धि छैन'),
+    theme.workingHours != null && t(`${theme.workingHours} working hours`, `${number(theme.workingHours)} कार्य घण्टा`),
+  ].filter(Boolean).join('\u00a0· ');
   const columns = editing ? 9 : 8;
   const themeTitle = pick(theme.titleEn, theme.titleNe);
 
@@ -117,14 +131,20 @@ export default function CurriculumThemeTable({
     const next = makeDraft(theme, rows);
     if (next.rows.length === 0) next.rows.push(blankRow());
     setDraft(next);
-    setFocusKey(null);
+    setFocusKey(rows.length ? null : next.rows[0].key);
     setError('');
     setNotice('');
+    setOpen(true);
     setEditing(true);
   }
 
-  function cancel() {
-    if (dirty && !window.confirm(t('Discard your unsaved changes?', 'सुरक्षित नगरिएका परिवर्तन हटाउने?'))) return;
+  async function cancel() {
+    if (dirty && !(await askConfirm({
+      title: t('Discard your unsaved changes?', 'सुरक्षित नगरिएका परिवर्तन हटाउने?'),
+      confirmLabel: t('Discard', 'हटाउनुहोस्'),
+      cancelLabel: t('Keep editing', 'सम्पादन जारी राख्नुहोस्'),
+      tone: 'warning',
+    }))) return;
     setEditing(false);
     setError('');
   }
@@ -178,10 +198,12 @@ export default function CurriculumThemeTable({
       return;
     }
     const removed = rows.filter((row) => !keptRows.some((kept) => kept.id === row.id));
-    if (removed.length && !window.confirm(t(
-      `Save and delete ${removed.length} row(s)? Rows with recorded scores are archived instead.`,
-      `${removed.length} पङ्क्ति मेटेर सुरक्षित गर्ने? अङ्कन भइसकेका पङ्क्ति सङ्ग्रहमा राखिन्छन्।`,
-    ))) return;
+    if (removed.length && !(await askConfirm({
+      title: t(`Save and delete ${removed.length} row${removed.length === 1 ? '' : 's'}?`, `${removed.length} पङ्क्ति मेटेर सुरक्षित गर्ने?`),
+      message: t('Rows that already have scores are archived instead.', 'अङ्कन भइसकेका पङ्क्ति सङ्ग्रहमा राखिन्छन्।'),
+      confirmLabel: t('Save and delete', 'मेटेर सुरक्षित गर्नुहोस्'),
+      cancelLabel: t('Cancel', 'रद्द गर्नुहोस्'),
+    }))) return;
 
     const hours = String(draft.workingHours).trim();
     const result = await onSave(theme, {
@@ -205,8 +227,8 @@ export default function CurriculumThemeTable({
   function cell(row, key, props) {
     return (
       <textarea
-        className="input cas-book-input cas-book-field"
-        rows={3}
+        className={isPhone ? 'input' : 'input cas-book-input cas-book-field'}
+        rows={isPhone ? 2 : 3}
         value={row[key]}
         disabled={pending}
         onChange={(event) => patchRow(row.key, { [key]: event.target.value })}
@@ -218,17 +240,18 @@ export default function CurriculumThemeTable({
   /** Assessment areas or tools: as many English/Nepali pairs as the outcome needs. */
   function entryEditor(row, rowIndex, list, { noun, add, placeholderEn, placeholderNe }) {
     const entries = row[list];
+    const field = isPhone ? 'input col-start-1' : 'input cas-book-input cas-book-field';
     return (
-      <div className="cas-book-editor">
+      <div className={isPhone ? 'space-y-2' : 'cas-book-editor'}>
         {entries.map((entry, index) => {
           const which = t(
             `Row ${rowIndex + 1} ${noun} ${index + 1}`,
             `पङ्क्ति ${rowIndex + 1} ${noun} ${index + 1}`,
           );
           return (
-            <div key={index} className="cas-book-entry">
+            <div key={index} className={isPhone ? 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 gap-y-1.5' : 'cas-book-entry'}>
               <input
-                className="input cas-book-input cas-book-field"
+                className={field}
                 lang="en"
                 maxLength={200}
                 value={entry.en}
@@ -238,7 +261,7 @@ export default function CurriculumThemeTable({
                 onChange={(event) => patchEntry(row, list, index, { en: event.target.value.replace(/\n/g, ' ') })}
               />
               <input
-                className="input cas-book-input cas-book-field"
+                className={field}
                 lang="ne"
                 maxLength={200}
                 value={entry.ne}
@@ -250,7 +273,7 @@ export default function CurriculumThemeTable({
               {(entries.length > 1 || entry.en || entry.ne) && (
                 <button
                   type="button"
-                  className="cas-book-entry-remove"
+                  className={isPhone ? 'btn-icon col-start-2 row-span-2 row-start-1 text-muted' : 'cas-book-entry-remove'}
                   disabled={pending}
                   onClick={() => removeEntry(row, list, index)}
                 >
@@ -263,7 +286,7 @@ export default function CurriculumThemeTable({
         })}
         <button
           type="button"
-          className="cas-book-entry-add"
+          className={isPhone ? 'btn btn-soft btn-sm' : 'cas-book-entry-add'}
           disabled={pending || entries.length >= 10}
           onClick={() => addEntry(row, list)}
         >
@@ -273,58 +296,118 @@ export default function CurriculumThemeTable({
     );
   }
 
-  const saveButtons = (
+  const outcomeCells = (row, index) => (
     <>
-      <Button variant="ghost" disabled={pending} onClick={cancel}>
-        {t('Cancel', 'रद्द')}
-      </Button>
-      <Button type="submit" disabled={pending}>
-        <FaSave aria-hidden="true" />
-        {pending ? t('Saving...', 'सुरक्षित हुँदै...') : t('Save changes', 'परिवर्तन सुरक्षित गर्नुहोस्')}
-      </Button>
+      {cell(row, 'titleEn', {
+        lang: 'en',
+        maxLength: 1000,
+        placeholder: t('Learning outcome in English', 'सिकाइ उपलब्धि (अङ्ग्रेजी)'),
+        'aria-label': t(`Row ${index + 1} learning outcome in English`, `पङ्क्ति ${index + 1} सिकाइ उपलब्धि (अङ्ग्रेजी)`),
+        autoFocus: row.key === focusKey,
+      })}
+      {cell(row, 'titleNe', {
+        lang: 'ne',
+        maxLength: 1000,
+        placeholder: t('Learning outcome in Nepali', 'सिकाइ उपलब्धि (नेपाली)'),
+        'aria-label': t(`Row ${index + 1} learning outcome in Nepali`, `पङ्क्ति ${index + 1} सिकाइ उपलब्धि (नेपाली)`),
+      })}
+      {row.scored && (
+        <span className={isPhone ? 'block text-xs font-semibold text-warning' : 'cas-book-secondary cas-book-scored'}>
+          {t('Has recorded scores', 'अङ्कन भइसकेको')}
+        </span>
+      )}
     </>
   );
+  const areaEditor = (row, index) => entryEditor(row, index, 'aspects', {
+    noun: t('area', 'पक्ष'),
+    add: t('Add area', 'पक्ष थप्नुहोस्'),
+    placeholderEn: t('In English, e.g. Listening', 'अङ्ग्रेजीमा, जस्तै: Listening'),
+    placeholderNe: t('In Nepali', 'नेपालीमा, जस्तै: सुनाइ'),
+  });
+  const toolEditor = (row, index) => entryEditor(row, index, 'tools', {
+    noun: t('tool', 'साधन'),
+    add: t('Add tool', 'साधन थप्नुहोस्'),
+    placeholderEn: t('In English, e.g. Observation', 'अङ्ग्रेजीमा, जस्तै: Observation'),
+    placeholderNe: t('In Nepali', 'नेपालीमा, जस्तै: अवलोकन'),
+  });
+  const deleteLabel = (index) => t(`Delete row ${index + 1}`, `पङ्क्ति ${index + 1} मेट्नुहोस्`);
 
-  return (
-    <form className={`cas-book-theme ${editing ? 'cas-book-theme-editing' : ''}`} onSubmit={save}>
-      <div className="cas-book-theme-bar">
-        <div>
-          <Badge tone={editing ? 'info' : 'neutral'}>
-            {editing ? t('Editing', 'सम्पादन हुँदै') : t('Saved', 'सुरक्षित')}
-          </Badge>
-          <Badge tone="neutral">
-            {shownRows.length} {t('rows', 'पङ्क्ति')}
-          </Badge>
-        </div>
-        {canEdit && (
-          <div>
-            {editing ? (
-              <>
-                <Button variant="ghost" disabled={pending} onClick={() => onDeleteTheme(theme)}>
-                  <FaTrash className="" /> {t('Delete theme', 'थिम मेट्नुहोस्')}
-                </Button>
-                {saveButtons}
-              </>
-            ) : (
-              <>
-                {/* Delete is offered without entering Edit, so a school can
-                    remove a theme it does not want (asks first; a theme with
-                    recorded marks is archived, not deleted). */}
-                <Button variant="ghost" className="text-danger" disabled={pending} onClick={() => onDeleteTheme(theme)}>
-                  <FaTrash className="" /> {t('Delete theme', 'थिम मेट्नुहोस्')}
-                </Button>
-                <Button variant="secondary" disabled={pending} onClick={startEdit}>
-                  <FaPen className="" /> {t('Edit', 'सम्पादन')}
-                </Button>
-              </>
-            )}
-          </div>
-        )}
-      </div>
+  const book = () => (
+    <div
+      className="cas-book-scroll"
+      tabIndex={0}
+      role="region"
+      aria-label={t(
+        'Theme learning outcomes; scroll horizontally for all columns',
+        'थिमका सिकाइ उपलब्धि; सबै स्तम्भ हेर्न दायाँ-बायाँ सार्नुहोस्',
+      )}
+    >
+      <table className="cas-book-table" lang={lang}>
+        <caption className="sr-only">
+          {pick(subject.titleEn, subject.titleNe)} — {themeTitle}
+        </caption>
+        <BookColgroup withActions={editing} />
+        <BookHead
+          label={label}
+          withActions={editing}
+          actionsLabel={t('Row actions', 'पङ्क्ति कार्य')}
+        />
+        <tbody>
+          {shownRows.map((row, index) => (
+            <tr key={editing ? row.key : row.id} className={editing ? 'cas-book-row-editing' : ''}>
+              <td className="cas-book-serial">{number(index + 1)}.</td>
+              {editing ? (
+                <>
+                  <td><div className="cas-book-editor">{outcomeCells(row, index)}</div></td>
+                  <td>{areaEditor(row, index)}</td>
+                  <td>{toolEditor(row, index)}</td>
+                </>
+              ) : (
+                <>
+                  <th scope="row" className="cas-book-outcome">
+                    {pick(row.titleEn, row.titleNe)}
+                  </th>
+                  <td>
+                    <AssessmentAreaCell row={row} label={label} number={number} pick={pick} />
+                  </td>
+                  <td><ToolsCell row={row} pick={pick} /></td>
+                </>
+              )}
+              <ScoreCells />
+              {editing && (
+                <td>
+                  <div className="cas-book-row-actions">
+                    <button type="button" disabled={pending} onClick={() => deleteRow(row.key)}>
+                      <FaTrash aria-hidden="true" />
+                      <span className="sr-only">{deleteLabel(index)}</span>
+                    </button>
+                  </div>
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colSpan={3}>
+              {label('Total learning outcomes', 'जम्मा सिकाइ उपलब्धि सङ्ख्या')} ={' '}
+              {number(shownRows.length)} ({label('theme full marks', 'थिमगत पूर्णाङ्क')} ={' '}
+              {number(shownRows.length)} × {number(4)} = {number(shownRows.length * 4)})
+            </td>
+            <th colSpan={4} scope="row">{label('Total obtained', 'जम्मा प्राप्ताङ्क')}</th>
+            <td className="cas-book-total">—</td>
+            {columns > 8 && <td colSpan={columns - 8} />}
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  );
 
-      {editing ? (
+  if (editing) {
+    return (
+      <form className="min-w-0 bg-brand-soft p-3 sm:p-4" onSubmit={save}>
         <div className="grid gap-x-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,9rem)]">
-          <Field label={`${label('Theme', 'थिम')} ${number(theme.sequence || 1)} · ${t('Name', 'नाम')}`} required>
+          <Field label={`${label('Theme', 'थिम')} ${number(theme.sequence || 1)}\u00a0· ${t('Name', 'नाम')}`} required>
             <Input
               value={draft.titleEn}
               maxLength={200}
@@ -355,159 +438,113 @@ export default function CurriculumThemeTable({
             />
           </Field>
         </div>
-      ) : (
-        <div className="cas-book-heading" lang={lang}>
-          <h2>
-            {label('Theme', 'थिम')} {number(theme.sequence || 1)} : {themeTitle}
-          </h2>
-          {theme.workingHours != null && (
-            <span>
-              {label('Working hours', 'कार्य घण्टा')} : {number(theme.workingHours)}
-            </span>
-          )}
-        </div>
-      )}
-      {editing && (
-        <p className="cas-book-date-note">
-          {t(
-            'Nothing is saved until you click Save changes. Scores already recorded on a row stay with it when you reword it; deleting a scored row archives it.',
-            '“परिवर्तन सुरक्षित गर्नुहोस्” नथिचेसम्म केही सुरक्षित हुँदैन। पङ्क्ति परिवर्तन गर्दा भइसकेको अङ्कन त्यही पङ्क्तिमा रहन्छ; अङ्कन भएको पङ्क्ति मेट्दा सङ्ग्रहमा राखिन्छ।',
-          )}
-        </p>
-      )}
 
-      <div
-        className="cas-book-scroll"
-        tabIndex={0}
-        role="region"
-        aria-label={t(
-          'Theme learning outcomes; scroll horizontally for all columns',
-          'थिमका सिकाइ उपलब्धि; सबै स्तम्भ हेर्न दायाँ-बायाँ सार्नुहोस्',
-        )}
-      >
-        <table className="cas-book-table" lang={lang}>
-          <caption className="sr-only">
-            {pick(subject.titleEn, subject.titleNe)} — {themeTitle}
-          </caption>
-          <BookColgroup withActions={editing} />
-          <BookHead
-            label={label}
-            withActions={editing}
-            actionsLabel={t('Row actions', 'पङ्क्ति कार्य')}
-          />
-          <tbody>
-            {shownRows.map((row, index) => (
-              <tr key={editing ? row.key : row.id} className={editing ? 'cas-book-row-editing' : ''}>
-                <td className="cas-book-serial">{number(index + 1)}.</td>
-                {editing ? (
-                  <>
-                    <td>
-                      <div className="cas-book-editor">
-                        {cell(row, 'titleEn', {
-                          lang: 'en',
-                          maxLength: 1000,
-                          placeholder: t('Learning outcome in English', 'सिकाइ उपलब्धि (अङ्ग्रेजी)'),
-                          'aria-label': t(`Row ${index + 1} learning outcome in English`, `पङ्क्ति ${index + 1} सिकाइ उपलब्धि (अङ्ग्रेजी)`),
-                          autoFocus: row.key === focusKey,
-                        })}
-                        {cell(row, 'titleNe', {
-                          lang: 'ne',
-                          maxLength: 1000,
-                          placeholder: t('Learning outcome in Nepali', 'सिकाइ उपलब्धि (नेपाली)'),
-                          'aria-label': t(`Row ${index + 1} learning outcome in Nepali`, `पङ्क्ति ${index + 1} सिकाइ उपलब्धि (नेपाली)`),
-                        })}
-                        {row.scored && (
-                          <span className="cas-book-secondary cas-book-scored">
-                            {t('Has recorded scores', 'अङ्कन भइसकेको')}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td>
-                      {entryEditor(row, index, 'aspects', {
-                        noun: t('area', 'पक्ष'),
-                        add: t('Add area', 'पक्ष थप्नुहोस्'),
-                        placeholderEn: t('In English, e.g. Listening', 'अङ्ग्रेजीमा, जस्तै: Listening'),
-                        placeholderNe: t('In Nepali', 'नेपालीमा, जस्तै: सुनाइ'),
-                      })}
-                    </td>
-                    <td>
-                      {entryEditor(row, index, 'tools', {
-                        noun: t('tool', 'साधन'),
-                        add: t('Add tool', 'साधन थप्नुहोस्'),
-                        placeholderEn: t('In English, e.g. Observation', 'अङ्ग्रेजीमा, जस्तै: Observation'),
-                        placeholderNe: t('In Nepali', 'नेपालीमा, जस्तै: अवलोकन'),
-                      })}
-                    </td>
-                  </>
-                ) : (
-                  <>
-                    <th scope="row" className="cas-book-outcome">
-                      {pick(row.titleEn, row.titleNe)}
-                    </th>
-                    <td>
-                      <AssessmentAreaCell row={row} label={label} number={number} pick={pick} />
-                    </td>
-                    <td><ToolsCell row={row} pick={pick} /></td>
-                  </>
-                )}
-                <ScoreCells />
-                {editing && (
-                  <td>
-                    <div className="cas-book-row-actions">
-                      <button type="button" disabled={pending} onClick={() => deleteRow(row.key)}>
-                        <FaTrash aria-hidden="true" />
-                        <span className="sr-only">
-                          {t(`Delete row ${index + 1}`, `पङ्क्ति ${index + 1} मेट्नुहोस्`)}
-                        </span>
-                      </button>
-                    </div>
-                  </td>
-                )}
-              </tr>
+        {isPhone ? (
+          <ol className="m-0 list-none space-y-3 p-0">
+            {draft.rows.map((row, index) => (
+              <li key={row.key} className="rounded-card border border-line bg-surface p-3">
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <span className="font-semibold text-ink">{number(index + 1)}. {t('Learning outcome', 'सिकाइ उपलब्धि')}</span>
+                  <button type="button" className="btn-icon text-muted" disabled={pending} aria-label={deleteLabel(index)} onClick={() => deleteRow(row.key)}>
+                    <FaTrash aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="space-y-2">{outcomeCells(row, index)}</div>
+                <p className="label mt-3">{t('Assessment areas', 'परीक्षण गर्ने पक्ष')}</p>
+                {areaEditor(row, index)}
+                <p className="label mt-3">{t('Tools', 'साधन')}</p>
+                {toolEditor(row, index)}
+              </li>
             ))}
-            {shownRows.length === 0 && (
-              <tr>
-                <td colSpan={columns} className="cas-book-serial">
-                  {t(
-                    'No learning-outcome rows yet. Click Edit to add rows.',
-                    'सिकाइ उपलब्धि पङ्क्ति छैन। पङ्क्ति थप्न “सम्पादन” थिच्नुहोस्।',
-                  )}
-                </td>
-              </tr>
-            )}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td colSpan={3}>
-                {label('Total learning outcomes', 'जम्मा सिकाइ उपलब्धि सङ्ख्या')} ={' '}
-                {number(shownRows.length)} ({label('theme full marks', 'थिमगत पूर्णाङ्क')} ={' '}
-                {number(shownRows.length)} × {number(4)} = {number(shownRows.length * 4)})
-              </td>
-              <th colSpan={4} scope="row">{label('Total obtained', 'जम्मा प्राप्ताङ्क')}</th>
-              <td className="cas-book-total">—</td>
-              {columns > 8 && <td colSpan={columns - 8} />}
-            </tr>
-          </tfoot>
-        </table>
+          </ol>
+        ) : book()}
+
+        <Button variant="secondary" className="mt-3" disabled={pending} onClick={addRow}>
+          <FaPlus aria-hidden="true" /> {t('Add row', 'पङ्क्ति थप्नुहोस्')}
+        </Button>
+        {error && <div className="mt-3"><Alert tone="danger">{error}</Alert></div>}
+        <div className="action-bar mt-3 lg:justify-end">
+          <Button variant="secondary" disabled={pending} onClick={cancel}>
+            {t('Cancel', 'रद्द')}
+          </Button>
+          <Button type="submit" className="flex-1 lg:flex-none" disabled={pending}>
+            <FaSave aria-hidden="true" />
+            {pending ? t('Saving...', 'सुरक्षित हुँदै...') : t('Save changes', 'परिवर्तन सुरक्षित गर्नुहोस्')}
+          </Button>
+        </div>
+      </form>
+    );
+  }
+
+  return (
+    <div className="min-w-0">
+      <div className="flex items-center gap-1 pr-2">
+        <button
+          type="button"
+          aria-expanded={open}
+          className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left"
+          onClick={() => { setOpen(!open); setNotice(''); }}
+        >
+          <span className="min-w-0 flex-1" lang={lang}>
+            <span className="block font-semibold text-ink">
+              {label('Theme', 'थिम')} {number(theme.sequence || 1)} : {themeTitle}
+            </span>
+            <span className="mt-0.5 block text-sm text-muted">{facts}</span>
+          </span>
+          <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+        </button>
+        {canEdit && (
+          <OptionsMenu
+            label={t(`Options for ${themeTitle}`, `${themeTitle} का विकल्प`)}
+            title={themeTitle}
+            options={[
+              { label: t('Edit theme', 'थिम सम्पादन'), icon: FaPen, disabled: pending, onSelect: startEdit },
+              // Asks first; a theme with recorded marks is archived, not deleted.
+              { label: t('Delete theme', 'थिम मेट्नुहोस्'), icon: FaTrash, danger: true, disabled: pending, onSelect: () => onDeleteTheme(theme) },
+            ]}
+          />
+        )}
       </div>
-
-      {error && <Alert tone="danger">{error}</Alert>}
-      {notice && !editing && <Alert tone="success">{notice}</Alert>}
-
-      {canEdit && editing && (
-        <div className="cas-book-theme-footer">
-          <div>
-            <Button variant="secondary" disabled={pending} onClick={addRow}>
-              <FaPlus className="" /> {t('Add row', 'पङ्क्ति थप्नुहोस्')}
+      {notice && <div className="px-4"><Alert tone="success">{notice}</Alert></div>}
+      {open && (rows.length === 0 ? (
+        canEdit && (
+          <div className="px-4 pb-4">
+            <Button variant="secondary" disabled={pending} onClick={startEdit}>
+              <FaPlus aria-hidden="true" /> {t('Add outcomes', 'सिकाइ उपलब्धि थप्नुहोस्')}
             </Button>
           </div>
-          <div>
-            {saveButtons}
-          </div>
-        </div>
-      )}
-    </form>
+        )
+      ) : isPhone ? (
+        <CurriculumOutcomes rows={rows} lang={lang} />
+      ) : (
+        <div className="px-4 pb-4">{book()}</div>
+      ))}
+    </div>
+  );
+}
+
+/** The same rows on a phone: what is learned, then how it is assessed. */
+export function CurriculumOutcomes({ rows, lang }) {
+  const { label, number, pick } = bookLanguage(lang);
+  return (
+    <ol lang={lang} className="m-0 list-none divide-y divide-line border-t border-line bg-surface-2 p-0">
+      {rows.map((row, index) => {
+        const areas = bookEntries(row.assessmentAspect, row.assessmentAspectNe).map((entry) => pick(entry.en, entry.ne));
+        const tools = rowTools(row, pick);
+        return (
+          <li key={row.id} className="px-4 py-3 text-sm">
+            <p className="text-ink">{number(index + 1)}. {pick(row.titleEn, row.titleNe)}</p>
+            <div className="mt-0.5 text-xs text-muted">
+              {/* A row without areas prints the book's own level descriptions. */}
+              {areas.length > 0
+                ? <p>{areas.join(', ')}</p>
+                : (row.descriptors?.length > 0 || row.indicators?.length > 0) && <AssessmentAreaCell row={row} label={label} number={number} pick={pick} />}
+              {tools.length > 0 && <p>{label('Tools', 'साधन')}: {tools.join(', ')}</p>}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 

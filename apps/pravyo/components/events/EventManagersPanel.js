@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { UserPlus, UsersRound, X } from "lucide-react";
+import { UserPlus, X } from "lucide-react";
+import { askConfirm } from "@pravyo/ui/dialogs";
 
 /**
  * Who runs a school event. The school adds or removes teachers here at any
  * point in the event's life — each change saves immediately — and every
  * teacher listed gets Manage Event on their own dashboard. Teachers see the
- * same list read-only, so they know who they are running it with.
+ * same list read-only, so they know who they are running it with; it is not
+ * there for a reader when nobody is named.
  */
 export default function EventManagersPanel({ event, teachers = [], canEdit, onChanged }) {
   const [managers, setManagers] = useState(() =>
@@ -46,22 +48,17 @@ export default function EventManagersPanel({ event, teachers = [], canEdit, onCh
     if (teacherId) save([...assignedIds, teacherId]);
   };
 
-  const remove = (teacher) => {
-    if (!window.confirm(`Remove ${teacher.name} from managing this event?\n\nThey lose the Manage Event button straight away. You can add them back at any time.`)) return;
+  const remove = async (teacher) => {
+    if (!(await askConfirm({ title: `Remove ${teacher.name} from this event?`, message: "They can no longer manage it. You can add them back at any time.", confirmLabel: "Remove" }))) return;
     save([...assignedIds].filter((id) => id !== teacher._id));
   };
 
+  if (!canEdit && managers.length === 0) return null;
   return (
-    <section className="card mb-5 p-4">
-      <div className="flex items-center gap-2">
-        <UsersRound aria-hidden className="text-brand" />
-        <h2 className="font-semibold text-ink">Teachers managing this event</h2>
-      </div>
-      <p className="mt-1 text-sm text-muted">They run rounds, participants and results from their own dashboard.</p>
+    <section className="card p-4">
+      <h2 className="text-base">Teachers managing this event</h2>
 
-      {managers.length === 0 ? (
-        <p className="mt-3 text-sm text-muted">No teacher yet. Only the school admin manages it.</p>
-      ) : (
+      {managers.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-2">
           {managers.map((teacher) => (
             <li key={teacher._id} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 py-1 pl-3 pr-1 text-sm text-ink">
@@ -99,7 +96,7 @@ export default function EventManagersPanel({ event, teachers = [], canEdit, onCh
             </option>
             {available.map((teacher) => (
               <option key={teacher._id} value={String(teacher._id)}>
-                {teacher.name}{teacher.designation ? ` · ${teacher.designation}` : ""}
+                {teacher.name}{teacher.designation ? `\u00a0· ${teacher.designation}` : ""}
               </option>
             ))}
           </select>

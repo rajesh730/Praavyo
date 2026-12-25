@@ -6,9 +6,9 @@ import { Presentation, Trophy } from "lucide-react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 
 /**
- * Platform Events holds two kinds of Praavyo events: competitions (rounds,
- * results) and trainings (courses Praavyo runs at schools). This switch sits
- * at the top of both the super admin's and the school's Platform Events.
+ * The super admin's Platform Events: competitions (rounds, results) and
+ * trainings (courses Praavyo runs at schools). A school has both in the tabs
+ * of its Events screen.
  * `?kind=trainings` in the URL (a training notification's link) opens that kind.
  */
 export default function PlatformEventsKindSwitch({ storageKey, competitions, trainings }) {

@@ -4,10 +4,10 @@ import { readJson } from "@/lib/client/readJson";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { signIn, signOut, useSession } from "next-auth/react";
-import { signOutAndForgetDevice } from "@pravyo/ui/signOutDevice";
 import Link from "next/link";
-import AuthShell, { AuthSessionPanel } from "@/components/auth/AuthShell";
-import Button, { ButtonLink } from "@/components/ui/Button";
+import AlreadySignedIn from "@/components/auth/AlreadySignedIn";
+import AuthShell from "@/components/auth/AuthShell";
+import Button from "@/components/ui/Button";
 import Input, { PasswordInput } from "@/components/ui/Input";
 import AlertBanner from "@/components/ui/AlertBanner";
 import useHydrated from "@/lib/client/useHydrated";
@@ -15,23 +15,7 @@ import RoleChooser from "./RoleChooser";
 import QrCardScanner from "@/components/parent/QrCardScanner";
 import { readTeacherCard, readTeacherCardToken } from "@/lib/teachers/teacherCard";
 import { authErrorMessage } from "@/lib/auth/authErrorMessage";
-
-const AUTH_LINKS = [
-  { href: "/events", label: "Events" },
-  { href: "/schools", label: "Schools" },
-];
-
-function destinationForRole(role) {
-  const destinations = {
-    SUPER_ADMIN: "/admin/dashboard",
-    SCHOOL_ADMIN: "/school/dashboard",
-    TEACHER: "/teacher/dashboard",
-    STUDENT: "/student/dashboard",
-    PARENT: "/parent",
-    ORGANIZER: "/organizer/dashboard",
-  };
-  return destinations[role] || "/school/dashboard";
-}
+import { homeOfRole } from "@/lib/auth/roleHome";
 
 export default function LoginPage() {
   return (
@@ -81,7 +65,7 @@ function LoginContent() {
   // This card's teacher is already signed in on this phone: just go in.
   const alreadyIn = Boolean(cardToken) && status === "authenticated" && sameCardTeacher;
   useEffect(() => {
-    if (alreadyIn) window.location.replace(destinationForRole("TEACHER"));
+    if (alreadyIn) window.location.replace(homeOfRole("TEACHER"));
   }, [alreadyIn]);
 
   const finishSignIn = async (credentials) => {
@@ -109,7 +93,7 @@ function LoginContent() {
       const sessionData = await readJson(sessionRes);
 
       if (sessionData?.user) {
-        window.location.assign(destinationForRole(sessionData.user.role));
+        window.location.assign(homeOfRole(sessionData.user.role));
       } else {
         window.location.assign("/school/dashboard");
       }
@@ -137,7 +121,7 @@ function LoginContent() {
   const handleCardPhoto = (raw) => {
     const card = readTeacherCard(raw);
     if (!card) {
-      setError("That QR code is not a Pravyo teacher card.");
+      setError("That QR code is not a Praavyo teacher card.");
       return;
     }
     if (card.card) {
@@ -152,34 +136,7 @@ function LoginContent() {
   if (staleSession || alreadyIn) return null;
 
   if (status === "authenticated") {
-    return (
-      <AuthShell
-        links={AUTH_LINKS}
-        title="Already signed in"
-        description="This browser already has an active session. Sign out first to use another account, or continue with the current one."
-      >
-        <AuthSessionPanel
-          role={String(session?.user?.role || "").replaceAll("_", " ")}
-          name={session?.user?.name}
-          email={session?.user?.email}
-        />
-        <div className="mt-4 space-y-3">
-          <ButtonLink
-            fullWidth
-            href={destinationForRole(session?.user?.role)}
-          >
-            Continue with this account
-          </ButtonLink>
-          <Button
-            fullWidth
-            variant="secondary"
-            onClick={() => signOutAndForgetDevice({ callbackUrl: "/login" })}
-          >
-            Sign out and use another account
-          </Button>
-        </div>
-      </AuthShell>
-    );
+    return <AlreadySignedIn user={session?.user} />;
   }
 
   // Everyone lands here first. Sending a parent straight to an email/password
@@ -187,9 +144,7 @@ function LoginContent() {
   if (!showStaffForm) {
     return (
       <AuthShell
-        links={AUTH_LINKS}
         title="Sign in to Praavyo"
-        description="Choose how you use Praavyo."
         footer={
           <p className="text-center text-sm text-muted">
             New school?{" "}
@@ -209,33 +164,37 @@ function LoginContent() {
 
   return (
     <AuthShell
-      links={AUTH_LINKS}
       title={asTeacher ? "Teacher sign in" : as === "organizer" ? "Club / organiser sign in" : "School sign in"}
-      description={asTeacher ? "Sign in with the username or email your school gave you." : as === "organizer" ? "For verified clubs and opportunity organisers." : "For school administrators."}
+      description={asTeacher ? "With the username or email your school gave you." : as === "organizer" ? "" : "For the school office."}
       footer={
         <div className="space-y-3 text-center text-sm text-muted">
           {asTeacher ? (
             <p>
               <Link href="/forgot-password?as=teacher" className="font-semibold text-brand hover:underline">
                 Forgot your password?
-              </Link>{" "}
-              We email you a reset link, or ask your school office.
+              </Link>
             </p>
           ) : as === "organizer" ? (
             <p>
-              Organiser accounts are created by Praavyo after verification. <Link href="/organizer/apply" className="font-semibold text-brand hover:underline">Apply as an organiser</Link>
+              No account yet? <Link href="/organizer/apply" className="font-semibold text-brand hover:underline">Apply as an organiser</Link>
             </p>
           ) : (
-            <p>
-              Don&apos;t have an account?{" "}
-              <Link href="/register" className="font-semibold text-brand hover:underline">
-                Register your school
-              </Link>
-            </p>
+            <>
+              <p>
+                New school?{" "}
+                <Link href="/register" className="font-semibold text-brand hover:underline">
+                  Register your school
+                </Link>
+              </p>
+              <p>
+                Forgot your password?{" "}
+                <Link href="/contact" className="font-semibold text-brand hover:underline">Contact Praavyo</Link>
+              </p>
+            </>
           )}
           <p>
             <Link href="/login" className="font-semibold text-brand hover:underline">
-              ← {asTeacher ? "Not a teacher?" : "Not a school?"} Choose again
+              ← {asTeacher ? "Not a teacher?" : as === "organizer" ? "Not an organiser?" : "Not a school?"} Choose again
             </Link>
           </p>
         </div>

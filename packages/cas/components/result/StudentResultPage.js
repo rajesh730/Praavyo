@@ -5,6 +5,9 @@ import { useRememberedState } from '@pravyo/ui/rememberedState';
 import Link from 'next/link';
 import { Calculator as FaCalculator, Download as FaDownload, Eye as FaEye, FileText as FaFileAlt, Printer as FaPrint, Search as FaSearch, Send as FaPaperPlane } from 'lucide-react';
 import { DEFAULT_CAS_EXAM_TERM } from '@pravyo/core/casExamTerms';
+import { showMessage } from '@pravyo/ui/dialogs';
+import ListTabs from '@pravyo/ui/listTabs';
+import OptionsMenu from '@pravyo/ui/optionsMenu';
 import { useCas } from '../layout/CasLayout.js';
 import { useCasQuery } from '../../lib/client/useCas.js';
 import { downloadPdfFromPage } from '../../lib/client/pdfDownload.js';
@@ -17,14 +20,13 @@ import A4Viewport from '../report/A4Viewport.js';
 import ReportCard, { DEFAULT_REPORT_FORMAT } from '../report/ReportCard.js';
 import { gpaText } from '../report/reportText.js';
 import CreditHoursNotice from './CreditHoursNotice.js';
-import {
-  FinalSummaryTable, ThemeCalculationTable, FormulaNote,
-} from './ResultTables.js';
+import PhoneCalculation from './PhoneCalculation.js';
+import { FinalSummaryTable, ThemeCalculationTable } from './ResultTables.js';
 import { RESULT_SHEET_UNAVAILABLE, subjectsNeedingCreditHours } from '../../lib/assessment/casResultSheet.js';
 import { sectionsForGrade } from '../../lib/assessment/casSections.js';
 
 const FILTERS = [
-  { key: 'all', en: 'All', ne: 'सबै' },
+  { key: 'ALL', en: 'All', ne: 'सबै' },
   { key: 'PUBLISHED', en: 'Published', ne: 'प्रकाशित' },
   { key: 'PREVIEW', en: 'Not published', ne: 'अप्रकाशित' },
   { key: 'NOT_ASSESSED', en: 'Not assessed', ne: 'मूल्याङ्कन भएन' },
@@ -59,7 +61,7 @@ export default function StudentResultPage() {
   // CAS results are always Classic; the Modern card belongs to internal exams.
   const format = DEFAULT_REPORT_FORMAT;
   const [search, setSearch] = useRememberedState('cas-result:search', '');
-  const [filter, setFilter] = useRememberedState('cas-result:status', 'all');
+  const [filter, setFilter] = useRememberedState('cas-result:status', 'ALL');
   const [selected, setSelected] = useState(new Set());
   const [workings, setWorkings] = useState(new Set());
   // Report cards are A4 sheets; rendering one per student made the list one
@@ -147,11 +149,11 @@ export default function StudentResultPage() {
   const students = data?.students || [];
   const counts = Object.fromEntries(FILTERS.map((item) => [
     item.key,
-    item.key === 'all' ? students.length : students.filter((s) => s.status === item.key).length,
+    item.key === 'ALL' ? students.length : students.filter((s) => s.status === item.key).length,
   ]));
   const query = search.trim().toLowerCase();
   const visible = students.filter((student) =>
-    (filter === 'all' || student.status === filter) &&
+    (filter === 'ALL' || student.status === filter) &&
     (!query || student.name.toLowerCase().includes(query) || String(student.rollNumber) === query));
   const visibleCards = visible.filter((student) => student.report);
   const chosen = visibleCards.filter((student) => selected.has(student.id));
@@ -217,7 +219,7 @@ export default function StudentResultPage() {
     try {
       await downloadPdfFromPage(printUrl(ids, false));
     } catch (error) {
-      window.alert(error.message);
+      await showMessage({ title: t('The PDF could not be made', 'PDF बन्न सकेन'), message: error.message });
     } finally {
       setDownloading('');
     }
@@ -246,7 +248,7 @@ export default function StudentResultPage() {
       />
 
       <FilterFold startOpen summary={[academicYear?.label, grade, section, selectedExam?.name]}>
-        <div className="grid grid-cols-2 items-end gap-3 lg:grid-cols-3 xl:grid-cols-7">
+        <div className="grid grid-cols-2 items-end gap-3 lg:grid-cols-4">
           <Field label={t('Academic year', 'शैक्षिक वर्ष')}>
             <Select
               value={academicYear?.id || ''}
@@ -261,19 +263,19 @@ export default function StudentResultPage() {
           </Field>
           <Field label={t('Grade', 'कक्षा')}>
             <Select value={grade} onChange={(event) => { setGrade(event.target.value); setSection(''); setExamId(''); setChosenThemeAssignmentIds(null); resetView(); }}>
-              {grades.length === 0 && <option value="">No grades configured</option>}
+              {grades.length === 0 && <option value="">{t('No grades', 'कक्षा छैन')}</option>}
               {grades.map((item) => <option key={item} value={item}>{item}</option>)}
             </Select>
           </Field>
-          <Field label={t('Section', 'सेक्सन')}>
-            <Select value={section} disabled={sections.length === 0} onChange={(event) => { setSection(event.target.value); resetView(); }}>
-              <option value="">{sections.length ? t('All sections', 'सबै सेक्सन') : t('No sections configured', 'सेक्सन तय गरिएको छैन')}</option>
+          {sections.length > 0 && <Field label={t('Section', 'सेक्सन')}>
+            <Select value={section} onChange={(event) => { setSection(event.target.value); resetView(); }}>
+              <option value="">{t('All sections', 'सबै सेक्सन')}</option>
               {sections.map((item) => <option key={item} value={item}>{item}</option>)}
             </Select>
-          </Field>
-          <Field label={t('Exam result', 'परीक्षा नतिजा')}>
+          </Field>}
+          <Field label={t('Exam', 'परीक्षा')} className={sections.length ? '' : 'max-lg:col-span-2'}>
             <Select value={selectedExam?.id || ''} onChange={(event) => changeExam(event.target.value)}>
-              {!exams.length && <option value="">No exams configured</option>}
+              {!exams.length && <option value="">{t('No exams yet', 'अझै परीक्षा छैन')}</option>}
               {exams.map((option) => <option key={option.id} value={option.id}>{option.name}{option.status === 'ARCHIVED' ? ` (${t('Archived', 'संग्रहित')})` : ''}</option>)}
             </Select>
           </Field>
@@ -399,29 +401,19 @@ export default function StudentResultPage() {
           <EmptyState
             icon={FaFileAlt}
             title={t(`No students in ${grade} for ${academicYear?.label || 'this year'}`, `${academicYear?.label || 'यो वर्ष'} मा ${grade} मा विद्यार्थी छैनन्`)}
-            description={t(
-              'Students come from the Praavyo Students list. Register them there and enrol them in this grade and academic year.',
-              'विद्यार्थी Pravyo को विद्यार्थी सूचीबाट आउँछन्। त्यहाँ दर्ता गरी यो कक्षा र शैक्षिक वर्षमा भर्ना गर्नुहोस्।',
-            )}
+            description={t('Add them in Students.', '“विद्यार्थी” मा थप्नुहोस्।')}
           />
         </Card>
       ) : (
         <>
           <div className="cas-results-toolbar">
-            <div className="cas-results-tabs" role="tablist" aria-label={t('Filter by status', 'अवस्था अनुसार')}>
-              {FILTERS.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={filter === item.key}
-                  className="cas-results-tab"
-                  onClick={() => { setFilter(item.key); setSelected(new Set()); }}
-                >
-                  {t(item.en, item.ne)} <span>{counts[item.key]}</span>
-                </button>
-              ))}
-            </div>
+            <ListTabs
+              label={t('Filter by status', 'अवस्था अनुसार')}
+              tabs={FILTERS.map(({ key, en, ne }) => ({ key, label: t(en, ne), count: counts[key] }))}
+              active={filter}
+              onChange={(key) => { setFilter(key); setSelected(new Set()); }}
+              className="max-sm:w-full"
+            />
             <label className="cas-results-search">
               <FaSearch aria-hidden="true" />
               <input
@@ -448,7 +440,7 @@ export default function StudentResultPage() {
                 ? t(`${chosen.length} selected`, `${chosen.length} छानिएका`)
                 : t('Select all', 'सबै छान्नुहोस्')}
             </label>
-            <div className="ml-auto flex flex-wrap gap-2">
+            <div className="ml-auto flex gap-2 max-sm:w-full max-sm:[&>.btn]:flex-1">
               <Button variant="secondary" disabled={scope.length === 0} onClick={() => openPrint(scope, false)}>
                 <FaPrint className="text-xs" /> {t(`Print ${scopeLabel}`, `${scopeLabel} प्रिन्ट`)}
               </Button>
@@ -456,7 +448,7 @@ export default function StudentResultPage() {
                 <FaDownload className="text-xs" />
                 {downloading === 'scope'
                   ? t('Preparing PDF...', 'PDF तयार हुँदैछ...')
-                  : t(`Download ${scopeLabel} (PDF)`, `${scopeLabel} PDF डाउनलोड`)}
+                  : t(`Download ${scopeLabel}`, `${scopeLabel} डाउनलोड`)}
               </Button>
             </div>
           </div>
@@ -485,6 +477,7 @@ export default function StudentResultPage() {
                   downloadBusy={Boolean(downloading)}
                   onPrint={(download) => openPrint([student], download, student.id)}
                   format={format}
+                  isPhone={isPhone}
                 />
               ))}
             </div>
@@ -497,7 +490,7 @@ export default function StudentResultPage() {
 }
 
 /** One student: who they are and where their result stands, above their card. */
-function StudentCard({ student, lang, t, selected, onSelect, showWorking, onToggleWorking, showCard, onToggleCard, downloading, downloadBusy, onPrint, format }) {
+function StudentCard({ student, lang, t, selected, onSelect, showWorking, onToggleWorking, showCard, onToggleCard, downloading, downloadBusy, onPrint, format, isPhone }) {
   const { report } = student;
   return (
     <section className={`cas-result-card ${selected ? 'is-selected' : ''}`} aria-label={student.name}>
@@ -516,11 +509,27 @@ function StudentCard({ student, lang, t, selected, onSelect, showWorking, onTogg
           <p className="truncate font-semibold text-ink">{student.name}</p>
           <p className="text-xs text-muted">
             {t('Roll', 'रोल')} {student.rollNumber || '-'}
-            {report?.snapshot?.gpa != null && <> · GPA {gpaText(report.snapshot.gpa)}</>}
+            {report?.snapshot?.gpa != null && <>&nbsp;· GPA {gpaText(report.snapshot.gpa)}</>}
           </p>
         </div>
         <ResultStatus student={student} t={t} />
-        {report && (
+        {report && isPhone && (
+          <div className="flex w-full gap-2">
+            <button type="button" aria-expanded={showCard} onClick={onToggleCard} className="btn btn-secondary flex-1"><FaEye aria-hidden /> {showCard ? t('Hide the card', 'नतिजा पत्र बन्द') : t('Report card', 'नतिजा पत्र')}</button>
+            <OptionsMenu
+              label={t(`More for ${student.name}`, `${student.name}: थप`)}
+              title={student.name}
+              closeLabel={t('Close', 'बन्द गर्नुहोस्')}
+              options={[
+                { label: showWorking ? t('Hide the calculation', 'हिसाब बन्द') : t('Calculation', 'हिसाब'), icon: FaCalculator, onSelect: onToggleWorking },
+                { label: t('Print', 'प्रिन्ट'), icon: FaPrint, onSelect: () => onPrint(false) },
+                { label: t('Download', 'डाउनलोड'), icon: FaDownload, onSelect: () => onPrint(true), disabled: downloadBusy },
+              ]}
+              className="btn-icon btn-secondary"
+            />
+          </div>
+        )}
+        {report && !isPhone && (
           <div className="cas-result-actions">
             <button type="button" aria-pressed={showCard} aria-expanded={showCard} onClick={onToggleCard} title={t('Show the report card', 'नतिजा पत्र हेर्नुहोस्')}>
               <FaEye aria-hidden="true" /><span>{t('Report card', 'नतिजा पत्र')}</span>
@@ -542,7 +551,7 @@ function StudentCard({ student, lang, t, selected, onSelect, showWorking, onTogg
         <>
           {showWorking && (
             <div className="border-b border-line bg-surface p-3 sm:p-4">
-              <StudentBreakdown snapshot={report.snapshot} name={student.name} t={t} />
+              <StudentBreakdown snapshot={report.snapshot} t={t} isPhone={isPhone} />
             </div>
           )}
           {showCard && (
@@ -566,11 +575,11 @@ function StudentCard({ student, lang, t, selected, onSelect, showWorking, onTogg
 }
 
 /** The whole worked calculation for one student: each subject, then the GPA. */
-export function StudentBreakdown({ snapshot, name, t }) {
+export function StudentBreakdown({ snapshot, t, isPhone = false }) {
   const subjects = snapshot.subjects || [];
+  if (isPhone) return <PhoneCalculation snapshot={snapshot} t={t} />;
   return (
     <div className="grid gap-4">
-      <FormulaNote t={t} />
       {subjects.map((subject, index) => (
         <section key={subject.subjectCode || index}>
           <h3 className="mb-2 font-semibold text-ink">
@@ -589,9 +598,9 @@ export function StudentBreakdown({ snapshot, name, t }) {
       ))}
       <section>
         <h3 className="mb-2 font-semibold text-ink">
-          {subjects.length + 1}. {t('Final result summary', 'अन्तिम नतिजा सारांश')}
+          {subjects.length + 1}. {t('Final result', 'अन्तिम नतिजा')}
         </h3>
-        <FinalSummaryTable result={snapshot} studentName={name} t={t} />
+        <FinalSummaryTable result={snapshot} t={t} />
       </section>
     </div>
   );
@@ -618,7 +627,7 @@ function ResultStatus({ student, t }) {
       ? ['empty', t('Not assessed', 'मूल्याङ्कन भएन')]
       : ['draft', student.fullyAssessed
         ? t('Not published', 'अप्रकाशित')
-        : t(`Not published · ${student.coverage}% assessed`, `अप्रकाशित · ${student.coverage}% मूल्याङ्कन`)];
+        : t(`Not published\u00a0· ${student.coverage}% assessed`, `अप्रकाशित\u00a0· ${student.coverage}% मूल्याङ्कन`)];
   return <span className={`cas-result-status is-${tone}`}>{label}</span>;
 }
 

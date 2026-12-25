@@ -5,7 +5,7 @@ import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 
 export const dynamic = "force-dynamic";
 
-const PRAAVYO_ICON = "/pravyo-icon.png?v=2";
+const PRAAVYO_ICON = "/app-icon-192.png";
 
 /** Only our own media (or an https image) is ever redirected to. */
 function safeLogo(value) {

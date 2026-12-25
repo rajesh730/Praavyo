@@ -1,10 +1,10 @@
 jest.mock("@/models/MagazineIssue", () => ({
   __esModule: true,
-  default: { find: jest.fn(), findOne: jest.fn() },
+  default: { find: jest.fn(), findOne: jest.fn(), create: jest.fn(async (issue) => issue) },
 }));
 
 import MagazineIssue from "@/models/MagazineIssue";
-import { findOpenMagazineIssue, listOpenMagazineIssues, serializeMagazineIssue } from "@/lib/writing/magazineIssues";
+import { findOpenMagazineIssue, getOrCreateCurrentMagazineIssue, listOpenMagazineIssues, serializeMagazineIssue } from "@/lib/writing/magazineIssues";
 
 describe("open magazine issues", () => {
   it("lists only draft magazines explicitly opened for student writing", async () => {
@@ -42,5 +42,24 @@ describe("open magazine issues", () => {
     });
     expect(issue.acceptingSubmissions).toBe(true);
     expect(issue.writingOpenedAt).toEqual(new Date("2026-05-01"));
+  });
+
+  it("says if families were already told that it is out", () => {
+    expect(serializeMagazineIssue({ _id: "issue-1", status: "DRAFT" }).announced).toBe(false);
+    expect(serializeMagazineIssue({ _id: "issue-1", status: "DRAFT", publishedNotice: "n1" }).announced).toBe(true);
+  });
+});
+
+describe("the number of a new magazine", () => {
+  const next = async (highest) => {
+    MagazineIssue.findOne.mockReturnValue({ sort: () => ({ select: () => ({ lean: async () => highest }) }) });
+    const { title, weekNumber } = await getOrCreateCurrentMagazineIssue("school-1", new Date("2026-12-20T06:00:00Z"));
+    return [title, weekNumber];
+  };
+
+  it("follows the highest of its month, so that a deleted one never gives two the same name", async () => {
+    expect(await next(null)).toEqual(["December Magazine 1", 1]);
+    expect(await next({ weekNumber: 2 })).toEqual(["December Magazine 3", 3]);
+    expect(MagazineIssue.findOne).toHaveBeenLastCalledWith({ school: "school-1", month: 12, year: 2026 });
   });
 });

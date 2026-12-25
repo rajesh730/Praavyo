@@ -24,87 +24,50 @@ function isDateToday(value) {
   );
 }
 
-export function formatEventDate(value, fallback = "Date to be announced") {
-  if (!value) return fallback;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return fallback;
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(date);
-}
-
-export const EVENT_STATUS_FILTERS = [
-  { id: "live", label: "Live" },
-  { id: "registration-open", label: "Registration Open" },
-  { id: "all", label: "All Events" },
-  { id: "completed", label: "Completed" },
-];
-
+/** Where a public event stands, for a visitor: `tone` is its badge. */
 export function getEventPublicStatus(event = {}) {
   const workflowStatus = String(event.eventWorkflowStatus || "").toUpperCase();
   const lifecycleStatus = String(event.lifecycleStatus || "ACTIVE").toUpperCase();
   const registrationDeadline = event.registrationDeadline || event.deadline;
+
+  if (lifecycleStatus === "CANCELLED") {
+    return { key: "cancelled", label: "Cancelled", tone: "danger" };
+  }
 
   if (
     event.eventScope === "PLATFORM" &&
     event.resultsPublished &&
     event.publicResultsEnabled
   ) {
-    return {
-      key: "completed",
-      label: "Results Published",
-      className: "bg-amber-50 text-amber-800",
-    };
+    return { key: "completed", label: "Results published", tone: "brand" };
   }
 
   if (!event.resultsPublished && ["ROUND_ACTIVE", "RESULTS_DRAFT"].includes(workflowStatus)) {
-    return {
-      key: "live",
-      label: "Live",
-      className: "bg-rose-50 text-rose-800",
-    };
+    return { key: "live", label: "Live", tone: "danger" };
+  }
+
+  if (isDatePast(event.date, { endOfDay: true })) {
+    return { key: "completed", label: "Finished", tone: "neutral" };
   }
 
   const registrationCloseReason = getRegistrationCloseReason(event);
   if (["EVENT_DATE", "DEADLINE", "ORGANIZER"].includes(registrationCloseReason)) {
-    return {
-      key: "registration-closed",
-      label: registrationCloseReason === "EVENT_DATE" ? "Registration Expired" : "Registration Closed",
-      className: "bg-amber-50 text-amber-800",
-    };
+    return { key: "registration-closed", label: "Registration closed", tone: "neutral" };
   }
 
   if (registrationDeadline && !isDatePast(registrationDeadline, { endOfDay: true })) {
-    return {
-      key: "registration-open",
-      label: "Registration Open",
-      className: "bg-emerald-50 text-emerald-800",
-    };
+    return { key: "registration-open", label: "Registration open", tone: "success" };
   }
 
   if (lifecycleStatus === "ACTIVE" && event.date && !isDatePast(event.date, { endOfDay: true })) {
-    return {
-      key: "registration-open",
-      label: "Upcoming",
-      className: "bg-blue-50 text-blue-800",
-    };
+    return { key: "registration-open", label: "Upcoming", tone: "brand" };
   }
 
   if (lifecycleStatus === "ACTIVE") {
-    return {
-      key: "live",
-      label: "Active",
-      className: "bg-blue-50 text-blue-800",
-    };
+    return { key: "live", label: "Active", tone: "brand" };
   }
 
-  return {
-    key: "completed",
-    label: "Completed",
-    className: "bg-slate-100 text-slate-700",
-  };
+  return { key: "completed", label: "Finished", tone: "neutral" };
 }
 
 export function getEventStage(event = {}, options = {}) {

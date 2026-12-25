@@ -8,6 +8,7 @@ import { teacherIdsAtSchool } from "@pravyo/db/teacherMemberships";
 import Event from "@/models/Event";
 import { joinedEventIds } from "@/lib/events/eventInvitations";
 import ActivityLog from "@/models/ActivityLog";
+import { activityWords } from "@/lib/settings/schoolHistory";
 import { successResponse, errorResponse } from "@/lib/infrastructure/apiResponse";
 
 /**
@@ -111,7 +112,7 @@ export async function GET(req) {
         },
       ]),
       ActivityLog.find({ school: schoolId, status: "SUCCESS" })
-        .select("action targetType targetName createdAt")
+        .select("action targetType targetName changes createdAt")
         .sort({ createdAt: -1 })
         .limit(30)
         .lean(),
@@ -170,28 +171,28 @@ export async function GET(req) {
       ...activityLogs.map((log) => ({
         id: String(log._id),
         type: log.targetType || "Activity",
-        title: `${String(log.action || "UPDATE").replaceAll("_", " ")} ${log.targetType || "record"}`,
+        title: activityWords(log),
         description: log.targetName || "School record updated",
         createdAt: log.createdAt,
       })),
       ...recentStudents.map((student) => ({
         id: String(student._id),
         type: "Student",
-        title: "Student record added",
-        description: `${student.name || "Student"}${student.grade ? ` - ${student.grade}` : ""}`,
+        title: "Student added",
+        description: [student.name || "Student", student.grade].filter(Boolean).join(" · "),
         createdAt: student.createdAt,
       })),
       ...recentTeachers.map((teacher) => ({
         id: String(teacher._id),
         type: "Teacher",
-        title: "Teacher record added",
-        description: `${teacher.name || "Teacher"}${teacher.subject ? ` - ${teacher.subject}` : ""}`,
+        title: "Teacher added",
+        description: [teacher.name || "Teacher", teacher.subject].filter(Boolean).join(" · "),
         createdAt: teacher.createdAt,
       })),
       ...recentEvents.map((event) => ({
         id: String(event._id),
         type: "Event",
-        title: "School event created",
+        title: "Event created",
         description: event.title || "Event",
         createdAt: event.createdAt,
       })),

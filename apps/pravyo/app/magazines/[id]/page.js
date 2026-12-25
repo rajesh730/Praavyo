@@ -1,4 +1,4 @@
-import PublicSiteNav from "@/components/public/PublicSiteNav";
+import PublicPage from "@/components/public/PublicPage";
 import StudentMagazineIssueReader from "@/components/student/StudentMagazineIssueReader";
 
 export const revalidate = 60;
@@ -14,21 +14,18 @@ export const metadata = {
 };
 
 export default async function PublicMagazinePage({ params }) {
-  const resolvedParams = await params;
-
+  const { id } = await params;
   return (
-    <main className="min-h-screen bg-surface-2 pb-20 text-ink">
-      <PublicSiteNav active="schools" />
-      <div className="mx-auto max-w-7xl px-4 py-6 md:px-6">
-        <StudentMagazineIssueReader
-          issueId={resolvedParams.id}
-          apiBasePath="/api/public/magazines"
-          backHref="/schools"
-          backHrefPattern="/schools/{schoolId}#writings"
-          backLabel="Back to portfolio"
-          articleHrefPrefix={`/magazines/${resolvedParams.id}/articles/`}
-        />
-      </div>
-    </main>
+    <PublicPage active="schools">
+      <StudentMagazineIssueReader
+        issueId={id}
+        apiBasePath="/api/public/magazines"
+        backHref="/schools"
+        backHrefPattern="/schools/{schoolId}#writings"
+        backLabel="Back to the school"
+        articleHrefPrefix={`/magazines/${id}/articles/`}
+        onPublicPage
+      />
+    </PublicPage>
   );
 }

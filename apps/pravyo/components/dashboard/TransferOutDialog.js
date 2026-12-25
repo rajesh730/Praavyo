@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Modal from "@/components/shared/Modal";
 import AlertBanner from "@/components/ui/AlertBanner";
+import useCalendarPreference from "@/lib/client/useCalendarPreference";
+import DatePickerField from "@pravyo/cas/components/ui/DatePickerField";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -12,6 +14,7 @@ const today = () => new Date().toISOString().slice(0, 10);
  * the new school admits the student.) The rules are in lib/studentTransferOut.js.
  */
 export default function TransferOutDialog({ student, onClose, onDone }) {
+  const { calendar } = useCalendarPreference();
   const [form, setForm] = useState({
     toSchoolName: "",
     toSchoolIemisNumber: "",
@@ -66,10 +69,11 @@ export default function TransferOutDialog({ student, onClose, onDone }) {
             <span className="label">New school IEMIS number</span>
             <input className="input" value={form.toSchoolIemisNumber} onChange={set("toSchoolIemisNumber")} maxLength={50} placeholder="If known" />
           </label>
-          <label className="block">
-            <span className="label">Transfer date *</span>
-            <input className="input" type="date" value={form.transferDate} max={today()} onChange={set("transferDate")} required />
-          </label>
+          <div>
+            <label htmlFor="transfer-date" className="label">Transfer date *</label>
+            <DatePickerField id="transfer-date" value={form.transferDate} calendar={calendar} max={today()} clearable={false}
+              onChange={(transferDate) => setForm((current) => ({ ...current, transferDate }))} />
+          </div>
         </div>
         <label className="block">
           <span className="label">New school address</span>

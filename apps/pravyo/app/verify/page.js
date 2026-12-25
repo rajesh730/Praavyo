@@ -79,9 +79,9 @@ async function verifyCode(rawCode) {
     certificate: {
       recipient,
       placement: achievement.training
-        ? `${trainingHost(achievement.training)} · Training participant${String(achievement.recipientType).toUpperCase() === "TEACHER" ? " · Teacher" : ""}`
+        ? `${trainingHost(achievement.training)}\u00a0· Training participant${String(achievement.recipientType).toUpperCase() === "TEACHER" ? "\u00a0· Teacher" : ""}`
         : achievement.program
-          ? `Performer · ${achievement.performanceTitle || "Performance"}`
+          ? `Performer\u00a0· ${achievement.performanceTitle || "Performance"}`
           : formatPlacementLabel(achievement.placement),
       isTeam: String(achievement.recipientType || "STUDENT").toUpperCase() === "TEAM",
       event: achievement.training?.title || achievement.program?.title || achievement.event?.title || achievement.title || "Event",

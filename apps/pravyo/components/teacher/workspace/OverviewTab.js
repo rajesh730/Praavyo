@@ -6,6 +6,21 @@ import { ChevronRight, ClipboardCheck, FileSpreadsheet, Repeat } from 'lucide-re
 import MyTrainings from '@/components/trainings/MyTrainings';
 import { gradeSummaries, openMarkEntry } from './shared';
 
+/** The whole row opens the marks; a phone has no room for a button beside the name. */
+function MarksRow({ icon: Icon, name, about }) {
+  return (
+    <>
+      <Icon aria-hidden />
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold leading-snug">{name}</span>
+        <span className="block text-xs text-muted">{about}</span>
+      </span>
+      <span className="btn btn-primary btn-sm hidden shrink-0 sm:inline-flex">Enter marks</span>
+      <ChevronRight aria-hidden className="sm:hidden" />
+    </>
+  );
+}
+
 /** What the teacher must do first: the marks still to enter, or nothing. */
 export function MarksToEnter({ workspace }) {
   const router = useRouter();
@@ -24,25 +39,19 @@ export function MarksToEnter({ workspace }) {
           </Link>
         )}
       </div>
-      <ul className="list">
+      <ul className="list m-0 list-none divide-y divide-line p-0">
         {internal > 0 && (
-          <li className="list-row">
-            <FileSpreadsheet aria-hidden />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">Internal Exam</span>
-              <span className="block truncate text-xs text-muted">{internal} subject{internal === 1 ? '' : 's'} open</span>
-            </span>
-            <Link href="/teacher/exams/internal" className="btn btn-primary btn-sm shrink-0">Enter marks</Link>
+          <li>
+            <Link href="/teacher/exams/internal" className="list-row">
+              <MarksRow icon={FileSpreadsheet} name="Internal Exam" about={`${internal} subject${internal === 1 ? '' : 's'} open`} />
+            </Link>
           </li>
         )}
         {open.slice(0, 5).map((row) => (
-          <li key={`${row.examId}-${row.grade}-${row.subjectId}`} className="list-row">
-            <ClipboardCheck aria-hidden />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">{row.subject} · {row.grade}</span>
-              <span className="block truncate text-xs text-muted">CAS · {row.exam}</span>
-            </span>
-            <button type="button" onClick={() => openMarkEntry(router, row)} className="btn btn-primary btn-sm shrink-0">Enter marks</button>
+          <li key={`${row.examId}-${row.grade}-${row.subjectId}`}>
+            <button type="button" onClick={() => openMarkEntry(router, row)} className="list-row">
+              <MarksRow icon={ClipboardCheck} name={`${row.subject}\u00a0· ${row.grade}`} about={`CAS\u00a0· ${row.exam}`} />
+            </button>
           </li>
         ))}
       </ul>

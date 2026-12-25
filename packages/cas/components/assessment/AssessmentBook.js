@@ -212,8 +212,8 @@ export default function AssessmentBook({
         {!isPhone && <div className="cas-book-identity">
           <strong>{sheet.student.name}</strong>
           <span>
-            {t('Roll', 'रोल')} {sheet.student.rollNumber || '—'} · {sheet.grade} ·{' '}
-            {pick(sheet.subject.titleEn, sheet.subject.titleNe)} · {sheet.year.label}
+            {t('Roll', 'रोल')} {sheet.student.rollNumber || '—'}&nbsp;· {sheet.grade}&nbsp;·{' '}
+            {pick(sheet.subject.titleEn, sheet.subject.titleNe)}&nbsp;· {sheet.year.label}
           </span>
         </div>}
         {/* On a phone the student and theme are already named right above. */}
@@ -230,8 +230,8 @@ export default function AssessmentBook({
         </div>}
         {!isPhone && <p className="cas-book-date-note">
           {t(
-            'Dates use the AD calendar. Choosing a score fills today’s date automatically.',
-            'मिति इस्वी संवत् हो। अङ्क छानेपछि आजको मिति आफैँ भरिन्छ।',
+            'Choosing a score fills today’s date. Click a date to change it.',
+            'अङ्क छानेपछि आजको मिति आफैँ भरिन्छ। बदल्न मितिमा थिच्नुहोस्।',
           )}
         </p>}
         {(!isPhone || assessedRows.length > 0) && <div className={`cas-book-recommendation ${

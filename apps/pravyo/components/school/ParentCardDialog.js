@@ -3,7 +3,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { printableOrigin } from "@/lib/public/siteUrl";
 import { cardQrSvg, parentCardUrl, renderCardImage, shareOrDownloadImage } from "@/lib/shared/cardQr";
-import { X as FaTimes, Copy as FaCopy, Share2 as FaShareAlt, Printer as FaPrint, Check as FaCheck, ImageDown, LoaderCircle } from "lucide-react";
+import { Copy as FaCopy, Share2 as FaShareAlt, Printer as FaPrint, Check as FaCheck, ImageDown, LoaderCircle } from "lucide-react";
+import Modal from "@/components/shared/Modal";
 
 /**
  * Show a guardian's Parent Access Card on screen.
@@ -149,140 +150,59 @@ export default function ParentCardDialog({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Parent access card"
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-scrim p-4"
+    <Modal
+      title="Parent access card"
+      size="sm"
+      onClose={onClose}
+      actions={(
+        <button
+          type="button"
+          onClick={sendImage}
+          disabled={!usableParentId || imageBusy || !qrSvg}
+          aria-label="Download card as a picture"
+          title="Download card as a picture"
+          className="btn-icon btn-ghost btn-sm"
+        >
+          {imageBusy ? <LoaderCircle aria-hidden className="animate-spin" /> : <ImageDown aria-hidden />}
+        </button>
+      )}
     >
-      <div className="mt-5 w-full max-w-md rounded-card bg-surface shadow-pop">
-        <header className="flex items-center gap-3 border-b border-line px-5 py-4">
-          <h2 className="flex-1 font-semibold text-ink">
-            Parent Access — {studentName}
-          </h2>
-          <button
-            type="button"
-            onClick={sendImage}
-            disabled={!usableParentId || imageBusy || !qrSvg}
-            aria-label="Download card as a picture"
-            title="Download card as a picture"
-            className="btn-icon btn-ghost flex items-center justify-center"
-          >
-            {imageBusy ? <LoaderCircle className="animate-spin" /> : <ImageDown />}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="btn-icon btn-ghost flex items-center justify-center"
-          >
-            <FaTimes />
-          </button>
-        </header>
+      {imageError && <p role="alert" className="mb-3 text-sm text-danger">{imageError}</p>}
+      {!usableParentId && (
+        <p role="alert" className="mb-3 rounded-control bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">
+          This guardian does not have a valid Parent ID. Close this window and try again.
+        </p>
+      )}
+      {rotated && (
+        <p className="mb-3 rounded-control bg-warning-soft px-3 py-2 text-sm text-warning">
+          This is a new Parent ID. {guardianName}&apos;s old card no longer works and they have been signed out. Send them this one.
+        </p>
+      )}
 
-        <div className="px-5 py-5">
-          {imageError ? <p role="alert" className="mb-3 text-sm text-danger">{imageError}</p> : null}
-          {!usableParentId ? (
-            <p role="alert" className="rounded-card bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
-              This guardian does not have a valid Parent ID. Close this window
-              and try again.
-            </p>
-          ) : null}
-
-          {rotated ? (
-            <p className="rounded-card bg-warning-soft px-4 py-3 text-xs font-semibold text-warning">
-              This is a new Parent ID. {guardianName}&apos;s old card no longer
-              works and they have been signed out — send them this one.
-            </p>
-          ) : (
-            <p className="rounded-card bg-success-soft px-4 py-3 text-xs font-semibold text-success">
-              Send this to {guardianName} — share it, print it, or let them scan
-              the code off this screen. You can open this again at any time.
-            </p>
-          )}
-
-          {/* Big enough to scan straight off the screen, or photograph. */}
-          <div className="card mt-4 p-4 text-center">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-              {schoolName}
-            </p>
-            <p className="mt-1 text-lg font-semibold text-ink">
-              {studentName}
-            </p>
-            <p className="text-sm text-muted">Guardian: {guardianName}</p>
-
-            <div
-              className="mt-3 flex justify-center [&_svg]:h-52 [&_svg]:w-52"
-              dangerouslySetInnerHTML={{
-                __html: usableParentId ? qrSvg : "",
-              }}
-            />
-
-            <div className="card mt-3 px-3 py-2">
-              <p className="text-2xs font-semibold uppercase tracking-wide text-muted">
-                Parent ID
-              </p>
-              {/* Selectable, so it can be copied by hand if the clipboard
-                  API is blocked. */}
-              <p className="select-all font-mono text-xl font-semibold text-ink">
-                {usableParentId ? parentIdentifier : "Unavailable"}
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-4 grid gap-2">
-            <button
-              type="button"
-              onClick={copy}
-              disabled={!usableParentId}
-              className="btn btn-primary flex items-center justify-center gap-2"
-            >
-              {copied ? <FaCheck /> : <FaCopy />}
-              {copied ? "Copied — paste into WhatsApp" : "Copy for WhatsApp / SMS"}
-            </button>
-
-            <div className="grid grid-cols-2 gap-2">
-              {/* Only offered where the device actually has a share sheet —
-                  a dead button is worse than no button. */}
-              {canShare ? (
-                <button
-                  type="button"
-                  onClick={share}
-                  disabled={!usableParentId}
-                  className="btn btn-secondary flex items-center justify-center gap-2"
-                >
-                  <FaShareAlt />
-                  Share
-                </button>
-              ) : null}
-
-              <button
-                type="button"
-                onClick={print}
-                className={`btn btn-secondary flex items-center justify-center gap-2 ${
-                  canShare ? "" : "col-span-2"
-                }`}
-              >
-                <FaPrint />
-                Print
-              </button>
-            </div>
-          </div>
-
-          <p className="mt-4 text-center text-2xs leading-relaxed text-muted">
-            The Parent ID is the whole sign-in — treat it like a key. Send it
-            only to the guardian named above, and check the number first.
-          </p>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn btn-ghost mt-3 w-full"
-          >
-            Done
-          </button>
-        </div>
+      {/* Big enough to scan straight off the screen, or photograph. */}
+      <div className="rounded-card border border-line p-4 text-center">
+        <p className="text-sm text-muted">{schoolName}</p>
+        <p className="text-lg font-semibold text-ink">{studentName}</p>
+        <p className="text-sm text-muted">Guardian: {guardianName}</p>
+        <div className="mt-3 flex justify-center [&_svg]:h-52 [&_svg]:w-52" dangerouslySetInnerHTML={{ __html: usableParentId ? qrSvg : "" }} />
+        <p className="mt-2 text-sm text-muted">Parent ID</p>
+        {/* Selectable, so it can be copied by hand if the clipboard is blocked. */}
+        <p className="select-all font-mono text-xl font-semibold text-ink">{usableParentId ? parentIdentifier : "Unavailable"}</p>
       </div>
-    </div>
+
+      <div className="mt-3 flex flex-wrap gap-2 [&>*]:flex-1">
+        <button type="button" onClick={copy} disabled={!usableParentId} className="btn btn-primary basis-full">
+          {copied ? <FaCheck aria-hidden /> : <FaCopy aria-hidden />}
+          {copied ? "Copied. Paste it into WhatsApp" : "Copy for WhatsApp or SMS"}
+        </button>
+        {/* Only where the device has a share sheet. */}
+        {canShare && (
+          <button type="button" onClick={share} disabled={!usableParentId} className="btn btn-secondary"><FaShareAlt aria-hidden /> Share</button>
+        )}
+        <button type="button" onClick={print} className="btn btn-secondary"><FaPrint aria-hidden /> Print</button>
+      </div>
+
+      <p className="mt-3 text-center text-xs text-muted">The Parent ID is the whole sign-in. Send it only to {guardianName}.</p>
+    </Modal>
   );
 }

@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
-import { CalendarDays, CircleCheck, CircleAlert, DoorClosed, DoorOpen, Inbox, Save } from "lucide-react";
+import { CircleCheck, CircleAlert, DoorClosed, DoorOpen, Inbox, Save } from "lucide-react";
 import PublicShareButton from "@/components/public/PublicShareButton";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
 import { formatDate } from "@/lib/shared/nepaliDate";
+import DatePickerField from "@pravyo/cas/components/ui/DatePickerField";
 
 const EMPTY = { isOpen: false, academicYear: "", grades: [], deadline: "", note: "" };
 const NOTE_MAX = 1500;
@@ -111,27 +112,25 @@ export default function AdmissionSettingsPanel() {
     <div className="space-y-4">
       {/* The switch */}
       <section
-        className={`card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 ${
-          open ? "border-success-line bg-success-soft" : ""
-        }`}
+        className={`card p-4 sm:p-5 ${open ? "border-success-line bg-success-soft" : ""}`}
         aria-labelledby="admission-heading"
       >
-        <div className="flex min-w-0 items-start gap-3.5">
+        <div className="flex items-center gap-3.5">
           <span
-            className={`grid h-11 w-11 shrink-0 place-items-center rounded-card text-lg ${
+            className={`grid h-11 w-11 shrink-0 place-items-center rounded-card text-lg max-sm:hidden ${
               open ? "bg-success text-white" : "bg-brand-soft text-brand-strong"
             }`}
           >
             {open ? <DoorOpen aria-hidden /> : <DoorClosed aria-hidden />}
           </span>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h2 id="admission-heading" className="text-lg font-semibold text-ink">
-              Admission season is {open ? "open" : "closed"}
+              Admission is {open ? "open" : "closed"}
             </h2>
             <p className="mt-0.5 max-w-2xl text-sm text-muted">
               {open
-                ? "Applications arrive in Inquiries → Admission."
-                : "Families can still apply for next year. Those arrive in Inquiries, marked Next year."}
+                ? "Families can apply for this year."
+                : "Families can still apply for next year."}
             </p>
             {since && (
               <p className="mt-1 text-xs text-muted">
@@ -139,24 +138,32 @@ export default function AdmissionSettingsPanel() {
               </p>
             )}
           </div>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={open}
-          aria-label={open ? "Close the admission season" : "Open the admission season"}
-          disabled={state.saving}
-          onClick={() => save({ ...form, isOpen: !open })}
-          className={`relative inline-flex h-9 w-16 shrink-0 items-center rounded-full border transition-colors disabled:opacity-60 ${
-            open ? "border-success bg-success" : "border-line-strong bg-line"
-          }`}
-        >
-          <span
-            className={`inline-block h-7 w-7 rounded-full bg-white shadow transition-transform ${
-              open ? "translate-x-8" : "translate-x-1"
+          <button
+            type="button"
+            role="switch"
+            aria-checked={open}
+            aria-label={open ? "Close the admission season" : "Open the admission season"}
+            disabled={state.saving}
+            onClick={() => save({ ...form, isOpen: !open })}
+            className={`relative inline-flex h-9 w-16 shrink-0 items-center rounded-full border transition-colors disabled:opacity-60 ${
+              open ? "border-success bg-success" : "border-line-strong bg-line"
             }`}
-          />
-        </button>
+          >
+            <span
+              className={`inline-block h-7 w-7 rounded-full bg-white shadow transition-transform ${
+                open ? "translate-x-8" : "translate-x-1"
+              }`}
+            />
+          </button>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link href="/school/dashboard?tab=inquiries&type=ADMISSION" className="btn btn-secondary btn-sm">
+            <Inbox aria-hidden /> Applications
+          </Link>
+          {open && formLink && (
+            <PublicShareButton href={formLink} label="Copy form link" className="btn btn-secondary btn-sm" />
+          )}
+        </div>
       </section>
 
       {state.error && (
@@ -172,9 +179,7 @@ export default function AdmissionSettingsPanel() {
 
       {/* What families see */}
       <section className="card space-y-5 p-4 sm:p-5">
-        <div>
-          <h3 className="font-semibold text-ink">What families see</h3>
-        </div>
+        <h3 className="font-semibold text-ink">What families see</h3>
 
         <div className="grid gap-4 md:grid-cols-2">
           <div>
@@ -192,29 +197,19 @@ export default function AdmissionSettingsPanel() {
             <label htmlFor="admission-deadline" className="label">
               Last date to apply <span className="font-normal text-muted">(optional)</span>
             </label>
-            <div className="flex items-center gap-2">
-              <input
-                id="admission-deadline"
-                type="date"
-                value={form.deadline}
-                onChange={set("deadline")}
-                className="input w-full"
-              />
-              {form.deadline && calendar === "BS" && (
-                <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted" lang="ne">
-                  <CalendarDays aria-hidden /> {formatDate(form.deadline, "BS")}
-                </span>
-              )}
-            </div>
-            <p className="mt-1 text-xs text-muted">Shown to families. The season stays open until you turn it off.</p>
+            <DatePickerField
+              id="admission-deadline"
+              value={form.deadline}
+              onChange={(deadline) => setForm((current) => ({ ...current, deadline }))}
+              calendar={calendar}
+            />
+            {form.deadline && <p className="mt-1 text-xs text-muted">Admission stays open until you turn it off.</p>}
           </div>
         </div>
 
         <fieldset>
           <legend className="label">Grades taking applications</legend>
-          <p className="mb-2 text-xs text-muted">
-            {form.grades.length === 0 ? "None ticked = every grade is open." : `${form.grades.length} selected.`}
-          </p>
+          {form.grades.length === 0 && <p className="mb-2 text-xs text-muted">Choose none to take every grade.</p>}
           {schoolGrades.length ? (
             <div className="flex flex-wrap gap-2">
               {schoolGrades.map((grade) => {
@@ -222,7 +217,7 @@ export default function AdmissionSettingsPanel() {
                 return (
                   <label
                     key={grade}
-                    className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors ${
+                    className={`relative inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm transition-colors ${
                       checked ? "border-brand bg-brand-soft font-semibold text-brand-strong" : "border-line-strong text-body hover:bg-surface-2"
                     }`}
                   >
@@ -244,7 +239,7 @@ export default function AdmissionSettingsPanel() {
           </div>
           <textarea
             id="admission-note"
-            rows={5}
+            rows={4}
             value={form.note}
             onChange={set("note")}
             maxLength={NOTE_MAX}
@@ -253,19 +248,9 @@ export default function AdmissionSettingsPanel() {
           />
         </div>
 
-        <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap gap-2">
-            <Link href="/school/dashboard?tab=inquiries&type=ADMISSION" className="btn btn-ghost">
-              <Inbox aria-hidden /> View applications
-            </Link>
-            {open && formLink && (
-              <PublicShareButton href={formLink} title="admission form" label="Copy form link" className="btn btn-ghost" />
-            )}
-          </div>
-          <button type="button" disabled={!dirty || state.saving} onClick={() => save({ ...form, isOpen: open })} className="btn btn-primary">
-            <Save aria-hidden /> {state.saving ? "Saving…" : "Save details"}
-          </button>
-        </div>
+        <button type="button" disabled={!dirty || state.saving} onClick={() => save({ ...form, isOpen: open })} className="btn btn-primary w-full sm:w-auto">
+          <Save aria-hidden /> {state.saving ? "Saving…" : "Save"}
+        </button>
       </section>
     </div>
   );

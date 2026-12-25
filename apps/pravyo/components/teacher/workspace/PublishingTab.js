@@ -21,6 +21,7 @@ export default function PublishingTab({ workspace }) {
   const [grade, setGrade] = useRememberedState('teacher-workspace:publishing-grade', 'ALL');
   const [activeDesk, setActiveDesk] = useRememberedState('teacher-workspace:publishing-desk', 'free-writing');
   const activeGrade = classGrades.includes(grade) ? grade : 'ALL';
+  const desk = activeDesk === 'magazine' ? 'magazine' : 'free-writing';
 
   if (!classGrades.length) {
     return (
@@ -34,20 +35,13 @@ export default function PublishingTab({ workspace }) {
 
   return (
     <div className="space-y-4">
-      <div role="tablist" aria-label="Publishing desk" className="flex border-b border-line">
-        <button type="button" role="tab" aria-selected={activeDesk !== 'magazine'} onClick={() => setActiveDesk('free-writing')}
-          className={`relative px-3 py-3 text-sm font-semibold ${activeDesk !== 'magazine' ? 'text-brand-strong' : 'text-muted hover:text-ink'}`}>
-          Free Writing
-          {activeDesk !== 'magazine' && <span aria-hidden className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-brand" />}
-        </button>
-        <button type="button" role="tab" aria-selected={activeDesk === 'magazine'} onClick={() => setActiveDesk('magazine')}
-          className={`relative px-3 py-3 text-sm font-semibold ${activeDesk === 'magazine' ? 'text-brand-strong' : 'text-muted hover:text-ink'}`}>
-          Magazine
-          {activeDesk === 'magazine' && <span aria-hidden className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-brand" />}
-        </button>
+      <div role="tablist" aria-label="Publishing desk" className="tabs tabs-fill">
+        {[['free-writing', 'Free Writing'], ['magazine', 'Magazine']].map(([id, name]) => (
+          <button key={id} type="button" role="tab" aria-selected={desk === id} onClick={() => setActiveDesk(id)} className="tab">{name}</button>
+        ))}
       </div>
 
-      {activeDesk === 'magazine' ? (
+      {desk === 'magazine' ? (
         <MagazineContentTab />
       ) : (
         <SchoolMagazineReviewManager

@@ -20,8 +20,8 @@ import {
 // seconds, so it runs after the response: the school's switch answers at once.
 
 // Withdraw this magazine's notices once they are no longer true.
-function withdrawMagazineNotices(issue) {
-  const ids = [issue.createdNotice, issue.writingNotice].filter(Boolean);
+function withdrawMagazineNotices(issue, ...others) {
+  const ids = [issue.createdNotice, issue.writingNotice, ...others].filter(Boolean);
   if (ids.length) after(() => Promise.all(ids.map((id) => setMagazineNoticeActive(id, false))));
 }
 
@@ -38,40 +38,6 @@ async function serializeIssueWithCount(issue) {
     ...serialized,
     articleCount,
   };
-}
-
-function issueDate(issue) {
-  return new Date(issue.publishedAt || issue.weekStart || issue.createdAt || 0);
-}
-
-function normalizeIssueTitles(issues = []) {
-  const grouped = new Map();
-  issues.forEach((issue) => {
-    const key = `${issue.year}-${issue.month}`;
-    const list = grouped.get(key) || [];
-    list.push(issue);
-    grouped.set(key, list);
-  });
-
-  const titleById = new Map();
-  grouped.forEach((items) => {
-    [...items]
-      .sort((a, b) => issueDate(a) - issueDate(b))
-      .forEach((issue, index) => {
-        const monthName = issueDate(issue).toLocaleDateString("en-US", {
-          month: "long",
-        });
-        titleById.set(String(issue._id), `${monthName} Magazine ${index + 1}`);
-      });
-  });
-
-  return Promise.all(issues.map(async (issue) => {
-    const serialized = await serializeIssueWithCount(issue);
-    if (!serialized) return null;
-    // A name the school typed is kept as it is.
-    if (issue.titleEdited) return serialized;
-    return { ...serialized, title: titleById.get(String(issue._id)) || serialized.title };
-  }));
 }
 
 export async function GET() {
@@ -94,14 +60,10 @@ export async function GET() {
         .lean(),
     ]);
 
-    const normalizedIssues = (await normalizeIssueTitles(issues)).filter(Boolean);
-    const normalizedCurrentIssue =
-      normalizedIssues.find((issue) => issue.id === String(currentIssue?._id)) ||
-      (await serializeIssueWithCount(currentIssue));
-
+    const counted = await Promise.all(issues.map(serializeIssueWithCount));
     return NextResponse.json({
-      currentIssue: normalizedCurrentIssue,
-      issues: normalizedIssues,
+      currentIssue: counted.find((issue) => issue.id === String(currentIssue?._id)) || (await serializeIssueWithCount(currentIssue)),
+      issues: counted,
     });
   } catch (error) {
     console.error("GET /api/school/magazine-issues error:", error);
@@ -407,14 +369,14 @@ export async function DELETE(request) {
     );
 
     await MagazineIssue.deleteOne({ _id: issue._id });
-    withdrawMagazineNotices(issue);
+    withdrawMagazineNotices(issue, issue.publishedNotice);
     publishWorkIndicatorsUpdate("magazine-issue-deleted", {
       schoolId: String(session.user.id),
       issueId: String(issue._id),
     });
 
     return NextResponse.json({
-      message: `${issue.title} deleted. Its writing is available again if still fresh.`,
+      message: `${issue.title} deleted. Its writing is kept.`,
     });
   } catch (error) {
     console.error("DELETE /api/school/magazine-issues error:", error);

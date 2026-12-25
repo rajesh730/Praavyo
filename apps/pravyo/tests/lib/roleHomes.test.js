@@ -21,7 +21,7 @@ jest.mock("@/components/parent/ParentAppContext", () => ({ useParentApp: () => (
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { getServerSession } from "next-auth";
-import { SCHOOL_NAV_LINKS, STUDENT_NAV_LINKS, TEACHER_NAV_LINKS, getTabLinks, groupNavLinks, isNavLinkActive, linkHrefs, linkIndicator } from "@/components/navigation/appNavigation";
+import { SCHOOL_NAV_LINKS, STUDENT_NAV_LINKS, TEACHER_NAV_LINKS, getTabLinks, groupNavLinks, isNavLinkActive, isOwnScreen, linkHrefs, linkIndicator } from "@/components/navigation/appNavigation";
 import ScreenTabs from "@/components/navigation/ScreenTabs";
 import { SchoolAtAGlance, comingUp, gradeRows } from "@/components/dashboard/DashboardOverview";
 import { movements } from "@/components/school/SchoolAnalytics";
@@ -69,6 +69,18 @@ describe("menus", () => {
     expect(active(TEACHER_NAV_LINKS, "/teacher/journey/portfolio", null)).toEqual(["My Profile"]);
   });
 
+  it("has every kind of event in one row of tabs, not tabs inside tabs", () => {
+    const events = SCHOOL_NAV_LINKS.find((link) => link.name === "Events");
+    expect(events.tabs.map(([label]) => label)).toEqual(["School events", "Programs", "Praavyo events", "Trainings"]);
+    const open = (tab, section) => /aria-current="page"[^>]*>([^<]*)/.exec(renderToStaticMarkup(<ScreenTabs links={SCHOOL_NAV_LINKS} pathname="/school/dashboard" currentTab={tab} section={section} />))[1];
+    expect(open("school-events", null)).toBe("School events");
+    expect(open("school-events", "programs")).toBe("Programs");
+    expect(open("platform-events", null)).toBe("Praavyo events");
+    expect(open("platform-events", "trainings")).toBe("Trainings");
+    // The number on the menu counts each kind once.
+    expect(linkIndicator(events, () => ({ count: 1, tone: "new" })).count).toBe(2);
+  });
+
   it("adds up the badges of joined screens", () => {
     const counts = { "school.parentMessages": 2, "school.inquiries": 3 };
     const inbox = SCHOOL_NAV_LINKS.find((link) => link.name === "Inbox");
@@ -81,6 +93,33 @@ describe("menus", () => {
     expect(row(SCHOOL_NAV_LINKS, "/school/messages", null)).toContain("Inquiries");
     expect(row(TEACHER_NAV_LINKS, "/school/messages", null)).toBe("");
     expect(row(SCHOOL_NAV_LINKS, "/school/dashboard", null)).toBe("");
+  });
+
+  it("keeps the top bar still while the tabs of one item change, and offers a way back only deeper inside", () => {
+    const own = (role, links, pathname, tab) => getTabLinks(role, links).some((link) => isOwnScreen(link, pathname, tab));
+    const student = (pathname) => own("STUDENT", STUDENT_NAV_LINKS, pathname, null);
+    expect([student("/student/learning/cas"), student("/student/learning/progress")]).toEqual([true, true]);
+    expect([student("/student/learning/cas/r1"), student("/student/events")]).toEqual([false, false]);
+    const school = (tab, pathname = "/school/dashboard") => own("SCHOOL_ADMIN", SCHOOL_NAV_LINKS, pathname, tab);
+    expect([school(null), school("students"), school("report"), school("register-student")]).toEqual([true, true, false, false]);
+    // A part named by `?tab=` outside the dashboards is still the same screen.
+    expect(isOwnScreen({ href: "/student/account" }, "/student/account", "security")).toBe(true);
+  });
+
+  it("marks Notices while the school follows who has read one", () => {
+    expect(active(SCHOOL_NAV_LINKS, "/school/notices/n1/delivery", null)).toEqual(["Notices"]);
+  });
+
+  it("keeps a student's progress, and each result, under Result", () => {
+    const open = (pathname) => [
+      active(STUDENT_NAV_LINKS, pathname, null).join(),
+      /aria-current="page"[^>]*>([^<]*)/.exec(renderToStaticMarkup(<ScreenTabs links={STUDENT_NAV_LINKS} pathname={pathname} />))?.[1],
+    ];
+    expect(open("/student/learning/cas")).toEqual(["My Result", "Results"]);
+    expect(open("/student/learning/cas/r1")).toEqual(["My Result", "Results"]);
+    expect(open("/student/learning/progress")).toEqual(["My Result", "Progress"]);
+    // One magazine is a page of its own, with the way back above it.
+    expect(open("/student/magazine/m1")).toEqual(["Wall & Magazine", undefined]);
   });
 });
 
@@ -124,13 +163,26 @@ describe("Teacher", () => {
     expect(renderToStaticMarkup(<OverviewTab workspace={workspace} />)).toContain("1 student<");
   });
 
+  it("opens the marks from anywhere on the row, and never cuts the subject", () => {
+    const rows = [...draw(<MarksToEnter workspace={workspace} />).matchAll(/<(a|button)\b([^>]*)>(.*?)<\/\1>/gs)].map(([, tag, attributes, inner]) => ({ tag, attributes, inner }));
+    expect(rows).toHaveLength(2);
+    expect(rows[0].attributes).toContain('href="/teacher/exams/internal"');
+    expect(rows[0].inner).toContain("Internal Exam");
+    expect(rows[1].tag).toBe("button");
+    expect(rows[1].inner).toContain("Maths\u00a0· Grade 3");
+    for (const { attributes, inner } of rows) {
+      expect(attributes).toContain("list-row");
+      expect(inner).not.toContain("truncate");
+    }
+  });
+
   it("has a profile of small boxes", () => {
     const html = draw(<TeacherProfileOverview />, {
       teacher: { name: "Ram Rai", publicProfile: { visibility: "PUBLIC", publicPath: "/teachers/t1", headline: "Science" } },
       schools: [{ id: "m1", schoolName: "Green School", status: "ACTIVE", designation: "Teacher", roles: [] }], certificates: [], entries: [],
     });
     for (const text of ["Green School", "Science", "Share", "/teacher/journey/manage", "/teacher/journey/portfolio", "/teacher/journey/certificates"]) expect(html).toContain(text);
-    expect(renderToStaticMarkup(<TeacherSchools schools={[{ id: "m1", schoolName: "Green School", status: "LEFT", roles: [{ type: "CLASS_TEACHER", grade: "Grade 3" }] }]} />)).toContain("Class teacher · Grade 3");
+    expect(renderToStaticMarkup(<TeacherSchools schools={[{ id: "m1", schoolName: "Green School", status: "LEFT", roles: [{ type: "CLASS_TEACHER", grade: "Grade 3" }] }]} />)).toContain("Class teacher\u00a0· Grade 3");
   });
 
   it("opens each profile page and settings tab", async () => {
@@ -153,7 +205,7 @@ describe("the newest result on Home, CAS or Internal Exam", () => {
 
   it("shows the exam and the card's GPA", () => {
     for (const text of ["First Term", "GPA 3.60", "/parent/learning/cas/r1"]) expect(parent()).toContain(text);
-    for (const text of ["First Term", "Grade 3 · 2083 · GPA 3.60", "/student/learning/cas/r1"]) expect(student()).toContain(text);
+    for (const text of ["First Term", "Grade 3\u00a0· 2083\u00a0· GPA 3.60", "/student/learning/cas/r1"]) expect(student()).toContain(text);
   });
 
   it("leaves the GPA out while a subject is NG", () => {

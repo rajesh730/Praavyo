@@ -3,7 +3,8 @@
 
 import { readJson } from "@/lib/client/readJson";
 import { useCallback, useEffect, useState } from "react";
-import { X as FaTimes, QrCode as FaQrcode, TriangleAlert as FaExclamationTriangle } from "lucide-react";
+import { TriangleAlert as FaExclamationTriangle } from "lucide-react";
+import Modal from "@/components/shared/Modal";
 
 /**
  * Generate Parent Access Cards for a whole grade, a selection, or the school.
@@ -110,136 +111,56 @@ export default function BulkCardsDialog({
       : preview?.needCard;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Print parent access cards"
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-scrim p-4"
+    <Modal
+      title="Print parent access cards"
+      about="Parents scan the card to sign in."
+      size="md"
+      onClose={onClose}
+      footer={(
+        <button type="button" onClick={generate} disabled={generating || loading || willPrint === 0} className="btn btn-primary">
+          {generating ? "Making cards…" : `Make ${willPrint ?? 0} card${willPrint === 1 ? "" : "s"}`}
+        </button>
+      )}
     >
-      <div className="mt-6 w-full max-w-lg rounded-card bg-surface shadow-pop">
-        <header className="flex items-center gap-3 border-b border-line px-5 py-4">
-          <FaQrcode className="text-brand-strong" />
-          <h2 className="flex-1 font-semibold text-ink">
-            Print Parent Access Cards
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="btn-icon btn-ghost flex items-center justify-center"
-          >
-            <FaTimes />
-          </button>
-        </header>
+      {usingSelection ? (
+        <p className="font-semibold text-ink">{selectedStudentIds.length} student{selectedStudentIds.length === 1 ? "" : "s"} chosen</p>
+      ) : (
+        <label className="block">
+          <span className="label">Which class?</span>
+          <select value={grade} onChange={(event) => setGrade(event.target.value)} className="input w-full">
+            <option value="">All students</option>
+            {grades.map((g) => (
+              <option key={g._id} value={g.originalValue || g._id}>{g.name}</option>
+            ))}
+          </select>
+        </label>
+      )}
 
-        <div className="px-5 py-5">
-          <p className="text-sm leading-relaxed text-muted">Print one card for each guardian. They scan it to sign in.</p>
+      {loading ? (
+        <div className="skeleton mt-3 h-10" />
+      ) : preview ? (
+        <p className="mt-3 text-sm text-ink">
+          <strong>{preview.needCard}</strong> need a card
+          {preview.alreadyActivated > 0 && <>&nbsp;· <strong>{preview.alreadyActivated}</strong> already signed in</>}
+        </p>
+      ) : null}
 
-          {usingSelection ? (
-            <p className="mt-4 rounded-card bg-brand-soft px-4 py-3 text-sm font-semibold text-brand-strong">
-              {selectedStudentIds.length} selected student
-              {selectedStudentIds.length === 1 ? "" : "s"}
-            </p>
-          ) : (
-            <div className="mt-4">
-              <label
-                htmlFor="card-grade"
-                className="block text-sm font-semibold text-ink"
-              >
-                Which class?
-              </label>
-              <select
-                id="card-grade"
-                value={grade}
-                onChange={(event) => setGrade(event.target.value)}
-                className="input mt-1.5 w-full"
-              >
-                <option value="">All students</option>
-                {grades.map((g) => (
-                  <option key={g._id} value={g.originalValue || g._id}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+      {(preview?.alreadyActivated > 0 || usingSelection) && (
+        <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-control border border-line p-3">
+          <input type="checkbox" checked={includeActivated} onChange={(event) => setIncludeActivated(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0" />
+          <span className="text-sm text-ink">
+            Also print for guardians who are already signed in
+            <span className="block text-muted">The card they have now keeps working.</span>
+          </span>
+        </label>
+      )}
 
-          {loading ? (
-            <div className="mt-5 h-24 animate-pulse rounded-card bg-surface-2" />
-          ) : preview ? (
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <div className="rounded-card border border-success-line bg-success-soft p-4">
-                <p className="text-2xl font-semibold text-success">
-                  {preview.needCard}
-                </p>
-                <p className="text-xs font-semibold text-success">
-                  need a card
-                </p>
-              </div>
-              <div className="card p-4">
-                <p className="text-2xl font-semibold text-ink">
-                  {preview.alreadyActivated}
-                </p>
-                <p className="text-xs font-semibold text-ink">
-                  already connected
-                </p>
-              </div>
-            </div>
-          ) : null}
+      {error && <p role="alert" className="mt-3 rounded-control bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
 
-          {(preview?.alreadyActivated > 0 || usingSelection) && (
-            <label className="btn btn-secondary mt-4 flex items-start gap-3">
-              <input
-                type="checkbox"
-                checked={includeActivated}
-                onChange={(event) => setIncludeActivated(event.target.checked)}
-                className="mt-0.5 h-5 w-5"
-              />
-              <span className="text-xs leading-relaxed text-muted">
-                <strong className="block">
-                  Also print for guardians who are already signed in
-                </strong>
-                They keep the same Parent ID — this is a spare copy, and it does
-                not affect the card they already have.
-              </span>
-            </label>
-          )}
-
-          {error ? (
-            <p className="mt-4 rounded-card bg-danger-soft px-4 py-3 text-sm text-danger">
-              {error}
-            </p>
-          ) : null}
-
-          <p className="mt-4 flex items-start gap-2 rounded-card bg-brand-soft px-4 py-3 text-xs text-brand-strong">
-            <FaExclamationTriangle className="mt-0.5 shrink-0" />
-            <span>
-              A card is a key to that child&apos;s record. Hand each one to the
-              named guardian rather than sending them home in a pile.
-            </span>
-          </p>
-
-          <div className="mt-5 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn btn-ghost"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={generate}
-              disabled={generating || loading || willPrint === 0}
-              className="btn btn-primary"
-            >
-              {generating
-                ? "Generating…"
-                : `Generate ${willPrint ?? 0} card${willPrint === 1 ? "" : "s"}`}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+      <p className="mt-3 flex items-start gap-2 rounded-control bg-warning-soft px-3 py-2 text-sm text-warning">
+        <FaExclamationTriangle aria-hidden size={16} className="mt-0.5 shrink-0" />
+        <span>A card opens that child&apos;s record. Give each one to the guardian named on it.</span>
+      </p>
+    </Modal>
   );
 }

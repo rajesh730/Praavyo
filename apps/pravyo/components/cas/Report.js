@@ -1,6 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Download, ListChecks, Printer } from 'lucide-react';
+import { showMessage } from '@pravyo/ui/dialogs';
+import OptionsMenu from '@pravyo/ui/optionsMenu';
 import ReportCard from '@pravyo/cas/components/report/ReportCard';
 import InternalExamReport from '@pravyo/cas/components/report/InternalExamReport';
 import { downloadSheets } from '@pravyo/cas/lib/client/pdfDownload';
@@ -24,11 +27,17 @@ import A4Viewport from './A4Viewport';
 const english = (key, params) => translate('en', key, params);
 
 export default function Report({ report, t = english }) {
-  // Opens in the reader's language; the first button changes it.
+  // Opens in the reader's language; the second button changes it.
   const [lang, setLang] = useState(t.locale === 'ne' ? 'ne' : 'en');
   const [detail, setDetail] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const sheetRef = useRef(null);
+  const detailRef = useRef(null);
+
+  // The details stand under the card, out of sight when they are asked for.
+  useEffect(() => {
+    if (detail) detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [detail]);
 
   const s = report?.snapshot;
   if (!s) return <p role="alert">This report is unavailable.</p>;
@@ -42,7 +51,7 @@ export default function Report({ report, t = english }) {
     try {
       await downloadSheets(sheetRef.current?.querySelectorAll('.cas-a4') || [], `${s.student?.name || 'Report card'} - ${s.examTitle || 'Result'}`);
     } catch (error) {
-      window.alert(error.message);
+      await showMessage({ title: t('results.pdfFailed'), message: error.message });
     } finally {
       setDownloading(false);
     }
@@ -50,19 +59,23 @@ export default function Report({ report, t = english }) {
 
   return (
     <div className={lang === 'ne' ? 'cas-ne' : undefined}>
-      <div className={`${styles['report-toolbar']} cas-print-hide`}>
-        <button type="button" onClick={() => setLang((v) => (v === 'ne' ? 'en' : 'ne'))}>
+      <div className="cas-print-hide mb-4 flex gap-2">
+        <button type="button" disabled={downloading} onClick={download} className="btn btn-primary max-sm:flex-1">
+          <Download aria-hidden /> {t(downloading ? 'results.preparing' : 'results.download')}
+        </button>
+        <button type="button" onClick={() => setLang((v) => (v === 'ne' ? 'en' : 'ne'))} className="btn btn-secondary">
           {lang === 'ne' ? 'English' : 'नेपाली'}
         </button>
-        {!internal && (
-          <button type="button" onClick={() => setDetail((v) => !v)}>
-            {t(detail ? 'results.hideDetail' : 'results.showDetail')}
-          </button>
-        )}
-        <button type="button" onClick={() => window.print()}>{t('results.print')}</button>
-        <button type="button" disabled={downloading} onClick={download}>
-          {t(downloading ? 'results.preparing' : 'results.download')}
-        </button>
+        <OptionsMenu
+          label={t('results.more')}
+          title={t('results.more')}
+          closeLabel={t('common.close')}
+          options={[
+            !internal && { label: t(detail ? 'results.hideDetail' : 'results.showDetail'), icon: ListChecks, onSelect: () => setDetail((v) => !v) },
+            { label: t('results.print'), icon: Printer, onSelect: () => window.print() },
+          ]}
+          className="btn-icon btn-secondary"
+        />
       </div>
 
       {/* Exactly the A4 sheet the school prints — on a phone it is shrunk to
@@ -75,7 +88,7 @@ export default function Report({ report, t = english }) {
       </A4Viewport>
 
       {detail && !internal && (
-        <section className={`${styles.report} ${styles['report-details']}`}>
+        <section ref={detailRef} className={`${styles.report} ${styles['report-details']}`}>
           <h2>{t('results.detailTitle')}</h2>
           {(s.subjects || []).map((subject) => (
             <div key={subject.subjectCode}>

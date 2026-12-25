@@ -173,6 +173,13 @@ export default function AssessmentPage() {
     setTheme('');
   }
 
+  // What is still missing before a student's book can open.
+  const emptyTitle = !grade ? t('Choose a grade first', 'पहिले कक्षा छान्नुहोस्')
+    : !subjects.length ? t('No curriculum for this grade', 'यस कक्षाको पाठ्यक्रम छैन')
+      : !selectedSubject ? t('Choose a subject', 'विषय छान्नुहोस्')
+        : !themes.length ? t('This exam has no themes in this subject', 'यस विषयमा यो परीक्षाको थिम छैन')
+          : t('No students in this grade this year', 'यस वर्ष यस कक्षामा विद्यार्थी छैनन्');
+
   return (
     <>
       <PageHeader
@@ -183,7 +190,7 @@ export default function AssessmentPage() {
             <Alert tone="warning">
               {isTeacher
                 ? t('No exam is open for your marks in this grade. An exam appears here when your school opens it for you, and leaves once its results are published.', 'यस कक्षामा तपाईंका लागि अङ्क प्रविष्टि खुला परीक्षा छैन। विद्यालयले खोलेपछि यहाँ देखिन्छ, नतिजा प्रकाशित भएपछि हट्छ।')
-                : 'Create an exam and assign themes in Curriculum before recording marks.'}
+                : t('No exam yet. Create one in Exams, then add its themes.', 'परीक्षा छैन। “परीक्षा” मा सिर्जना गरी थिम थप्नुहोस्।')}
             </Alert>
           )}
           <FilterFold
@@ -193,11 +200,11 @@ export default function AssessmentPage() {
           >
             <fieldset
               disabled={saving}
-              className="grid min-w-0 grid-cols-2 gap-x-3 sm:gap-x-4 lg:grid-cols-4"
+              className="grid min-w-0 grid-cols-2 gap-x-3 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none sm:gap-x-4"
             >
               <Field label={t('Grade', 'Grade')}>
                 <Select value={grade} onChange={(event) => resetAcademicForGrade(event.target.value)}>
-                  <option value="">{t('Choose grade', 'Choose grade')}</option>
+                  <option value="">{t('Choose', 'छान्नुहोस्')}</option>
                   {grades.map((item) => (
                     <option key={item} value={item}>
                       {item}
@@ -205,21 +212,21 @@ export default function AssessmentPage() {
                   ))}
                 </Select>
               </Field>
-              {/* Always shown, so the filter row looks the same for every grade;
-                  a grade without sections gets a disabled "No sections". */}
-              <Field label={t('Section', 'सेक्सन')}>
-                <Select value={section} disabled={!sections.length} onChange={(event) => { setSection(event.target.value); setStudent(''); }}>
-                  <option value="">{sections.length ? t('All sections', 'सबै सेक्सन') : t('No sections', 'सेक्सन छैन')}</option>
-                  {sections.map((item) => <option key={item} value={item}>{item}</option>)}
-                </Select>
-              </Field>
+              {sections.length > 0 && (
+                <Field label={t('Section', 'सेक्सन')}>
+                  <Select value={section} onChange={(event) => { setSection(event.target.value); setStudent(''); }}>
+                    <option value="">{t('All sections', 'सबै सेक्सन')}</option>
+                    {sections.map((item) => <option key={item} value={item}>{item}</option>)}
+                  </Select>
+                </Field>
+              )}
               <Field label={t('Exam', 'Exam')}>
                 <Select value={selectedExam?.id || ''} disabled={!exams.length} onChange={(event) => { setExamId(event.target.value); setTheme(''); setStudent(''); }}>
-                  {!exams.length && <option value="">{!grade ? t('Choose a grade first', 'पहिले कक्षा छान्नुहोस्') : isTeacher ? t('No open exam', 'खुला परीक्षा छैन') : 'Create exam in Curriculum'}</option>}
+                  {!exams.length && <option value="">{!grade ? t('Choose', 'छान्नुहोस्') : isTeacher ? t('No open exam', 'खुला परीक्षा छैन') : t('No exam yet', 'परीक्षा छैन')}</option>}
                   {exams.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </Select>
               </Field>
-              <Field label={t('Subject', 'Subject')}>
+              <Field label={t('Subject', 'Subject')} className={sections.length ? '' : 'max-sm:col-span-2'}>
                 <Select
                   value={selectedSubject ? subjectId : ''}
                   disabled={!subjects.length || curriculum.loading}
@@ -229,7 +236,7 @@ export default function AssessmentPage() {
                     setTheme('');
                   }}
                 >
-                  <option value="">{t('Choose subject', 'Choose subject')}</option>
+                  <option value="">{t('Choose', 'छान्नुहोस्')}</option>
                   {subjects.map((subject) => (
                     <option key={subject.id} value={subject.id}>
                       {t(subject.titleEn, subject.titleNe)}
@@ -281,7 +288,7 @@ export default function AssessmentPage() {
                 <div className="mb-3">
                   <label htmlFor="assessment-student" className="label">
                     {t('Student', 'विद्यार्थी')}
-                    {studentIndex >= 0 && <span className="font-normal text-muted"> · {t(`${studentIndex + 1} of ${roster.length}`, `${roster.length} मध्ये ${studentIndex + 1}`)}</span>}
+                    {studentIndex >= 0 && <span className="font-normal text-muted">&nbsp;· {t(`${studentIndex + 1} of ${roster.length}`, `${roster.length} मध्ये ${studentIndex + 1}`)}</span>}
                   </label>
                   <div className="flex items-center gap-2">
                     <button type="button" className="btn-icon btn-secondary h-11 w-11 shrink-0" aria-label={t('Previous student', 'अघिल्लो विद्यार्थी')} disabled={studentIndex <= 0} onClick={() => openStudent(-1)}>
@@ -339,32 +346,10 @@ export default function AssessmentPage() {
             <Card>
               <EmptyState
                 icon={FaBookOpen}
-                title={
-                  grade && !subjects.length
-                    ? t('No curriculum for this grade', 'No curriculum for this grade')
-                    : selectedSubject && !themeQuery.loading && !themes.length
-                      ? t(
-                          'No themes are assigned to this exam in this subject',
-                          'No themes are assigned to this exam in this subject',
-                        )
-                      : selectedSubject && !roster.length
-                        ? t(
-                            'No students enrolled in this grade and year',
-                            'No students enrolled in this grade and year',
-                          )
-                        : t("Open a student's assessment book", "Open a student's assessment book")
-                }
-                description={
-                  selectedSubject && !themeQuery.loading && !themes.length
-                    ? t(
-                        'In Curriculum, assign a saved theme to this exam.',
-                        'In Curriculum, assign a saved theme to this exam.',
-                      )
-                    : t(
-                        'Choose the grade, subject, theme and student above. Each student has a separate record.',
-                        'Choose the grade, subject, theme and student above. Each student has a separate record.',
-                      )
-                }
+                title={emptyTitle}
+                description={selectedSubject && !themes.length
+                  ? isTeacher ? t('Your school adds them to the exam.', 'विद्यालयले परीक्षामा थिम थप्छ।') : t('Add them in Exams, under Themes and teachers.', '“परीक्षा” मा गई “थिम र शिक्षक” बाट थप्नुहोस्।')
+                  : undefined}
               />
             </Card>
           )}

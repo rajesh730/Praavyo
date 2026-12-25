@@ -1,3 +1,7 @@
+/**
+ * The pages of a long list: "21–40 of 148", Previous and Next; nothing when there
+ * is one page. `inCard`: under the rows of the same card, after a line.
+ */
 export default function PaginationControls({
   currentPage,
   totalPages,
@@ -5,6 +9,7 @@ export default function PaginationControls({
   totalItems,
   start,
   end,
+  inCard = false,
 }) {
   if (totalPages <= 1) return null;
 
@@ -16,26 +21,12 @@ export default function PaginationControls({
   return (
     <nav
       aria-label="Pagination"
-      className="mt-3 flex flex-col items-center justify-between gap-2 border-t border-line pt-3 sm:flex-row"
+      className={`flex items-center justify-between gap-2 ${inCard ? "border-t border-line px-4 py-3" : "mt-3"}`}
     >
       <p className="text-sm text-muted">
-        {typeof totalItems === "number" ? (
-          <>
-            Showing{" "}
-            <span className="font-semibold text-ink">{start || 0}</span>
-            {" - "}
-            <span className="font-semibold text-ink">{end || 0}</span>
-            {" of "}
-            <span className="font-semibold text-ink">{totalItems}</span>
-          </>
-        ) : (
-          <>
-            Page{" "}
-            <span className="font-semibold text-ink">{currentPage}</span>{" "}
-            of{" "}
-            <span className="font-semibold text-ink">{totalPages}</span>
-          </>
-        )}
+        {typeof totalItems === "number"
+          ? <><span className="font-semibold text-ink">{start || 0}–{end || 0}</span> of {totalItems}</>
+          : <>Page <span className="font-semibold text-ink">{currentPage}</span> of {totalPages}</>}
       </p>
       <div className="flex items-center gap-2">
         <button

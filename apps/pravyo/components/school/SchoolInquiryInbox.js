@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Inbox, Archive, ArchiveRestore, Download, GraduationCap, Mail, MailOpen, Phone, RefreshCw, Search, X } from "lucide-react";
+import { Inbox, Download } from "lucide-react";
+import ListTabs from "@pravyo/ui/listTabs";
+import useShowMore from "@pravyo/ui/showMore";
 import PublicShareButton from "@/components/public/PublicShareButton";
 import EmptyState from "@/components/shared/EmptyState";
+import ListSearch from "@/components/shared/ListSearch";
 import AlertBanner from "@/components/ui/AlertBanner";
-import DateTile from "@/components/common/DateTile";
-import useCalendarPreference from "@/lib/client/useCalendarPreference";
-import { formatRelativeDateTime } from "@/lib/shared/nepaliDate";
+import { InquiryRow, inquiryFilters, inquiryTabs } from "@/components/school/InquiryRow";
 import { INQUIRY_EVENT } from "@/components/school/SchoolInquiryAlert";
 import { reloadWorkIndicators } from "@/lib/client/workIndicatorsStore";
 import { useSession } from "next-auth/react";
@@ -16,26 +17,16 @@ import { useSearchParams } from "next/navigation";
 /**
  * Inquiries — questions and admission applications from people who are not
  * signed in, sent from the school's Praavyo profile or from its own website
- * (Website API). Filter by where they came from (Through website / Through
- * Praavyo) and by kind (General / Admission). Laid out like Received Notices.
- * Opening an inquiry marks it read; replies go out by email or phone.
+ * (Website API), laid out like the notices. Opening one marks it read;
+ * replies go out by phone or email.
  */
-const TABS = [
-  ["active", "Inbox"],
-  ["NEW", "New"],
-  ["ARCHIVED", "Archived"],
-];
-const SOURCES = [
-  ["", "All sources"],
-  ["WEBSITE", "Through website"],
-  ["PRAAVYO", "Through Praavyo"],
-];
-const TYPES = [
-  ["", "All"],
-  ["GENERAL", "General"],
-  ["ADMISSION", "Admission"],
-];
-const pick = (value, options) => (options.some(([key]) => key === value) ? value : "");
+// Fewer than this are found faster by looking than by searching.
+const FEW = 5;
+/** A filter named in the address: `?type=ADMISSION`, `?source=WEBSITE`. */
+const asked = (searchParams, name, allowed) => {
+  const value = String(searchParams?.get(name) || "").toUpperCase();
+  return allowed.includes(value) ? value : "";
+};
 
 function csvCell(value) {
   const text = String(value ?? "");
@@ -90,12 +81,10 @@ function downloadCsv(rows) {
 export default function SchoolInquiryInbox() {
   const { data: session } = useSession();
   const searchParams = useSearchParams();
-  const { calendar } = useCalendarPreference();
-  const nepali = calendar === "BS";
   const [tab, setTab] = useState("active");
   // `?type=ADMISSION` / `?source=WEBSITE` (device alerts, Settings) preselect a filter.
-  const [source, setSource] = useState(() => pick(String(searchParams?.get("source") || "").toUpperCase(), SOURCES));
-  const [type, setType] = useState(() => pick(String(searchParams?.get("type") || "").toUpperCase(), TYPES));
+  const [source, setSource] = useState(() => asked(searchParams, "source", ["WEBSITE", "PRAAVYO"]));
+  const [type, setType] = useState(() => asked(searchParams, "type", ["GENERAL", "ADMISSION"]));
   const [search, setSearch] = useState("");
   const [state, setState] = useState({
     loading: true,
@@ -191,292 +180,90 @@ export default function SchoolInquiryInbox() {
       ),
     [state.inquiries, query]
   );
+  const [shown, more] = useShowMore(visible);
   const publicUrl = session?.user?.id ? `/schools/${session.user.id}#inquiry` : "";
+  const total = state.counts.NEW + state.counts.READ + state.counts.ARCHIVED;
+  const shareForm = publicUrl && <PublicShareButton href={publicUrl} label="Copy form link" className="btn btn-secondary" />;
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <h1 className="font-semibold text-ink">Inquiries</h1>
-        </div>
-        <div className="grid grid-cols-[1fr_auto_auto] gap-2 sm:flex">
-          {/* Signed-in schools stay in the dashboard: share the form's link for families, don't open it. */}
-          {publicUrl && (
-            <PublicShareButton href={publicUrl} title="inquiry form" label="Copy form link" className="btn btn-secondary" />
-          )}
-          <button
-            type="button"
-            onClick={() => downloadCsv(visible)}
-            disabled={!visible.length}
-            className="btn btn-secondary"
-            title="Download the listed inquiries as a spreadsheet"
-          >
-            <Download aria-hidden /> CSV
-          </button>
-          <button type="button" onClick={() => load(tab, source, type)} className="btn btn-secondary" aria-label="Refresh">
-            <RefreshCw aria-hidden /> <span className="max-sm:hidden">Refresh</span>
+      {/* The tabs above already name the screen. */}
+      <h1 className="sr-only">Inquiries</h1>
+      {total > 0 && (
+        <div className="page-actions flex flex-wrap items-center justify-end gap-2">
+          {shareForm}
+          <button type="button" onClick={() => downloadCsv(visible)} disabled={!visible.length} className="btn btn-secondary">
+            <Download aria-hidden /> Export CSV
           </button>
         </div>
-      </div>
+      )}
+      <ListTabs
+        label="Inquiries"
+        tabs={inquiryTabs(state.counts)}
+        active={tab === "active" ? "ALL" : tab}
+        onChange={(key) => { setTab(key === "ALL" ? "active" : key); setOpenId(""); }}
+      />
+      {(state.inquiries.length > FEW || search || source || type) && (
+        <ListSearch
+          label="Search inquiries"
+          search={search}
+          onSearch={setSearch}
+          onClear={() => { setSearch(""); setSource(""); setType(""); }}
+          selects={inquiryFilters({
+            sources: state.sources, types: state.types, source, type,
+            onSource: (value) => { setSource(value); setOpenId(""); },
+            onType: (value) => { setType(value); setOpenId(""); },
+          })}
+        />
+      )}
 
-      {/* Where it came from, and what it is */}
-      <div className="card flex flex-col gap-3 p-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="tabs overflow-x-auto" role="tablist" aria-label="Inquiry source">
-          {SOURCES.map(([value, label]) => (
-            <button
-              key={value || "all"}
-              type="button"
-              role="tab"
-              aria-selected={source === value}
-              onClick={() => { setSource(value); setOpenId(""); }}
-              className="tab whitespace-nowrap"
-            >
-              {label}
-              {value && <span className="ml-1 text-xs text-muted tabular-nums">{state.sources[value] || 0}</span>}
-            </button>
-          ))}
-        </div>
-        <div className="tabs overflow-x-auto" role="tablist" aria-label="Inquiry type">
-          {TYPES.map(([value, label]) => (
-            <button
-              key={value || "all"}
-              type="button"
-              role="tab"
-              aria-selected={type === value}
-              onClick={() => { setType(value); setOpenId(""); }}
-              className="tab whitespace-nowrap"
-            >
-              {label}
-              {value && <span className="ml-1 text-xs text-muted tabular-nums">{state.types[value] || 0}</span>}
-            </button>
-          ))}
-        </div>
-      </div>
+      {state.error && (
+        <AlertBanner
+          type="error"
+          title="Something went wrong"
+          message={state.error}
+          action={<button type="button" onClick={() => load(tab, source, type)} className="btn btn-ghost btn-sm">Try again</button>}
+        />
+      )}
 
-      {/* Toolbar */}
-      <div className="card flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
-        <div className="tabs shrink-0" role="tablist" aria-label="Inquiry status">
-          {TABS.map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={tab === value}
-              onClick={() => { setTab(value); setOpenId(""); }}
-              className="tab"
-            >
-              {label}
-              {value === "NEW" && state.counts.NEW > 0 && <span className="count-badge">{state.counts.NEW}</span>}
-            </button>
+      {state.loading ? (
+        <div className="list divide-y divide-line" aria-label="Loading inquiries">
+          {[1, 2, 3].map((index) => (
+            <div key={index} className="flex gap-3 p-3.5 sm:gap-4 sm:p-4">
+              <div className="skeleton h-[4.5rem] w-14 shrink-0" />
+              <div className="flex-1 space-y-2 py-1">
+                <div className="skeleton h-4 w-1/2" />
+                <div className="skeleton h-3 w-full" />
+              </div>
+            </div>
           ))}
         </div>
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search name, student, phone or message"
-            aria-label="Search inquiries"
-            className="input w-full pl-9"
+      ) : visible.length === 0 ? (
+        <div className="card">
+          <EmptyState
+            icon={Inbox}
+            title={query || source || type ? "No inquiries match" : tab === "NEW" ? "No new inquiries" : tab === "ARCHIVED" ? "Nothing archived" : "No inquiries yet"}
+            description={total === 0 ? "Families ask here from your public page or your website." : ""}
+            action={total === 0 ? shareForm : null}
           />
         </div>
-        {search && (
-          <button type="button" onClick={() => setSearch("")} className="btn btn-ghost btn-sm self-start sm:self-auto">
-            <X aria-hidden /> Clear
-          </button>
-        )}
-      </div>
-
-      {state.error && <AlertBanner type="error" title="Something went wrong" message={state.error} />}
-
-      {/* List */}
-      <section className="card overflow-hidden" aria-label="Inquiries">
-        <div className="flex items-center justify-between border-b border-line px-4 py-3">
-          <h3 className="font-semibold text-ink">
-            {TABS.find(([value]) => value === tab)?.[1]}
-            <span className="ml-1.5 font-normal text-muted tabular-nums">{visible.length}</span>
-          </h3>
-          <span className="text-xs text-muted">Newest first</span>
-        </div>
-
-        {state.loading ? (
-          <div className="divide-y divide-line">
-            {[1, 2, 3].map((index) => (
-              <div key={index} className="flex gap-4 p-4">
-                <div className="skeleton h-[4.5rem] w-14" />
-                <div className="flex-1 space-y-2 py-1">
-                  <div className="skeleton h-4 w-1/2" />
-                  <div className="skeleton h-3 w-full" />
-                  <div className="skeleton h-3 w-2/3" />
-                </div>
-              </div>
+      ) : (
+        <div>
+          <ul className="list m-0 list-none divide-y divide-line p-0">
+            {shown.map((inquiry) => (
+              <InquiryRow
+                key={inquiry.id}
+                inquiry={inquiry}
+                open={openId === inquiry.id}
+                busy={busyId === inquiry.id}
+                onToggle={() => toggle(inquiry)}
+                onStatus={(status) => setStatus(inquiry, status)}
+              />
             ))}
-          </div>
-        ) : visible.length === 0 ? (
-          <div className="p-4">
-            <EmptyState
-              icon={Inbox}
-              title={
-                query
-                  ? "No inquiries match"
-                  : tab === "ARCHIVED"
-                    ? "Nothing archived"
-                    : tab === "NEW"
-                      ? "No new inquiries"
-                      : type === "ADMISSION"
-                        ? "No admission applications yet"
-                        : "No inquiries yet"
-              }
-              description={
-                query
-                  ? "Try another search."
-                  : type === "ADMISSION"
-                    ? "Open the admission season in Settings → Admission to show the form on your public page and website."
-                    : "When someone sends a question from your public page or your website, it appears here."
-              }
-            />
-          </div>
-        ) : (
-          <ul className="divide-y divide-line">
-            {visible.map((inquiry) => {
-              const open = openId === inquiry.id;
-              const fresh = inquiry.status === "NEW";
-              const busy = busyId === inquiry.id;
-              return (
-                <li key={inquiry.id} className={`relative transition-colors ${fresh ? "bg-brand-soft/40" : ""}`}>
-                  {fresh && <span className="absolute inset-y-0 left-0 w-1 bg-brand" aria-hidden />}
-                  <div className="flex gap-3.5 p-4 sm:gap-4">
-                    <DateTile value={inquiry.createdAt} tone={inquiry.status === "ARCHIVED" ? "muted" : "brand"} />
-
-                    <div className="min-w-0 flex-1">
-                      <button type="button" onClick={() => toggle(inquiry)} aria-expanded={open} className="block w-full text-left">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {fresh && <span className="badge badge-brand">New</span>}
-                          {inquiry.type === "ADMISSION" && <span className="badge badge-success">Admission</span>}
-                          {inquiry.admission?.forNextYear && (
-                            <span className="badge badge-warning" title="Sent while admissions were closed">Next year</span>
-                          )}
-                          <span className="badge badge-neutral">
-                            {inquiry.source === "WEBSITE" ? "Through website" : "Through Praavyo"}
-                          </span>
-                          {inquiry.status === "ARCHIVED" && <span className="badge badge-neutral">Archived</span>}
-                        </div>
-                        <h4 className={`mt-1 text-base font-semibold text-ink hover:text-brand-strong ${open ? "" : "line-clamp-1"}`}>
-                          {inquiry.subject}
-                        </h4>
-                        {inquiry.message && (
-                          <p className={`mt-0.5 whitespace-pre-wrap text-sm text-muted ${open ? "text-body" : "line-clamp-2"}`}>
-                            {inquiry.message}
-                          </p>
-                        )}
-                      </button>
-
-                      {open && inquiry.admission && (
-                        <AdmissionDetails admission={inquiry.admission} guardian={inquiry.name} />
-                      )}
-
-                      <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
-                        <span className="font-semibold text-ink">{inquiry.name}</span>
-                        {inquiry.email && (
-                          <>
-                            <span aria-hidden>·</span>
-                            <span>{inquiry.email}</span>
-                          </>
-                        )}
-                        <span aria-hidden>·</span>
-                        <span>{inquiry.phone}</span>
-                        <span aria-hidden>·</span>
-                        <span lang={nepali ? "ne" : undefined}>{formatRelativeDateTime(inquiry.createdAt, calendar)}</span>
-                      </p>
-
-                      {open && (
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          {inquiry.email && (
-                            <a
-                              href={`mailto:${inquiry.email}?subject=${encodeURIComponent(`Re: ${inquiry.subject}`)}`}
-                              className="btn btn-primary btn-sm"
-                            >
-                              <Mail aria-hidden /> Reply by email
-                            </a>
-                          )}
-                          <a
-                            href={`tel:${inquiry.phone.replace(/[^\d+]/g, "")}`}
-                            className={`btn btn-sm ${inquiry.email ? "btn-secondary" : "btn-primary"}`}
-                          >
-                            <Phone aria-hidden /> Call {inquiry.phone}
-                          </a>
-                          {inquiry.status === "READ" && (
-                            <button type="button" disabled={busy} onClick={() => setStatus(inquiry, "NEW")} className="btn btn-ghost btn-sm">
-                              <MailOpen aria-hidden /> Mark unread
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex shrink-0 items-start">
-                      {inquiry.status === "ARCHIVED" ? (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => setStatus(inquiry, "READ")}
-                          className="btn-icon btn-ghost btn-sm"
-                          title="Move back to the inbox"
-                          aria-label={`Move "${inquiry.subject}" back to the inbox`}
-                        >
-                          <ArchiveRestore aria-hidden />
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => setStatus(inquiry, "ARCHIVED")}
-                          className="btn-icon btn-ghost btn-sm text-muted"
-                          title="Archive"
-                          aria-label={`Archive "${inquiry.subject}"`}
-                        >
-                          <Archive aria-hidden />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
           </ul>
-        )}
-      </section>
-    </div>
-  );
-}
-
-/** The student's details on an admission application. */
-function AdmissionDetails({ admission, guardian }) {
-  const rows = [
-    ["Student", admission.studentName],
-    ["Applying for", admission.grade],
-    ["Academic year", admission.forNextYear ? "Next year (sent while admissions were closed)" : admission.academicYear],
-    ["Date of birth", admission.dateOfBirth],
-    ["Gender", admission.gender],
-    ["Previous school", admission.previousSchool],
-    ["Parent / guardian", [guardian, admission.guardianRelation && `(${admission.guardianRelation})`].filter(Boolean).join(" ")],
-    ["Address", admission.address],
-  ].filter(([, value]) => value);
-  return (
-    <div className="mt-3 rounded-card border border-line bg-surface-2 p-3">
-      <p className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
-        <GraduationCap aria-hidden /> Admission application
-      </p>
-      <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
-        {rows.map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-xs text-muted">{label}</dt>
-            <dd className="font-medium text-ink">{value}</dd>
-          </div>
-        ))}
-      </dl>
+          {more}
+        </div>
+      )}
     </div>
   );
 }
