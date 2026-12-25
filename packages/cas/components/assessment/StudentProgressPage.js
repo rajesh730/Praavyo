@@ -11,6 +11,7 @@ import {
   Badge, TableWrap, Th, Td, LevelChip, LevelLegend,
 } from '../ui/Kit.js';
 import FilterFold from '../ui/FilterFold.js';
+import { bookEntries } from '../book/BookTableParts.js';
 import { ThemeCalculationTable, formatPercent } from '../result/ResultTables.js';
 import { subjectResultSheet, RESULT_SHEET_UNAVAILABLE } from '../../lib/assessment/casResultSheet.js';
 import { sectionsForGrade } from '../../lib/assessment/casSections.js';
@@ -295,6 +296,10 @@ function ThemeProgress({ theme, result, isPhone, dateWords, t }) {
 
 const outcomeTitle = (row, t) => t(row.titleEn || row.titleNe, row.titleNe || row.titleEn) || row.code;
 
+/** What was assessed, in the language it is written in: many subjects have it only in Nepali. */
+const assessmentAreas = (row, t) =>
+  bookEntries(row.assessmentAspect, row.assessmentAspectNe).map((entry) => t(entry.en || entry.ne, entry.ne || entry.en)).join(', ');
+
 /** The outcomes on a phone: one line each, with the level that counts. */
 function OutcomeLines({ rows, dateWords, t }) {
   return (
@@ -347,10 +352,8 @@ function OutcomeTable({ rows, dateWords, t }) {
             <Td className="text-muted">{row.serial}</Td>
             <Td>
               <span className="font-semibold text-ink">{outcomeTitle(row, t)}</span>
-              {row.assessmentAspect && (
-                <span className="mt-0.5 block text-xs text-muted">
-                  {row.assessmentAspect.split('\n').filter(Boolean).join(', ')}
-                </span>
+              {assessmentAreas(row, t) && (
+                <span className="mt-0.5 block text-xs text-muted">{assessmentAreas(row, t)}</span>
               )}
             </Td>
             <Td><AttemptCell level={row.regularLevel} date={dateWords(row.regularDate)} /></Td>

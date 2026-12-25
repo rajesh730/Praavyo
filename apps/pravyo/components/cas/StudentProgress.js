@@ -2,11 +2,22 @@
 
 import { useEffect, useState } from 'react';
 import { SubjectCard } from '@/components/parent/ChildProgress';
+import { pickBilingual } from '@pravyo/cas/lib/curriculum/casBilingual';
 import { createTranslator } from '@/lib/parents/parentI18n';
 import styles from './PublishedResults.module.css';
 
 const t = createTranslator('en');
-const pick = (en) => en;
+// Nepali, Serofero and Social Studies are written only in Nepali.
+const pick = (en, ne) => pickBilingual(en, ne, 'en');
+
+/** One card for each subject; a tap opens its themes. */
+export function ProgressSubjects({ subjects }) {
+  return (
+    <div className="space-y-3">
+      {subjects.map((subject) => <SubjectCard key={subject.subject.id} subject={subject} pick={pick} t={t} />)}
+    </div>
+  );
+}
 
 /**
  * The student's own progress this year, subject by subject, from the results
@@ -48,11 +59,7 @@ export default function StudentProgress() {
       ) : (
         <>
           <p className="mb-3 text-xs text-muted">{t('progress.levels')}</p>
-          <div className="space-y-3">
-            {data.subjects.map((subject) => (
-              <SubjectCard key={subject.subject.id} subject={subject} pick={pick} t={t} />
-            ))}
-          </div>
+          <ProgressSubjects subjects={data.subjects} />
         </>
       )}
     </section>

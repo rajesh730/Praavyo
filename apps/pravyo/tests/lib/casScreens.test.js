@@ -159,6 +159,18 @@ describe("Student Progress", () => {
     expect(text).toContain("11/12");
   });
 
+  it("shows what is written only in Nepali, also the assessment areas on a computer", () => {
+    useIsPhone.mockReturnValue(false);
+    const [theme] = progress.themes;
+    const nepali = row(1, { titleEn: "", titleNe: "ध्वनि चिन्न", assessmentAspect: "", assessmentAspectNe: "श्रुतिकथन\nश्रुतिवर्णन" });
+    const kept = progress.themes;
+    progress.themes = [{ ...theme, titleEn: "", titleNe: "म र मेरो परिवार", rows: [nepali, row(2, { assessmentAspect: "Listening", assessmentAspectNe: "सुनाइ" })] }];
+    const text = words(page());
+    progress.themes = kept;
+    for (const shown of ["म र मेरो परिवार", "ध्वनि चिन्न", "श्रुतिकथन, श्रुतिवर्णन", "Listening"]) expect(text).toContain(shown);
+    expect(text).not.toContain("सुनाइ");
+  });
+
   it("does not teach the formula on every visit", () => {
     expect(words(page())).not.toMatch(/Full marks =|Sum of all|working hours|Obtained marks calculation/);
   });

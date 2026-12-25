@@ -157,7 +157,7 @@ export default function DefaultThemesPanel({ subjectId, t, onChanged }) {
               return (
                 <li key={theme.key} className="flex flex-wrap items-center gap-3 px-3 py-2">
                   {theme.status === 'NOT_ADDED' ? (
-                    <input type="checkbox" checked={picked.has(theme.key)} onChange={() => toggle(theme.key)} aria-label={theme.titleEn} />
+                    <input type="checkbox" checked={picked.has(theme.key)} onChange={() => toggle(theme.key)} aria-label={t(theme.titleEn, theme.titleNe)} />
                   ) : <span className="w-[13px]" aria-hidden />}
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium text-ink">{t(theme.titleEn, theme.titleNe)}</span>
