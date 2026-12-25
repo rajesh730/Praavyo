@@ -12,8 +12,10 @@ jest.mock("@/components/parent/QrCardScanner", () => ({ __esModule: true, defaul
 import LoginPage from "@/app/(auth)/login/page";
 import StudentLogin from "@/app/student/login/page";
 import OrganizerApplyPage from "@/app/organizer/apply/page";
+import RegisterChooser from "@/app/(auth)/register/RegisterChooser";
 import ContactPage from "@/app/contact/page";
 import ForgotPasswordForm from "@/components/auth/ForgotPasswordForm";
+import StudentSignUpForm from "@/components/student/StudentSignUpForm";
 import SchoolRegistrationForm, { RegistrationStep } from "@/components/auth/SchoolRegistrationForm";
 import { EMPTY_REGISTRATION, REGISTRATION_STEPS, registrationPayload, registrationProblems } from "@/lib/schools/schoolRegistration";
 
@@ -38,6 +40,33 @@ describe("choosing who signs in", () => {
       "Parent अभिभावक Parent Card or Parent ID", "Student विद्यार्थी IEMIS number", "Teacher शिक्षक Login card, username or email",
       "School विद्यालय The school's email", "Club / organiser आयोजक Email",
     ]);
+  });
+});
+
+describe("choosing who registers", () => {
+  const html = draw(<RegisterChooser studentsCanJoin />);
+
+  it("offers a school, a student and an organisation, each its own form", () => {
+    const rows = [...html.matchAll(/<a [^>]*class="list-row"[^>]*>/g)].map(([tag]) => /href="([^"]*)"/.exec(tag)[1]);
+    expect(rows).toEqual(["/register/school", "/student/register", "/organizer/apply"]);
+    for (const name of ["Register as a school", "Register as a student", "Register as an organisation"]) expect(words(html)).toContain(name);
+  });
+
+  it("tells parents and teachers where their account comes from, and who has one where to sign in", () => {
+    expect(words(html)).toMatch(/Parent or teacher\? Your school gives you your login/);
+    expect(linkTo(html, "Sign in")).toBe("/login");
+  });
+
+  it("does not promise students an account while joining is closed", () => {
+    expect(words(html)).toContain("With or without your school");
+    expect(words(draw(<RegisterChooser studentsCanJoin={false} />))).not.toContain("With or without your school");
+  });
+
+  it("is where Register leads, and each form has the way back to it", () => {
+    expect(linkTo(login(), "Register")).toBe("/register");
+    expect(linkTo(login({ as: "school" }), "Register your school")).toBe("/register/school");
+    expect(linkTo(draw(<ContactPage />), "Register your school")).toBe("/register/school");
+    for (const form of [<SchoolRegistrationForm key="s" />, <StudentSignUpForm key="t" />, <OrganizerApplyPage key="o" />]) expect(draw(form)).toContain('href="/register"');
   });
 });
 

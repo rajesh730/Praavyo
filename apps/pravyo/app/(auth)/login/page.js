@@ -11,6 +11,7 @@ import Button from "@/components/ui/Button";
 import Input, { PasswordInput } from "@/components/ui/Input";
 import AlertBanner from "@/components/ui/AlertBanner";
 import useHydrated from "@/lib/client/useHydrated";
+import { FormLoading } from "@/components/public/PublicSkeletons";
 import RoleChooser from "./RoleChooser";
 import QrCardScanner from "@/components/parent/QrCardScanner";
 import { readTeacherCard, readTeacherCardToken } from "@/lib/teachers/teacherCard";
@@ -19,7 +20,7 @@ import { homeOfRole } from "@/lib/auth/roleHome";
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<FormLoading />}>
       <LoginContent />
     </Suspense>
   );
@@ -147,13 +148,8 @@ function LoginContent() {
         title="Sign in to Praavyo"
         footer={
           <p className="text-center text-sm text-muted">
-            New school?{" "}
-            <Link
-              href="/register"
-              className="font-semibold text-brand hover:underline"
-            >
-              Register your school
-            </Link>
+            No account yet?{" "}
+            <Link href="/register" className="font-semibold text-brand hover:underline">Register</Link>
           </p>
         }
       >
@@ -182,7 +178,7 @@ function LoginContent() {
             <>
               <p>
                 New school?{" "}
-                <Link href="/register" className="font-semibold text-brand hover:underline">
+                <Link href="/register/school" className="font-semibold text-brand hover:underline">
                   Register your school
                 </Link>
               </p>

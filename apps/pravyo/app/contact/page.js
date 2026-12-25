@@ -30,7 +30,7 @@ export default function ContactPage() {
         <p>We check every new school, then email you when you can sign in.</p>
         <p>
           <Link
-            href="/register"
+            href="/register/school"
             className="btn btn-primary inline-flex items-center gap-2 transition-colors"
           >
             Register your school

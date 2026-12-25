@@ -173,7 +173,12 @@ export default function SchoolRegistrationForm() {
     <AuthShell
       wide
       title="Register your school"
-      footer={<p className="text-center text-sm text-muted">Already registered? <Link href="/login?as=school" className="font-semibold text-brand hover:underline">Sign in</Link></p>}
+      footer={
+        <div className="text-center text-sm text-muted">
+          <p>Already registered? <Link href="/login?as=school" className="font-semibold text-brand hover:underline">Sign in</Link></p>
+          <p className="mt-2"><Link href="/register" className="font-semibold text-brand hover:underline">← Not a school? Choose again</Link></p>
+        </div>
+      }
     >
       <form ref={topRef} onSubmit={forward} noValidate className="scroll-mt-6">
         <ol className="steps mb-5" aria-label="Steps">

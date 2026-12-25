@@ -13,7 +13,7 @@ export default function PublicJoinCard({ title, text, studentsCanJoin = false })
         <p className="mt-1 text-sm text-muted">{text}</p>
       </div>
       <div className="flex flex-wrap gap-2 md:shrink-0">
-        <Link href="/register" className="btn btn-primary">Register your school</Link>
+        <Link href="/register/school" className="btn btn-primary">Register your school</Link>
         {studentsCanJoin && <Link href="/student/register" className="btn btn-secondary">Join as a student</Link>}
         <Link href="/login" className="btn btn-secondary">Sign in</Link>
       </div>

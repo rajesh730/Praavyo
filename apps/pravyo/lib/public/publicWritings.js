@@ -38,6 +38,12 @@ export async function loadPublicWritings(where = {}, limit = 50) {
   return articles.map(writingForCard);
 }
 
+/** Magazines, then writing, `all` cards at most. A magazine keeps its place however much newer writing there is. */
+export function magazinesFirst(issues, writings, { magazines, all }) {
+  const shown = takingTurns(issues, magazines);
+  return [...shown, ...takingTurns(writings, all - shown.length)];
+}
+
 /** The newest cards, the schools taking turns, so that one busy school does not fill a list. */
 export const takingTurns = (cards, limit) =>
   diversifyBySchool(cards, { limit, getSchoolKey: ({ schoolId, schoolName }) => schoolId || schoolName, getTime: ({ shownAt, publishedAt }) => shownAt || publishedAt });

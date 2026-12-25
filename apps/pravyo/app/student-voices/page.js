@@ -3,7 +3,8 @@ import PublicPage from "@/components/public/PublicPage";
 import PublicWritingList from "@/components/public/PublicWritingList";
 import PageHeader from "@/components/ui/PageHeader";
 import connectDB from "@/lib/infrastructure/db";
-import { loadPublicWritings, takingTurns } from "@/lib/public/publicWritings";
+import { loadPublicMagazines } from "@/lib/public/publicMagazines";
+import { loadPublicWritings, magazinesFirst } from "@/lib/public/publicWritings";
 
 export const metadata = {
   title: "Student Voices",
@@ -12,8 +13,9 @@ export const metadata = {
 
 const getStudentVoices = unstable_cache(async () => {
   await connectDB();
-  return takingTurns(await loadPublicWritings({}, 120), 60);
-}, ["public-student-voices-v2"], { revalidate: 60, tags: ["public-student-voices"] });
+  const [magazines, writings] = await Promise.all([loadPublicMagazines(), loadPublicWritings({}, 120)]);
+  return magazinesFirst(magazines, writings, { magazines: 20, all: 80 });
+}, ["public-student-voices-v3"], { revalidate: 60, tags: ["public-student-voices"] });
 
 export default async function StudentVoicesPage({ searchParams }) {
   const { q } = await searchParams;

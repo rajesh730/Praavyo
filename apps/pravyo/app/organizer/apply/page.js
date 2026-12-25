@@ -103,7 +103,12 @@ export default function OrganizerApplyPage() {
     <AuthShell
       wide
       title="Apply as an organiser"
-      footer={<p className="text-center text-sm text-muted">Already have an account? <Link href="/login?as=organizer" className="font-semibold text-brand hover:underline">Sign in</Link></p>}
+      footer={
+        <div className="text-center text-sm text-muted">
+          <p>Already have an account? <Link href="/login?as=organizer" className="font-semibold text-brand hover:underline">Sign in</Link></p>
+          <p className="mt-2"><Link href="/register" className="font-semibold text-brand hover:underline">← Not an organisation? Choose again</Link></p>
+        </div>
+      }
     >
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         {TEXT_FIELDS.map(([key, label, type, autoComplete, placeholder]) => (

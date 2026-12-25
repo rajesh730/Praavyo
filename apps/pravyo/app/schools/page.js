@@ -12,7 +12,7 @@ export const metadata = {
 export default async function PublicSchoolsPage() {
   return (
     <PublicPage active="schools">
-      <PageHeader title="Schools" action={<PublicRegisterLink size="md">Register your school</PublicRegisterLink>} />
+      <PageHeader title="Schools" action={<PublicRegisterLink href="/register/school" size="md">Register your school</PublicRegisterLink>} />
       <PublicSchoolsDirectory schools={await getPublicSchools()} />
     </PublicPage>
   );

@@ -32,6 +32,9 @@ const nextConfig = {
   // especially on mobile, plus faster dev compiles.
   experimental: {
     optimizePackageImports: ["react-icons", "react-icons/fa", "react-icons/fi"],
+    // The dev cache kept an incomplete list of folders and brought it back at
+    // every restart, so working addresses (school logos, /api/.../[id]) gave 404.
+    turbopackFileSystemCacheForDev: false,
   },
 
   // Production optimizations

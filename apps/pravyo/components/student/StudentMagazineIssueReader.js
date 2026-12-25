@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
-import LoadingState from "@/components/ui/LoadingState";
+import { WritingCardsSkeleton } from "@/components/public/PublicSkeletons";
 import { IssueContents } from "@/components/writing/MagazineIssue";
 
 export default function StudentMagazineIssueReader({
@@ -49,7 +49,7 @@ export default function StudentMagazineIssueReader({
     void load();
   }, [load]);
 
-  if (loading) return <LoadingState title="Opening magazine" message="Loading this issue." />;
+  if (loading) return <div role="status" aria-label="Loading"><WritingCardsSkeleton /></div>;
   if (error || !issue) {
     return <AlertBanner type="error" title="Unable to open magazine" message={error || "Magazine not found."} />;
   }

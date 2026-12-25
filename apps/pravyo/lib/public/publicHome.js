@@ -3,12 +3,13 @@ import { comingEvents } from "@/lib/public/eventOrder";
 import { getPublicEventsHubData } from "@/lib/public/publicEventsHub";
 import { loadPublicMagazines } from "@/lib/public/publicMagazines";
 import { shortPlace } from "@/lib/location/schoolPlace";
-import { loadPublicWritings, takingTurns } from "@/lib/public/publicWritings";
+import { loadPublicWritings, magazinesFirst, takingTurns } from "@/lib/public/publicWritings";
 import { getActiveSchoolPromotions } from "@/lib/schools/schoolPromotions";
 import SchoolPromotion from "@/models/SchoolPromotion";
 
 const STORIES = 3;
 const FEED = 6;
+const MAGAZINES = 2;
 const EVENTS = 3;
 const SCHOOLS = 5;
 
@@ -35,7 +36,7 @@ export async function getPublicHome() {
   const onTop = new Set(stories.map(({ id }) => id));
   return {
     stories: stories.map(({ id, title, content, authorStudent, schoolName }) => ({ id, href: `/writings/${id}`, title, content, writer: authorStudent.name, schoolName })),
-    feed: takingTurns([...magazines, ...latest.filter(({ id }) => !onTop.has(id))], FEED),
+    feed: magazinesFirst(magazines, latest.filter(({ id }) => !onTop.has(id)), { magazines: MAGAZINES, all: FEED }),
     events: comingEvents(events).slice(0, EVENTS),
     schools: schools.map(({ id, title, href, school, profile }) => ({
       id, href, name: title, place: shortPlace({ schoolLocation: school.location }), logoUrl: profile?.coverImageUrl || "",

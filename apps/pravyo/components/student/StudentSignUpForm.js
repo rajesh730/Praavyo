@@ -45,10 +45,10 @@ export default function StudentSignUpForm() {
       title="Create your student account"
       description="Join events, earn certificates and build your own portfolio. It stays yours when you change school."
       footer={
-        <p className="text-center text-sm text-muted">
-          Already have an account?{" "}
-          <Link href="/student/login" className="font-semibold text-brand hover:underline">Sign in</Link>
-        </p>
+        <div className="text-center text-sm text-muted">
+          <p>Already have an account? <Link href="/student/login" className="font-semibold text-brand hover:underline">Sign in</Link></p>
+          <p className="mt-2"><Link href="/register" className="font-semibold text-brand hover:underline">← Not a student? Choose again</Link></p>
+        </div>
       }
     >
       <p className="mb-4 rounded-card bg-surface-2 px-4 py-3 text-sm text-muted">

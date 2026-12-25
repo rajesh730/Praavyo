@@ -99,6 +99,14 @@ describe("the home page", () => {
     expect(words(html)).toMatch(/Winter Green Villege .*3 writings/);
   });
 
+  it("keeps a place for a published magazine, however much newer writing there is", async () => {
+    const magazine = (at) => ({ _id: `m${at}`, title: `Magazine ${at}`, titleEdited: true, status: "PUBLISHED", publishedAt: inDays(-90 - at), school: { _id: "s1", schoolName: "Green Villege" } });
+    const html = await home({ writings: times(9, (at) => piece(at)), magazines: [magazine(1)] });
+    expect(html).toContain('href="/magazines/m1"');
+    expect(html.match(/href="\/writings\//g)).toHaveLength(5);
+    expect(html).not.toContain("md:grid-cols-2");
+  });
+
   it("lists the next three events, the soonest first, and never one that is over", async () => {
     const event = (at, patch) => ({ _id: `e${at}`, title: `Event ${at}`, eventScope: "PLATFORM", lifecycleStatus: "ACTIVE", date: inDays(at), registrationDeadline: inDays(at), ...patch });
     const html = await home({ events: [event(9), event(2), event(5), event(30), event(1, { title: "Old", date: inDays(-9), registrationDeadline: inDays(-12) })] });
@@ -147,8 +155,9 @@ describe("the featured writing", () => {
 });
 
 describe("Student Voices", () => {
-  const page = async (writings, q) => {
-    SchoolMagazineArticle.find.mockImplementation(() => mockRows(writings));
+  const page = async (writings, q, magazines = []) => {
+    MagazineIssue.find.mockImplementation(() => mockRows(magazines));
+    SchoolMagazineArticle.find.mockImplementation((asked) => mockRows(asked.magazineIssue ? magazines.map(({ _id }) => ({ _id: `x${_id}`, magazineIssue: _id })) : writings));
     return draw(await StudentVoicesPage({ searchParams: Promise.resolve(q ? { q } : {}) }));
   };
 
@@ -158,6 +167,16 @@ describe("Student Voices", () => {
     times(3, (at) => expect(html).toContain(`href="/writings/w${at}"`));
     expect(words(html)).not.toMatch(/Share|Read Story|Stories|Reading/);
     expect(html).not.toMatch(/\/students\/|<input/);
+  });
+
+  it("shows the magazines of schools too, in one column, and finds them by name", async () => {
+    const winter = { _id: "m1", title: "Winter", titleEdited: true, status: "PUBLISHED", publishedAt: inDays(-200), school: { _id: "s1", schoolName: "Green Villege" } };
+    const html = await page(times(70, (at) => piece(at)), "", [winter]);
+    expect(html).toContain('href="/magazines/m1"');
+    expect(html).not.toContain("md:grid-cols-2");
+    const found = await page([piece(1)], "winter", [winter]);
+    expect(found).toContain('href="/magazines/m1"');
+    expect(words(found)).not.toContain("Poem 1");
   });
 
   it("can be searched once it is long, and opens on what was asked", async () => {

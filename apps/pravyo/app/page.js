@@ -38,7 +38,7 @@ export default async function Home() {
           {stories.length > 0 && <div className="min-w-0 max-lg:order-1"><HomepageHeroCarousel stories={stories} /></div>}
           {feed.length > 0 && (
             <Part title="Student writing" href="/student-voices" className="max-lg:order-3">
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid gap-3">
                 {feed.map((item) => (item.isMagazine
                   ? <IssueCard key={item.id} issue={item} href={`/magazines/${item.id}`} />
                   : <WritingCard key={item.id} article={item} href={`/writings/${item.id}`} />))}
