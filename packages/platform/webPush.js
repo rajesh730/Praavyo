@@ -29,7 +29,7 @@ function configuration() {
   const privateKey = String(process.env.VAPID_PRIVATE_KEY || "").trim();
   const subject = String(
     process.env.VAPID_SUBJECT ||
-      `mailto:${process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "contact@praavyo.com"}`
+      `mailto:${process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "info@praavyo.com"}`
   ).trim();
 
   return { publicKey, privateKey, subject };

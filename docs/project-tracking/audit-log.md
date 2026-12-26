@@ -321,3 +321,10 @@ Status: verified locally with tests and pictures; not committed or deployed.
 - Visitors see the cover, photos and social pages on `/organisations/[id]`; schools and students see the social pages under "By ...". Nobody checks photos first; Hide from public removes the whole profile.
 - Live data: ECA Academy's four social links, copied from its own website at the owner's request.
 - Unknown: a real upload and a signed-in screen.
+
+## T-024 - One Praavyo address: info@praavyo.com - 2026-12-26
+
+Status: verified locally; not committed or deployed.
+
+- The owner uses only info@praavyo.com for now. It replaces contact@praavyo.com as the built-in support address (`InfoPageShell.js`: Contact, Privacy, Terms; `packages/platform/webPush.js`). `NEXT_PUBLIC_SUPPORT_EMAIL` still overrides it.
+- Unknown: whether mail from the live site goes out through Zoho; that needs the SMTP settings in Vercel and a redeploy.
