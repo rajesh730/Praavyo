@@ -1,4 +1,4 @@
-import { Bell as FaBell, BookOpen as FaBookOpen, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, Star, MessageSquareText as FaCommentDots, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, ChartColumn, House as FaHome, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, Inbox as FaInbox, UserRound, Search as FaSearch } from "lucide-react";
+import { Bell as FaBell, BookOpen as FaBookOpen, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, Star, MessageSquareText as FaCommentDots, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, ChartColumn, Globe, House as FaHome, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, Inbox as FaInbox, UserRound, Search as FaSearch } from "lucide-react";
 import { isOpenWithoutSchool } from "../../lib/navigation/studentAreas.js";
 
 export const PUBLIC_NAV_LINKS = [
@@ -25,6 +25,11 @@ export const ADMIN_NAV_LINKS = [
     name: "Updates", href: "/admin/updates", icon: ChartColumn,
     // The periods of lib/shared/periods.js, by the same `tab`.
     tabs: [["Daily", "/admin/updates"], ["Weekly", "/admin/updates?tab=week"], ["Monthly", "/admin/updates?tab=month"], ["Yearly", "/admin/updates?tab=year"]],
+  },
+  {
+    name: "Google Search", href: "/admin/google-search", icon: Globe,
+    // lib/googleSearch/ranges.js, by the same `tab`.
+    tabs: [["28 days", "/admin/google-search"], ["7 days", "/admin/google-search?tab=week"], ["12 weeks", "/admin/google-search?tab=quarter"], ["Pages in Google", "/admin/google-search?tab=pages"]],
   },
   { name: "Talent Organisers", href: "/admin/talent-organizers", icon: FaSearch },
   { name: "Platform Events", href: "/admin/dashboard?tab=events", icon: FaCalendarAlt },
@@ -196,7 +201,7 @@ const NAV_LAYOUT = {
     groups: [
       ["Schools", ["Approvals", "Schools", "Independent Students", "School Spotlight", "Star Students", "Activity & Sign-ins"]],
       ["Programmes", ["Platform Events", "Talent Organisers", "Notices", "Theme Library"]],
-      ["Platform", ["Updates", "Feedback", "Diagnostics", "Settings"]],
+      ["Platform", ["Updates", "Google Search", "Feedback", "Diagnostics", "Settings"]],
     ],
   },
   SCHOOL_ADMIN: {

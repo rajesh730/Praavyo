@@ -347,3 +347,12 @@ Status: verified locally; not committed or deployed.
 - A school chooses "Language of our emails" when it registers and in Settings, School profile.
 - The link at the top of each email opens the same email in the other language at `/welcome?mail=welcome|received&lang=ne|en`. That page names no school and is not indexed.
 - Sent once in Nepali, at the owner's request, to three approved schools; one address (Pashupati Academy Sunsari) does not exist. Other emails (password reset, notices) are still in English.
+
+## T-027 - Google Search numbers in Super Admin - 2026-12-26
+
+Status: verified locally with tests and sample data; not committed, deployed or connected to Google.
+
+- New `/admin/google-search` (Platform menu): clicked, seen, average place, a chart, searches, pages, countries, devices and the sitemap for 7 days, 28 days or 12 weeks; "Pages in Google" asks about each sitemap page.
+- The owner presses Connect Google once. `GET /api/admin/google-search/connect` and `/callback` use an OAuth client with read-only permission (`webmasters.readonly`). The lasting permission is stored encrypted in `GoogleSearchLink`, with a key made from the client secret: a new secret means connecting again. A service account was tried first; Search Console refuses new ones ("email not found", a Google fault).
+- Needs `GOOGLE_SEARCH_CLIENT_ID` and `GOOGLE_SEARCH_CLIENT_SECRET` in Vercel. `.gitignore` skips `client_secret*.json`.
+- Unknown: a real connection and real numbers.

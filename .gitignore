@@ -67,3 +67,6 @@ docs/reference/curriculum/*.pdf
 # Generated previews, browser traces, and verification output.
 .artifacts/
 .playwright-cli/
+
+# Google sign-in secrets (this repository is public)
+client_secret*.json
