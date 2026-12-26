@@ -2,6 +2,7 @@ import './globals.css';
 import './cas.css';
 import { Providers } from './providers';
 import ServiceWorkerRegistrar from '@/components/pwa/ServiceWorkerRegistrar';
+import LaunchScreen from '@/components/pwa/LaunchScreen';
 import { InstallPromptCapture } from '@pravyo/ui/installApp';
 
 const siteUrl =
@@ -68,7 +69,7 @@ export const metadata = {
       { url: "/pravyo-icon.png?v=2", type: "image/png", sizes: "512x512" },
     ],
     shortcut: [{ url: "/favicon.ico?v=2" }],
-    apple: [{ url: "/apple-icon.png?v=2", type: "image/png", sizes: "180x180" }],
+    apple: [{ url: "/apple-icon.png?v=3", type: "image/png", sizes: "180x180" }],
   },
   manifest: "/manifest.webmanifest",
   // iOS does not read the web manifest. Without these, an icon added to the
@@ -105,6 +106,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning={true}>
       <body suppressHydrationWarning={true}>
+        <LaunchScreen />
         {/* Catches the browser's install offer for the "Install app" buttons
             in each top bar. Renders nothing. */}
         <InstallPromptCapture />

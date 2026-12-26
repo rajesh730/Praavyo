@@ -1,3 +1,5 @@
+import { LAUNCH_BACKGROUND } from "@/components/brand/launchMark";
+
 export default function manifest() {
   return {
     name: "Praavyo",
@@ -19,18 +21,20 @@ export default function manifest() {
     lang: "en",
     dir: "ltr",
     categories: ["education"],
-    // White splash background so the navy logo mark stays visible (on a navy
-    // background the logo nearly vanished, leaving ghosted "traces").
-    background_color: "#ffffff",
-    theme_color: "#052a5e",
+    // The phone's own start picture is an icon on this colour. It is the navy the
+    // icons are painted on, so no box shows, and the animated opening
+    // (components/pwa/LaunchScreen.js) carries on from it.
+    background_color: LAUNCH_BACKGROUND,
+    theme_color: LAUNCH_BACKGROUND,
     icons: [
-      // Every icon here is SOLID white behind the mark. Android paints black
+      // Every icon here is SOLID navy behind a light mark. Android paints black
       // behind a see-through one, on the start screen and on the home screen.
-      { src: "/app-icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/app-icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      // Bump ?v= whenever a picture changes, or installed apps keep the old one.
+      { src: "/app-icon-192.png?v=3", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/app-icon-512.png?v=3", sizes: "512x512", type: "image/png", purpose: "any" },
       // Android crops this one to its own shape (circle, rounded square), so
       // the mark sits further in and is never clipped.
-      { src: "/app-icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/app-icon-maskable-512.png?v=3", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

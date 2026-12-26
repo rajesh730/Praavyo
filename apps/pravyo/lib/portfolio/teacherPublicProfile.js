@@ -12,7 +12,7 @@ export function teacherPublicProfilePath(id) {
   return publicProfilePath("teachers", id);
 }
 
-export function cleanPublicProfileInput(body) {
+export function cleanPublicProfileInput(body, { bioMaxLength = 800 } = {}) {
   if (!body || typeof body !== "object") return { error: "Send your public profile details" };
 
   const visibility = String(body.visibility || "PRIVATE").toUpperCase();
@@ -24,7 +24,7 @@ export function cleanPublicProfileInput(body) {
     value: {
       visibility,
       headline: cleanLine(body.headline, 160),
-      bio: String(body.bio ?? "").trim().slice(0, 800),
+      bio: String(body.bio ?? "").trim().slice(0, bioMaxLength),
     },
   };
 }

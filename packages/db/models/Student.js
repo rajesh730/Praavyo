@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { STUDENT_BIO_MAX_LENGTH } from "@pravyo/core/studentProfile";
 import { NO_SCHOOL_STATUSES, STUDENT_STATUSES } from "../studentStatus.js";
 
 // A school and a roll number are required for every student a school has. Only
@@ -269,7 +270,7 @@ const StudentSchema = new mongoose.Schema(
     publicProfile: {
       visibility: { type: String, enum: ["PRIVATE", "PUBLIC"], default: "PRIVATE" },
       headline: { type: String, trim: true, maxlength: 160, default: "" },
-      bio: { type: String, trim: true, maxlength: 800, default: "" },
+      bio: { type: String, trim: true, maxlength: STUDENT_BIO_MAX_LENGTH, default: "" },
       updatedAt: { type: Date, default: null },
     },
     bloodGroup: {

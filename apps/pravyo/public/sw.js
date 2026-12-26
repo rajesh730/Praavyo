@@ -21,7 +21,7 @@
  * `self.addEventListener("install", () => self.registration.unregister())`.
  */
 
-const CACHE_VERSION = "pravyo-v4";
+const CACHE_VERSION = "pravyo-v5";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const OFFLINE_URL = "/offline";

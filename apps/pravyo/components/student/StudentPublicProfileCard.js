@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { Copy, ExternalLink, Globe2, LockKeyhole } from "lucide-react";
 import Input from "@/components/ui/Input";
 import PrivacySwitch from "@/components/ui/PrivacySwitch";
+import { STUDENT_BIO_MAX_LENGTH } from "@pravyo/core/studentProfile";
 import { showMessage } from "@pravyo/ui/dialogs";
 
 export default function StudentPublicProfileCard({ initialProfile = {} }) {
@@ -85,7 +86,7 @@ export default function StudentPublicProfileCard({ initialProfile = {} }) {
         <Input label="Headline (optional)" name="student-profile-headline" value={form.headline} maxLength={160} disabled={busy} placeholder="e.g. Writer and science fan" onChange={(event) => setForm((current) => ({ ...current, headline: event.target.value }))} />
         <div>
           <label htmlFor="student-profile-bio" className="label">About me (optional)</label>
-          <textarea id="student-profile-bio" className="input w-full" rows={3} maxLength={800} value={form.bio} disabled={busy} onChange={(event) => setForm((current) => ({ ...current, bio: event.target.value }))} />
+          <textarea id="student-profile-bio" className="input w-full" rows={8} maxLength={STUDENT_BIO_MAX_LENGTH} value={form.bio} disabled={busy} onChange={(event) => setForm((current) => ({ ...current, bio: event.target.value }))} />
         </div>
         <p className="rounded-control bg-surface-2 px-3 py-2 text-xs font-semibold leading-5 text-muted">A public profile shows your achievements, public writing and portfolio. Marks, private writing, and your phone and email stay hidden.{contactByParentPhone && " Organisers who want to contact you see your parent's phone number."}</p>
         {message.text && <p className={`rounded-control px-3 py-2 text-sm ${message.type === "error" ? "bg-danger-soft text-danger" : "bg-success-soft text-ink"}`} role={message.type === "error" ? "alert" : undefined}>{message.text}</p>}

@@ -149,6 +149,16 @@ Status: verified locally, waiting for the owner's check. Not committed, not rele
 - **Not verified:** the start screen and alerts on a real phone, organiser and Super Admin signed in with real records, and anything on the deployed site. An app that is already installed may keep the old start screen for about a day, or until it is installed again.
 - **Next:** the owner's check.
 
+## T-007 - Animated app opening and longer About me - 2026-12-26
+
+Status: verified locally. Not committed, not released.
+- **Requested by:** owner, 2026-12-26: students want to write more about themselves; the phone's start screen showed a cropped logo on black, "completely change this design ... something cool with animation". S-01 and the student profile; every school and role.
+- **About me:** students may write 5,000 characters (was 800); the public profile shows 120 words, then Read more. Teachers stay at 800.
+- **Start screen:** the phone's own still picture is now the full light logo on navy (`app-icon-*.png`, `apple-icon.png`, `manifest.js`). `apps/pravyo/components/pwa/LaunchScreen.js` then moves the logo for about two seconds and lifts away. Installed app only, once per start, never with reduced motion. This replaces the white icons of T-006.
+- **Checks on 2026-12-26:** 2,230 web tests passed; lint and structure passed. In a browser at 360 px on the offline page: plays on an installed start, ends by itself, absent in a browser tab and after a reload.
+- **Not verified:** a real phone and the deployed site. CAS tests were not run; no CAS code changed. An installed app may keep the old picture for a day or more, or until it is installed again.
+- **Next:** the owner's check.
+
 ## Findings and follow-ups
 
 The current whole-project [gaps/backlog](risks-and-backlog.md) distinguishes missing evidence, confirmed documentation drift, and pre-existing work. No new runtime defect is asserted by the tracking tasks. Live settings, current browser journeys, hosted CI, recovery readiness, and costs remain unverified. Historical findings must be rechecked in affected source before becoming current defects.

@@ -6,7 +6,7 @@ Updated 2026-12-25. This file records where design decisions belong and how to r
 
 | Concern | Owning source |
 | --- | --- |
-| Brand | Visible name **Praavyo**; shared artwork at [canonical logo](../../packages/ui/assets/pravyo-logo.png) |
+| Brand | Visible name **Praavyo**; shared artwork at [canonical logo](../../packages/ui/assets/pravyo-logo.png); app icon and opening use the light logo on navy ([shapes](../../apps/pravyo/components/brand/launchMark.js)) |
 | Colors, typography, spacing, controls, and layout tokens | [globals.css](../../apps/pravyo/app/globals.css) |
 | Assessment and fixed-format output styles | [cas.css](../../apps/pravyo/app/cas.css) and the affected report/certificate component |
 | Reusable controls | [UI components](../../apps/pravyo/components/ui) |

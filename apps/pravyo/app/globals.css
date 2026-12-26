@@ -473,6 +473,26 @@
 }
 
 
+/* Opening of the installed app (components/pwa/LaunchScreen.js). Only transform
+   and opacity move, so it stays smooth on cheap phones. The first frame is the
+   whole logo, like the phone's own start picture just before it. */
+.launch-screen { display: none; }
+[data-launch] .launch-screen { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: #052a5e; animation: launch-lift .5s cubic-bezier(.7, 0, .2, 1) 1.6s both; }
+.launch-mark { position: relative; width: 8.5rem; }
+.launch-mark svg { display: block; width: 100%; height: auto; }
+.launch-gold, .launch-blue, .launch-azure { animation: launch-wing .95s ease-in-out .12s both; }
+.launch-gold { --turn: 9deg; transform-origin: 332px 680px; }
+.launch-blue { --turn: 14deg; transform-origin: 320px 906px; animation-delay: .19s; }
+.launch-azure { --turn: 18deg; transform-origin: 316px 944px; animation-delay: .26s; }
+.launch-sun { transform-origin: 526px 207px; animation: launch-sun .8s ease-in-out .12s both; }
+.launch-ring { transform-origin: 526px 207px; animation: launch-ring .9s ease-out .68s both; }
+.launch-name { position: absolute; top: calc(100% + 1.25rem); left: 50%; margin: 0; color: #fff; font-size: 2rem; font-weight: 700; line-height: 1.2; translate: -50% 0; animation: launch-name .5s cubic-bezier(.2, .8, .3, 1) .62s both; }
+@keyframes launch-wing { 0%, 100% { transform: none; } 32% { transform: rotate(var(--turn)) scale(.8); } 66% { transform: rotate(-4deg) scale(1.04); } 84% { transform: rotate(2deg); } }
+@keyframes launch-sun { 0%, 100% { transform: none; } 35% { transform: translateY(60px) scale(.45); } 72% { transform: translateY(-14px) scale(1.18); } }
+@keyframes launch-ring { 0% { transform: scale(1); opacity: 0; } 8% { opacity: .9; } 100% { transform: scale(9); opacity: 0; } }
+@keyframes launch-name { from { opacity: 0; transform: translateY(1rem); } to { opacity: 1; transform: none; } }
+@keyframes launch-lift { to { transform: translateY(-100%); visibility: hidden; } }
+
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes indeterminate { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
 

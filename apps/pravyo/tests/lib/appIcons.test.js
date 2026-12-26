@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import manifest from "@/app/manifest";
 import { metadata } from "@/app/layout";
+import { LAUNCH_BACKGROUND } from "@/components/brand/launchMark";
 
 jest.mock("next/font/local", () => () => ({ variable: "", className: "" }));
 jest.mock("@/app/globals.css", () => ({}), { virtual: true });
@@ -26,8 +27,8 @@ function readPng(src) {
 describe("app icons", () => {
   const { icons, background_color: background } = manifest();
 
-  it("starts on white, the colour the icons are painted on", () => {
-    expect(background).toBe("#ffffff");
+  it("starts on the navy the icons are painted on, the same as the animated opening", () => {
+    expect(background).toBe(LAUNCH_BACKGROUND);
   });
 
   it("lists only solid pictures of the size it says", () => {

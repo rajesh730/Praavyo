@@ -28,6 +28,7 @@ import {
 } from "@/lib/writing/writingProvenance";
 import PublicSiteNav from "@/components/public/PublicSiteNav";
 import PersonPhoto from "@/components/profile/PersonPhoto";
+import ExpandableStoryText from "@/components/public/ExpandableStoryText";
 import PublicShareButton from "@/components/public/PublicShareButton";
 import ContactParentButton from "@/components/public/ContactParentButton";
 import { ArrowRight as FaArrowRight, BadgeCheck as FaCertificate, CircleCheck as FaCheckCircle, GraduationCap as FaGraduationCap, Medal as FaMedal, Trophy as FaTrophy } from "lucide-react";
@@ -438,7 +439,7 @@ export default async function StudentPortfolioPage({ params }) {
               {schoolId ? <Link href={`/schools/${schoolId}`} className="hover:text-brand-strong">{schoolName}</Link> : schoolName}
             </p>
             {publicProfile.headline && <p className="mt-3 font-semibold text-ink [overflow-wrap:anywhere]">{publicProfile.headline}</p>}
-            {publicProfile.bio && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-body [overflow-wrap:anywhere]">{publicProfile.bio}</p>}
+            {publicProfile.bio && <div className="mt-2 [overflow-wrap:anywhere]"><ExpandableStoryText text={publicProfile.bio} limit={120} /></div>}
             {counts.length > 0 && (
               <p className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm text-muted sm:justify-start">
                 {counts.map(([count, one, many]) => <span key={one}><strong className="text-lg text-ink">{count}</strong> {count === 1 ? one : many}</span>)}
