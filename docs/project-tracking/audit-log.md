@@ -343,7 +343,7 @@ Status: verified locally; not committed or deployed.
 
 Status: verified locally; not committed or deployed.
 
-- The welcome and "registration received" emails are written in Nepali unless the school chose English (`User.emailLanguage`; not set means Nepali). Both share one design in `lib/infrastructure/schoolWelcomeEmail.js`.
+- The welcome and "registration received" emails are written in English unless the school chose Nepali (`User.emailLanguage`; not set means English; the first version, live for a few hours, was the other way round). Both share one design in `lib/infrastructure/schoolWelcomeEmail.js`.
 - A school chooses "Language of our emails" when it registers and in Settings, School profile.
 - The link at the top of each email opens the same email in the other language at `/welcome?mail=welcome|received&lang=ne|en`. That page names no school and is not indexed.
-- Not done: no school has been sent it; that waits for the owner's yes. Other emails (password reset, notices) are still in English.
+- Sent once in Nepali, at the owner's request, to three approved schools; one address (Pashupati Academy Sunsari) does not exist. Other emails (password reset, notices) are still in English.

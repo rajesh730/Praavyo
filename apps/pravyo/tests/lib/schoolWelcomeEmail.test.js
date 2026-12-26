@@ -19,17 +19,19 @@ it("welcomes the school by name, with its sign-in link, also without pictures", 
   expect(mail({ principalName: "" }).text).toContain("Dear Hill School team,");
 });
 
-it("writes in Nepali unless the school chose English", () => {
-  for (const language of [undefined, "ne", "xx"]) {
-    const { subject, html, text } = mail({ language });
+it("writes in English unless the school chose Nepali", () => {
+  for (const language of [undefined, "en", "xx"]) expect(mail({ language }).html).toContain('<html lang="en">');
+  expect(mail().html).toContain("नेपालीमा पढ्नुहोस्");
+  {
+    const { subject, html, text } = mail({ language: "ne" });
     expect(subject).toBe("प्राव्योमा स्वागत छ, Hill School");
     expect(html).toContain('<html lang="ne">');
     expect(text).toContain("आदरणीय Sita Rai ज्यू,");
     expect(text).not.toMatch(/Dear|Sign in|Thank you/);
   }
   expect(mail({ language: "ne", principalName: "" }).text).toContain("आदरणीय Hill School परिवार,");
-  expect(EMPTY_REGISTRATION.emailLanguage).toBe("ne");
-  expect(registrationPayload({ ...EMPTY_REGISTRATION, emailLanguage: "en" }).emailLanguage).toBe("en");
+  expect(EMPTY_REGISTRATION.emailLanguage).toBe("en");
+  expect(registrationPayload({ ...EMPTY_REGISTRATION, emailLanguage: "ne" }).emailLanguage).toBe("ne");
 });
 
 it("leaves nothing unfilled in any email", () => {

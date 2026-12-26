@@ -3,7 +3,7 @@
 export const REGISTRATION_STEPS = ["School", "Address", "Principal", "Password"];
 
 export const EMPTY_REGISTRATION = {
-  schoolName: "", iemisNumber: "", establishedYear: "", establishedYearCalendar: "AD", schoolPhone: "", schoolEmail: "", maxGrade: 10, emailLanguage: "ne", website: "",
+  schoolName: "", iemisNumber: "", establishedYear: "", establishedYearCalendar: "AD", schoolPhone: "", schoolEmail: "", maxGrade: 10, emailLanguage: "en", website: "",
   province: "", district: "", municipality: "", ward: "", tole: "", streetAddress: "", postalCode: "",
   principalName: "", principalPhone: "",
   password: "", confirmPassword: "",

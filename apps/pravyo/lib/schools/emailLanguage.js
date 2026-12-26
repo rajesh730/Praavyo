@@ -1,4 +1,4 @@
-/** The language Praavyo writes to a school in. Nepali, unless the school chose English. */
-export const EMAIL_LANGUAGES = [["ne", "नेपाली"], ["en", "English"]];
+/** The language Praavyo writes to a school in. English, unless the school chose Nepali. */
+export const EMAIL_LANGUAGES = [["en", "English"], ["ne", "नेपाली"]];
 
-export const emailLanguageOf = (value) => (value === "en" ? "en" : "ne");
+export const emailLanguageOf = (value) => (value === "ne" ? "ne" : "en");

@@ -35,7 +35,7 @@ const defaultConfig = {
   principalName: "",
   website: "",
   establishedYear: "",
-  emailLanguage: "ne",
+  emailLanguage: "en",
   grades: [],
 };
 
