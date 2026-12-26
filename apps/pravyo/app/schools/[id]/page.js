@@ -8,9 +8,11 @@ import PublicPeopleList from "@/components/public/PublicPeopleList";
 import SchoolContact from "@/components/public/SchoolContact";
 import SchoolForms from "@/components/public/SchoolForms";
 import SchoolLogoMark from "@/components/public/SchoolLogoMark";
+import StructuredData from "@/components/public/StructuredData";
 import { IssueCard } from "@/components/writing/MagazineIssue";
 import { gradeRangeText } from "@/lib/academics/gradeRange";
 import { getPublicSchoolPage } from "@/lib/public/publicSchoolPage";
+import { schoolData } from "@/lib/public/structuredData";
 
 export const revalidate = 60;
 
@@ -23,7 +25,13 @@ export async function generateMetadata({ params }) {
   const { id } = await params;
   const school = await getPublicSchoolPage(id);
   if (!school) return { title: "School not found" };
-  return { title: school.name, description: school.tagline || school.story.slice(0, 160) || `${school.name} on Praavyo` };
+  // People search for a school with its place: "Green Villege Bhaktapur".
+  const title = [school.name.trim(), school.place].filter(Boolean).join(", ");
+  const description = (school.tagline || school.story).replace(/\s+/g, " ").trim().slice(0, 160)
+    || `${title}. ${[gradeRangeText(school.grades), "admission, events and students' writing"].filter(Boolean).join(", ")} on Praavyo.`;
+  const path = `/schools/${school.id}`;
+  const image = school.bannerUrl || school.logoUrl;
+  return { title, description, alternates: { canonical: path }, openGraph: { title, description, url: path, siteName: "Praavyo", type: "website", images: [image || "/pravyo-og.png"] } };
 }
 
 export default async function PublicSchoolPage({ params }) {
@@ -43,6 +51,7 @@ export default async function PublicSchoolPage({ params }) {
 
   return (
     <PublicPage active="schools">
+      <StructuredData data={schoolData(school)} />
       <PublicPageTop href="/schools" label="Schools" shareHref={`/schools/${school.id}`} title={school.name} />
       <section className="card overflow-hidden">
         {school.bannerUrl

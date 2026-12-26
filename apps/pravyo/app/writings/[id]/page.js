@@ -12,7 +12,7 @@ import { stripWritingMarkup } from "@/components/writing/WritingContent";
 import { serializeWritingImage } from "@/components/writing/WritingMedia";
 import connectDB from "@/lib/infrastructure/db";
 import { publicStudentHref } from "@/lib/public/publicStudent";
-import { loadPublicWritings, PUBLIC_WRITING } from "@/lib/public/publicWritings";
+import { loadPublicWritings, publicWriting } from "@/lib/public/publicWritings";
 import { getAuthoredSchoolName } from "@/lib/writing/writingProvenance";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
@@ -29,7 +29,7 @@ export async function generateStaticParams() {
 const getWriting = cache(async (id) => {
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
   await connectDB();
-  const article = await SchoolMagazineArticle.findOne({ _id: id, ...PUBLIC_WRITING })
+  const article = await SchoolMagazineArticle.findOne({ ...(await publicWriting()), _id: id })
     .populate({ path: "authorStudent", select: "name grade school status isDeleted publicProfile.visibility", populate: { path: "school", select: "schoolName" } })
     .populate("school", "schoolName")
     .lean();

@@ -4,7 +4,9 @@ import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import MediaAsset from "@/models/MediaAsset";
 import User from "@/models/User";
 import { ORGANIZER_CARD_FIELDS } from "@/lib/talent/organizerBranding";
+import { readSpecialities } from "@/lib/talent/specialities";
 import { canonicalDistrict, provinceOfDistrict } from "@/lib/location/nepalLocations";
+import { parseGoogleMapEmbed } from "@/lib/location/googleMapEmbed";
 import { deleteMediaAssets } from "@/lib/media/mediaCleanup";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +30,8 @@ function serialize(user) {
     website: user?.website || "",
     district: user?.district || "",
     municipality: user?.municipality || "",
+    specialities: [...(user?.organizationSpecialities || [])],
+    mapUrl: user?.organizationMapUrl || "",
   };
 }
 
@@ -44,7 +48,15 @@ function detailsFrom(body) {
   if (!/^\+?[\d\s-]{7,20}$/.test(phone)) throw new APIError("Write a phone number schools can call.", 400, "VALIDATION_ERROR");
   if (website && !/^https?:\/\/[^\s]+$/i.test(website)) throw new APIError("The website must start with http:// or https://", 400, "VALIDATION_ERROR");
   if (!district) throw new APIError("Choose your district from the list.", 400, "VALIDATION_ERROR");
-  return { organizationAbout: about, name, phone, website, district, province: provinceOfDistrict(district), municipality: clean(body.municipality, 120) };
+  // Left out of the request means unchanged, not removed.
+  const more = {};
+  if (body.specialities !== undefined) more.organizationSpecialities = readSpecialities(body.specialities);
+  if (body.mapUrl !== undefined) {
+    const { url, error } = parseGoogleMapEmbed(body.mapUrl);
+    if (error) throw new APIError(error, 400, "VALIDATION_ERROR");
+    more.organizationMapUrl = url;
+  }
+  return { ...more, organizationAbout: about, name, phone, website, district, province: provinceOfDistrict(district), municipality: clean(body.municipality, 120) };
 }
 
 /** GET: the signed-in organiser's name and logo (sidebar, settings). */

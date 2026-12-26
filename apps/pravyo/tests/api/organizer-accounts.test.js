@@ -111,6 +111,16 @@ describe("what schools read", () => {
     expect($set).not.toHaveProperty("organizationName");
     expect($set).not.toHaveProperty("role");
   });
+  it("keeps a speciality and a Google map, and nothing else as a map", async () => {
+    User.findOneAndUpdate.mockReturnValue({ lean: async () => ({}) });
+    const map = "https://www.google.com/maps/embed?pb=!1m18!2d85.3!3d27.7";
+    await saveProfile(send({ details: { ...details, specialities: "Music, Dance", mapUrl: `<iframe src="${map}"></iframe>` } }));
+    expect(User.findOneAndUpdate.mock.calls[0][1].$set).toMatchObject({ organizationSpecialities: ["Music", "Dance"], organizationMapUrl: map });
+    expect((await saveProfile(send({ details: { ...details, mapUrl: "https://evil.example/x" } }))).status).toBe(400);
+    // An open page from before this change does not send them: nothing is wiped.
+    await saveProfile(send({ details }));
+    expect(User.findOneAndUpdate.mock.calls[1][1].$set).not.toHaveProperty("organizationMapUrl");
+  });
   it("needs a phone and a safe website", async () => {
     expect((await saveProfile(send({ details: { ...details, phone: "" } }))).status).toBe(400);
     expect((await saveProfile(send({ details: { ...details, website: "javascript:alert(1)" } }))).status).toBe(400);

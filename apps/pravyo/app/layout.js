@@ -35,13 +35,11 @@ export const metadata = {
     address: false,
     telephone: false,
   },
-  alternates: {
-    canonical: "/",
-  },
+  // No canonical address or og:url here: every page would inherit them and tell
+  // search engines that it is only a copy of the home page.
   openGraph: {
     title: "Praavyo",
     description: siteDescription,
-    url: siteUrl,
     siteName: "Praavyo",
     type: "website",
     locale: "en_US",

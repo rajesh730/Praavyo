@@ -32,7 +32,7 @@ export function PublicSidebarGroup({
   );
 }
 
-export default function PublicExplorePanel({ active = "home", groups }) {
+export default function PublicExplorePanel({ active = "home", groups, children }) {
   return (
     <aside className="hidden xl:block">
       <div className="sticky top-24">
@@ -46,6 +46,7 @@ export default function PublicExplorePanel({ active = "home", groups }) {
             />
           )
         )}
+        {children}
         <PublicSmallPrint className="mt-1 flex flex-wrap gap-x-4 px-3 text-xs text-muted" />
       </div>
     </aside>

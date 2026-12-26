@@ -5,7 +5,8 @@ import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import AdminEvents from "@/components/admin/AdminEvents";
 import SchoolAccounts from "@/components/admin/SchoolAccounts";
-import SchoolPromotionManager from "@/components/admin/SchoolPromotionManager";
+import SchoolSpotlightManager from "@/components/admin/SchoolSpotlightManager";
+import StarStudentsManager from "@/components/admin/StarStudentsManager";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import NoticeManager from "@/components/notices/NoticeManager";
 import AdminTrainingsManager from "@/components/trainings/AdminTrainingsManager";
@@ -19,7 +20,8 @@ const SCREENS = {
   schools: () => <><PageHeader title="Schools" /><SchoolAccounts key="schools" /></>,
   events: () => <PlatformEventsKindSwitch storageKey="admin:platform-events:kind" competitions={<AdminEvents />} trainings={<AdminTrainingsManager />} />,
   notices: () => <NoticeManager scopeMode="platform" title="Notices" />,
-  spotlight: () => <SchoolPromotionManager />,
+  spotlight: () => <SchoolSpotlightManager />,
+  stars: () => <StarStudentsManager />,
 };
 // Judging and results are on each event's own page now.
 const MOVED = { judging: "events", results: "events" };

@@ -7,11 +7,11 @@ import { DEFAULT_ORGANIZER_PASSWORD } from "@/lib/auth/passwordGenerator";
 export const dynamic = "force-dynamic";
 
 function safe(row) {
-  return { id: String(row._id), name: row.name || "", email: row.email, phone: row.phone || "", organizationName: row.organizationName || "", organizationType: row.organizationType || "", province: row.province || "", district: row.district || "", municipality: row.municipality || "", website: row.website || "", status: row.status, createdAt: row.createdAt };
+  return { id: String(row._id), name: row.name || "", email: row.email, phone: row.phone || "", organizationName: row.organizationName || "", organizationType: row.organizationType || "", province: row.province || "", district: row.district || "", municipality: row.municipality || "", website: row.website || "", status: row.status, hidden: Boolean(row.organizationHidden), createdAt: row.createdAt };
 }
 
 export const GET = defineRoute({ roles: ["SUPER_ADMIN"], errorMessage: "Failed to load talent organisers" }, async () => {
-  const rows = await User.find({ role: "ORGANIZER" }).select("name email phone organizationName organizationType province district municipality website status createdAt").sort({ createdAt: -1 }).lean();
+  const rows = await User.find({ role: "ORGANIZER" }).select("name email phone organizationName organizationType province district municipality website status organizationHidden createdAt").sort({ createdAt: -1 }).lean();
   return successResponse(200, "Talent organisers loaded", { organisers: rows.map(safe) });
 });
 

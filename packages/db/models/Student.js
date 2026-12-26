@@ -273,6 +273,8 @@ const StudentSchema = new mongoose.Schema(
       bio: { type: String, trim: true, maxlength: STUDENT_BIO_MAX_LENGTH, default: "" },
       updatedAt: { type: Date, default: null },
     },
+    // Super Admin took them out of Star Students on the home page. Not set otherwise.
+    hiddenFromStars: { type: Boolean, default: undefined },
     bloodGroup: {
       type: String,
       enum: ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", ""],

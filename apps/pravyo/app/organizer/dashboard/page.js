@@ -8,7 +8,8 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import TodayPanel from "@/components/dashboard/TodayPanel";
 import AppDate from "@/components/common/AppDate";
 import { whenLine } from "@/lib/events/eventWhen";
-import { nextOrganizerEvent } from "@/lib/talent/organizerHome";
+import ProfileTodo from "@/components/organizer/ProfileTodo";
+import { loadOrganizerProfile, nextOrganizerEvent } from "@/lib/talent/organizerHome";
 
 export const metadata = { title: "Home" };
 
@@ -18,7 +19,7 @@ export default async function OrganizerHomePage() {
   if (!session?.user?.id || session.error) redirect("/login");
   if (session.user.role !== "ORGANIZER") redirect("/");
   await connectDB();
-  const event = await nextOrganizerEvent(session.user.id);
+  const [event, organizer] = await Promise.all([nextOrganizerEvent(session.user.id), loadOrganizerProfile(session.user.id)]);
 
   return (
     <DashboardLayout>
@@ -36,6 +37,7 @@ export default async function OrganizerHomePage() {
           </Link>
         </section>
       )}
+      {organizer?.isPublic && <ProfileTodo organizer={organizer} />}
     </DashboardLayout>
   );
 }

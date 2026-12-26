@@ -49,7 +49,24 @@ const UserSchema = new mongoose.Schema(
       maxlength: 200,
       default: "",
     },
-    // What the organisation does, in its own words. Schools read it.
+    // What the organisation is good at: short names (lib/talent/specialities.js).
+    organizationSpecialities: {
+      type: [{ type: String, trim: true, maxlength: 40 }],
+      default: undefined,
+    },
+    // Its Google map, checked like a school's (lib/location/googleMapEmbed.js).
+    organizationMapUrl: {
+      type: String,
+      trim: true,
+      maxlength: 2000,
+      default: undefined,
+    },
+    // Super Admin took the organisation off the public pages. Not set otherwise.
+    organizationHidden: {
+      type: Boolean,
+      default: undefined,
+    },
+    // What the organisation does, in its own words. Schools and visitors read it.
     organizationAbout: {
       type: String,
       trim: true,

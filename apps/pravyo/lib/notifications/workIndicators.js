@@ -20,7 +20,6 @@ import TrainingRegistration from "@/models/TrainingRegistration";
 import TalentOpportunity from "@pravyo/db/models/TalentOpportunity";
 import UserNotification from "@/models/UserNotification";
 import TalentOrganizerApplication from "@pravyo/db/models/TalentOrganizerApplication";
-import SchoolPromotion from "@/models/SchoolPromotion";
 import { countPendingReviews } from "@/lib/talent/organizerReviews";
 import { waitingPhotosQuery } from "@/lib/students/studentPhotos";
 
@@ -69,7 +68,6 @@ async function getSuperAdminIndicators(session) {
     pendingSchools,
     pendingEvents,
     newFeedback,
-    pendingPromotions,
     pendingOffers,
     unfinishedEvents,
     organizerApplications,
@@ -78,9 +76,6 @@ async function getSuperAdminIndicators(session) {
     // Organisation events are decided in Approvals with their other offers.
     Event.countDocuments({ status: "PENDING", lifecycleStatus: { $ne: "ARCHIVED" }, ownerType: { $ne: "ORGANIZER" } }),
     Feedback.countDocuments({ status: "NEW" }),
-    SchoolPromotion.countDocuments({
-      status: "DRAFT",
-    }),
     countPendingReviews(),
     // Praavyo's own events whose day is over without results.
     Event.countDocuments({
@@ -98,7 +93,6 @@ async function getSuperAdminIndicators(session) {
   addIndicator(indicators, "admin.approvals", pendingSchools + pendingOffers);
   addIndicator(indicators, "admin.events", pendingEvents + unfinishedEvents);
   addIndicator(indicators, "admin.feedback", newFeedback);
-  addIndicator(indicators, "admin.spotlight", pendingPromotions);
 
   return indicators;
 }

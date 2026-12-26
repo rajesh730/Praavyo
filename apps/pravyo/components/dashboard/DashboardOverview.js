@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { BarChart3, CalendarDays, ChevronRight } from "lucide-react";
 import TodayPanel from "@/components/dashboard/TodayPanel";
+import SchoolScoreCard from "@/components/school/SchoolScoreCard";
 import EmptyState from "@/components/shared/EmptyState";
 import AppDate from "@/components/common/AppDate";
 import { readJson } from "@/lib/client/readJson";
@@ -55,11 +56,12 @@ async function fetchNumbers() {
   };
 }
 
-/** School Home: what to do, what is waiting, what is next, then the grades. */
+/** School Home: what to do, what is waiting, its points, what is next, then the grades. */
 export default function DashboardOverview() {
   return (
     <div className="space-y-5">
       <TodayPanel role="SCHOOL_ADMIN" />
+      <SchoolScoreCard />
       <SchoolAtAGlance />
       <Link href="/school/dashboard?tab=report" className="card flex items-center gap-3 p-4 font-semibold text-ink hover:bg-surface-2">
         <BarChart3 aria-hidden size={20} className="text-brand" />

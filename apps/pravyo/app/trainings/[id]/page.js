@@ -23,6 +23,7 @@ export async function generateMetadata({ params }) {
   const data = await getPublicTraining(id);
   if (!data) return { title: "Training" };
   return {
+    alternates: { canonical: `/trainings/${id}` },
     title: data.training.title,
     description: data.training.description || `A Praavyo training — ${data.totals.schools} schools, ${data.totals.certificates} certificates.`,
   };

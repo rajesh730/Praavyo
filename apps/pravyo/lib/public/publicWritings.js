@@ -1,14 +1,29 @@
 import { diversifyBySchool } from "@/lib/schools/schoolDiversifiedFeed";
 import { stripWritingMarkup } from "@/lib/writing/writingMarkup";
 import { getAuthoredSchoolName } from "@/lib/writing/writingProvenance";
+import { PUBLIC_STUDENT } from "@/lib/public/publicStudent";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
-import "@/models/Student";
+import Student from "@/models/Student";
 import "@/models/User";
 
 const FIRST_LINES = 260;
 
-/** The writing a school published for everyone. */
-export const PUBLIC_WRITING = { status: "APPROVED", isPublished: true, isDeleted: { $ne: true } };
+const APPROVED = { status: "APPROVED", isDeleted: { $ne: true } };
+
+/**
+ * The query for all writing that anyone may read, the same for every page:
+ * - with a school: what the school published, whatever the writer's profile;
+ * - without a school: what the student made public, while their profile is
+ *   public and the account is not blocked.
+ */
+export async function publicWriting() {
+  const authors = await SchoolMagazineArticle.distinct("authorStudent", { ...APPROVED, school: null });
+  const open = authors.length ? await Student.find({ ...PUBLIC_STUDENT, _id: { $in: authors } }).select("_id").lean() : [];
+  return {
+    ...APPROVED,
+    $or: [{ isPublished: true, school: { $ne: null } }, { school: null, authorStudent: { $in: open.map(({ _id }) => _id) } }],
+  };
+}
 
 /** What a card shows of a piece of writing and no more, so a list of them stays light. */
 function writingForCard(article) {
@@ -22,13 +37,15 @@ function writingForCard(article) {
     authorGrade: article.authorGrade || "",
     authorStudent: { name: article.authorStudent?.name || "Student", grade: article.authorStudent?.grade || "" },
     schoolId: article.school?._id ? String(article.school._id) : "",
-    schoolName: getAuthoredSchoolName(article, article.school?.schoolName),
+    schoolName: article.school ? getAuthoredSchoolName(article, article.school.schoolName) : "",
+    // Without a school the writer takes the turn a school would. Their profile is public, so its id is too.
+    writerId: article.school ? "" : String(article.authorStudent?._id || ""),
   };
 }
 
 /** Published writing as cards, the newest first. */
 export async function loadPublicWritings(where = {}, limit = 50) {
-  const articles = await SchoolMagazineArticle.find({ ...PUBLIC_WRITING, ...where })
+  const articles = await SchoolMagazineArticle.find({ ...(await publicWriting()), ...where })
     .select("title content coverImage tags publishedAt updatedAt authorSchoolNameSnapshot authorGrade authorStudent school")
     .sort({ publishedAt: -1, updatedAt: -1 })
     .limit(limit)
@@ -44,6 +61,6 @@ export function magazinesFirst(issues, writings, { magazines, all }) {
   return [...shown, ...takingTurns(writings, all - shown.length)];
 }
 
-/** The newest cards, the schools taking turns, so that one busy school does not fill a list. */
+/** The newest cards, the schools (and the writers without one) taking turns, so that one of them does not fill a list. */
 export const takingTurns = (cards, limit) =>
-  diversifyBySchool(cards, { limit, getSchoolKey: ({ schoolId, schoolName }) => schoolId || schoolName, getTime: ({ shownAt, publishedAt }) => shownAt || publishedAt });
+  diversifyBySchool(cards, { limit, getSchoolKey: ({ schoolId, schoolName, writerId }) => schoolId || schoolName || writerId, getTime: ({ shownAt, publishedAt }) => shownAt || publishedAt });

@@ -73,7 +73,7 @@ function getWorkflowMessage(writing, profilePublic) {
 
   if (writing.independent) {
     if (status !== "APPROVED") return "Only you can see it.";
-    return profilePublic ? "Everyone can read it on your profile." : "Nobody can read it yet, because your profile is private.";
+    return profilePublic ? "Everyone can read it on your profile and in Student Voices." : "Nobody can read it yet, because your profile is private.";
   }
 
   if (writing.isTransferredOut) {

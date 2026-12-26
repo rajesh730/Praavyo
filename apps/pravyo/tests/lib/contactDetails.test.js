@@ -46,7 +46,7 @@ describe("An organisation's own details form", () => {
   test("says who changes the name, without repeating it or starting with a dot", () => {
     for (const profile of [{ organizationName: "Sur Sangeet", organizationType: "Music club" }, {}]) {
       const text = words(draw(<OrganizationDetailsCard profile={profile} onSaved={() => {}} />));
-      expect(text).toMatch(/^What schools see Only Praavyo can change your organisation's name\. About your organisation/);
+      expect(text).toMatch(/^Your profile Only schools see the contact person and phone\. Only Praavyo can change your organisation's name\. About your organisation/);
     }
   });
 });

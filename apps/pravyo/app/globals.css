@@ -451,7 +451,8 @@
     display: inline-flex; height: 2rem; align-items: center; gap: 0.375rem; border: 1px solid var(--color-brand-line); border-radius: 999px;
     background: var(--color-brand-soft); padding: 0 0.75rem; color: var(--color-brand-strong); font-size: var(--text-xs); font-weight: 600; white-space: nowrap;
   }
-  .install-app-btn:hover { background: #dbe6f6; }
+  /* A tint of its own text colour, so it stays readable on white and on the navy bars. */
+  .install-app-btn:hover { background: color-mix(in srgb, currentColor 20%, transparent); }
   .install-app-btn svg.lucide { width: 0.9375rem; height: 0.9375rem; }
   .install-app-hint {
     position: absolute; top: calc(100% + 0.5rem); right: 0; z-index: 60; display: flex; width: max-content; max-width: min(17rem, 80vw); align-items: center; gap: 0.5rem;

@@ -6,7 +6,7 @@ import { DetailLoading, DocumentLoading, FormLoading, HomeLoading, ListLoading }
 import { isDashboardPath } from "@/lib/navigation/dashboardLinks";
 
 const FORM = /^\/(login|register|forgot-password|reset-password|student\/(login|register)|organizer\/apply|parent\/(login|register|access|activate))(\/|$)/;
-const LISTS = { "/schools": "Schools", "/events": "Events", "/trainings": "Trainings", "/winners": "Winners", "/search": "Search" };
+const LISTS = { "/schools": "Schools", "/events": "Events", "/trainings": "Trainings", "/winners": "Winners", "/organisations": "Organisations", "/search": "Search" };
 /** The menu item of a page that is not one of the lists. */
 const MENU = { schools: "schools", magazines: "schools", students: "schools", events: "events", trainings: "trainings" };
 

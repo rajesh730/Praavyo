@@ -4,6 +4,7 @@ import InfoPageShell, {
 } from "@/components/public/InfoPageShell";
 
 export const metadata = {
+  alternates: { canonical: "/terms" },
   title: "Terms of Use",
   description: "The terms that apply to schools, students, and visitors using Praavyo.",
 };

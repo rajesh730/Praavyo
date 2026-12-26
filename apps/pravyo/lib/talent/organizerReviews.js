@@ -179,7 +179,9 @@ export async function decideReview({ kind, id, decision, reason = "", session, r
     if (!(await User.exists({ _id: organizerId, role: "ORGANIZER", status: { $in: ACTIVE } }))) {
       throw new APIError("This organisation's account is not active. Activate it first.", 409, "ORGANIZER_INACTIVE");
     }
-    if (kind === "EVENT") Object.assign(change, { status: "APPROVED", visibility: "INVITED" });
+    // Anyone may see it, like Praavyo's own events: on the organisation's profile and in Events.
+    // Joining still goes through a school that said yes.
+    if (kind === "EVENT") Object.assign(change, { status: "APPROVED", visibility: "PUBLIC" });
     else if (kind === "INTRODUCTION") Object.assign(change, await introductionRoute(row));
     else Object.assign(change, { status: "PUBLISHED", publishedAt: now });
   }

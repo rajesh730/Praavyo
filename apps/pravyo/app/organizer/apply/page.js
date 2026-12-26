@@ -6,6 +6,7 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import AuthShell from "@/components/auth/AuthShell";
 import AlertBanner from "@/components/ui/AlertBanner";
+import ApplicationLogoField from "@/components/organizer/ApplicationLogoField";
 import Input from "@/components/ui/Input";
 import { DistrictSelect } from "@/components/location/NepalLocationFields";
 import { TALENT_CATEGORIES } from "@/lib/talent/talentDiscovery";
@@ -37,8 +38,9 @@ export default function OrganizerApplyPage() {
   const [categories, setCategories] = useState(TALENT_CATEGORIES);
   const [category, setCategory] = useState("");
   const [interests, setInterests] = useState([]);
+  const [logo, setLogo] = useState("");
   const [error, setError] = useState("");
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -78,11 +80,11 @@ export default function OrganizerApplyPage() {
       const res = await fetch("/api/organizer/applications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, interests }),
+        body: JSON.stringify({ ...form, interests, logo }),
       });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(payload.message || "Could not submit application.");
-      setSent(true);
+      setSent({ logoFailed: Boolean(payload.data?.logoFailed) });
     } catch (reason) {
       setError(reason.message);
     } finally {
@@ -94,6 +96,7 @@ export default function OrganizerApplyPage() {
     return (
       <AuthShell title="Application sent">
         <p role="status" className="text-center text-sm text-body">Praavyo checks it first. We email <strong className="break-all">{form.email}</strong> with the answer.</p>
+        {sent.logoFailed && <p className="mt-2 text-center text-sm text-body">Your logo could not be saved. You can add it in My Profile once you are approved.</p>}
         <Link href="/" className="btn btn-primary mt-4 w-full">Done</Link>
       </AuthShell>
     );
@@ -158,6 +161,7 @@ export default function OrganizerApplyPage() {
           )}
         </fieldset>
 
+        <div className="sm:col-span-2"><ApplicationLogoField value={logo} onChange={setLogo} disabled={saving} /></div>
         <Input label="Website (optional)" name="website" type="url" value={form.website} onChange={(event) => update("website", event.target.value)} placeholder="https://" disabled={saving} />
         <Input label="Link to your registration paper (optional)" name="evidenceUrl" type="url" value={form.evidenceUrl} onChange={(event) => update("evidenceUrl", event.target.value)} placeholder="https://" disabled={saving} />
         <div className="space-y-3 sm:col-span-2">

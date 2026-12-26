@@ -42,7 +42,13 @@ export function organizerBrandFor(event, brands) {
 }
 
 export const ORGANIZER_CARD_FIELDS =
-  "name email phone province district municipality website organizationName organizationType organizationAbout organizationLogoUrl";
+  "name email phone province district municipality website organizationName organizationType organizationAbout organizationLogoUrl organizationSpecialities organizationMapUrl";
+
+/** The same without a person to call: for students. */
+export function organizerCardForStudents(user) {
+  const { contactName: _name, phone: _phone, email: _email, ...card } = organizerCard(user);
+  return card;
+}
 
 /** What a school needs to judge an organisation: who they are and who to call. */
 export function organizerCard(user) {
@@ -52,6 +58,8 @@ export function organizerCard(user) {
     type: user?.organizationType || "",
     logoUrl: user?.organizationLogoUrl || "",
     about: user?.organizationAbout || "",
+    specialities: [...(user?.organizationSpecialities || [])],
+    mapUrl: user?.organizationMapUrl || "",
     location: [user?.municipality, user?.district, user?.province].filter(Boolean).join(", "),
     contactName: user?.name || "",
     phone: user?.phone || "",

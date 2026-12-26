@@ -1,4 +1,4 @@
-import { Bell as FaBell, BookOpen as FaBookOpen, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, MessageSquareText as FaCommentDots, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, ChartColumn, House as FaHome, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, Inbox as FaInbox, UserRound, Search as FaSearch } from "lucide-react";
+import { Bell as FaBell, BookOpen as FaBookOpen, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, Star, MessageSquareText as FaCommentDots, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, ChartColumn, House as FaHome, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, Inbox as FaInbox, UserRound, Search as FaSearch } from "lucide-react";
 import { isOpenWithoutSchool } from "../../lib/navigation/studentAreas.js";
 
 export const PUBLIC_NAV_LINKS = [
@@ -30,6 +30,7 @@ export const ADMIN_NAV_LINKS = [
   { name: "Platform Events", href: "/admin/dashboard?tab=events", icon: FaCalendarAlt },
   { name: "Notices", href: "/admin/dashboard?tab=notices", icon: FaBullhorn },
   { name: "School Spotlight", href: "/admin/dashboard?tab=spotlight", icon: FaBullseye },
+  { name: "Star Students", href: "/admin/dashboard?tab=stars", icon: Star },
   { name: "Theme Library", href: "/admin/theme-library", icon: FaBookOpen },
   { name: "Diagnostics", href: "/admin/diagnostics", icon: FaHeartbeat },
   { name: "Feedback", href: "/admin/feedback", icon: FaCommentDots },
@@ -193,7 +194,7 @@ const NAV_LAYOUT = {
   SUPER_ADMIN: {
     tabs: [["Approvals"], ["Schools"], ["Platform Events", "Events"], ["Notices"]],
     groups: [
-      ["Schools", ["Approvals", "Schools", "Independent Students", "School Spotlight", "Activity & Sign-ins"]],
+      ["Schools", ["Approvals", "Schools", "Independent Students", "School Spotlight", "Star Students", "Activity & Sign-ins"]],
       ["Programmes", ["Platform Events", "Talent Organisers", "Notices", "Theme Library"]],
       ["Platform", ["Updates", "Feedback", "Diagnostics", "Settings"]],
     ],
@@ -264,7 +265,6 @@ export const HREF_INDICATOR_KEYS = {
   "/admin/dashboard?tab=events": "admin.events",
   "/admin/feedback": "admin.feedback",
   "/admin/talent-organizers": "admin.organizerApplications",
-  "/admin/dashboard?tab=spotlight": "admin.spotlight",
   "/school/dashboard?tab=student-transfers": "school.studentTransfers",
   "/school/dashboard?tab=school-events": "school.schoolEvents",
   "/school/dashboard?tab=platform-events": "school.platformEvents",

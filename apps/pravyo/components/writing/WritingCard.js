@@ -4,14 +4,9 @@ import Link from "next/link";
 import AppDate from "@/components/common/AppDate";
 import { WritingPreview } from "@/components/writing/WritingContent";
 import { WritingCover } from "@/components/writing/WritingMedia";
+import { writtenIn } from "@/lib/writing/writtenIn";
 
 const initials = (name) => name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
-
-/** "Grade 4": the grade it was written in, else the writer's grade now. */
-export function writtenIn(article) {
-  const grade = String(article.authorGrade || article.authorStudent?.grade || "").trim();
-  return /^\d+$/.test(grade) ? `Grade ${grade}` : grade;
-}
 
 /** "#nature #school #home +2" */
 function hashtagLine(tags = []) {

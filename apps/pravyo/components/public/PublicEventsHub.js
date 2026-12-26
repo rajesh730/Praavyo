@@ -29,7 +29,7 @@ export function EventRow({ event }) {
             <span className="break-words">{event.title}</span>
             <span className={`badge badge-${event.status.tone}`}>{event.status.label}</span>
           </span>
-          <span className="mt-0.5 block text-sm text-muted">{event.organizerName}</span>
+          {event.organizerName && <span className="mt-0.5 block text-sm text-muted">{event.organizerName}</span>}
         </span>
         <ChevronRight aria-hidden />
       </Link>

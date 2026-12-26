@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { requireApiSession } from "@/lib/auth/authz";
 import connectDB from "@/lib/infrastructure/db";
 import { bucketForVisibility, isR2Configured, putR2Object } from "@/lib/media/r2Storage";
+import { isWebP } from "@/lib/media/webp";
 import MediaAsset from "@/models/MediaAsset";
 import Student from "@/models/Student";
 import Teacher from "@/models/Teacher";
@@ -80,14 +81,6 @@ function uploadFailureResponse(error) {
     502,
     "The image could not be stored. Check the R2 endpoint, bucket names, and token permissions.",
     "STORAGE_UPLOAD_FAILED"
-  );
-}
-
-function isWebP(buffer) {
-  return (
-    buffer.length >= 12 &&
-    buffer.toString("ascii", 0, 4) === "RIFF" &&
-    buffer.toString("ascii", 8, 12) === "WEBP"
   );
 }
 

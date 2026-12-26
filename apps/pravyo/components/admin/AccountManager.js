@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyRound, SquarePen, ToggleLeft, ToggleRight, Trash2 } from "lucide-react";
+import { Eye, EyeOff, KeyRound, SquarePen, ToggleLeft, ToggleRight, Trash2 } from "lucide-react";
 import useShowMore from "@pravyo/ui/showMore";
 import { EmailLink, PhoneLink } from "@/components/shared/ContactLink";
 import EmptyState from "@/components/shared/EmptyState";
@@ -41,6 +41,7 @@ export default function AccountManager({ kind, rows, onSaved, onDeleted }) {
                       <span className="block break-words font-semibold">{account.name}</span>
                       {account.sub && <span className="block text-muted">{account.sub}</span>}
                       <span className="block text-muted md:hidden">{account.place}</span>
+                      {account.unseen && <span className="block text-xs text-muted">{account.unseen}</span>}
                       {!active && <span className={`badge badge-${tone} mt-1 md:hidden`}>{label}</span>}
                       <RowToggle label={account.name} />
                     </td>
@@ -58,6 +59,11 @@ export default function AccountManager({ kind, rows, onSaved, onDeleted }) {
                         <button type="button" onClick={() => ask(active ? "DEACTIVATE" : "ACTIVATE", account)} className={`btn btn-sm ${active ? "btn-soft-danger" : "btn-soft"}`}>
                           {active ? <ToggleRight aria-hidden /> : <ToggleLeft aria-hidden />} {active ? "Deactivate" : "Activate"}
                         </button>
+                        {kind.canHide && active && (
+                          <button type="button" onClick={() => ask(account.hidden ? "SHOW" : "HIDE", account)} className="btn btn-secondary btn-sm">
+                            {account.hidden ? <Eye aria-hidden /> : <EyeOff aria-hidden />} {account.hidden ? "Show to public" : "Hide from public"}
+                          </button>
+                        )}
                         <button type="button" onClick={() => ask("DELETE", account)} className="btn btn-danger btn-sm"><Trash2 aria-hidden /> Delete</button>
                       </div>
                     </td>

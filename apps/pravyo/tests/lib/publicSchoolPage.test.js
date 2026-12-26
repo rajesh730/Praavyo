@@ -9,7 +9,6 @@ jest.mock("@/models/SchoolShowcaseProfile", () => mockModel());
 jest.mock("@/models/Student", () => mockModel());
 jest.mock("@/models/User", () => mockModel());
 jest.mock("@pravyo/db/models/TeacherMembership", () => mockModel());
-jest.mock("@/lib/schools/schoolPromotions", () => ({ getActiveSchoolPromotions: jest.fn(async () => []) }));
 jest.mock("@/lib/admissions/schoolAdmission", () => ({ getAdmissionSeason: jest.fn() }));
 jest.mock("@/lib/client/useHash", () => ({ __esModule: true, default: jest.fn(() => "") }));
 jest.mock("next-auth/react", () => ({ useSession: () => ({ data: null, status: "unauthenticated" }) }));
@@ -122,7 +121,7 @@ describe("the page of a school", () => {
 
   it("gives its name to a link that is shared", async () => {
     await page({ profile: { tagline: "Learning by doing" } });
-    expect(await generateMetadata({ params: Promise.resolve({ id: ID }) })).toMatchObject({ title: "Green Villege", description: "Learning by doing" });
+    expect(await generateMetadata({ params: Promise.resolve({ id: ID }) })).toMatchObject({ title: "Green Villege, Suryabinayak, Bhaktapur", description: "Learning by doing", alternates: { canonical: `/schools/${ID}` } });
   });
 });
 

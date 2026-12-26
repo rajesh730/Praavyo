@@ -5,7 +5,6 @@ jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/Event", () => mockModel());
 jest.mock("@/models/MagazineIssue", () => mockModel());
 jest.mock("@/models/SchoolMagazineArticle", () => mockModel());
-jest.mock("@/models/SchoolPromotion", () => mockModel());
 jest.mock("@/models/SchoolShowcaseProfile", () => mockModel());
 jest.mock("@/models/Student", () => mockModel());
 jest.mock("@/models/User", () => mockModel());
@@ -16,14 +15,14 @@ jest.mock("@/lib/client/useRealtimeChannel", () => ({ __esModule: true, default:
 jest.mock("next-auth/react", () => ({ useSession: () => ({ data: null, status: "unauthenticated" }) }));
 jest.mock("next/cache", () => ({ unstable_cache: (load) => load }));
 jest.mock("next/navigation", () => ({ notFound: () => { throw new Error("404"); } }));
-jest.mock("@/lib/schools/schoolPromotions", () => ({ getActiveSchoolPromotions: jest.fn(async () => []) }));
+jest.mock("@/lib/public/publicSchools", () => ({ getPublicSchools: jest.fn(async () => []) }));
+jest.mock("@/lib/public/starStudents", () => ({ publicStars: jest.fn() }));
 
 import fs from "fs";
 import path from "path";
 import Event from "@/models/Event";
 import MagazineIssue from "@/models/MagazineIssue";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
-import SchoolPromotion from "@/models/SchoolPromotion";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 import Student from "@/models/Student";
 import Home from "@/app/page";
@@ -33,8 +32,10 @@ import WritingPage from "@/app/writings/[id]/page";
 import HomepageHeroCarousel from "@/components/public/HomepageHeroCarousel";
 import { IssueCard } from "@/components/writing/MagazineIssue";
 import WritingCard from "@/components/writing/WritingCard";
+import { getPublicSchools } from "@/lib/public/publicSchools";
 import { publicStudentHref } from "@/lib/public/publicStudent";
-import { getActiveSchoolPromotions } from "@/lib/schools/schoolPromotions";
+import { publicWriting } from "@/lib/public/publicWritings";
+import { publicStars } from "@/lib/public/starStudents";
 import { actions, draw, linkTo, words } from "../helpers/drawnScreen";
 
 const DAY = 86400000;
@@ -51,11 +52,12 @@ const piece = (at, patch) => ({
 });
 
 beforeEach(() => {
-  for (const model of [Event, MagazineIssue, SchoolMagazineArticle, SchoolPromotion, SchoolShowcaseProfile, Student]) {
+  for (const model of [Event, MagazineIssue, SchoolMagazineArticle, SchoolShowcaseProfile, Student]) {
     model.find.mockReset().mockImplementation(() => mockRows([]));
     model.findOne.mockReset().mockImplementation(() => mockRows(null));
   }
-  getActiveSchoolPromotions.mockReset().mockResolvedValue([]);
+  SchoolMagazineArticle.distinct.mockReset().mockResolvedValue([]);
+  publicStars.mockReset().mockResolvedValue({ winner: null, newWriters: [], latest: [] });
 });
 
 describe("the cards of many schools together", () => {
@@ -69,17 +71,17 @@ describe("the cards of many schools together", () => {
 });
 
 describe("the home page", () => {
-  const home = async ({ writings = [], promoted = [], magazines = [], events = [], schools = [] } = {}) => {
-    SchoolPromotion.find.mockImplementation(() => mockRows(promoted.map((school) => ({ school }))));
+  const top = (id, name, patch) => ({ id, name, logoUrl: "", href: `/schools/${id}`, onHome: true, ...patch });
+  const home = async ({ writings = [], magazines = [], events = [], schools = [] } = {}) => {
+    getPublicSchools.mockResolvedValue(schools);
     MagazineIssue.find.mockImplementation(() => mockRows(magazines));
     Event.find.mockImplementation(() => mockRows(events));
-    getActiveSchoolPromotions.mockResolvedValue(schools);
     SchoolMagazineArticle.find.mockImplementation((asked) => mockRows(asked.magazineIssue ? times(3, (at) => ({ _id: `x${at}`, magazineIssue: "m1" })) : writings));
     return draw(await Home());
   };
 
-  it("shows every piece of writing once, those of a promoted school on top", async () => {
-    const html = await home({ writings: times(6, (at) => piece(at)), promoted: ["s1"] });
+  it("shows every piece of writing once, the new writing of the first schools on top", async () => {
+    const html = await home({ writings: times(6, (at) => piece(at)), schools: [top("s1", "Green Villege")] });
     times(6, (at) => expect([at, once(html, `Poem ${at}`)]).toEqual([at, true]));
     expect(words(html).indexOf("Poem 3")).toBeLessThan(words(html).indexOf("Student writing See all"));
     expect(words(html).indexOf("Poem 4")).toBeGreaterThan(words(html).indexOf("Student writing See all"));
@@ -117,12 +119,42 @@ describe("the home page", () => {
     expect(html).not.toMatch(/btn-ghost/);
   });
 
-  it("gives a school its whole name and its place", async () => {
-    const name = "Shree Bhakteshwor Goshainkunda Secondary School";
-    const html = await home({ schools: [{ id: "p1", title: name, tagline: "Recognized school activity profile on Pravyo.", href: "/api/public/promotions/p1/click", school: { id: "s1", name, location: "Sirutar, Suryabinayak, Ward 2, Bhaktapur, Bagmati Province" }, profile: {} }] });
-    expect(linkTo(html, `S ${name} Suryabinayak, Bhaktapur`)).toBe("/api/public/promotions/p1/click");
-    expect(words(html)).not.toMatch(/Recognized/);
-    expect(html.slice(html.indexOf("Schools"))).not.toMatch(/truncate|line-clamp-1/);
+  it("shows the schools as logos on top, in the order they earned, without one that was taken off", async () => {
+    const html = await home({ schools: [top("s2", "Hill School", { logoUrl: "https://cdn.example.com/logo.png" }), top("s3", "Gone School", { onHome: false }), top("s1", "Lake School")], writings: [piece(1)] });
+    expect(linkTo(html, "Hill School")).toBe("/schools/s2");
+    expect(linkTo(html, "All schools")).toBe("/schools");
+    expect(html).toContain("https://cdn.example.com/logo.png");
+    expect(words(html)).toMatch(/Hill School .*Lake School All schools/);
+    expect(words(html)).not.toContain("Gone School");
+  });
+
+  it("leaves no empty column beside the writing when there are no events", async () => {
+    const html = await home({ writings: [piece(1)] });
+    expect(html).not.toMatch(/<aside|20rem/);
+    expect(await home({ events: [{ _id: "e1", title: "Quiz", eventScope: "PLATFORM", lifecycleStatus: "ACTIVE", date: inDays(3), registrationDeadline: inDays(2) }] })).toMatch(/20rem.*<aside/s);
+  });
+
+  it("names the star students beside the writing, and after the schools on a phone", async () => {
+    const star = (at, patch) => ({ id: `w${at}`, title: `Poem ${at}`, name: `Writer ${at}`, grade: "Grade 4", schoolName: "", profileHref: "", photoUrl: "", ...patch });
+    publicStars.mockResolvedValue({ winner: star(1, { schoolName: "Green Villege" }), newWriters: [star(2, { profileHref: "/students/a2" })], latest: [] });
+    const html = await home({ writings: [piece(9)] });
+    expect(html).toMatch(/20rem.*<aside/s);
+    expect(words(html)).toContain("Star Students Writer of the week W1 Writer 1 Grade 4 · Green Villege Poem 1 New writer W2 Writer 2 Grade 4 Poem 2 Want to be here? Start writing");
+    expect(linkTo(html, "Poem 1")).toBe("/writings/w1");
+    expect(html.match(/href="\/students\/[^"]*"/g)).toEqual(['href="/students/a2"']);
+    expect(words(html)).not.toMatch(/independent/i);
+
+    publicStars.mockResolvedValue({ winner: null, newWriters: [], latest: [star(3)] });
+    const quiet = words(await home());
+    expect(quiet).toContain("Latest writers W3 Writer 3");
+    expect(quiet).not.toMatch(/week|Star Students/);
+  });
+
+  it("gives writing without a school its turn, and says no school", async () => {
+    const alone = piece(3, { title: "Alone", school: null, authorSchoolNameSnapshot: "Typed School", authorStudent: { ...openSita, _id: "a9", name: "Ram Rai" } });
+    const html = await home({ writings: [piece(1), piece(2), ...times(8, (at) => piece(at + 10)), alone] });
+    expect(linkTo(html, words(html.match(/<a[^>]*writings\/w3".*?<\/a>/s)[0]))).toBe("/writings/w3");
+    expect(words(html)).not.toContain("Typed School");
   });
 
   it("says in one line when there is no writing yet", async () => {
@@ -233,6 +265,17 @@ describe("one public piece of writing", () => {
     expect(others).toMatch(/More student writing .*Poem 3/);
     expect(others).not.toContain("More from");
     expect(words(await page())).not.toMatch(/More (from|student)/);
+  });
+});
+
+describe("which writing anyone may read", () => {
+  it("is what a school published, and what a student without one made public while their profile is", async () => {
+    SchoolMagazineArticle.distinct.mockResolvedValue(["a1", "a2"]);
+    Student.find.mockImplementation((asked) => mockRows(asked["publicProfile.visibility"] === "PUBLIC" && asked.status.$nin.includes("BLOCKED") ? [{ _id: "a2" }] : []));
+    expect(await publicWriting()).toEqual({
+      status: "APPROVED", isDeleted: { $ne: true },
+      $or: [{ isPublished: true, school: { $ne: null } }, { school: null, authorStudent: { $in: ["a2"] } }],
+    });
   });
 });
 

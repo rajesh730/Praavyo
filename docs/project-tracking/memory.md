@@ -1,9 +1,13 @@
 # Current project memory
 
-Last updated: 2026-12-26, task `T-015`. This is the compact whole-project handoff. Detail belongs in the registers and [audit log](audit-log.md), not a growing conversation transcript.
+Last updated: 2026-12-26, task `T-019`. This is the compact whole-project handoff. Detail belongs in the registers and [audit log](audit-log.md), not a growing conversation transcript.
 
 ## Current focus
 
+- T-019, organisation profiles step 1 (speciality, map, trainings, winners): built and locally verified, not committed. Steps 2 (cover, photos, Promote) and 3 (contact form) are planned. See the [audit entry](audit-log.md#t-019---organisation-profiles-step-1---2026-12-26).
+- T-018, organisations with logos on the public pages: built and locally verified, not committed. See the [audit entry](audit-log.md#t-018---organisations-on-the-public-pages---2026-12-26).
+- T-017, Star Students part 1 on the home page: built and locally verified, not committed. Parts 2 (alerts, badge) and 3 (Achievers, Meet a student) are planned. See the [audit entry](audit-log.md#t-017---star-students-part-1---2026-12-26).
+- T-016, school logos on top of the home page: built and locally verified, not committed. See the [audit entry](audit-log.md#t-016---school-logos-on-top-of-the-home-page---2026-12-26).
 - T-015, Nepali by default for parents, and BS dates written in the language of the screen: built and locally verified, not committed. See the [audit entry](audit-log.md#t-015---nepali-by-default-for-parents---2026-12-26).
 - T-014, updates by day, week, month and year, with charts: built and locally verified, not committed. It replaces parts of T-012 and T-013. See the [audit entry](audit-log.md#t-014---updates-by-day-week-month-and-year---2026-12-26).
 - T-013, clean Activity & Sign-ins lists: built and locally verified, not committed. See the [audit entry](audit-log.md#t-013---clean-activity-and-sign-in-lists---2026-12-26).

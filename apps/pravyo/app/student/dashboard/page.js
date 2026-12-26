@@ -66,7 +66,7 @@ export default function StudentDashboard() {
         </div>
 
         <div className="mt-4">
-          <StudentHighlight />
+          <StudentHighlight canWrite={!session.user.lifelong} />
         </div>
       </div>
     </DashboardLayout>

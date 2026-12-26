@@ -47,7 +47,7 @@ function OrganizationLogoCard({ profile, setProfile }) {
     <section className="card p-4">
       <h2>Logo</h2>
       <p className="mb-4 text-sm text-muted">
-        Shown on your events and on the certificates students receive from them.
+        Shown on Praavyo&apos;s home page, on your events and on the certificates students receive from them.
       </p>
       {message && (
         <div className="mb-4">

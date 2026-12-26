@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
 import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import { APIError, successResponse } from "@/lib/infrastructure/apiResponse";
@@ -31,6 +32,7 @@ function safe(row) {
     municipality: row.municipality || "",
     website: row.website || "",
     status: row.status,
+    hidden: Boolean(row.organizationHidden),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -68,6 +70,9 @@ export const PATCH = defineRoute(
       }
     }
 
+    // Off or on the public pages. The account itself works as before.
+    if (typeof body?.hidden === "boolean") updates.organizationHidden = body.hidden;
+
     const requestedStatus = body?.status === undefined ? undefined : String(body.status).toUpperCase();
     if (requestedStatus !== undefined) {
       if (!ORGANIZER_STATUSES.includes(requestedStatus)) {
@@ -77,7 +82,8 @@ export const PATCH = defineRoute(
     }
 
     const resultingPhone = updates.phone === undefined ? String(organizer.phone || "").trim() : updates.phone;
-    if (!resultingPhone && (requestedStatus === undefined || requestedStatus === "APPROVED")) {
+    const onlyVisibility = Object.keys(updates).join() === "organizationHidden";
+    if (!resultingPhone && !onlyVisibility && (requestedStatus === undefined || requestedStatus === "APPROVED")) {
       throw new APIError("A phone number is required before this organiser account can be activated or saved", 400, "ORGANIZER_PHONE_REQUIRED");
     }
     if (updates.name !== undefined && !updates.name) {
@@ -98,6 +104,7 @@ export const PATCH = defineRoute(
       statusChanged ? { $set: setUpdates, $inc: { authVersion: 1 } } : { $set: setUpdates },
       { new: true, runValidators: true }
     );
+    if (statusChanged || updates.organizationHidden !== undefined) ["/", "/organisations", `/organisations/${params.id}`].forEach((path) => revalidatePath(path));
     return successResponse(200, "Organiser updated", { organiser: safe(updated) });
   }
 );

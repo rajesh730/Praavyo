@@ -5,6 +5,7 @@ import { getPublicEventsHubData } from "@/lib/public/publicEventsHub";
 export const revalidate = 60;
 
 export const metadata = {
+  alternates: { canonical: "/events" },
   title: "Events",
   description: "Explore public student competitions, school events, and results",
 };

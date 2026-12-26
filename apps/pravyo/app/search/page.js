@@ -4,6 +4,7 @@ import User from "@/models/User";
 import Student from "@/models/Student";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
+import { publicWriting } from "@/lib/public/publicWritings";
 import { HIDDEN_FROM_PUBLIC_STATUSES } from "@pravyo/db/studentStatus";
 import { ChevronRight } from "lucide-react";
 import PublicPage from "@/components/public/PublicPage";
@@ -87,10 +88,8 @@ async function runSearch(q) {
   const portfolioStudentIds = new Set(
     (namedIds.length
       ? await SchoolMagazineArticle.distinct("authorStudent", {
+          ...(await publicWriting()),
           authorStudent: { $in: namedIds },
-          status: "APPROVED",
-          isPublished: true,
-          isDeleted: { $ne: true },
         })
       : []
     ).map(String)

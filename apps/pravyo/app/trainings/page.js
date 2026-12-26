@@ -10,6 +10,7 @@ import { getPublicTrainings } from "@/lib/trainings/publicTrainings";
 export const revalidate = 60;
 
 export const metadata = {
+  alternates: { canonical: "/trainings" },
   title: "Trainings",
   description: "Courses Praavyo runs at schools — AI, Canva and more — with every participating school and certificate.",
 };

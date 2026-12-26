@@ -13,7 +13,6 @@ const WAITING = {
     ["admin.organizerApplications", ["organisation wants to join", "organisations want to join"], "/admin/talent-organizers", Building2],
     ["admin.events", ["event needs a decision", "events need a decision"], "/admin/dashboard?tab=events", CalendarDays],
     ["admin.feedback", ["feedback message to read", "feedback messages to read"], "/admin/feedback", MessageSquareText],
-    ["admin.spotlight", ["spotlight request", "spotlight requests"], "/admin/dashboard?tab=spotlight", School],
   ],
   SCHOOL_ADMIN: [
     ["school.parentMessages", ["parent message to answer", "parent messages to answer"], "/school/messages", MessageSquareText],

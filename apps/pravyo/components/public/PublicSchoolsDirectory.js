@@ -14,7 +14,7 @@ const FEW = 8;
 const namesOf = (values) => [...new Set(values.filter(Boolean))].sort().map((name) => [name, name]);
 
 /** One school in a list. What is not known, and a number that is zero, is left out. */
-export function SchoolRow({ school }) {
+function SchoolRow({ school }) {
   const numbers = [school.studentCount > 0 && plural(school.studentCount, "student"), school.awardCount > 0 && plural(school.awardCount, "award")].filter(Boolean);
   return (
     <li>
@@ -23,7 +23,6 @@ export function SchoolRow({ school }) {
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-ink">
             {school.name}
-            {school.featured && <span className="badge badge-brand">Featured</span>}
           </span>
           {school.place && <span className="block text-sm text-muted">{school.place}</span>}
           {school.about && <span className="mt-0.5 line-clamp-2 text-sm text-body">{school.about}</span>}

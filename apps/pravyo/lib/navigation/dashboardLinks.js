@@ -44,6 +44,7 @@ export const PUBLIC_PAGE_PREFIXES = [
   "/notices",
   "/search",
   "/student-voices",
+  "/organisations",
 ];
 
 function startsWithSegment(path, prefix) {

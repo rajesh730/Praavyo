@@ -179,11 +179,7 @@ export async function PUT(req, props) {
     }
 
     const resolvedVisibility =
-      event.ownerType === "ORGANIZER"
-        ? "INVITED"
-        : event.status === "APPROVED"
-        ? "PUBLIC"
-        : "INVITED";
+      event.status === "APPROVED" ? "PUBLIC" : "INVITED";
 
     if (resultsPublished !== undefined && Boolean(resultsPublished) && event.status !== "APPROVED") {
       return NextResponse.json(

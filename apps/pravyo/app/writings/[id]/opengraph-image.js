@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import mongoose from "mongoose";
 import connectDB from "@/lib/infrastructure/db";
+import { publicWriting } from "@/lib/public/publicWritings";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import { stripWritingMarkup } from "@/components/writing/WritingContent";
 import "@/models/Student";
@@ -21,12 +22,7 @@ async function getCardData(id) {
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
   await connectDB();
 
-  const article = await SchoolMagazineArticle.findOne({
-    _id: id,
-    status: "APPROVED",
-    isPublished: true,
-    isDeleted: { $ne: true },
-  })
+  const article = await SchoolMagazineArticle.findOne({ ...(await publicWriting()), _id: id })
     .select("title content authorStudent school")
     .populate("authorStudent", "name")
     .populate("school", "schoolName")

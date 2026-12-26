@@ -15,7 +15,7 @@ jest.mock("@/components/public/PublicSmallPrint", () => ({ __esModule: true, def
 jest.mock("@/components/notifications/NotificationSystem", () => ({ useNotification: () => ({ info: () => {} }) }));
 jest.mock("@pravyo/ui/useIsPhone", () => ({ __esModule: true, default: () => false }));
 jest.mock("next/cache", () => ({ unstable_cache: (load) => load }));
-jest.mock("@/lib/schools/schoolPromotions", () => ({ getActiveSchoolPromotions: jest.fn(async () => []) }));
+jest.mock("@/lib/schools/schoolScoreFacts", () => ({ loadSchoolScores: jest.fn(async (ids) => new Map(ids.map((id) => [String(id), { exact: 0 }]))) }));
 jest.mock("next-auth/react", () => ({ useSession: () => ({ data: null, status: "unauthenticated" }) }));
 
 import Achievement from "@/models/Achievement";
@@ -31,7 +31,7 @@ import PublicEventNoticeList from "@/components/events/PublicEventNoticeList";
 import PublicEventsHub from "@/components/public/PublicEventsHub";
 import { getEventPublicStatus } from "@/lib/events/eventUiStatus";
 import { getPublicEventsHubData } from "@/lib/public/publicEventsHub";
-import { getActiveSchoolPromotions } from "@/lib/schools/schoolPromotions";
+import { loadSchoolScores } from "@/lib/schools/schoolScoreFacts";
 import { actions, draw, linkTo, words } from "../helpers/drawnScreen";
 
 const DAY = 86400000;
@@ -97,6 +97,10 @@ describe("the public events", () => {
     User.find.mockReturnValue(mockRows([{ _id: "o1", organizationName: "Music Club" }]));
     const { events } = await getPublicEventsHubData();
     expect(events.map(({ title, organizerName }) => [title, organizerName])).toEqual([["Song contest", "Music Club"], ["Quiz", "Praavyo"]]);
+
+    // Blocked or hidden, the organisation takes its events with it.
+    User.find.mockReturnValue(mockRows([]));
+    expect((await getPublicEventsHubData()).events.map(({ title }) => title)).toEqual(["Quiz"]);
   });
 });
 
@@ -148,11 +152,12 @@ describe("the public schools", () => {
     expect(linkTo(html, "S School 1 Suryabinayak, Bhaktapur")).toBe("/schools/s1");
   });
 
-  it("put a promoted school first and keep its link", async () => {
-    getActiveSchoolPromotions.mockResolvedValueOnce([{ priority: "STANDARD", href: "/api/public/promotions/p1/click", school: { id: "s2" } }]);
+  it("stand in the order of their points, and never show them", async () => {
+    loadSchoolScores.mockResolvedValueOnce(new Map([["s1", { exact: 12.4, points: 12 }], ["s2", { exact: 61.7, points: 62 }]]));
     const html = await page(school(1, { students: 500 }), school(2));
-    expect(inOrder(words(html), "School 2 Featured", "School 1")).toBe(true);
-    expect(html).toContain('href="/api/public/promotions/p1/click"');
+    expect(inOrder(words(html), "School 2", "School 1")).toBe(true);
+    expect(html).not.toMatch(/61\.7|\b62\b|exact|points|Featured/);
+    expect(html).toMatch(/ItemList.*"position":1,"name":"School 2"/);
   });
 
   it("can be searched when there are many, by the places there are, and open in parts", async () => {

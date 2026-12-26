@@ -16,9 +16,10 @@ import { normalizeWritingTags } from "@/lib/writing/writingTags";
  * it afterwards. Such a piece has `school: null` for good, also when a school
  * connects the student later.
  *
- * Public writing (status APPROVED) is on the student's public profile while
- * that profile is public. It is never put on the home page or Student Voices:
- * `isPublished` stays false.
+ * Public writing (status APPROVED) is read by everyone while the student's
+ * profile is public: on that profile, and since 2026-12-26 on the home page and
+ * Student Voices like any other (lib/public/publicWritings.js). `isPublished`
+ * stays false: that is a school's decision.
  */
 const PAGE_SIZE = 20;
 
@@ -27,7 +28,7 @@ export const isIndependentWriting = (article) => !article?.school;
 /** What the student is told after making a piece public. */
 export const publicWritingMessage = (student) =>
   student?.publicProfile?.visibility === "PUBLIC"
-    ? "Posted. Everyone can read it on your profile."
+    ? "Posted. Everyone can read it on your profile and in Student Voices."
     : "Posted. People can read it once your profile is public.";
 
 /** The status fields of a public or private piece. */

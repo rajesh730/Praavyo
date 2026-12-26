@@ -55,7 +55,7 @@ describe("organisation offers", () => {
 
   it("invites schools to an approved event", async () => {
     await decide({ kind: "EVENT" });
-    expect(Event.findOneAndUpdate.mock.calls[0][1].$set).toMatchObject({ status: "APPROVED" });
+    expect(Event.findOneAndUpdate.mock.calls[0][1].$set).toMatchObject({ status: "APPROVED", visibility: "PUBLIC" });
     expect(syncEventSchoolInvitations).toHaveBeenCalledTimes(1);
   });
 

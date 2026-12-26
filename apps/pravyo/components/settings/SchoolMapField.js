@@ -3,9 +3,9 @@
 import { MapPin, Trash2 } from "lucide-react";
 import { MAP_EMBED_HELP, parseGoogleMapEmbed } from "@/lib/location/googleMapEmbed";
 
-// Settings > Contact & Location: the school's Google Maps location. Shows a
-// live preview of exactly what the public school page will show.
-export default function SchoolMapField({ value, onChange }) {
+// The Google Maps location of a school (Settings > Contact & Location) or an
+// organisation (Manage profile), with a preview of what the public page shows.
+export default function SchoolMapField({ value, onChange, label = "School location map", shownOn = "your public school page" }) {
   const { url, error } = parseGoogleMapEmbed(value);
 
   return (
@@ -15,7 +15,7 @@ export default function SchoolMapField({ value, onChange }) {
         className="mb-2 flex items-center gap-2 text-sm font-medium text-ink"
       >
         <MapPin className="h-4 w-4 text-brand" aria-hidden />
-        School location map
+        {label}
       </label>
       <textarea
         id="school-map-embed"
@@ -28,7 +28,7 @@ export default function SchoolMapField({ value, onChange }) {
         spellCheck={false}
       />
       <p id="school-map-embed-help" className="mt-2 text-xs text-muted">
-        {MAP_EMBED_HELP} The map is shown on your public school page.
+        {MAP_EMBED_HELP} The map is shown on {shownOn}.
       </p>
       {error && <p className="mt-2 text-sm text-danger">{error}</p>}
 
@@ -37,7 +37,7 @@ export default function SchoolMapField({ value, onChange }) {
           <div className="overflow-hidden rounded-card border border-line-strong">
             <iframe
               src={url}
-              title="School location map preview"
+              title={`${label} preview`}
               className="block h-64 w-full border-0"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"

@@ -1,6 +1,7 @@
 import { Globe, Mail, MapPin, Phone } from "lucide-react";
 import { FaFacebookF, FaInstagram, FaLinkedinIn, FaTiktok, FaTwitter, FaYoutube } from "react-icons/fa";
-import { getMapDirectionsUrl, parseGoogleMapEmbed } from "@/lib/location/googleMapEmbed";
+import PlaceMap from "@/components/public/PlaceMap";
+import { parseGoogleMapEmbed } from "@/lib/location/googleMapEmbed";
 
 const PAGES = [
   ["facebook", "Facebook", FaFacebookF], ["instagram", "Instagram", FaInstagram], ["youtube", "YouTube", FaYoutube],
@@ -14,7 +15,6 @@ const onTheWeb = (address) => {
 /** How to reach a school, one tap each. What it did not give is left out. */
 export default function SchoolContact({ school }) {
   const { phone, email, website, pages } = school.contact;
-  // Checked again here, so that only a Google map is ever framed.
   const { url: map } = parseGoogleMapEmbed(school.mapEmbedUrl);
   const ways = [
     phone && [Phone, phone, `tel:${phone.replace(/\s+/g, "")}`],
@@ -38,12 +38,7 @@ export default function SchoolContact({ school }) {
           {given.map(([key, name, Icon]) => <a key={key} href={onTheWeb(pages[key])} target="_blank" rel="noopener noreferrer" aria-label={name} className="btn-icon btn-soft"><Icon aria-hidden /></a>)}
         </div>
       )}
-      {map && (
-        <>
-          <iframe src={map} title={`Map of ${school.name}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen className="mt-3 block h-52 w-full rounded-control border border-line" />
-          <a href={getMapDirectionsUrl(map, [school.name, school.address].filter(Boolean).join(", "))} target="_blank" rel="noopener noreferrer" className="btn btn-secondary mt-3 w-full">Get directions</a>
-        </>
-      )}
+      <PlaceMap mapUrl={map} name={school.name} address={school.address} />
     </section>
   );
 }

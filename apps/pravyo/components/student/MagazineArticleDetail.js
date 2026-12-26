@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import AppDate from "@/components/common/AppDate";
-import { writtenIn } from "@/components/writing/WritingCard";
+import { writtenIn } from "@/lib/writing/writtenIn";
 import WritingContent from "@/components/writing/WritingContent";
 import { WritingCover, WritingTags } from "@/components/writing/WritingMedia";
 

@@ -122,9 +122,8 @@ async function getPortfolioData(id) {
     SchoolMagazineArticle.find({
       authorStudent: id,
       status: "APPROVED",
-      // Published by a school, or approved by Praavyo for a student without
-      // one. The latter has no page of its own: it is read here, so it closes
-      // together with this profile.
+      // Published by a school, or made public by a student without one. The
+      // latter can be read only while this profile is public.
       $or: [{ isPublished: true }, { school: null }],
       isDeleted: { $ne: true },
     })

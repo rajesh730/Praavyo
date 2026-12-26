@@ -29,7 +29,7 @@ export async function generateMetadata({ params }) {
   const { id, articleId } = await params;
   const piece = await getPiece(id, articleId);
   if (!piece) return { title: "Magazine writing not found" };
-  return { title: piece.title, description: stripWritingMarkup(piece.content).replace(/\s+/g, " ").trim().slice(0, 160) };
+  return { alternates: { canonical: `/magazines/${id}/articles/${articleId}` }, title: piece.title, description: stripWritingMarkup(piece.content).replace(/\s+/g, " ").trim().slice(0, 160) };
 }
 
 export default async function PublicMagazineArticlePage({ params }) {

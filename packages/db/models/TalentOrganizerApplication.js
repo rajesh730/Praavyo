@@ -13,6 +13,8 @@ const TalentOrganizerApplicationSchema = new mongoose.Schema({
   // registration document, so neither is a gate for submitting an application.
   website: { type: String, trim: true, maxlength: 300, default: "" },
   evidenceUrl: { type: String, trim: true, maxlength: 300, default: "" },
+  // Private until the organisation is approved (lib/media/applicationLogo.js).
+  logoAsset: { type: mongoose.Schema.Types.ObjectId, ref: "MediaAsset", default: null },
   status: { type: String, enum: ["PENDING", "APPROVED", "DECLINED"], default: "PENDING", index: true },
   reviewedAt: { type: Date, default: null },
   reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },

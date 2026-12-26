@@ -75,6 +75,8 @@ const SchoolShowcaseProfileSchema = new mongoose.Schema(
       enum: ["PRIVATE", "PUBLIC"],
       default: "PRIVATE",
     },
+    // Super Admin took it off the home page (School Spotlight).
+    hiddenFromHome: { type: Boolean },
     highlightMetrics: {
       eventsHosted: {
         type: Number,

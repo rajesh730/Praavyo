@@ -19,6 +19,7 @@ it("says the name of a screen once", () => {
   expect(titles(open("notices"))).toEqual(["Notices"]);
   expect(titles(open("events"))).toEqual(["Praavyo events"]);
   expect(titles(open("spotlight"))).toEqual(["School Spotlight"]);
+  expect(titles(open("stars"))).toEqual(["Star Students"]);
 });
 
 it("opens on Approvals when an old link names a tab that is gone", () => {

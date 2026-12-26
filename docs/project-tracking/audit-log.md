@@ -241,3 +241,64 @@ Status: verified locally. Not committed, not released.
 - **Second request, same day:** the calendar and the language are separate. A BS date is written in the language of the screen: "Poush 11, 2083" in English, "पुस ११, २०८३" for a parent reading Nepali and in CAS set to Nepali. This replaces the 2026-11-06 rule that BS is always Nepali script. `packages/core/nepaliDate.js` takes `lang` ("en" by default). The setting now reads Nepali calendar / English calendar. The calendar itself, printed report cards and stored dates are unchanged.
 - **Checked:** all web and CAS tests, lint, the sign-in page and sample dates in both languages in a browser at phone width.
 - **Not verified:** a signed-in parent session.
+
+## T-016 - School logos on top of the home page - 2026-12-26
+
+Status: verified locally. Not committed, not released.
+- **Requested by:** owner, 2026-12-26: the schools stood at the bottom of the public home page; show their logos on top like stories, a tap opens the school's profile.
+- **Changed:** `components/public/SchoolStories.js` is one sliding row of round logos with names, under the top bar and above the featured writing, ending in All schools. The Schools list at the bottom (on a computer, at the side) is gone. Promoted schools come first and still count their visits; then every other school with a public page, up to 20.
+- **After the owner's picture of the live site, same day:** the live site ran `fc5df9e`, without this change. The real home page also showed an empty right column on a computer when there are no events; the page is now one centred column then.
+- **Checked:** the real home page with the live schools at phone, tablet and computer width (a few views were counted for the promoted school), both profile links, tests, lint.
+- **Also fixed, same day:** the Install app button was white on light blue under the mouse in the navy menu and bar; its hover is now a tint of its own text colour.
+
+## T-017 - Star Students, part 1 - 2026-12-26
+
+Status: verified locally. Not committed, not released.
+- **Requested by:** owner, 2026-12-26: promote and motivate students on the home page; every student is the same, whether or not their school uses Praavyo.
+- **Public writing:** `publicWriting()` in `lib/public/publicWritings.js` is the one query for writing anyone may read: what a school published, and what a student without a school made public while their profile is public. The home page, Student Voices, the writing page, its share picture, search and the sitemap use it, so writing without a school is now on all of them. The school a student typed is never shown.
+- **Star Students:** `lib/public/starStudents.js` chooses the writer of the week (last full week, Sunday to Saturday in Nepal, from 2026-12-20), up to three new writers, or the latest writers in a quiet week. 10 points a piece (two at most), 10 for also writing in the three weeks before, 5 for a first writing; eight weeks' wait after a win. Winners are worked out again each time and not stored; part 2 (alerts, portfolio badge) must store them.
+- **Super Admin:** Star Students in the menu, with Hide and Show again for any student (`Student.hiddenFromStars`, recorded in Activity).
+- **Student Home:** an invitation to write; not for students who left school.
+- **Found while checking:** a server page called a function from a browser-only file, which tests do not notice; `writtenIn` moved to `lib/writing/writtenIn.js`.
+- **Not verified:** the signed-in screens, and a real public piece by a student without a school (none exists yet).
+
+## T-018 - Organisations on the public pages - 2026-12-26
+
+Status: verified locally. Not committed, not released.
+- **Requested by:** owner, 2026-12-26: use the left side of the home page for outside organisations that register, with their logos. A free listing; paid sponsors were discussed and left for later.
+- **Public:** `lib/public/publicOrganisations.js` lists organisers that are approved, active and not hidden; one without a logo shows its first letter. On the home page they stand under the menu on a wide computer and in a sliding row below the writing elsewhere, six at a time, taking turns by day. `/organisations` lists all; `/organisations/[id]` shows logo, type, place, about, website and public events, never the contact person, phone or email. Organiser trainings have no public page, so they are not shown.
+- **Logo with the application:** optional, made small in the browser and sent with the form. It stays private, for Super Admin only, until approval copies it to the public store under the new account; a declined one is deleted (`lib/media/applicationLogo.js`). A storage failure never stops an application or an approval.
+- **Super Admin:** Hide from public / Show to public on each active organiser (`User.organizationHidden`).
+- **Corrected by the owner, same day:** no "Register your organisation" button on these pages, because a school could register there by mistake; every registered organisation is shown.
+- **Not verified:** a real upload to storage, and the signed-in screens.
+
+## T-019 - Organisation profiles, step 1 - 2026-12-26
+
+Status: verified locally. Not committed, not released.
+- **Requested by:** owner, 2026-12-26: connect an organisation with a profile that promotes it, with its Google map (as schools have) and its speciality.
+- **Changed:** `/organisations/[id]` also shows speciality, map with directions, the trainings Praavyo approved (title, for whom, number of schools; never who took part) and winners of its events with public results. Empty parts are left out. "Held by" on a public event opens the profile.
+- **Organisation:** Manage profile has Speciality (up to 8) and Location map; the map is checked by the same code as a school's. Home lists what is missing; My Profile has Copy public link. A new organisation starts with the talents of its application as its speciality.
+- **New look (owner: "looks very normal, beautify this"):** a navy banner with the Praavyo sun and feathers (`FeatherBanner`), larger logo, the website as a button, About with a larger first paragraph, speciality tiles with pictures (`SpecialityTiles`), and the map beside the text on a computer. Same for every organisation.
+- **Inside dashboards:** the "By ..." box also shows speciality and map, and students can open it, without contact person, phone or email.
+- **Shared:** `components/public/PlaceMap.js` (schools and organisations), `lib/public/publicWinners.js` (Winners page and profile).
+- **Next, planned:** step 2 cover, photos and Promote; step 3 a contact form.
+- **Not verified:** the signed-in screens; no organisation has events, trainings or winners yet, so those parts were checked with sample data.
+
+## T-021 - An organisation's events on its profile - 2026-12-26
+
+Status: verified locally. Not committed, not released.
+- **Requested by:** owner, 2026-12-26: events a company organises should show on its profile.
+- **Found:** approval and every later edit kept these events `INVITED`, so they never reached the profile, the Events page or public results.
+- **Changed:** an approved organisation event is `PUBLIC` like Praavyo's own (`organizerReviews.js`, `PUT /api/events/[id]`). Joining still goes through a school that said yes. Events of a blocked or hidden organisation leave the public lists. No stored event was changed; the three old ones belong to inactive test accounts.
+
+## T-020 - Schools earn their place, and search engines read each page - 2026-12-26
+
+Status: verified locally. Not committed, not released.
+- **Requested by:** owner, 2026-12-26: schools should work to bring their school to the top; "professional, like Google".
+- **Points:** `lib/schools/schoolScore.js` (pure rules) and `schoolScoreFacts.js` (records): teachers 25, results 25, student writing 20, events and trainings 15, public page 15. Shares not numbers, a most for each, old work fades by half. Never marks, number of students or notices. Nothing is stored.
+- **Used for:** the logos on the home page, the Schools page, and the featured writing (new writing of the first three schools). Visitors never see points. A school sees only its own, on Home (`/api/school/score`).
+- **School Spotlight:** `/api/admin/spotlight` lists every school with its points; the only control is Hide / Show again (`SchoolShowcaseProfile.hiddenFromHome`). The hand-picked switches, `school-promotions` API and `lib/schools/schoolPromotions.js` are removed; old records and their click links are left.
+- **Search engines:** the root layout gave every page the canonical address of the home page; removed, and public pages name their own. schema.org data on home, schools, school, organisation and event pages. Events have a title and description. `robots.txt` allows `/api/media/` (logos). The sitemap leaves out schools that are not active and `/notices`, which only redirects.
+- **Next (planned):** School of the month, Most improved and a certificate, once about 10 schools are active.
+- **Not verified:** the signed-in screens with a real login.
+

@@ -7,6 +7,7 @@ import { loadPublicMagazines } from "@/lib/public/publicMagazines";
 import { loadPublicWritings, magazinesFirst } from "@/lib/public/publicWritings";
 
 export const metadata = {
+  alternates: { canonical: "/student-voices" },
   title: "Student Voices",
   description: "Read public student writing and featured school stories on Praavyo.",
 };

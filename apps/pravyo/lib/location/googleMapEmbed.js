@@ -1,4 +1,5 @@
-// School location map (Settings > Contact & Location, shown on /schools/[id]).
+// Location map of a school (Settings > Contact & Location, shown on /schools/[id])
+// and of an organisation (Manage profile, shown on /organisations/[id]).
 //
 // A school pastes what Google Maps gives under Share > "Embed a map": either
 // the whole <iframe ...> code or just its link. Only the checked link is ever
@@ -12,7 +13,7 @@ export const MAP_EMBED_MAX_LENGTH = 2000;
 const ALLOWED_HOSTS = new Set(["www.google.com", "google.com"]);
 
 export const MAP_EMBED_HELP =
-  'In Google Maps, find the school, click Share > "Embed a map" > Copy HTML, and paste it here.';
+  'In Google Maps, find your place, click Share > "Embed a map" > Copy HTML, and paste it here.';
 
 function extractSrc(input) {
   const iframeSrc = input.match(/<iframe[^>]*\ssrc\s*=\s*(["'])(.*?)\1/i);

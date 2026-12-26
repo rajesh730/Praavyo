@@ -2,44 +2,50 @@ import connectDB from "@/lib/infrastructure/db";
 import { comingEvents } from "@/lib/public/eventOrder";
 import { getPublicEventsHubData } from "@/lib/public/publicEventsHub";
 import { loadPublicMagazines } from "@/lib/public/publicMagazines";
-import { shortPlace } from "@/lib/location/schoolPlace";
+import { getPublicOrganisations, takeTurns } from "@/lib/public/publicOrganisations";
+import { getPublicSchools } from "@/lib/public/publicSchools";
+import { publicStars } from "@/lib/public/starStudents";
 import { loadPublicWritings, magazinesFirst, takingTurns } from "@/lib/public/publicWritings";
-import { getActiveSchoolPromotions } from "@/lib/schools/schoolPromotions";
-import SchoolPromotion from "@/models/SchoolPromotion";
 
 const STORIES = 3;
 const FEED = 6;
 const MAGAZINES = 2;
 const EVENTS = 3;
-const SCHOOLS = 5;
+const TOP_SCHOOLS = 3;
+const NEW_DAYS = 30;
+const SCHOOLS = 20;
 
 // A student who changed school no longer stands among the news of the old one.
-const ON_THE_WALL = { showOnSchoolWall: true };
+// Writing without a school is on no school wall, and stands here all the same.
+const ON_THE_WALL = { $and: [{ $or: [{ showOnSchoolWall: true }, { school: null }] }] };
 
-async function writingsOfPromotedSchools() {
-  const promotions = await SchoolPromotion.find({ placement: "HOME_SPOTLIGHT", status: "ACTIVE", priority: "PREMIUM" }).select("school").lean();
-  const schools = [...new Set(promotions.map(({ school }) => String(school || "")).filter(Boolean))];
-  return schools.length ? loadPublicWritings({ ...ON_THE_WALL, school: { $in: schools } }, 40) : [];
+/** The new writing of the first schools stands on top: the reward for their work. */
+function writingsOfTopSchools(schools) {
+  const top = schools.slice(0, TOP_SCHOOLS).map(({ id }) => id);
+  if (top.length === 0) return [];
+  return loadPublicWritings({ ...ON_THE_WALL, school: { $in: top }, publishedAt: { $gte: new Date(Date.now() - NEW_DAYS * 86400000) } }, 40);
 }
 
 /** All the home page shows. A piece of writing stands there once: on top, or in the list. */
 export async function getPublicHome() {
   await connectDB();
-  const [promoted, latest, magazines, { events }, schools] = await Promise.all([
-    writingsOfPromotedSchools(),
+  const schools = (await getPublicSchools()).filter(({ onHome }) => onHome);
+  const [topWritings, latest, magazines, { events }, stars, organisations] = await Promise.all([
+    writingsOfTopSchools(schools),
     loadPublicWritings(ON_THE_WALL),
     loadPublicMagazines(),
     getPublicEventsHubData(),
-    getActiveSchoolPromotions("HOME_SPOTLIGHT", SCHOOLS, { randomize: true }),
+    publicStars(),
+    getPublicOrganisations(),
   ]);
-  const stories = takingTurns(promoted, STORIES);
+  const stories = takingTurns(topWritings, STORIES);
   const onTop = new Set(stories.map(({ id }) => id));
   return {
     stories: stories.map(({ id, title, content, authorStudent, schoolName }) => ({ id, href: `/writings/${id}`, title, content, writer: authorStudent.name, schoolName })),
     feed: magazinesFirst(magazines, latest.filter(({ id }) => !onTop.has(id)), { magazines: MAGAZINES, all: FEED }),
     events: comingEvents(events).slice(0, EVENTS),
-    schools: schools.map(({ id, title, href, school, profile }) => ({
-      id, href, name: title, place: shortPlace({ schoolLocation: school.location }), logoUrl: profile?.coverImageUrl || "",
-    })),
+    schools: schools.slice(0, SCHOOLS).map(({ id, href, name, logoUrl }) => ({ id, href, name, logoUrl })),
+    stars,
+    organisations: takeTurns(organisations),
   };
 }

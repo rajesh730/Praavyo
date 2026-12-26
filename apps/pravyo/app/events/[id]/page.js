@@ -1,3 +1,4 @@
+import { cache } from "react";
 import Link from "next/link";
 import mongoose from "mongoose";
 import { CalendarDays, Clock, GraduationCap, MapPin, Users } from "lucide-react";
@@ -9,6 +10,8 @@ import { getEventPublicStatus, isDatePast } from "@/lib/events/eventUiStatus";
 import { eventTimeText } from "@/lib/events/eventWhen";
 import { isOpenToIndependents } from "@/lib/events/independentEntry";
 import { isSelfSignupOpen } from "@/lib/students/independentStudents";
+import { publicOrganisationHref } from "@/lib/public/publicOrganisations";
+import { eventData } from "@/lib/public/structuredData";
 import { loadOrganizerBrands, organizerBrandFor } from "@/lib/talent/organizerBranding";
 import { isRegistrationOpen } from "@pravyo/core/eventWorkflow";
 import { publicResultIdentity } from "@pravyo/core/independentStudents";
@@ -19,6 +22,7 @@ import PublicJoinCard from "@/components/public/PublicJoinCard";
 import PublicPage from "@/components/public/PublicPage";
 import PublicPageTop from "@/components/public/PublicPageTop";
 import PublicResultsTable from "@/components/public/PublicResultsTable";
+import StructuredData from "@/components/public/StructuredData";
 import PublicSchoolList from "@/components/public/PublicSchoolList";
 import EmptyState from "@/components/shared/EmptyState";
 import Achievement from "@/models/Achievement";
@@ -62,7 +66,7 @@ function serializeEventNotice(notice) {
   };
 }
 
-async function getEventData(id) {
+const getEventData = cache(async (id) => {
   if (!mongoose.isValidObjectId(id)) return null;
   await connectDB();
 
@@ -111,13 +115,26 @@ async function getEventData(id) {
 
   const schools = new Map(participationRequests.filter(({ school }) => school?._id).map(({ school }) => [String(school._id), school]));
 
+  const brand = organizerBrandFor(event, await loadOrganizerBrands([event]));
+
   return {
     event,
-    organizerName: organizerBrandFor(event, await loadOrganizerBrands([event]))?.name || "Praavyo",
+    organizerName: brand?.name || "Praavyo",
+    organizerHref: brand ? await publicOrganisationHref(brand.id) : "",
     schools: [...schools.values()],
     achievements,
     notices: eventNotices.map(serializeEventNotice),
   };
+});
+
+export async function generateMetadata({ params }) {
+  const { id } = await params;
+  const data = await getEventData(id);
+  if (!data) return { title: "Event not found", robots: { index: false } };
+  const { title } = data.event;
+  const description = String(data.event.description || "").replace(/\s+/g, " ").trim().slice(0, 160) || `${title}, held by ${data.organizerName} on Praavyo.`;
+  const path = `/events/${id}`;
+  return { title, description, alternates: { canonical: path }, openGraph: { title, description, url: path, siteName: "Praavyo", type: "website", images: ["/pravyo-og.png"] } };
 }
 
 export default async function PublicEventPage({ params }) {
@@ -132,7 +149,7 @@ export default async function PublicEventPage({ params }) {
     );
   }
 
-  const { event, schools, achievements, notices, organizerName } = data;
+  const { event, schools, achievements, notices, organizerName, organizerHref } = data;
   const isSchoolEvent = event.eventScope === "SCHOOL";
   const canJoin = isRegistrationOpen(event);
   const time = eventTimeText(event);
@@ -154,6 +171,7 @@ export default async function PublicEventPage({ params }) {
 
   return (
     <PublicPage active="events">
+      <StructuredData data={eventData({ id, event, organizerName, organizerHref })} />
       <article className="card p-4 sm:p-6">
         <PublicPageTop href="/events" label="Events" shareHref={`/events/${event._id}`} title={event.title} />
         <div className="mt-3 flex flex-wrap gap-2">
@@ -169,7 +187,7 @@ export default async function PublicEventPage({ params }) {
             [MapPin, "Place", event.location || event.school?.schoolLocation],
             [GraduationCap, "For", gradeRangeText(event.eligibleGrades)],
             [Clock, "Last day to join", canJoin && event.registrationDeadline && <AppDate value={event.registrationDeadline} />],
-            [Users, "Held by", isSchoolEvent ? event.school?.schoolName : organizerName],
+            [Users, "Held by", isSchoolEvent ? event.school?.schoolName : organizerHref ? <Link href={organizerHref} className="text-brand-strong underline underline-offset-2">{organizerName}</Link> : organizerName],
           ]}
         />
       </article>

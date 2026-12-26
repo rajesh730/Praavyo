@@ -2,6 +2,7 @@ import Event from "@/models/Event";
 import ParticipationRequest from "@/models/ParticipationRequest";
 import Training from "@/models/Training";
 import User from "@/models/User";
+import { canSignIn } from "@/lib/admin/accounts";
 import { ORGANIZER_CARD_FIELDS, organizerCard } from "@/lib/talent/organizerBranding";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -20,7 +21,7 @@ export async function nextOrganizerEvent(organizerId) {
 
 /** My Profile: what schools read, and how much the organisation has run. */
 export async function loadOrganizerProfile(organizerId) {
-  const user = await User.findOne({ _id: organizerId, role: "ORGANIZER" }).select(ORGANIZER_CARD_FIELDS).lean();
+  const user = await User.findOne({ _id: organizerId, role: "ORGANIZER" }).select(`${ORGANIZER_CARD_FIELDS} status organizationHidden`).lean();
   if (!user) return null;
   const trainings = { ownerType: "ORGANIZER", organizer: organizerId, status: { $in: ["PUBLISHED", "CLOSED"] } };
   const [eventCount, lastEvent, trainingCount, lastTraining] = await Promise.all([
@@ -29,5 +30,5 @@ export async function loadOrganizerProfile(organizerId) {
     Training.countDocuments(trainings),
     Training.findOne(trainings).sort({ createdAt: -1 }).select("title").lean(),
   ]);
-  return { ...organizerCard(user), eventCount, lastEvent: lastEvent?.title || "", trainingCount, lastTraining: lastTraining?.title || "" };
+  return { ...organizerCard(user), isPublic: canSignIn(user.status) && !user.organizationHidden, eventCount, lastEvent: lastEvent?.title || "", trainingCount, lastTraining: lastTraining?.title || "" };
 }

@@ -5,6 +5,7 @@ import InfoPageShell, {
 } from "@/components/public/InfoPageShell";
 
 export const metadata = {
+  alternates: { canonical: "/contact" },
   title: "Contact",
   description: "How to reach the Praavyo team.",
 };

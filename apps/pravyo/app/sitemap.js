@@ -2,7 +2,9 @@ import connectDB from "@/lib/infrastructure/db";
 import Event from "@/models/Event";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
+import { getPublicOrganisations } from "@/lib/public/publicOrganisations";
 import { PUBLIC_STUDENT } from "@/lib/public/publicStudent";
+import { publicWriting } from "@/lib/public/publicWritings";
 import Student from "@/models/Student";
 import "@/models/User";
 
@@ -15,7 +17,6 @@ export default async function sitemap() {
     "",
     "/events",
     "/schools",
-    "/notices",
     "/login",
     "/register",
     "/register/school",
@@ -32,7 +33,7 @@ export default async function sitemap() {
     priority: path === "" ? 1 : 0.7,
   }));
 
-  const otherStaticRoutes = ["/student-voices", "/winners"].map((path) => ({
+  const otherStaticRoutes = ["/student-voices", "/winners", "/organisations"].map((path) => ({
     url: `${siteUrl}${path}`,
     lastModified: new Date(),
     changeFrequency: "daily",
@@ -51,14 +52,11 @@ export default async function sitemap() {
       .lean(),
     SchoolShowcaseProfile.find({ visibility: "PUBLIC" })
       .select("school updatedAt")
+      .populate({ path: "school", match: { role: "SCHOOL_ADMIN", status: { $in: ["APPROVED", "SUBSCRIBED"] } }, select: "_id" })
       .lean(),
     // Approved, publicly-published writing — the core "student voice" content,
     // plus the authors who therefore have a public, indexable portfolio.
-    SchoolMagazineArticle.find({
-      status: "APPROVED",
-      isPublished: true,
-      isDeleted: { $ne: true },
-    })
+    SchoolMagazineArticle.find(await publicWriting())
       .select("_id authorStudent publishedAt updatedAt")
       .lean(),
   ]);
@@ -73,7 +71,7 @@ export default async function sitemap() {
   const schoolRoutes = schoolProfiles
     .filter((profile) => profile.school)
     .map((profile) => ({
-      url: `${siteUrl}/schools/${profile.school}`,
+      url: `${siteUrl}/schools/${profile.school._id}`,
       lastModified: profile.updatedAt || new Date(),
       changeFrequency: "weekly",
       priority: 0.75,
@@ -97,6 +95,13 @@ export default async function sitemap() {
     priority: 0.8,
   }));
 
+  const organisationRoutes = (await getPublicOrganisations()).map(({ id }) => ({
+    url: `${siteUrl}/organisations/${id}`,
+    lastModified: new Date(),
+    changeFrequency: "weekly",
+    priority: 0.6,
+  }));
+
   return [
     ...staticRoutes,
     ...otherStaticRoutes,
@@ -104,5 +109,6 @@ export default async function sitemap() {
     ...schoolRoutes,
     ...writingRoutes,
     ...portfolioRoutes,
+    ...organisationRoutes,
   ];
 }

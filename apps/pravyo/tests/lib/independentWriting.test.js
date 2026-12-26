@@ -37,7 +37,7 @@ beforeEach(() => {
 describe("the student's own changes", () => {
   const change = (article, body, visibility = "PUBLIC") => changeOwnWriting({ article, student: { _id: "s1", publicProfile: { visibility } }, body });
 
-  it("posts straight away, and never to the home page or school wall", async () => {
+  it("posts straight away, never as published by a school or on its wall", async () => {
     const article = writing({ status: "DRAFT" });
     const { message } = await change(article, { title: "New", content: "New text", status: "SUBMITTED", isPublished: true });
     expect(article).toMatchObject({ title: "New", status: "APPROVED", isPublished: false, showOnSchoolWall: false });

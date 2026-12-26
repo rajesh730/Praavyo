@@ -2,16 +2,22 @@ import Link from "next/link";
 import HomeScrollMemory from "@/components/public/HomeScrollMemory";
 import HomepageHeroCarousel from "@/components/public/HomepageHeroCarousel";
 import { EventRow } from "@/components/public/PublicEventsHub";
+import { OrganisationsCard, OrganisationsRow } from "@/components/public/Organisations";
 import PublicPage from "@/components/public/PublicPage";
-import { SchoolRow } from "@/components/public/PublicSchoolsDirectory";
+import SchoolStories from "@/components/public/SchoolStories";
+import StarStudents, { hasStars } from "@/components/public/StarStudents";
+import StructuredData from "@/components/public/StructuredData";
 import EmptyState from "@/components/shared/EmptyState";
 import { IssueCard } from "@/components/writing/MagazineIssue";
 import WritingCard from "@/components/writing/WritingCard";
 import { getPublicHome } from "@/lib/public/publicHome";
+import { siteData } from "@/lib/public/structuredData";
 
 // Public content can be served immediately from the route cache. The proxy
 // handles authenticated-user redirects without making the homepage dynamic.
 export const revalidate = 60;
+
+export const metadata = { alternates: { canonical: "/" } };
 
 function Part({ title, href, className, children }) {
   return (
@@ -26,15 +32,19 @@ function Part({ title, href, className, children }) {
 }
 
 export default async function Home() {
-  const { stories, feed, events, schools } = await getPublicHome();
+  const { stories, feed, events, schools, stars, organisations } = await getPublicHome();
+  const beside = events.length > 0 || hasStars(stars);
   return (
-    <PublicPage active="home">
+    <PublicPage active="home" beside={<OrganisationsCard {...organisations} />}>
+      <StructuredData data={siteData()} />
       <HomeScrollMemory />
       <h1 className="sr-only">Praavyo: student writing, events and schools</h1>
-      {/* A phone reads one column: the featured writing, the events, all writing, the schools.
-          On a computer the writing scrolls in its own column and the rest stays beside it. */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div id="home-feed-scroll" className="contents lg:block lg:max-h-[calc(100vh-5.75rem)] lg:space-y-5 lg:overflow-y-auto lg:overscroll-contain">
+      {/* A phone reads one column: the schools, Star Students, the featured writing, the events, all
+          writing. On a computer the events and Star Students stand beside the writing, which scrolls in
+          its own column; without them there is one column in the middle. */}
+      <div className={`grid gap-5 ${beside ? "lg:grid-cols-[minmax(0,1fr)_20rem]" : "lg:mx-auto lg:max-w-4xl"}`}>
+        <div id="home-feed-scroll" className={`contents lg:block lg:space-y-5 ${beside ? "lg:max-h-[calc(100vh-5.75rem)] lg:overflow-y-auto lg:overscroll-contain" : ""}`}>
+          {schools.length > 0 && <div className="min-w-0 max-lg:order-first"><SchoolStories schools={schools} /></div>}
           {stories.length > 0 && <div className="min-w-0 max-lg:order-1"><HomepageHeroCarousel stories={stories} /></div>}
           {feed.length > 0 && (
             <Part title="Student writing" href="/student-voices" className="max-lg:order-3">
@@ -48,21 +58,22 @@ export default async function Home() {
           {stories.length + feed.length === 0 && (
             <div className="min-w-0 max-lg:order-3"><EmptyState title="No student writing yet" action={<Link href="/schools" className="btn btn-secondary">See the schools</Link>} /></div>
           )}
+          {/* On a wide computer these stand under the menu instead. */}
+          {organisations.shown.length > 0 && <div className="min-w-0 max-lg:order-4 xl:hidden"><OrganisationsRow {...organisations} /></div>}
         </div>
-        <aside className="contents lg:block">
-          <div className="contents lg:sticky lg:top-24 lg:block lg:space-y-5">
-            {events.length > 0 && (
-              <Part title="Next events" href="/events" className="max-lg:order-2">
-                <ul className="list m-0 list-none divide-y divide-line p-0">{events.map((event) => <EventRow key={event.id} event={event} />)}</ul>
-              </Part>
-            )}
-            {schools.length > 0 && (
-              <Part title="Schools" href="/schools" className="max-lg:order-4">
-                <ul className="list m-0 list-none divide-y divide-line p-0">{schools.map((school) => <SchoolRow key={school.id} school={school} />)}</ul>
-              </Part>
-            )}
-          </div>
-        </aside>
+        {beside && (
+          <aside className="contents lg:block">
+            <div className="contents lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:space-y-5 lg:overflow-y-auto">
+              {events.length > 0 && (
+                <Part title="Next events" href="/events" className="max-lg:order-2">
+                  <ul className="list m-0 list-none divide-y divide-line p-0">{events.map((event) => <EventRow key={event.id} event={event} />)}</ul>
+                </Part>
+              )}
+              {/* After the schools: both stand first, in the order they are written here. */}
+              {hasStars(stars) && <div className="min-w-0 max-lg:order-first"><StarStudents stars={stars} /></div>}
+            </div>
+          </aside>
+        )}
       </div>
     </PublicPage>
   );

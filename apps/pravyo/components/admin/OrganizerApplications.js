@@ -31,8 +31,16 @@ function Application({ application, onReviewed }) {
 
   return (
     <article className="card p-4">
-      <h3 className="break-words text-base">{application.organizationName}</h3>
-      <p className="text-sm text-muted">{[application.organizationType, application.district].filter(Boolean).join(", ")}, sent <AppDate value={application.createdAt} /></p>
+      <div className="flex items-start gap-3">
+        {application.logoUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={application.logoUrl} alt={`Logo of ${application.organizationName}`} className="h-16 w-16 shrink-0 rounded-control border border-line bg-white object-contain p-1" />
+        )}
+        <div className="min-w-0">
+          <h3 className="break-words text-base">{application.organizationName}</h3>
+          <p className="text-sm text-muted">{[application.organizationType, application.district].filter(Boolean).join(", ")}, sent <AppDate value={application.createdAt} /></p>
+        </div>
+      </div>
       {application.purpose && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink">{application.purpose}</p>}
       <FactList
         className="mt-3"

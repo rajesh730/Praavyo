@@ -3,11 +3,13 @@
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { X } from "lucide-react";
+import PlaceMap from "@/components/public/PlaceMap";
+import Specialities from "@/components/organizer/Specialities";
 import OrganizerContact from "@/components/organizer/OrganizerContact";
 
 /**
- * "By Music Club", which opens who they are and how to reach them. Only
- * schools and Praavyo can open it; everyone else reads the name.
+ * "By Music Club", which opens who they are and how to reach them. Schools
+ * and Praavyo see who to call; a student sees the rest; others read the name.
  */
 export default function AboutOrganizer({ id, name, prefix = "By " }) {
   const { data: session } = useSession();
@@ -15,7 +17,7 @@ export default function AboutOrganizer({ id, name, prefix = "By " }) {
   const [organizer, setOrganizer] = useState(null);
   const [error, setError] = useState("");
   if (!name) return null;
-  if (!id || !["SCHOOL_ADMIN", "SUPER_ADMIN"].includes(session?.user?.role)) return <>{prefix}{name}</>;
+  if (!id || !["SCHOOL_ADMIN", "SUPER_ADMIN", "STUDENT"].includes(session?.user?.role)) return <>{prefix}{name}</>;
 
   async function show() {
     setOpen(true);
@@ -51,7 +53,9 @@ export default function AboutOrganizer({ id, name, prefix = "By " }) {
             {error ? <p className="mt-3 text-sm font-normal text-danger">{error}</p> : !organizer ? <div className="skeleton mt-3 h-4 w-2/3" /> : (
               <div className="mt-3 space-y-2 text-sm font-normal text-ink">
                 {organizer.about && <p className="whitespace-pre-line break-words">{organizer.about}</p>}
+                <Specialities names={organizer.specialities} />
                 <OrganizerContact organizer={organizer} />
+                <PlaceMap mapUrl={organizer.mapUrl} name={name} address={organizer.location} />
               </div>
             )}
           </div>

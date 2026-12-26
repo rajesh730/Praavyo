@@ -25,7 +25,7 @@ export default function useAccountActions(kind, { onSaved, onDeleted }) {
 
   const confirm = async () => {
     const { action, account } = asking;
-    const { status, done } = ACCOUNT_ACTIONS[action];
+    const { status, change = { status }, done } = ACCOUNT_ACTIONS[action];
     setAsking({ ...asking, busy: true, error: "" });
     try {
       if (action === "RESET") {
@@ -35,8 +35,8 @@ export default function useAccountActions(kind, { onSaved, onDeleted }) {
         await sendJson(...kind.requests.remove(account.id));
         onDeleted(account.id);
       } else {
-        await sendJson(...kind.requests.status(account.id), { status });
-        onSaved(account.id, { status });
+        await sendJson(...kind.requests.status(account.id), change);
+        onSaved(account.id, change);
       }
       setAsking(null);
       if (action !== "RESET") say.success(`${account.name} ${done}.`);

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Award, CalendarDays, ChevronRight, Trophy } from "lucide-react";
 import AppDate from "@/components/common/AppDate";
+import StudentStarInvite from "@/components/student/StudentStarInvite";
 import { readJson } from "@/lib/client/readJson";
 import { formatPlacement } from "@/lib/shared/displayFormat";
 import { PROFILE_PATH } from "@/lib/students/studentScreens";
@@ -22,8 +23,8 @@ export function nextEvent(events, now) {
 const read = (url) =>
   fetch(url, { cache: "no-store" }).then((response) => (response.ok ? readJson(response) : null)).catch(() => null);
 
-/** Home: the newest certificate, then the next event. Nothing when there is neither. */
-export default function StudentHighlight() {
+/** Home: the newest certificate, the next event, and how to get onto the home page (`canWrite`: not after leaving school). */
+export default function StudentHighlight({ canWrite = false }) {
   const [data, setData] = useState(null);
 
   useEffect(() => {
@@ -36,12 +37,15 @@ export default function StudentHighlight() {
         certificate,
         isNew: Boolean(certificate?.certificateIssuedAt) && daysFrom(certificate.certificateIssuedAt, now) > -NEW_FOR_DAYS,
         event: nextEvent(hub?.events, now),
+        student: activity?.data?.student || null,
+        profilePublic: Boolean(activity?.data?.publicProfileAvailable),
       });
     });
     return () => { live = false; };
   }, []);
 
-  if (!data || (!data.certificate && !data.event)) return null;
+  const invited = canWrite && Boolean(data?.student);
+  if (!data || (!data.certificate && !data.event && !invited)) return null;
   const { certificate, event, isNew } = data;
   const won = PODIUM.includes(String(certificate?.placement || "").toUpperCase());
   const Medal = won ? Trophy : Award;
@@ -71,6 +75,7 @@ export default function StudentHighlight() {
           <ChevronRight aria-hidden className="shrink-0 text-muted" />
         </Link>
       )}
+      {invited && <StudentStarInvite independent={data.student.independent} profilePublic={data.profilePublic} />}
     </div>
   );
 }

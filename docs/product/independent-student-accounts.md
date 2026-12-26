@@ -87,8 +87,9 @@ school's Talent Discovery rules then apply, switched off at first.
 
 **Writing (owner, 2026-12-23).** The student posts it directly as **Private** or
 **Public**; nobody checks it first. Public writing is on the public profile, so
-it is read only while that profile is public. It is never on
-the home page or a school wall. Super Admin →
+it is read only while that profile is public. Since 2026-12-26 it is then also
+on the home page, in Student Voices and in Star Students, like any other
+student's. It is never on a school wall. Super Admin →
 Independent students → the student shows public writing and can delete it; the
 student is told.
 

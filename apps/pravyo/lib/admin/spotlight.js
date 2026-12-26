@@ -1,62 +1,48 @@
-import { placeOf, shortPlace } from "@/lib/location/schoolPlace";
+import mongoose from "mongoose";
+import { actorFrom, recordActivity } from "@pravyo/db/platformTracking";
+import { APIError } from "@/lib/infrastructure/apiResponse";
+import { shortPlace } from "@/lib/location/schoolPlace";
+import { inScoreOrder } from "@/lib/schools/schoolScore";
+import { loadSchoolScores } from "@/lib/schools/schoolScoreFacts";
+import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
+import User from "@/models/User";
 
-/** Praavyo's own pages that show chosen schools: [placement, tab, how it is said]. */
-export const PLACEMENTS = [["HOME_SPOTLIGHT", "Home page", "home page"], ["SCHOOLS_SPOTLIGHT", "Schools page", "Schools page"]];
-
-/** The newest record of each school for one page; a school may have older ones. */
-function newestBySchool(promotions, placement) {
-  const newest = new Map();
-  for (const promotion of promotions) {
-    if (promotion.placement !== placement || !promotion.school) continue;
-    const other = newest.get(promotion.school.id);
-    if (!other || new Date(promotion.updatedAt) > new Date(other.updatedAt)) newest.set(promotion.school.id, promotion);
-  }
-  return newest;
-}
-const isShown = (record) => record?.status === "ACTIVE";
-
-/**
- * Every school that can be shown on one page, those shown there first.
- * `saved`: records changed since; they change a row, never its place.
- */
-export function spotlightRows({ schools, promotions }, placement, saved = []) {
-  const before = newestBySchool(promotions, placement);
-  const now = newestBySchool([...promotions, ...saved], placement);
-  return [...schools]
-    .sort((a, b) => Number(isShown(before.get(b.id))) - Number(isShown(before.get(a.id))))
-    .map((school) => {
-      const record = now.get(school.id);
-      const address = { ...school, schoolLocation: school.location };
-      return {
-        id: school.id,
-        name: school.name,
-        person: school.principalName,
-        email: school.email,
-        ...placeOf(address),
-        place: shortPlace(address),
-        record,
-        shown: isShown(record),
-        often: isShown(record) && record.priority === "PREMIUM",
-      };
-    });
-}
-
-/** What to send for a choice, `{ shown }` or `{ often }`, and what to say after it. */
-export function spotlightChange({ id, name, record, shown, often }, placement, wanted) {
-  const next = { shown, often, ...wanted };
-  const page = PLACEMENTS.find(([key]) => key === placement)[2];
+/** Every active school by its points: { ranked, hidden, unlisted }. Unlisted: without a public page. */
+export async function spotlightForAdmin() {
+  const [schools, profiles] = await Promise.all([
+    User.find({ role: "SCHOOL_ADMIN", status: { $in: ["APPROVED", "SUBSCRIBED"] } }).select("schoolName schoolLocation province district municipality").lean(),
+    SchoolShowcaseProfile.find({ visibility: "PUBLIC" }).select("school hiddenFromHome").lean(),
+  ]);
+  const scores = await loadSchoolScores(schools.map(({ _id }) => _id));
+  const profileOf = new Map(profiles.map((profile) => [String(profile.school), profile]));
+  const rows = inScoreOrder(schools.map((school) => ({ id: String(school._id), name: (school.schoolName || "School").trim(), place: shortPlace(school), score: scores.get(String(school._id)) })))
+    .map(({ id, name, place, score: { points, parts } }) => ({ id, name, place, points, parts }));
   return {
-    // The address wants all of a record. Switched off, a school loses its extra turns too.
-    request: [record ? "PATCH" : "POST", `/api/admin/school-promotions${record ? `/${record.id}` : ""}`, {
-      school: id,
-      placement,
-      status: next.shown ? "ACTIVE" : "PAUSED",
-      priority: next.shown && next.often ? "PREMIUM" : "STANDARD",
-      destinationUrl: record?.destinationUrl || "",
-      notes: record?.notes || "",
-    }],
-    done: "shown" in wanted
-      ? `${name} is ${next.shown ? `shown on the ${page}` : `not shown on the ${page} any more`}`
-      : `${name} is shown ${next.often ? "more often" : "as often as others"}`,
+    ranked: rows.filter(({ id }) => profileOf.has(id) && !profileOf.get(id).hiddenFromHome),
+    hidden: rows.filter(({ id }) => profileOf.get(id)?.hiddenFromHome),
+    unlisted: rows.filter(({ id }) => !profileOf.has(id)),
   };
+}
+
+/** Takes a school off the home page, or lets it back in at the place its points give. */
+export async function setHiddenFromHome({ body, session, request }) {
+  const { schoolId, hidden } = body || {};
+  if (!mongoose.isValidObjectId(schoolId) || typeof hidden !== "boolean") throw new APIError("School not found", 404, "NOT_FOUND");
+  const profile = await SchoolShowcaseProfile.findOneAndUpdate(
+    { school: schoolId, visibility: "PUBLIC" },
+    hidden ? { $set: { hiddenFromHome: true } } : { $unset: { hiddenFromHome: 1 } },
+    // Not the school's own change, so its page is not newer for it.
+    { new: true, timestamps: false }
+  ).select("school").populate("school", "schoolName").lean();
+  if (!profile?.school) throw new APIError("School not found", 404, "NOT_FOUND");
+  const name = (profile.school.schoolName || "School").trim();
+  await recordActivity({
+    action: hidden ? "SPOTLIGHT_HIDDEN" : "SPOTLIGHT_SHOWN",
+    actor: actorFrom(session),
+    school: profile.school._id,
+    target: { type: "User", id: profile.school._id, name },
+    summary: hidden ? `Took ${name} off the home page` : `Let ${name} on the home page again`,
+    req: request,
+  });
+  return hidden ? `${name} is off the home page` : `${name} can be on the home page again`;
 }

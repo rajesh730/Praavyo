@@ -4,6 +4,7 @@ import InfoPageShell, {
 } from "@/components/public/InfoPageShell";
 
 export const metadata = {
+  alternates: { canonical: "/privacy" },
   title: "Privacy Policy",
   description:
     "How Praavyo collects, uses, and protects school and student information.",
@@ -66,10 +67,16 @@ export default function PrivacyPolicyPage() {
         </p>
         <ul>
           <li>Schools choose what appears on their public profile.</li>
+          <li>An approved organisation is shown with its name, logo, website and what it wrote about itself, never its phone or email.</li>
           <li>
             A school decides which of its students&apos; writings appear publicly.
             A student without a school decides this for their own writing,
             and Praavyo can delete it.
+          </li>
+          <li>
+            A student with public writing may be named on the home page with
+            their grade, school and the title. Their photo appears there only
+            if their profile is public.
           </li>
           <li>
             Achievements and certificates appear publicly only when results are
