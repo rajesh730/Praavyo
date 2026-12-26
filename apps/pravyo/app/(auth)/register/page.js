@@ -5,8 +5,9 @@ import RegisterChooser from "./RegisterChooser";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
+  alternates: { canonical: "/register" },
   title: "Register",
-  description: "Register on Praavyo as a school, a student or an organisation.",
+  description: "Register on Praavyo, the platform for schools in Nepal, as a school, a student or an organisation.",
 };
 
 export default async function RegisterPage() {

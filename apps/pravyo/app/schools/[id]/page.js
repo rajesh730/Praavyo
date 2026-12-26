@@ -11,6 +11,7 @@ import SchoolLogoMark from "@/components/public/SchoolLogoMark";
 import StructuredData from "@/components/public/StructuredData";
 import { IssueCard } from "@/components/writing/MagazineIssue";
 import { gradeRangeText } from "@/lib/academics/gradeRange";
+import { pageDescription, pageTitle } from "@/lib/public/pageDescription";
 import { getPublicSchoolPage } from "@/lib/public/publicSchoolPage";
 import { schoolData } from "@/lib/public/structuredData";
 
@@ -26,12 +27,12 @@ export async function generateMetadata({ params }) {
   const school = await getPublicSchoolPage(id);
   if (!school) return { title: "School not found" };
   // People search for a school with its place: "Green Villege Bhaktapur".
-  const title = [school.name.trim(), school.place].filter(Boolean).join(", ");
-  const description = (school.tagline || school.story).replace(/\s+/g, " ").trim().slice(0, 160)
-    || `${title}. ${[gradeRangeText(school.grades), "admission, events and students' writing"].filter(Boolean).join(", ")} on Praavyo.`;
+  const title = [school.name.replace(/\s+/g, " ").trim(), school.place].filter(Boolean).join(", ");
+  const facts = `${title}, Nepal: ${[gradeRangeText(school.grades), "admission, events, results and students' writing"].filter(Boolean).join(", ")}.`;
+  const description = pageDescription(school.tagline || school.story, facts);
   const path = `/schools/${school.id}`;
   const image = school.bannerUrl || school.logoUrl;
-  return { title, description, alternates: { canonical: path }, openGraph: { title, description, url: path, siteName: "Praavyo", type: "website", images: [image || "/pravyo-og.png"] } };
+  return { title: pageTitle(title), description, alternates: { canonical: path }, openGraph: { title, description, url: path, siteName: "Praavyo", type: "website", images: [image || "/pravyo-og.png"] } };
 }
 
 export default async function PublicSchoolPage({ params }) {

@@ -6,7 +6,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import { getPublicOrganisations } from "@/lib/public/publicOrganisations";
 
 export const revalidate = 60;
-export const metadata = { alternates: { canonical: "/organisations" }, title: "Organisations", description: "Organisations that work with students on Praavyo." };
+export const metadata = { alternates: { canonical: "/organisations" }, title: "Organisations", description: "Academies, clubs and companies in Nepal that hold events, classes and trainings for students on Praavyo." };
 
 export default async function OrganisationsPage() {
   const organisations = await getPublicOrganisations();

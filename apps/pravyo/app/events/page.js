@@ -7,7 +7,7 @@ export const revalidate = 60;
 export const metadata = {
   alternates: { canonical: "/events" },
   title: "Events",
-  description: "Explore public student competitions, school events, and results",
+  description: "Competitions and events for school students in Nepal: what is coming next, who can take part, and the results.",
 };
 
 export default async function PublicEventsPage() {

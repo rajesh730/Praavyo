@@ -1,3 +1,4 @@
+import './fonts.css';
 import './globals.css';
 import './cas.css';
 import { Providers } from './providers';
@@ -37,9 +38,8 @@ export const metadata = {
   },
   // No canonical address or og:url here: every page would inherit them and tell
   // search engines that it is only a copy of the home page.
+  // Nor a title or description: a shared page shows its own.
   openGraph: {
-    title: "Praavyo",
-    description: siteDescription,
     siteName: "Praavyo",
     type: "website",
     locale: "en_US",
@@ -54,8 +54,6 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Praavyo",
-    description: siteDescription,
     images: ["/pravyo-og.png"],
   },
   // The `?v=2` query busts aggressively-cached favicons/app icons so browsers

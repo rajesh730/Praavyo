@@ -17,7 +17,11 @@ import { siteData } from "@/lib/public/structuredData";
 // handles authenticated-user redirects without making the homepage dynamic.
 export const revalidate = 60;
 
-export const metadata = { alternates: { canonical: "/" } };
+export const metadata = {
+  alternates: { canonical: "/" },
+  title: { absolute: "Praavyo: school results, events and student writing in Nepal" },
+  description: "Praavyo connects schools, teachers, students and parents in Nepal: exam results, notices, events, certificates and students' own writing in one place.",
+};
 
 function Part({ title, href, className, children }) {
   return (

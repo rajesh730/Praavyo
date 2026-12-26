@@ -17,6 +17,15 @@ it("logos may be read, accounts not", () => {
   expect(robots().rules).toMatchObject({ allow: expect.arrayContaining(["/api/media/"]), disallow: expect.arrayContaining(["/school/", "/api/"]) });
 });
 
+it("every page of the sitemap may be read", () => {
+  const listed = [...fs.readFileSync("app/sitemap.js", "utf8").matchAll(/^ {4}"(\/[^"]*)",|"(\/(?:student-voices|winners|trainings|organisations))"/gm)].map(([, one, other]) => one || other);
+  expect(listed).toEqual(expect.arrayContaining(["/student/register", "/schools", "/trainings"]));
+  const { allow, disallow } = robots().rules;
+  const longest = (rules, path) => Math.max(0, ...rules.filter((rule) => path.startsWith(rule)).map((rule) => rule.length));
+  expect(listed.filter((path) => longest(disallow, path) > longest(allow, path))).toEqual([]);
+  expect(longest(disallow, "/student/profile")).toBeGreaterThan(longest(allow, "/student/profile"));
+});
+
 it("a school is told with what its page shows, and its name cannot end the script", () => {
   const school = { id: "s1", name: "Hill </script><b>", place: "Kaski", address: "", tagline: "", story: "", logoUrl: "/api/media/r2/1", bannerUrl: "", contact: { phone: "01-555", email: "", website: "javascript:x", pages: { facebook: "https://facebook.com/hill" } } };
   const [facts, trail] = schoolData(school)["@graph"];

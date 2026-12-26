@@ -356,3 +356,13 @@ Status: verified locally with tests and sample data; not committed, deployed or 
 - The owner presses Connect Google once. `GET /api/admin/google-search/connect` and `/callback` use an OAuth client with read-only permission (`webmasters.readonly`). The lasting permission is stored encrypted in `GoogleSearchLink`, with a key made from the client secret: a new secret means connecting again. A service account was tried first; Search Console refuses new ones ("email not found", a Google fault).
 - Needs `GOOGLE_SEARCH_CLIENT_ID` and `GOOGLE_SEARCH_CLIENT_SECRET` in Vercel. `.gitignore` skips `client_secret*.json`.
 - Unknown: a real connection and real numbers.
+- Connected by the owner on the live site the same day. First look: 20 of 31 sitemap pages are in Google; no sitemap was submitted in Search Console. Fixed after it: `/student/login` and `/student/register` were in the sitemap but closed by robots; `/trainings` was missing; fixed pages no longer claim to change every day.
+
+## T-028 - Google audit - 2026-12-26
+
+- New Audit tab in Super Admin > Google Search: `GET /api/admin/google-search/audit` opens every sitemap page, ten at a time, and `lib/googleSearch/pageAudit.js` checks 13 things. Nothing is stored.
+- Live site before the work, measured on a computer with phone settings: speed 90, accessibility 100, best practices 100, SEO 100.
+- Every public page now has its own title, description, canonical address and sharing title (`lib/public/pageDescription.js`). Student writing tells Google it is an article (`writingData`).
+- Fonts are served by Praavyo (`app/fonts.css`, `app/fonts/`), not by Google Fonts, which held back the first screen by about 1.25 s.
+- Left for people: two long writing titles, two writings that begin with the same text, "Muncipality" in one school's place.
+- Unknown: the speed after deploy, and the Audit tab on the live site.

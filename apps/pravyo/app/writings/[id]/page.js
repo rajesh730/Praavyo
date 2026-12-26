@@ -6,13 +6,16 @@ import mongoose from "mongoose";
 import PublicPage from "@/components/public/PublicPage";
 import PublicPageTop from "@/components/public/PublicPageTop";
 import SchoolLogoMark from "@/components/public/SchoolLogoMark";
+import StructuredData from "@/components/public/StructuredData";
 import MagazineArticleDetail from "@/components/student/MagazineArticleDetail";
 import WritingCard from "@/components/writing/WritingCard";
 import { stripWritingMarkup } from "@/components/writing/WritingContent";
 import { serializeWritingImage } from "@/components/writing/WritingMedia";
 import connectDB from "@/lib/infrastructure/db";
+import { pageDescription, pageTitle } from "@/lib/public/pageDescription";
 import { publicStudentHref } from "@/lib/public/publicStudent";
 import { loadPublicWritings, publicWriting } from "@/lib/public/publicWritings";
+import { writingData } from "@/lib/public/structuredData";
 import { getAuthoredSchoolName } from "@/lib/writing/writingProvenance";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
@@ -68,11 +71,10 @@ export async function generateMetadata({ params }) {
   if (!writing) return { title: "Writing not found" };
 
   const { article } = writing;
-  const text = stripWritingMarkup(article.content || "").replace(/\s+/g, " ").trim();
-  const description = text.length > 160 ? `${text.slice(0, 157)}...` : text || `${article.title}: student writing on Praavyo.`;
+  const description = pageDescription(stripWritingMarkup(article.content || ""), "Written by a school student in Nepal and published on Praavyo.");
   const url = `/writings/${id}`;
   return {
-    title: article.title,
+    title: pageTitle(article.title),
     description,
     alternates: { canonical: url },
     openGraph: {
@@ -92,6 +94,7 @@ export default async function PublicWritingPage({ params }) {
   const more = ofSchool.length ? ofSchool : ofOthers;
   return (
     <PublicPage active="home">
+      <StructuredData data={writingData({ article, writerHref, school })} />
       <MagazineArticleDetail
         article={article}
         writerHref={writerHref}

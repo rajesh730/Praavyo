@@ -61,6 +61,22 @@ export function eventData({ id, event, organizerName, organizerHref }) {
   }, steps);
 }
 
+/** A student's writing: the names its page shows, no more. */
+export function writingData({ article, writerHref, school }) {
+  const path = `/writings/${article.id}`;
+  return graph({
+    "@type": "Article",
+    headline: article.title.slice(0, 110),
+    url: absolute(path),
+    mainEntityOfPage: absolute(path),
+    datePublished: article.publishedAt,
+    image: absolute(article.coverImage?.url),
+    inLanguage: /[\u0900-\u097F]/.test(article.title) ? "ne" : "en",
+    author: article.authorStudent?.name ? { "@type": "Person", name: article.authorStudent.name, url: absolute(writerHref) } : undefined,
+    publisher: { "@type": "Organization", name: school?.name || "Praavyo", url: absolute(school ? `/schools/${school.id}` : "/") },
+  }, trail(["Student Voices", "/student-voices"], [article.title, path]));
+}
+
 /** The schools in the order a visitor sees them. */
 export const schoolListData = (schools) => graph({
   "@type": "ItemList",

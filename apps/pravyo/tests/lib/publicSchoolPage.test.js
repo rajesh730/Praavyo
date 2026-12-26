@@ -121,7 +121,7 @@ describe("the page of a school", () => {
 
   it("gives its name to a link that is shared", async () => {
     await page({ profile: { tagline: "Learning by doing" } });
-    expect(await generateMetadata({ params: Promise.resolve({ id: ID }) })).toMatchObject({ title: "Green Villege, Suryabinayak, Bhaktapur", description: "Learning by doing", alternates: { canonical: `/schools/${ID}` } });
+    expect(await generateMetadata({ params: Promise.resolve({ id: ID }) })).toMatchObject({ title: "Green Villege, Suryabinayak, Bhaktapur", description: expect.stringMatching(/^Learning by doing\. Green Villege, Suryabinayak, Bhaktapur, Nepal: /), alternates: { canonical: `/schools/${ID}` } });
   });
 });
 

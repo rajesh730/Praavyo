@@ -15,6 +15,7 @@ import { eventData } from "@/lib/public/structuredData";
 import { loadOrganizerBrands, organizerBrandFor } from "@/lib/talent/organizerBranding";
 import { isRegistrationOpen } from "@pravyo/core/eventWorkflow";
 import { publicResultIdentity } from "@pravyo/core/independentStudents";
+import { pageDescription, pageTitle } from "@/lib/public/pageDescription";
 import AppDate from "@/components/common/AppDate";
 import PublicEventNoticeList from "@/components/events/PublicEventNoticeList";
 import PublicFacts from "@/components/public/PublicFacts";
@@ -131,10 +132,10 @@ export async function generateMetadata({ params }) {
   const { id } = await params;
   const data = await getEventData(id);
   if (!data) return { title: "Event not found", robots: { index: false } };
-  const { title } = data.event;
-  const description = String(data.event.description || "").replace(/\s+/g, " ").trim().slice(0, 160) || `${title}, held by ${data.organizerName} on Praavyo.`;
+  const title = data.event.title.replace(/\s+/g, " ").trim();
+  const description = pageDescription(data.event.description, `${title}: an event for school students in Nepal, held by ${data.organizerName}. See the date, who took part and the results.`);
   const path = `/events/${id}`;
-  return { title, description, alternates: { canonical: path }, openGraph: { title, description, url: path, siteName: "Praavyo", type: "website", images: ["/pravyo-og.png"] } };
+  return { title: pageTitle(title), description, alternates: { canonical: path }, openGraph: { title, description, url: path, siteName: "Praavyo", type: "website", images: ["/pravyo-og.png"] } };
 }
 
 export default async function PublicEventPage({ params }) {

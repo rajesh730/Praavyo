@@ -4,7 +4,6 @@
    (text-ink, bg-surface, border-line, rounded-card, ...) and the component
    classes below (btn, card, badge, input, ...). Printed documents keep their
    own fixed formats in cas.css. */
-@import url("https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700&family=Figtree:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 @source "../../../packages/cas";
 

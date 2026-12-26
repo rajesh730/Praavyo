@@ -11,7 +11,7 @@ export const revalidate = 60;
 export const metadata = {
   alternates: { canonical: "/winners" },
   title: "Winners",
-  description: "Public Praavyo winners, certificates, and school achievements.",
+  description: "Students and schools in Nepal who won competitions on Praavyo, with their places and certificates.",
 };
 
 export default async function WinnersPage() {

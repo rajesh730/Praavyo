@@ -150,7 +150,7 @@ it("tells of each page whether Google has it, and asks only about Praavyo", asyn
 
 it("is in the menu, and explains how to start", () => {
   const { tabs } = ADMIN_NAV_LINKS.find(({ name }) => name === "Google Search");
-  expect(tabs.map(([, href]) => searchTab(new URL(href, BASE).searchParams.get("tab")))).toEqual(["month", "week", "quarter", "pages"]);
+  expect(tabs.map(([, href]) => searchTab(new URL(href, BASE).searchParams.get("tab")))).toEqual(["month", "week", "quarter", "pages", "audit"]);
   expect(linkTo(draw(<ConnectGoogle state="connect" />), "Connect Google")).toBeTruthy();
   expect(words(draw(<ConnectGoogle state="off" />))).toContain("Vercel");
 });

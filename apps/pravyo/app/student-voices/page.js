@@ -9,7 +9,7 @@ import { loadPublicWritings, magazinesFirst } from "@/lib/public/publicWritings"
 export const metadata = {
   alternates: { canonical: "/student-voices" },
   title: "Student Voices",
-  description: "Read public student writing and featured school stories on Praavyo.",
+  description: "Stories, poems and essays written by school students in Nepal, in English and Nepali, published on Praavyo.",
 };
 
 const getStudentVoices = unstable_cache(async () => {

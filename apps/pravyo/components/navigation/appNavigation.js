@@ -29,7 +29,7 @@ export const ADMIN_NAV_LINKS = [
   {
     name: "Google Search", href: "/admin/google-search", icon: Globe,
     // lib/googleSearch/ranges.js, by the same `tab`.
-    tabs: [["28 days", "/admin/google-search"], ["7 days", "/admin/google-search?tab=week"], ["12 weeks", "/admin/google-search?tab=quarter"], ["Pages in Google", "/admin/google-search?tab=pages"]],
+    tabs: [["28 days", "/admin/google-search"], ["7 days", "/admin/google-search?tab=week"], ["12 weeks", "/admin/google-search?tab=quarter"], ["Pages in Google", "/admin/google-search?tab=pages"], ["Audit", "/admin/google-search?tab=audit"]],
   },
   { name: "Talent Organisers", href: "/admin/talent-organizers", icon: FaSearch },
   { name: "Platform Events", href: "/admin/dashboard?tab=events", icon: FaCalendarAlt },

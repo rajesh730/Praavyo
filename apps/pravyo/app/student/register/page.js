@@ -7,6 +7,7 @@ import { isSelfSignupOpen } from "@/lib/students/independentStudents";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
+  alternates: { canonical: "/student/register" },
   title: "Create your student account",
   description: "Join Praavyo as a student and build your own portfolio, with or without your school.",
 };

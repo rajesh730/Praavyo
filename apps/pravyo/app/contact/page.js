@@ -7,7 +7,7 @@ import InfoPageShell, {
 export const metadata = {
   alternates: { canonical: "/contact" },
   title: "Contact",
-  description: "How to reach the Praavyo team.",
+  description: "Write to the Praavyo team in Nepal about your school, your account or a problem. We answer by email.",
 };
 
 export default function ContactPage() {

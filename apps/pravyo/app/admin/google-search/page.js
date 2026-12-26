@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth/authOptions";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import GoogleSearchPanel from "@/components/admin/GoogleSearchPanel";
+import PageAudit from "@/components/admin/PageAudit";
 import { searchTab } from "@/lib/googleSearch/ranges";
 
 export const metadata = {
@@ -19,7 +20,7 @@ export default async function AdminGoogleSearchPage({ searchParams }) {
   const chosen = searchTab(tab);
   return (
     <DashboardLayout>
-      <GoogleSearchPanel key={chosen} tab={chosen} problem={problem} />
+      {chosen === "audit" ? <PageAudit /> : <GoogleSearchPanel key={chosen} tab={chosen} problem={problem} />}
     </DashboardLayout>
   );
 }

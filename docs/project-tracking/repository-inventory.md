@@ -10,13 +10,13 @@ This inventory reads directory/file names only. It does not load environment fil
 
 | Maintained area | File paths |
 | --- | ---: |
-| App API routes | 352 |
-| App components | 331 |
-| App helpers | 257 |
-| App layouts | 7 |
+| App API routes | 353 |
+| App components | 332 |
+| App helpers | 259 |
+| App layouts | 10 |
 | App models and compatibility exports | 43 |
 | App pages | 156 |
-| App route support and styles | 24 |
+| App route support and styles | 44 |
 | Application configuration and other maintained files | 15 |
 | CI configuration | 2 |
 | Curriculum and seed data | 30 |
@@ -25,9 +25,9 @@ This inventory reads directory/file names only. It does not load environment fil
 | Public assets | 24 |
 | Repository controls | 8 |
 | Scripts and operational tools | 35 |
-| Tests and test support | 299 |
+| Tests and test support | 300 |
 | Workspace implementations and assets | 209 |
-| **Total** | **1870** |
+| **Total** | **1898** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -35,13 +35,14 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App API routes
 
-<details><summary>Show 352 paths</summary>
+<details><summary>Show 353 paths</summary>
 
 - [apps/pravyo/app/api/activity-logs/route.js](../../apps/pravyo/app/api/activity-logs/route.js)
 - [apps/pravyo/app/api/admin/activity/route.js](../../apps/pravyo/app/api/admin/activity/route.js)
 - [apps/pravyo/app/api/admin/bootstrap/route.js](../../apps/pravyo/app/api/admin/bootstrap/route.js)
 - [apps/pravyo/app/api/admin/diagnostics/ping/route.js](../../apps/pravyo/app/api/admin/diagnostics/ping/route.js)
 - [apps/pravyo/app/api/admin/diagnostics/route.js](../../apps/pravyo/app/api/admin/diagnostics/route.js)
+- [apps/pravyo/app/api/admin/google-search/audit/route.js](../../apps/pravyo/app/api/admin/google-search/audit/route.js)
 - [apps/pravyo/app/api/admin/google-search/callback/route.js](../../apps/pravyo/app/api/admin/google-search/callback/route.js)
 - [apps/pravyo/app/api/admin/google-search/connect/route.js](../../apps/pravyo/app/api/admin/google-search/connect/route.js)
 - [apps/pravyo/app/api/admin/google-search/pages/route.js](../../apps/pravyo/app/api/admin/google-search/pages/route.js)
@@ -394,7 +395,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App components
 
-<details><summary>Show 331 paths</summary>
+<details><summary>Show 332 paths</summary>
 
 - [apps/pravyo/components/admin/AccountManager.js](../../apps/pravyo/components/admin/AccountManager.js)
 - [apps/pravyo/components/admin/AddedTalentRow.js](../../apps/pravyo/components/admin/AddedTalentRow.js)
@@ -409,6 +410,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/components/admin/IndependentStudentsPanel.js](../../apps/pravyo/components/admin/IndependentStudentsPanel.js)
 - [apps/pravyo/components/admin/IndependentWritingList.js](../../apps/pravyo/components/admin/IndependentWritingList.js)
 - [apps/pravyo/components/admin/OrganizerApplications.js](../../apps/pravyo/components/admin/OrganizerApplications.js)
+- [apps/pravyo/components/admin/PageAudit.js](../../apps/pravyo/components/admin/PageAudit.js)
 - [apps/pravyo/components/admin/PeriodChart.js](../../apps/pravyo/components/admin/PeriodChart.js)
 - [apps/pravyo/components/admin/PlatformTrackingPanel.js](../../apps/pravyo/components/admin/PlatformTrackingPanel.js)
 - [apps/pravyo/components/admin/SchoolAccounts.js](../../apps/pravyo/components/admin/SchoolAccounts.js)
@@ -732,7 +734,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App helpers
 
-<details><summary>Show 257 paths</summary>
+<details><summary>Show 259 paths</summary>
 
 - [apps/pravyo/lib/academics/academicYear.js](../../apps/pravyo/lib/academics/academicYear.js)
 - [apps/pravyo/lib/academics/gradeRange.js](../../apps/pravyo/lib/academics/gradeRange.js)
@@ -827,6 +829,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/lib/exams/marksReminder.js](../../apps/pravyo/lib/exams/marksReminder.js)
 - [apps/pravyo/lib/exams/publishTracking.js](../../apps/pravyo/lib/exams/publishTracking.js)
 - [apps/pravyo/lib/googleSearch/googleLink.js](../../apps/pravyo/lib/googleSearch/googleLink.js)
+- [apps/pravyo/lib/googleSearch/pageAudit.js](../../apps/pravyo/lib/googleSearch/pageAudit.js)
 - [apps/pravyo/lib/googleSearch/ranges.js](../../apps/pravyo/lib/googleSearch/ranges.js)
 - [apps/pravyo/lib/googleSearch/searchNumbers.js](../../apps/pravyo/lib/googleSearch/searchNumbers.js)
 - [apps/pravyo/lib/identity/iemis.js](../../apps/pravyo/lib/identity/iemis.js)
@@ -909,6 +912,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/lib/portfolio/studentPublicProfile.js](../../apps/pravyo/lib/portfolio/studentPublicProfile.js)
 - [apps/pravyo/lib/portfolio/teacherPublicProfile.js](../../apps/pravyo/lib/portfolio/teacherPublicProfile.js)
 - [apps/pravyo/lib/public/eventOrder.js](../../apps/pravyo/lib/public/eventOrder.js)
+- [apps/pravyo/lib/public/pageDescription.js](../../apps/pravyo/lib/public/pageDescription.js)
 - [apps/pravyo/lib/public/publicEventsHub.js](../../apps/pravyo/lib/public/publicEventsHub.js)
 - [apps/pravyo/lib/public/publicFeed.js](../../apps/pravyo/lib/public/publicFeed.js)
 - [apps/pravyo/lib/public/publicHome.js](../../apps/pravyo/lib/public/publicHome.js)
@@ -996,13 +1000,16 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App layouts
 
-<details><summary>Show 7 paths</summary>
+<details><summary>Show 10 paths</summary>
 
+- [apps/pravyo/app/(auth)/login/layout.js](../../apps/pravyo/app/%28auth%29/login/layout.js)
 - [apps/pravyo/app/layout.js](../../apps/pravyo/app/layout.js)
+- [apps/pravyo/app/organizer/apply/layout.js](../../apps/pravyo/app/organizer/apply/layout.js)
 - [apps/pravyo/app/parent/layout.js](../../apps/pravyo/app/parent/layout.js)
 - [apps/pravyo/app/school/cas/layout.js](../../apps/pravyo/app/school/cas/layout.js)
 - [apps/pravyo/app/school/internal-exam/layout.js](../../apps/pravyo/app/school/internal-exam/layout.js)
 - [apps/pravyo/app/school/layout.js](../../apps/pravyo/app/school/layout.js)
+- [apps/pravyo/app/student/login/layout.js](../../apps/pravyo/app/student/login/layout.js)
 - [apps/pravyo/app/teacher/exams/cas/layout.js](../../apps/pravyo/app/teacher/exams/cas/layout.js)
 - [apps/pravyo/app/teacher/exams/internal/layout.js](../../apps/pravyo/app/teacher/exams/internal/layout.js)
 
@@ -1223,7 +1230,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App route support and styles
 
-<details><summary>Show 24 paths</summary>
+<details><summary>Show 44 paths</summary>
 
 - [apps/pravyo/app/(auth)/loading.js](../../apps/pravyo/app/%28auth%29/loading.js)
 - [apps/pravyo/app/(auth)/login/RoleChooser.js](../../apps/pravyo/app/%28auth%29/login/RoleChooser.js)
@@ -1234,6 +1241,26 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/app/error.js](../../apps/pravyo/app/error.js)
 - [apps/pravyo/app/events/loading.js](../../apps/pravyo/app/events/loading.js)
 - [apps/pravyo/app/favicon.ico](../../apps/pravyo/app/favicon.ico)
+- [apps/pravyo/app/fonts.css](../../apps/pravyo/app/fonts.css)
+- [apps/pravyo/app/fonts/Figtree-latin-ext.woff2](../../apps/pravyo/app/fonts/Figtree-latin-ext.woff2)
+- [apps/pravyo/app/fonts/Figtree-latin.woff2](../../apps/pravyo/app/fonts/Figtree-latin.woff2)
+- [apps/pravyo/app/fonts/Mukta-devanagari-400.woff2](../../apps/pravyo/app/fonts/Mukta-devanagari-400.woff2)
+- [apps/pravyo/app/fonts/Mukta-devanagari-500.woff2](../../apps/pravyo/app/fonts/Mukta-devanagari-500.woff2)
+- [apps/pravyo/app/fonts/Mukta-devanagari-600.woff2](../../apps/pravyo/app/fonts/Mukta-devanagari-600.woff2)
+- [apps/pravyo/app/fonts/Mukta-devanagari-700.woff2](../../apps/pravyo/app/fonts/Mukta-devanagari-700.woff2)
+- [apps/pravyo/app/fonts/Mukta-latin-400.woff2](../../apps/pravyo/app/fonts/Mukta-latin-400.woff2)
+- [apps/pravyo/app/fonts/Mukta-latin-500.woff2](../../apps/pravyo/app/fonts/Mukta-latin-500.woff2)
+- [apps/pravyo/app/fonts/Mukta-latin-600.woff2](../../apps/pravyo/app/fonts/Mukta-latin-600.woff2)
+- [apps/pravyo/app/fonts/Mukta-latin-700.woff2](../../apps/pravyo/app/fonts/Mukta-latin-700.woff2)
+- [apps/pravyo/app/fonts/Mukta-latin-ext-400.woff2](../../apps/pravyo/app/fonts/Mukta-latin-ext-400.woff2)
+- [apps/pravyo/app/fonts/Mukta-latin-ext-500.woff2](../../apps/pravyo/app/fonts/Mukta-latin-ext-500.woff2)
+- [apps/pravyo/app/fonts/Mukta-latin-ext-600.woff2](../../apps/pravyo/app/fonts/Mukta-latin-ext-600.woff2)
+- [apps/pravyo/app/fonts/Mukta-latin-ext-700.woff2](../../apps/pravyo/app/fonts/Mukta-latin-ext-700.woff2)
+- [apps/pravyo/app/fonts/NotoSansDevanagari-devanagari.woff2](../../apps/pravyo/app/fonts/NotoSansDevanagari-devanagari.woff2)
+- [apps/pravyo/app/fonts/NotoSansDevanagari-latin-ext.woff2](../../apps/pravyo/app/fonts/NotoSansDevanagari-latin-ext.woff2)
+- [apps/pravyo/app/fonts/NotoSansDevanagari-latin.woff2](../../apps/pravyo/app/fonts/NotoSansDevanagari-latin.woff2)
+- [apps/pravyo/app/fonts/PlusJakartaSans-latin-ext.woff2](../../apps/pravyo/app/fonts/PlusJakartaSans-latin-ext.woff2)
+- [apps/pravyo/app/fonts/PlusJakartaSans-latin.woff2](../../apps/pravyo/app/fonts/PlusJakartaSans-latin.woff2)
 - [apps/pravyo/app/global-error.js](../../apps/pravyo/app/global-error.js)
 - [apps/pravyo/app/globals.css](../../apps/pravyo/app/globals.css)
 - [apps/pravyo/app/loading.js](../../apps/pravyo/app/loading.js)
@@ -1502,7 +1529,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Tests and test support
 
-<details><summary>Show 299 paths</summary>
+<details><summary>Show 300 paths</summary>
 
 - [apps/pravyo/tests/api/academic-year-promote.route.test.js](../../apps/pravyo/tests/api/academic-year-promote.route.test.js)
 - [apps/pravyo/tests/api/admin-diagnostics.route.test.js](../../apps/pravyo/tests/api/admin-diagnostics.route.test.js)
@@ -1677,6 +1704,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/tests/lib/organizerScreens.test.js](../../apps/pravyo/tests/lib/organizerScreens.test.js)
 - [apps/pravyo/tests/lib/organizerSignIn.test.js](../../apps/pravyo/tests/lib/organizerSignIn.test.js)
 - [apps/pravyo/tests/lib/organizerTalent.test.js](../../apps/pravyo/tests/lib/organizerTalent.test.js)
+- [apps/pravyo/tests/lib/pageAudit.test.js](../../apps/pravyo/tests/lib/pageAudit.test.js)
 - [apps/pravyo/tests/lib/parentAccess.test.js](../../apps/pravyo/tests/lib/parentAccess.test.js)
 - [apps/pravyo/tests/lib/parentCredentials.test.js](../../apps/pravyo/tests/lib/parentCredentials.test.js)
 - [apps/pravyo/tests/lib/parentHome.test.js](../../apps/pravyo/tests/lib/parentHome.test.js)

@@ -28,15 +28,14 @@ export default async function sitemap() {
     "/contact",
     "/install",
   ].map((path) => ({
+    // No lastModified: Google stops trusting dates that always say today.
     url: `${siteUrl}${path}`,
-    lastModified: new Date(),
     changeFrequency: path === "" ? "weekly" : "daily",
     priority: path === "" ? 1 : 0.7,
   }));
 
-  const otherStaticRoutes = ["/student-voices", "/winners", "/organisations"].map((path) => ({
+  const otherStaticRoutes = ["/student-voices", "/winners", "/trainings", "/organisations"].map((path) => ({
     url: `${siteUrl}${path}`,
-    lastModified: new Date(),
     changeFrequency: "daily",
     priority: 0.7,
   }));
@@ -98,7 +97,6 @@ export default async function sitemap() {
 
   const organisationRoutes = (await getPublicOrganisations()).map(({ id }) => ({
     url: `${siteUrl}/organisations/${id}`,
-    lastModified: new Date(),
     changeFrequency: "weekly",
     priority: 0.6,
   }));

@@ -15,6 +15,7 @@ import SpecialityTiles from "@/components/public/SpecialityTiles";
 import { gradeRangeText } from "@/lib/academics/gradeRange";
 import { parseGoogleMapEmbed } from "@/lib/location/googleMapEmbed";
 import { plural } from "@/lib/shared/plural";
+import { pageDescription, pageTitle } from "@/lib/public/pageDescription";
 import { inOrder } from "@/lib/public/eventOrder";
 import { organisationData } from "@/lib/public/structuredData";
 import { getPublicOrganisation } from "@/lib/public/publicOrganisations";
@@ -32,7 +33,11 @@ export async function generateMetadata({ params }) {
   const { id } = await params;
   const organisation = await getOrganisation(id);
   if (!organisation) return { title: "Organisation not found" };
-  return { title: organisation.name, description: organisation.about.slice(0, 160) || `${organisation.name} on Praavyo.`, alternates: { canonical: `/organisations/${id}` } };
+  const { name, about, type, place, specialities, coverUrl, logoUrl } = organisation;
+  const facts = `${[name, type, place].filter(Boolean).join(", ")}${specialities.length ? `: ${specialities.join(", ")}` : ""}. Events and trainings for students on Praavyo.`;
+  const description = pageDescription(about, facts);
+  const path = `/organisations/${id}`;
+  return { title: pageTitle(name), description, alternates: { canonical: path }, openGraph: { title: name, description, url: path, siteName: "Praavyo", type: "website", images: [coverUrl || logoUrl || "/pravyo-og.png"] } };
 }
 
 /** A training has no page of its own, so it is not a link. */
