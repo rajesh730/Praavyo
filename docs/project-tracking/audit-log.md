@@ -159,6 +159,15 @@ Status: verified locally. Not committed, not released.
 - **Not verified:** a real phone and the deployed site. CAS tests were not run; no CAS code changed. An installed app may keep the old picture for a day or more, or until it is installed again.
 - **Next:** the owner's check.
 
+## T-008 - No still logo before the opening, better app icons - 2026-12-26
+
+Status: verified locally. Not committed, not released.
+- **Requested by:** owner, 2026-12-26, after T-007: the animation is fine, but no still logo before it, and better icons for the installed app on computers and phones. S-01, every school and role.
+- **Start:** Chrome on Android now gets a plain navy still screen; the animation builds the logo from empty navy. Which device gets which icons: `apps/pravyo/lib/shared/appIcons.js`, chosen from the browser's name when it asks for the manifest. Only Chrome on Android gets the empty picture, because another browser could put it on the home screen.
+- **Icons:** larger mark on a lit navy; computers get rounded corners and small sizes (48, 96).
+- **Not verified:** a real phone or computer install, and the deployed site. An installed app keeps its old pictures until it updates itself or is installed again. Other Android browsers, and Chrome on some low-resolution phones, still show their icon first.
+- **Next:** the owner's check.
+
 ## Findings and follow-ups
 
 The current whole-project [gaps/backlog](risks-and-backlog.md) distinguishes missing evidence, confirmed documentation drift, and pre-existing work. No new runtime defect is asserted by the tracking tasks. Live settings, current browser journeys, hosted CI, recovery readiness, and costs remain unverified. Historical findings must be rechecked in affected source before becoming current defects.

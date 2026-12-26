@@ -12,7 +12,7 @@ This inventory reads directory/file names only. It does not load environment fil
 | --- | ---: |
 | App API routes | 344 |
 | App components | 309 |
-| App helpers | 234 |
+| App helpers | 235 |
 | App layouts | 7 |
 | App models and compatibility exports | 43 |
 | App pages | 151 |
@@ -22,12 +22,12 @@ This inventory reads directory/file names only. It does not load environment fil
 | Curriculum and seed data | 30 |
 | Documentation and business references | 71 |
 | Load testing | 7 |
-| Public assets | 15 |
+| Public assets | 24 |
 | Repository controls | 8 |
 | Scripts and operational tools | 35 |
 | Tests and test support | 288 |
 | Workspace implementations and assets | 206 |
-| **Total** | **1789** |
+| **Total** | **1799** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -702,7 +702,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App helpers
 
-<details><summary>Show 234 paths</summary>
+<details><summary>Show 235 paths</summary>
 
 - [apps/pravyo/lib/academics/academicYear.js](../../apps/pravyo/lib/academics/academicYear.js)
 - [apps/pravyo/lib/academics/gradeRange.js](../../apps/pravyo/lib/academics/gradeRange.js)
@@ -889,6 +889,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/lib/schools/schoolRegistration.js](../../apps/pravyo/lib/schools/schoolRegistration.js)
 - [apps/pravyo/lib/settings/schoolHistory.js](../../apps/pravyo/lib/settings/schoolHistory.js)
 - [apps/pravyo/lib/settings/settingsAudit.js](../../apps/pravyo/lib/settings/settingsAudit.js)
+- [apps/pravyo/lib/shared/appIcons.js](../../apps/pravyo/lib/shared/appIcons.js)
 - [apps/pravyo/lib/shared/bulkUpload.js](../../apps/pravyo/lib/shared/bulkUpload.js)
 - [apps/pravyo/lib/shared/cardQr.js](../../apps/pravyo/lib/shared/cardQr.js)
 - [apps/pravyo/lib/shared/displayFormat.js](../../apps/pravyo/lib/shared/displayFormat.js)
@@ -1356,11 +1357,20 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Public assets
 
-<details><summary>Show 15 paths</summary>
+<details><summary>Show 24 paths</summary>
 
 - [apps/pravyo/public/app-icon-192.png](../../apps/pravyo/public/app-icon-192.png)
 - [apps/pravyo/public/app-icon-512.png](../../apps/pravyo/public/app-icon-512.png)
+- [apps/pravyo/public/app-icon-desktop-192.png](../../apps/pravyo/public/app-icon-desktop-192.png)
+- [apps/pravyo/public/app-icon-desktop-256.png](../../apps/pravyo/public/app-icon-desktop-256.png)
+- [apps/pravyo/public/app-icon-desktop-48.png](../../apps/pravyo/public/app-icon-desktop-48.png)
+- [apps/pravyo/public/app-icon-desktop-512.png](../../apps/pravyo/public/app-icon-desktop-512.png)
+- [apps/pravyo/public/app-icon-desktop-96.png](../../apps/pravyo/public/app-icon-desktop-96.png)
+- [apps/pravyo/public/app-icon-maskable-255.png](../../apps/pravyo/public/app-icon-maskable-255.png)
+- [apps/pravyo/public/app-icon-maskable-332.png](../../apps/pravyo/public/app-icon-maskable-332.png)
 - [apps/pravyo/public/app-icon-maskable-512.png](../../apps/pravyo/public/app-icon-maskable-512.png)
+- [apps/pravyo/public/app-start-256.png](../../apps/pravyo/public/app-start-256.png)
+- [apps/pravyo/public/app-start-512.png](../../apps/pravyo/public/app-start-512.png)
 - [apps/pravyo/public/apple-icon.png](../../apps/pravyo/public/apple-icon.png)
 - [apps/pravyo/public/demo_bulk_upload/student_demo_upload.csv](../../apps/pravyo/public/demo_bulk_upload/student_demo_upload.csv)
 - [apps/pravyo/public/file.svg](../../apps/pravyo/public/file.svg)

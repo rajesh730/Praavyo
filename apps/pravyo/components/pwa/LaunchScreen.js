@@ -13,8 +13,8 @@ document.addEventListener("animationend",function done(event){if(event.animation
 
 /**
  * The animated opening of the installed app. The phone first shows its own
- * still picture (icon on navy, from manifest.js); this takes over on the same
- * navy, moves the logo, then lifts away. Pure CSS, so it never waits for the
+ * still screen (plain navy, see lib/shared/appIcons.js); this takes over on the
+ * same navy, builds the logo piece by piece, then lifts away. Pure CSS, so it never waits for the
  * page behind it. Styles: "Opening of the installed app" in globals.css.
  */
 export default function LaunchScreen() {

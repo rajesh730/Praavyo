@@ -1,10 +1,10 @@
 # Current project memory
 
-Last updated: 2026-12-26, task `T-007`. This is the compact whole-project handoff. Detail belongs in the registers and [audit log](audit-log.md), not a growing conversation transcript.
+Last updated: 2026-12-26, task `T-008`. This is the compact whole-project handoff. Detail belongs in the registers and [audit log](audit-log.md), not a growing conversation transcript.
 
 ## Current focus
 
-- T-007, animated app opening and longer About me: built and locally verified, not committed, not released. See the [audit entry](audit-log.md#t-007---animated-app-opening-and-longer-about-me---2026-12-26).
+- T-007, animated app opening and longer About me: committed and live (`79e6e82`); T-008, no still logo and better app icons: built and locally verified, not committed. See the [audit entry](audit-log.md#t-007---animated-app-opening-and-longer-about-me---2026-12-26).
 - T-006, phone layout of every screen: built and locally verified, not committed, not released. Read [the phone rules](design.md#phone-rules) before changing a screen; what is not verified is in the [audit entry](audit-log.md#t-006---phone-layout-of-every-screen---2026-12-25).
 - T-004, results plan of three phases: phase 1 (correct cards) and phase 2 (T-005: one publishing page per exam, reminders, one-student correction, one alert per family) are built, locally verified, committed and pushed (`88db36d`); whether they are live was not checked here. Phase 3: the owner adds the Grade 5 outcomes later; the local subject waits for the owner's go. Rules: [NG and GPA](decisions.md#2026-12-23-ng-and-gpa-in-both-exams), [publishing](decisions.md#2026-12-23-publishing-correcting-and-announcing-results).
 - T-003, independent students: all five parts are built and locally verified, not released. Sign-up is switched off until the owner finishes the launch checklist in the design. Start from [the design](../product/independent-student-accounts.md).

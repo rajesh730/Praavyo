@@ -474,23 +474,25 @@
 
 
 /* Opening of the installed app (components/pwa/LaunchScreen.js). Only transform
-   and opacity move, so it stays smooth on cheap phones. The first frame is the
-   whole logo, like the phone's own start picture just before it. */
+   and opacity move, so it stays smooth on cheap phones. The first frame is empty
+   navy, like the phone's own start screen just before it. */
 .launch-screen { display: none; }
-[data-launch] .launch-screen { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: #052a5e; animation: launch-lift .5s cubic-bezier(.7, 0, .2, 1) 1.6s both; }
+[data-launch] .launch-screen { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: #052a5e; animation: launch-lift .5s cubic-bezier(.7, 0, .2, 1) 1.75s both; }
 .launch-mark { position: relative; width: 8.5rem; }
 .launch-mark svg { display: block; width: 100%; height: auto; }
-.launch-gold, .launch-blue, .launch-azure { animation: launch-wing .95s ease-in-out .12s both; }
-.launch-gold { --turn: 9deg; transform-origin: 332px 680px; }
-.launch-blue { --turn: 14deg; transform-origin: 320px 906px; animation-delay: .19s; }
-.launch-azure { --turn: 18deg; transform-origin: 316px 944px; animation-delay: .26s; }
-.launch-sun { transform-origin: 526px 207px; animation: launch-sun .8s ease-in-out .12s both; }
-.launch-ring { transform-origin: 526px 207px; animation: launch-ring .9s ease-out .68s both; }
-.launch-name { position: absolute; top: calc(100% + 1.25rem); left: 50%; margin: 0; color: #fff; font-size: 2rem; font-weight: 700; line-height: 1.2; translate: -50% 0; animation: launch-name .5s cubic-bezier(.2, .8, .3, 1) .62s both; }
-@keyframes launch-wing { 0%, 100% { transform: none; } 32% { transform: rotate(var(--turn)) scale(.8); } 66% { transform: rotate(-4deg) scale(1.04); } 84% { transform: rotate(2deg); } }
-@keyframes launch-sun { 0%, 100% { transform: none; } 35% { transform: translateY(60px) scale(.45); } 72% { transform: translateY(-14px) scale(1.18); } }
+.launch-sun { transform-origin: 526px 207px; animation: launch-sun .7s cubic-bezier(.3, .7, .3, 1) both; }
+.launch-stem { animation: launch-rise .5s cubic-bezier(.2, .8, .3, 1) .22s both; }
+.launch-bowl { animation: launch-rise .5s cubic-bezier(.2, .8, .3, 1) .32s both; }
+.launch-gold, .launch-blue, .launch-azure { animation: launch-wing .75s ease-out .42s both; }
+.launch-gold { --turn: 35deg; transform-origin: 332px 680px; }
+.launch-blue { --turn: 30deg; transform-origin: 320px 906px; animation-delay: .52s; }
+.launch-azure { --turn: 26deg; transform-origin: 316px 944px; animation-delay: .62s; }
+.launch-ring { transform-origin: 526px 207px; animation: launch-ring .9s ease-out .7s both; }
+.launch-name { position: absolute; top: calc(100% + 1.25rem); left: 50%; margin: 0; color: #fff; font-size: 2rem; font-weight: 700; line-height: 1.2; translate: -50% 0; animation: launch-rise .5s cubic-bezier(.2, .8, .3, 1) .8s both; }
+@keyframes launch-sun { 0% { opacity: 0; transform: translateY(420px) scale(.5); } 30% { opacity: 1; } 75% { transform: translateY(-16px) scale(1.15); } 100% { opacity: 1; transform: none; } }
+@keyframes launch-rise { from { opacity: 0; transform: translateY(1.25rem); } to { opacity: 1; transform: none; } }
+@keyframes launch-wing { 0% { opacity: 0; transform: rotate(var(--turn)) scale(.15); } 25% { opacity: 1; } 62% { transform: rotate(-4deg) scale(1.04); } 82% { transform: rotate(2deg); } 100% { opacity: 1; transform: none; } }
 @keyframes launch-ring { 0% { transform: scale(1); opacity: 0; } 8% { opacity: .9; } 100% { transform: scale(9); opacity: 0; } }
-@keyframes launch-name { from { opacity: 0; transform: translateY(1rem); } to { opacity: 1; transform: none; } }
 @keyframes launch-lift { to { transform: translateY(-100%); visibility: hidden; } }
 
 @keyframes spin { to { transform: rotate(360deg); } }
