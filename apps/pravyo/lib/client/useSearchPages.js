@@ -18,8 +18,8 @@ export const staleUrls = ({ state, pages }) => pages
 
 /**
  * Every public page with its last check, and a new check of the old ones.
- * `answer`: { state, site, canMeasure, pages }; `left`: pages still being
- * checked; `again()`: checks every page now; `put(page)`: one page changed.
+ * `answer`: { state, site, pages }; `left`: pages still being
+ * checked; `again()`: checks every page now.
  */
 export default function useSearchPages() {
   const [answer, setAnswer] = useState(null);
@@ -53,5 +53,5 @@ export default function useSearchPages() {
   }, [round, put]);
 
   const again = useCallback(() => { setError(""); setRound((now) => now + 1); }, []);
-  return { answer, left, error, again, put };
+  return { answer, left, error, again };
 }

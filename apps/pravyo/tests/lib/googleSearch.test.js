@@ -15,13 +15,10 @@ import { GET as connectRoute } from "@/app/api/admin/google-search/connect/route
 import { GET as callbackRoute } from "@/app/api/admin/google-search/callback/route";
 import { GET as pagesRoute, POST as checkRoute } from "@/app/api/admin/google-search/pages/route";
 import { GET as siteRoute } from "@/app/api/admin/google-search/site/route";
-import { POST as speedRoute } from "@/app/api/admin/google-search/speed/route";
 import SearchPage from "@pravyo/db/models/SearchPage";
 import SearchOverview from "@/components/admin/SearchOverview";
 import SearchPages from "@/components/admin/SearchPages";
-import SearchSpeed, { SpeedResult } from "@/components/admin/SearchSpeed";
 import { reasonOf } from "@/lib/googleSearch/indexReasons";
-import { readSpeed } from "@/lib/googleSearch/pageSpeed";
 import { staleUrls } from "@/lib/client/useSearchPages";
 import { ConnectGoogle, SearchNumbers } from "@/components/admin/GoogleSearchPanel";
 import { ADMIN_NAV_LINKS } from "@/components/navigation/appNavigation";
@@ -55,7 +52,7 @@ describe("connecting", () => {
   it("is only for Super Admin", async () => {
     for (const [session, status] of [[null, 401], [{ user: { id: "1", role: "SCHOOL_ADMIN" } }, 403]]) {
       getServerSession.mockResolvedValue(session);
-      for (const route of [numbersRoute, DELETE, connectRoute, callbackRoute, pagesRoute, checkRoute, siteRoute, speedRoute]) expect((await route(new Request(BASE))).status).toBe(status);
+      for (const route of [numbersRoute, DELETE, connectRoute, callbackRoute, pagesRoute, checkRoute, siteRoute]) expect((await route(new Request(BASE))).status).toBe(status);
     }
   });
 
@@ -206,33 +203,9 @@ describe("the pages", () => {
   });
 });
 
-describe("the speed", () => {
-  const answer = { lighthouseResult: { categories: { performance: { score: 0.94 }, accessibility: { score: 1 }, "best-practices": { score: 0.6 }, seo: { score: 0.3 } }, audits: { "largest-contentful-paint": { id: "largest-contentful-paint", score: 0.8, displayValue: "2.5 s" }, img: { id: "img", title: "Smaller pictures", score: 0.5, scoreDisplayMode: "metricSavings", displayValue: "60 KiB" } } }, loadingExperience: { metrics: { INTERACTION_TO_NEXT_PAINT: { percentile: 120, category: "FAST" } } } };
-
-  it("is read in words", () => {
-    const text = words(draw(<SpeedResult result={{ ...readSpeed(answer), at: "2026-12-26T00:00:00Z" }} calendar="AD" />));
-    for (const part of ["Speed 94", "Main content shows 2.5 s Can be better", "Answers a tap 120 ms Good", "Smaller pictures 60 KiB"]) expect(text).toContain(part);
-    expect(words(draw(<SpeedResult result={{ ...readSpeed({ ...answer, loadingExperience: undefined }), at: "2026-12-26T00:00:00Z" }} calendar="AD" />))).toContain("There are not enough yet");
-  });
-
-  it("needs its own key, which never leaves the server", async () => {
-    delete process.env.PAGESPEED_API_KEY;
-    const ask = () => speedRoute(new Request(BASE, { method: "POST", body: JSON.stringify({ url: "https://www.praavyo.com/schools", device: "phone" }) }));
-    expect((await ask()).status).toBe(409);
-    expect(words(draw(<SearchSpeed pages={[]} canMeasure={false} />))).toContain("PAGESPEED_API_KEY");
-    process.env.PAGESPEED_API_KEY = "key-1";
-    global.fetch = jest.fn(async () => new Response(JSON.stringify(answer)));
-    const text = await (await ask()).text();
-    expect(global.fetch.mock.calls[0][0]).not.toContain("key-1");
-    expect(text).not.toContain("key-1");
-    expect(SearchPage.findOneAndUpdate.mock.calls.at(-1)[1].$set["speed.phone"].scores[0].value).toBe(94);
-    delete process.env.PAGESPEED_API_KEY;
-  });
-});
-
 it("is in the menu, and explains how to start", () => {
   const { tabs } = ADMIN_NAV_LINKS.find(({ name }) => name === "Google Search");
-  expect(tabs.map(([, href]) => searchTab(new URL(href, BASE).searchParams.get("tab")))).toEqual(["overview", "performance", "pages", "audit", "speed"]);
+  expect(tabs.map(([, href]) => searchTab(new URL(href, BASE).searchParams.get("tab")))).toEqual(["overview", "performance", "pages", "audit"]);
   expect(linkTo(draw(<ConnectGoogle state="connect" />), "Connect Google")).toBeTruthy();
   expect(words(draw(<ConnectGoogle state="off" />))).toContain("Vercel");
 });

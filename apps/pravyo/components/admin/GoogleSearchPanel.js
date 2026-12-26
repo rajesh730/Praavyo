@@ -9,7 +9,6 @@ import { AuditReport, LiveSiteChecks } from "@/components/admin/PageAudit";
 import SearchOverview from "@/components/admin/SearchOverview";
 import SearchPages from "@/components/admin/SearchPages";
 import { CheckLine, Loading } from "@/components/admin/SearchParts";
-import SearchSpeed from "@/components/admin/SearchSpeed";
 import AlertBanner from "@/components/ui/AlertBanner";
 import { sendJson } from "@/lib/client/sendJson";
 import useAnswer from "@/lib/client/useAnswer";
@@ -140,13 +139,12 @@ function Overview({ pages, site, calendar }) {
   );
 }
 
-/** Overview, Pages, Audit and Speed all speak of the same checked pages. */
+/** Overview, Pages and Audit all speak of the same checked pages. */
 function Checked({ tab, calendar }) {
-  const { answer, left, error, again, put } = useSearchPages();
+  const { answer, left, error, again } = useSearchPages();
   if (!answer) return error ? <AlertBanner type="error" message={error} /> : <Loading />;
-  const { state, site, canMeasure, pages } = answer;
+  const { state, site, pages } = answer;
   if (state !== "ready" && (tab === "overview" || tab === "pages")) return <ConnectGoogle state={state} />;
-  if (tab === "speed") return <SearchSpeed pages={pages} canMeasure={canMeasure} put={put} calendar={calendar} />;
   const audited = pages.filter(({ audit }) => audit);
   return (
     <div className="flex flex-col gap-4">

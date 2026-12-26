@@ -1,3 +1,4 @@
+import { deskToday } from "@/lib/desk/desk";
 import connectDB from "@/lib/infrastructure/db";
 import { comingEvents } from "@/lib/public/eventOrder";
 import { getPublicEventsHubData } from "@/lib/public/publicEventsHub";
@@ -30,13 +31,14 @@ function writingsOfTopSchools(schools) {
 export async function getPublicHome() {
   await connectDB();
   const schools = (await getPublicSchools()).filter(({ onHome }) => onHome);
-  const [topWritings, latest, magazines, { events }, stars, organisations] = await Promise.all([
+  const [topWritings, latest, magazines, { events }, stars, organisations, desk] = await Promise.all([
     writingsOfTopSchools(schools),
     loadPublicWritings(ON_THE_WALL),
     loadPublicMagazines(),
     getPublicEventsHubData(),
     publicStars(),
     getPublicOrganisations(),
+    deskToday(),
   ]);
   const stories = takingTurns(topWritings, STORIES);
   const onTop = new Set(stories.map(({ id }) => id));
@@ -47,5 +49,6 @@ export async function getPublicHome() {
     schools: schools.slice(0, SCHOOLS).map(({ id, href, name, logoUrl }) => ({ id, href, name, logoUrl })),
     stars,
     organisations: takeTurns(organisations),
+    desk,
   };
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import DeskCard from "@/components/desk/DeskCard";
 import HomeScrollMemory from "@/components/public/HomeScrollMemory";
 import HomepageHeroCarousel from "@/components/public/HomepageHeroCarousel";
 import { EventRow } from "@/components/public/PublicEventsHub";
@@ -36,19 +37,20 @@ function Part({ title, href, className, children }) {
 }
 
 export default async function Home() {
-  const { stories, feed, events, schools, stars, organisations } = await getPublicHome();
+  const { stories, feed, events, schools, stars, organisations, desk } = await getPublicHome();
   const beside = events.length > 0 || hasStars(stars);
   return (
     <PublicPage active="home" beside={<OrganisationsCard {...organisations} />}>
       <StructuredData data={siteData()} />
       <HomeScrollMemory />
       <h1 className="sr-only">Praavyo: student writing, events and schools</h1>
-      {/* A phone reads one column: the schools, Star Students, the featured writing, the events, all
+      {/* A phone reads one column: the schools, Praavyo Desk, Star Students, the featured writing, the events, all
           writing. On a computer the events and Star Students stand beside the writing, which scrolls in
           its own column; without them there is one column in the middle. */}
       <div className={`grid gap-5 ${beside ? "lg:grid-cols-[minmax(0,1fr)_20rem]" : "lg:mx-auto lg:max-w-4xl"}`}>
         <div id="home-feed-scroll" className={`contents lg:block lg:space-y-5 ${beside ? "lg:max-h-[calc(100vh-5.75rem)] lg:overflow-y-auto lg:overscroll-contain" : ""}`}>
           {schools.length > 0 && <div className="min-w-0 max-lg:order-first"><SchoolStories schools={schools} /></div>}
+          {desk && <div className="min-w-0 max-lg:order-first"><DeskCard post={desk} writeHref="/student/login" /></div>}
           {stories.length > 0 && <div className="min-w-0 max-lg:order-1"><HomepageHeroCarousel stories={stories} /></div>}
           {feed.length > 0 && (
             <Part title="Student writing" href="/student-voices" className="max-lg:order-3">

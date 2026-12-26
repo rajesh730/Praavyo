@@ -4,6 +4,7 @@ import { Suspense, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import AdminEvents from "@/components/admin/AdminEvents";
+import DeskManager from "@/components/admin/DeskManager";
 import SchoolAccounts from "@/components/admin/SchoolAccounts";
 import SchoolSpotlightManager from "@/components/admin/SchoolSpotlightManager";
 import StarStudentsManager from "@/components/admin/StarStudentsManager";
@@ -22,6 +23,7 @@ const SCREENS = {
   notices: () => <NoticeManager scopeMode="platform" title="Notices" />,
   spotlight: () => <SchoolSpotlightManager />,
   stars: () => <StarStudentsManager />,
+  desk: () => <DeskManager />,
 };
 // Judging and results are on each event's own page now.
 const MOVED = { judging: "events", results: "events" };

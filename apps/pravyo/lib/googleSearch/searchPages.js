@@ -2,16 +2,15 @@ import SearchPage from "@pravyo/db/models/SearchPage";
 import { APIError } from "@/lib/infrastructure/apiResponse";
 import { openLink, SITE_URL } from "@/lib/googleSearch/googleLink";
 import { auditPage } from "@/lib/googleSearch/pageAudit";
-import { canMeasure, measureSpeed } from "@/lib/googleSearch/pageSpeed";
 import { pageInGoogle } from "@/lib/googleSearch/searchNumbers";
 
 const pathOf = (url) => new URL(url).pathname.replace(/(.)\/$/, "$1");
 // `urls`: every address of the sitemap, which the routes hand over.
 
 /** The page as the screen gets it: its links stay here. */
-const shown = ({ url, google = null, googleAt = null, lostAt = null, audit = null, auditAt = null, speed = null }) => {
+const shown = ({ url, google = null, googleAt = null, lostAt = null, audit = null, auditAt = null }) => {
   const { links, ...found } = audit || {};
-  return { url, google, googleAt, lostAt, audit: links ? found : null, auditAt, speed };
+  return { url, google, googleAt, lostAt, audit: links ? found : null, auditAt };
 };
 
 /** Every public page with its last check. `alone`: no other public page links to it. */
@@ -21,7 +20,7 @@ export async function searchPages(urls) {
   const linked = new Set(saved.flatMap(({ url, audit }) => (audit?.links || []).filter((link) => link !== pathOf(url))));
   const allRead = urls.every((url) => byUrl.get(url)?.audit);
   return {
-    state, site, canMeasure: canMeasure(),
+    state, site,
     pages: urls.map((url) => ({ ...shown(byUrl.get(url) || { url }), alone: allRead && url !== SITE_URL && !linked.has(pathOf(url)) })),
   };
 }
@@ -52,13 +51,6 @@ export async function checkPage(url, urls) {
   const { state: _state, ...answer } = google;
   const lost = !answer.found && before?.google?.found;
   return shown(await save(url, { audit, auditAt: now, google: answer, googleAt: now, ...(lost && { lostAt: now }) }, answer.found ? { lostAt: 1 } : {}));
-}
-
-export async function checkSpeed(url, device, urls) {
-  known(url, urls);
-  if (!canMeasure()) throw new APIError("The server does not have PAGESPEED_API_KEY yet.", 409, "NOT_SET_UP");
-  const kind = device === "computer" ? "computer" : "phone";
-  return shown(await save(url, { [`speed.${kind}`]: { ...(await measureSpeed(url, kind)), at: new Date() } }));
 }
 
 const open = (url) => fetch(url, { cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(12000) }).catch(() => null);

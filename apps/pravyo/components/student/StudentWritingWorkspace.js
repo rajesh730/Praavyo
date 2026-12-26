@@ -637,9 +637,10 @@ function WritingListItem({ writing, onRead, onEdit, onStatusAction, onDelete }) 
 /**
  * The student's writing. Without `editId`: the list. With it ("new" or a
  * piece's id): the editor, on its own page, returning to the list when saved.
+ * `idea`: the Praavyo Desk post it answers, as { title, task }.
  * `independent`: no school, so no school wall or magazine to send it to.
  */
-export default function StudentWritingWorkspace({ editId = "", independent = false }) {
+export default function StudentWritingWorkspace({ editId = "", idea = null, independent = false }) {
   const router = useRouter();
   useWorkIndicators({ enabled: !independent });
   const [student, setStudent] = useState(null);
@@ -649,7 +650,7 @@ export default function StudentWritingWorkspace({ editId = "", independent = fal
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(() => (editId ? "" : savedMessage));
-  const [form, setForm] = useState(buildEmptyForm);
+  const [form, setForm] = useState(() => ({ ...buildEmptyForm(), title: idea?.title || "" }));
   // The form as opened, to know whether leaving would lose anything.
   const [opened, setOpened] = useState(form);
   const [readingWriting, setReadingWriting] = useState(null);
@@ -839,6 +840,7 @@ export default function StudentWritingWorkspace({ editId = "", independent = fal
           <button type="button" onClick={leaveEditor} className="btn-icon btn-ghost" aria-label="Back to my writing"><FaArrowLeft aria-hidden /></button>
           <h1>{editId === "new" ? "Write something new" : "Edit writing"}</h1>
         </div>
+        {idea?.task.en && <p className="border-l-4 border-marigold pl-3 font-semibold text-ink [overflow-wrap:anywhere]">{idea.task.en}{idea.task.ne && <span lang="ne" className="block font-normal text-muted">{idea.task.ne}</span>}</p>}
         {error && <AlertBanner type="error" title="Action needed" message={error} />}
         {editId !== "new" && loading ? <LoadingState title="Opening your writing" message="One moment." />
           : missing ? !error && <AlertBanner type="error" message="This writing was not found." />

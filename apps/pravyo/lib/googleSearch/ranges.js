@@ -5,7 +5,7 @@ export const SEARCH_RANGES = {
   quarter: { label: "12 weeks", days: 84, bar: "week", before: "the 12 weeks before" },
 };
 
-export const searchTab = (value) => (["performance", "pages", "audit", "speed"].includes(value) ? value : "overview");
+export const searchTab = (value) => (["performance", "pages", "audit"].includes(value) ? value : "overview");
 
 /** "Home page", or "/schools" of "https://www.praavyo.com/schools". */
 export function pageName(url) {

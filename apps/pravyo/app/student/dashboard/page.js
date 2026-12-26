@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import TodayPanel from "@/components/dashboard/TodayPanel";
+import StudentDesk from "@/components/desk/StudentDesk";
 import StudentHighlight from "@/components/student/StudentHighlight";
 import MyTrainings from "@/components/trainings/MyTrainings";
 import StudentResultCard from "@/components/student/StudentResultCard";
@@ -64,6 +65,8 @@ export default function StudentDashboard() {
         <div className="mt-4">
           <MyTrainings />
         </div>
+
+        <StudentDesk canWrite={!session.user.lifelong} />
 
         <div className="mt-4">
           <StudentHighlight canWrite={!session.user.lifelong} />

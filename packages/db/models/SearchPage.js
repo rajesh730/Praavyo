@@ -14,8 +14,6 @@ const SearchPageSchema = new mongoose.Schema(
     // What lib/googleSearch/pageAudit.js found on the page.
     audit: Mixed,
     auditAt: Date,
-    // { phone, computer }, as lib/googleSearch/pageSpeed.js returns them.
-    speed: Mixed,
   },
   { timestamps: { createdAt: false, updatedAt: true }, minimize: false }
 );

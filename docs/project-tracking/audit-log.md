@@ -369,9 +369,19 @@ Status: verified locally with tests and sample data; not committed, deployed or 
 
 ## T-029 - Google Search dashboard - 2026-12-26
 
-- Five tabs: Overview (what to do), Performance, Pages (why Google does not have a page, `indexReasons.js`), Audit (15 checks a page, 7 for the whole site, links that lead nowhere) and Speed.
+- Four tabs: Overview (what to do), Performance, Pages (why Google does not have a page, `indexReasons.js`) and Audit (15 checks a page, 7 for the whole site, links that lead nowhere).
 - The last check of each page is kept in `SearchPage`, written only by `lib/googleSearch/searchPages.js`. A page is checked again after a day, or with Check again. `POST /pages` checks one page; `GET /site` checks the site. The old `/audit` route is gone.
-- Speed needs `PAGESPEED_API_KEY` in Vercel. The key stays on the server.
+- A Speed tab (PageSpeed Insights, with its own key) was live for a short time. The owner had it removed the same day.
 - Google gives no program its lists of links, penalties, security warnings and removals: the Overview links to them.
 - Found and fixed with it: the sitemap listed four school events that the Events page does not show, and missed the trainings; nothing linked to `/install`; `/login` had no heading for a search engine; short training introductions.
-- Unknown: a real PageSpeed answer with a key (checked with a saved Lighthouse report), and saving on the live site.
+- Unknown: saving on the live site.
+
+## T-030 - Praavyo Desk - 2026-12-26
+
+Status: verified locally with tests and sample data; not committed or deployed.
+
+- One post a day by "Praavyo Desk" on the home page and on every student's Home (`components/desk/DeskCard.js`), in English with Nepali one tap away. A riddle's answer comes out the next day. "Write yours" opens a new piece with the title and the task (`/student/writing/new?desk=<id>`); a visitor goes to the student sign-in.
+- Super Admin > Praavyo Desk (`/admin/dashboard?tab=desk`): on/off, coming and shown posts, add, edit, move, delete. `POST /api/admin/desk` takes one change at a time.
+- One `Desk` document holds the switch and all posts, written only by `lib/admin/desk.js`. Days are Nepal days, set by `lib/desk/deskPlan.js`; reading never writes. While off, posts wait. With no new post, the last one stays three days.
+- `lib/desk/readyPosts.js` is made from `docs/praavyo-desk/posts-*.md` by `node scripts/maintenance/desk-posts.mjs`. Super Admin adds them with one button, each once.
+- Unknown: saving on the live site.
