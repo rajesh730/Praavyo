@@ -25,6 +25,8 @@ There is deliberately no committed `.env.example`; variable names are documented
 | Distributed realtime and rate limiting | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Without these, existing per-instance fallbacks apply. |
 | Web Push | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Server configuration. Preserve a deployed key pair when moving files. |
 | Notice translation | `ANTHROPIC_API_KEY` | Optional translation service. |
+| Google Search numbers | `GOOGLE_SEARCH_CLIENT_ID`, `GOOGLE_SEARCH_CLIENT_SECRET` | OAuth client; a new secret means connecting again. |
+| Page speed | `PAGESPEED_API_KEY` | Optional; the Speed tab in Google Search. |
 | First-admin bootstrap | `SUPER_ADMIN_BOOTSTRAP_TOKEN` | Privileged bootstrap; not a routine setup check. |
 | Local admin seeding | `DEFAULT_ADMIN_EMAIL`, `DEFAULT_ADMIN_PASSWORD`, `DEFAULT_ADMIN_NAME` | Development initialization only by default. |
 | Explicit seeding gates | `ALLOW_ADMIN_SEED_IN_PRODUCTION`, `ENABLE_DEMO_SEED` | Keep disabled for normal production operation. |

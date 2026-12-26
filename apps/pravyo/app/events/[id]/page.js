@@ -133,7 +133,7 @@ export async function generateMetadata({ params }) {
   const data = await getEventData(id);
   if (!data) return { title: "Event not found", robots: { index: false } };
   const title = data.event.title.replace(/\s+/g, " ").trim();
-  const description = pageDescription(data.event.description, `${title}: an event for school students in Nepal, held by ${data.organizerName}. See the date, who took part and the results.`);
+  const description = pageDescription(data.event.description, `${title}: an event for school students in Nepal${data.event.eventScope === "PLATFORM" ? `, held by ${data.organizerName}` : ""}. See the date, who took part and the results.`);
   const path = `/events/${id}`;
   return { title: pageTitle(title), description, alternates: { canonical: path }, openGraph: { title, description, url: path, siteName: "Praavyo", type: "website", images: ["/pravyo-og.png"] } };
 }

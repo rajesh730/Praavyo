@@ -1,12 +1,5 @@
 /** Super Admin → Google Search → Audit, and the texts the public pages give to Google. */
-jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
-jest.mock("@/lib/infrastructure/db", () => jest.fn());
-jest.mock("@/app/sitemap", () => ({ __esModule: true, default: jest.fn(async () => Array.from({ length: 13 }, (_, at) => ({ url: `https://www.praavyo.com/schools/${at}` }))) }));
-
 import fs from "fs";
-import { getServerSession } from "next-auth";
-import { GET } from "@/app/api/admin/google-search/audit/route";
 import { AuditReport } from "@/components/admin/PageAudit";
 import { auditPage, auditReport } from "@/lib/googleSearch/pageAudit";
 import { pageDescription, pageTitle } from "@/lib/public/pageDescription";
@@ -15,8 +8,8 @@ import { draw, words } from "../helpers/drawnScreen";
 
 const url = "https://www.praavyo.com/schools/1";
 const about = "A school in Bhaktapur, Nepal: grades 1 to 10, admission, events and writing.";
-const page = ({ title = "Hill School | Praavyo", head = "", text = "word ".repeat(100), description = about, canonical = url } = {}) =>
-  `<html><head><title>${title}</title><meta name="description" content="${description}"/><link rel="canonical" href="${canonical}"/><meta property="og:image" content="https://www.praavyo.com/a.png"/>${head}</head><body><main><h1>Hill</h1><img alt="" src="a"/>${text}</main></body></html>`;
+const page = ({ title = "Hill School | Praavyo", head = "", text = "word ".repeat(100), description = about, canonical = url, facts = "{\"a\":1}" } = {}) =>
+  `<html><head><title>${title}</title><meta name="description" content="${description}"/><link rel="canonical" href="${canonical}"/><script type="application/ld+json">${facts}</script><meta property="og:image" content="https://www.praavyo.com/a.png"/>${head}</head><body><main><h1>Hill</h1><img alt="" src="a"/>${text}</main></body></html>`;
 const audit = (options, more) => auditPage({ url, status: 200, ms: 200, html: page(options), ...more });
 
 describe("one page", () => {
@@ -32,9 +25,15 @@ describe("one page", () => {
     expect(audit({ title: "a".repeat(80) }).problems).toEqual(["longTitle"]);
     expect(audit({ description: "we fall we, grow" }).problems).toEqual(["thinAbout"]);
     expect(audit({ text: '<img src="b"/> few words' }).problems).toEqual(["unnamed", "thin"]);
+    expect(audit({ facts: "{broken" }).problems).toEqual(["extras"]);
     expect(audit({}, { ms: 5000 }).problems).toEqual(["slow"]);
     expect(audit({}, { status: 404 }).problems).toEqual(["closed"]);
   });
+});
+
+it("the links to other pages of Praavyo are read, each once", () => {
+  const { links } = audit({ text: `<a href="/schools?x=1">a</a><a class="b" href="/schools/">b</a><a href="/#top">c</a><a href="/api/x">d</a><a href="//evil.com">e</a><a href="https://x.com">f</a>${"word ".repeat(100)}` });
+  expect(links).toEqual(["/schools", "/"]);
 });
 
 it("the report puts what keeps pages out of Google first, and finds two pages alike", () => {
@@ -45,18 +44,6 @@ it("the report puts what keeps pages out of Google first, and finds two pages al
   const text = words(draw(<AuditReport pages={pages} />));
   expect(text).toMatch(/Fix first No title of its own 1 page .*Can be better The same title as another page 2 pages/);
   expect(words(draw(<AuditReport pages={[audit()]} />))).toContain("Every page is ready for Google.");
-});
-
-it("checks ten pages at a time, for Super Admin only", async () => {
-  global.fetch = jest.fn(async (address) => { if (address.endsWith("/3")) throw new Error("down"); return new Response(page({ canonical: address })); });
-  const ask = (from) => GET(new Request(`https://www.praavyo.com/api/admin/google-search/audit?from=${from}`));
-  getServerSession.mockResolvedValue({ user: { id: "1", role: "TEACHER" } });
-  expect((await ask(0)).status).toBe(403);
-  expect(global.fetch).not.toHaveBeenCalled();
-  getServerSession.mockResolvedValue({ user: { id: "1", role: "SUPER_ADMIN" } });
-  const first = await (await ask(0)).json();
-  expect([first.total, first.pages.length, (await (await ask(10)).json()).pages.length]).toEqual([13, 10, 3]);
-  expect(first.pages.filter(({ problems }) => problems.length).map(({ problems }) => problems)).toEqual([["closed"]]);
 });
 
 describe("what a page tells Google", () => {

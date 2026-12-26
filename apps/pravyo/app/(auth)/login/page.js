@@ -20,7 +20,7 @@ import { homeOfRole } from "@/lib/auth/roleHome";
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<FormLoading />}>
+    <Suspense fallback={<><h1 className="sr-only">Sign in</h1><FormLoading /></>}>
       <LoginContent />
     </Suspense>
   );

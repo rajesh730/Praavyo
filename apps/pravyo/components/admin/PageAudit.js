@@ -1,83 +1,58 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CircleCheck, RefreshCw } from "lucide-react";
+import { CircleCheck, CircleX } from "lucide-react";
 import { number } from "@/components/admin/PeriodChart";
+import { PageGroup, PageRow, Tile } from "@/components/admin/SearchParts";
 import AlertBanner from "@/components/ui/AlertBanner";
-import { sendJson } from "@/lib/client/sendJson";
+import useAnswer from "@/lib/client/useAnswer";
 import { auditReport } from "@/lib/googleSearch/pageAudit";
 import { pageName } from "@/lib/googleSearch/ranges";
 
-function Problem({ problem: { title, fix, first, pages } }) {
-  return (
-    <details className="card p-4 text-sm">
-      <summary className="cursor-pointer">
-        <span className="font-semibold text-ink">{title}</span>{" "}
-        <span className={`badge ${first ? "badge-danger" : "badge-warning"}`}>{number(pages.length)} {pages.length === 1 ? "page" : "pages"}</span>
-        <span className="mt-1 block text-body">{fix}</span>
-      </summary>
-      <ul className="m-0 mt-3 list-none divide-y divide-line border-t border-line p-0">
-        {pages.map(({ url, title: name, about }) => (
-          <li key={url} className="py-2">
-            <p className="break-words font-medium text-ink">{name || pageName(url)}</p>
-            <p className="break-all text-muted">{pageName(url)}</p>
-            {about && <p className="line-clamp-2 text-muted">{about}</p>}
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
-}
-
+/** `pages`: what auditPage says of each, with `alone`. */
 export function AuditReport({ pages }) {
   const { good, problems, passed, checks } = auditReport(pages);
   const parts = [["Fix first", problems.filter(({ first }) => first)], ["Can be better", problems.filter(({ first }) => !first)]];
   return (
     <div className="flex flex-col gap-4">
       <dl className="m-0 grid grid-cols-2 gap-3">
-        <div className="card p-4"><dt className="text-sm text-muted">Pages with nothing to fix</dt><dd className="m-0 text-2xl font-bold tabular-nums text-ink">{number(good)} of {number(pages.length)}</dd></div>
-        <div className="card p-4"><dt className="text-sm text-muted">Checks all pages pass</dt><dd className="m-0 text-2xl font-bold tabular-nums text-ink">{number(passed)} of {number(checks)}</dd></div>
+        <Tile name="Pages with nothing to fix" value={`${number(good)} of ${number(pages.length)}`} />
+        <Tile name="Checks all pages pass" value={`${number(passed)} of ${number(checks)}`} />
       </dl>
       {!problems.length && <p className="card flex items-center gap-2 p-4 text-sm font-medium text-ink"><CircleCheck size={20} className="shrink-0 text-success" aria-hidden /> Every page is ready for Google.</p>}
       {parts.map(([name, found]) => found.length > 0 && (
         <section key={name} className="space-y-3" aria-label={name}>
           <h2 className="text-base font-semibold text-ink">{name}</h2>
-          {found.map((problem) => <Problem key={problem.name} problem={problem} />)}
+          {found.map(({ name: problem, title, fix, first, pages: list }) => (
+            <PageGroup key={problem} title={title} tone={first ? "danger" : "warning"} text={fix} pages={list}>
+              {(page) => <PageRow key={page.url} url={page.url} title={page.title}>{page.about && <p className="line-clamp-2 text-muted">{page.about}</p>}</PageRow>}
+            </PageGroup>
+          ))}
         </section>
       ))}
     </div>
   );
 }
 
-/** Super Admin → Google Search → Audit: opens every public page and says what to improve. */
-export default function PageAudit() {
-  const [round, setRound] = useState(0);
-  const [{ pages, total, done, error }, setState] = useState({ pages: [], total: 0 });
-  useEffect(() => {
-    let live = true;
-    (async () => {
-      let found = [];
-      try {
-        for (let more = true; more && live;) {
-          const answer = await sendJson("GET", `/api/admin/google-search/audit?from=${found.length}`);
-          found = [...found, ...answer.pages];
-          more = answer.pages.length > 0 && found.length < answer.total;
-          if (live) setState({ pages: found, total: answer.total, done: !more });
-        }
-      } catch (reason) {
-        if (live) setState({ pages: found, total: found.length, error: reason.message });
-      }
-    })();
-    return () => { live = false; };
-  }, [round]);
-  const again = () => { setState({ pages: [], total: 0 }); setRound(round + 1); };
+export function SiteChecks({ checks, links }) {
   return (
-    <div className="space-y-4">
-      <h1 className="sr-only">Audit</h1>
-      {error && <AlertBanner type="error" message={error} />}
-      {!done && !error && <p className="card p-4 text-sm text-body" role="status">Checking the public pages{total > 0 && `: ${number(pages.length)} of ${number(total)}`}…</p>}
-      {done && <AuditReport pages={pages} />}
-      {(done || error) && <button type="button" className="btn btn-secondary" onClick={again}><RefreshCw size={16} aria-hidden /> Check again</button>}
-    </div>
+    <section className="space-y-3" aria-label="The whole site">
+      <h2 className="text-base font-semibold text-ink">The whole site</h2>
+      <ul className="card m-0 list-none divide-y divide-line p-0 text-sm">
+        {checks.map(({ name, ok, fix }) => (
+          <li key={name} className="flex items-start gap-3 p-4">
+            {ok ? <CircleCheck size={20} className="shrink-0 text-success" aria-label="Good" /> : <CircleX size={20} className="shrink-0 text-danger" aria-label="Not good" />}
+            <span className="min-w-0"><span className="font-medium text-ink">{name}</span>{!ok && <span className="block text-body">{fix}</span>}</span>
+          </li>
+        ))}
+        {links.map(({ link, from }) => <li key={link} className="p-4"><p className="break-all font-medium text-danger">{link}</p><p className="break-all text-muted">On {from.map(pageName).join(", ")}</p></li>)}
+      </ul>
+    </section>
   );
+}
+
+/** Asked when the pages are read, because it follows the links found on them. */
+export function LiveSiteChecks() {
+  const { answer, error } = useAnswer("/api/admin/google-search/site");
+  if (error) return <AlertBanner type="error" message={error} />;
+  return answer ? <SiteChecks {...answer} /> : <p className="card p-4 text-sm text-body" role="status">Checking the whole site…</p>;
 }

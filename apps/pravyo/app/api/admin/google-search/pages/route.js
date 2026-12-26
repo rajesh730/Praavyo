@@ -1,23 +1,20 @@
 import sitemap from "@/app/sitemap";
 import { defineRoute } from "@/lib/infrastructure/routeHandler";
-import { validationError } from "@/lib/infrastructure/apiResponse";
-import { openLink } from "@/lib/googleSearch/googleLink";
-import { pageInGoogle } from "@/lib/googleSearch/searchNumbers";
+import { checkPage, searchPages } from "@/lib/googleSearch/searchPages";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 30;
+export const maxDuration = 40;
 
-/** Super Admin. GET: every page of the sitemap. GET ?page=<address>: whether Google has that one. */
+const urls = async () => (await sitemap()).map(({ url }) => url);
+
+/** Super Admin. GET: every public page with its last check. */
 export const GET = defineRoute(
-  { roles: ["SUPER_ADMIN"], errorMessage: "Could not ask Google about the pages." },
-  async ({ request }) => {
-    const page = new URL(request.url).searchParams.get("page");
-    if (!page) {
-      const { state } = await openLink();
-      return Response.json(state ? { state } : { state: "ready", pages: (await sitemap()).map(({ url }) => url) });
-    }
-    const site = new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://www.praavyo.com");
-    if (!URL.canParse(page) || new URL(page).origin !== site.origin) return validationError("Choose a page of Praavyo.");
-    return Response.json(await pageInGoogle(page));
-  }
+  { roles: ["SUPER_ADMIN"], errorMessage: "Could not load the pages." },
+  async () => Response.json(await searchPages(await urls()))
+);
+
+/** Super Admin. POST { url }: checks one page now, here and at Google. */
+export const POST = defineRoute(
+  { roles: ["SUPER_ADMIN"], errorMessage: "Could not check the page." },
+  async ({ request }) => Response.json(await checkPage((await request.json().catch(() => null))?.url, await urls()))
 );

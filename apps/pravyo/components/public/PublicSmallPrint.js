@@ -3,7 +3,7 @@
 import Link from "next/link";
 import useIsFramed from "@/lib/client/useIsFramed";
 
-const LINKS = [["Privacy", "/privacy"], ["Terms", "/terms"], ["Contact", "/contact"]];
+const LINKS = [["Privacy", "/privacy"], ["Terms", "/terms"], ["Contact", "/contact"], ["Get the app", "/install"]];
 
 /** Privacy, terms and contact. Not inside someone's own account: they would lead out of it. */
 export default function PublicSmallPrint({ className = "" }) {

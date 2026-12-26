@@ -9,6 +9,7 @@ import PublicSchoolList from "@/components/public/PublicSchoolList";
 import PublicTrainingCertificates from "@/components/public/PublicTrainingCertificates";
 import EmptyState from "@/components/shared/EmptyState";
 import { gradeRangeText } from "@/lib/academics/gradeRange";
+import { pageDescription, pageTitle } from "@/lib/public/pageDescription";
 import { plural } from "@/lib/shared/plural";
 import { getPublicTraining } from "@/lib/trainings/publicTrainings";
 
@@ -24,8 +25,8 @@ export async function generateMetadata({ params }) {
   if (!data) return { title: "Training" };
   return {
     alternates: { canonical: `/trainings/${id}` },
-    title: data.training.title,
-    description: data.training.description || `A Praavyo training — ${data.totals.schools} schools, ${data.totals.certificates} certificates.`,
+    title: pageTitle(data.training.title),
+    description: pageDescription(data.training.description, `${data.training.title}: a training by Praavyo for schools in Nepal. See what it teaches, who it is for and the schools that joined.`),
   };
 }
 

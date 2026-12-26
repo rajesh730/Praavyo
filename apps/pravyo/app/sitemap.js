@@ -1,8 +1,9 @@
 import connectDB from "@/lib/infrastructure/db";
-import Event from "@/models/Event";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import { getPublicOrganisations } from "@/lib/public/publicOrganisations";
+import { getPublicEventsHubData } from "@/lib/public/publicEventsHub";
+import { getPublicTrainings } from "@/lib/trainings/publicTrainings";
 import { PUBLIC_STUDENT } from "@/lib/public/publicStudent";
 import { publicWriting } from "@/lib/public/publicWritings";
 import Student from "@/models/Student";
@@ -42,14 +43,9 @@ export default async function sitemap() {
 
   await connectDB();
 
-  const [events, schoolProfiles, writings] = await Promise.all([
-    Event.find({
-      visibility: "PUBLIC",
-      status: "APPROVED",
-      lifecycleStatus: { $ne: "ARCHIVED" },
-    })
-      .select("_id updatedAt")
-      .lean(),
+  const [{ events }, schoolProfiles, writings] = await Promise.all([
+    // Only the events that the Events page shows to a visitor.
+    getPublicEventsHubData(),
     SchoolShowcaseProfile.find({ visibility: "PUBLIC" })
       .select("school updatedAt")
       .populate({ path: "school", match: { role: "SCHOOL_ADMIN", status: { $in: ["APPROVED", "SUBSCRIBED"] } }, select: "_id" })
@@ -62,8 +58,7 @@ export default async function sitemap() {
   ]);
 
   const eventRoutes = events.map((event) => ({
-    url: `${siteUrl}/events/${event._id}`,
-    lastModified: event.updatedAt || new Date(),
+    url: `${siteUrl}/events/${event.id}`,
     changeFrequency: "weekly",
     priority: 0.8,
   }));
@@ -95,6 +90,12 @@ export default async function sitemap() {
     priority: 0.8,
   }));
 
+  const trainingRoutes = (await getPublicTrainings()).map(({ id }) => ({
+    url: `${siteUrl}/trainings/${id}`,
+    changeFrequency: "weekly",
+    priority: 0.6,
+  }));
+
   const organisationRoutes = (await getPublicOrganisations()).map(({ id }) => ({
     url: `${siteUrl}/organisations/${id}`,
     changeFrequency: "weekly",
@@ -109,5 +110,6 @@ export default async function sitemap() {
     ...writingRoutes,
     ...portfolioRoutes,
     ...organisationRoutes,
+    ...trainingRoutes,
   ];
 }

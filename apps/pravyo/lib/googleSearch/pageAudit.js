@@ -11,6 +11,8 @@ export const PROBLEMS = {
   longTitle: { title: "Title too long", fix: "Google cuts it after about 60 letters. The most important words should come first." },
   thinAbout: { title: "Too little text under the title in Google", fix: "Write a longer introduction: one or two full sentences." },
   sameAbout: { title: "The same introduction as another page", fix: "Two pages begin with the same text. Check that one is not a copy of the other." },
+  alone: { title: "No other page links to it", fix: "Google finds a page more easily, and trusts it more, when other pages link to it." },
+  extras: { title: "No facts for Google", fix: "Praavyo has to add the facts that Google reads, such as the kind of page and its name." },
   heading: { title: "No main heading", fix: "Praavyo has to add a heading to these pages." },
   picture: { title: "No picture when the page is shared", fix: "Add a cover photo or a logo." },
   unnamed: { title: "Pictures without a description", fix: "Praavyo has to describe these pictures in words." },
@@ -26,9 +28,13 @@ const sameAddress = (one, other) => one.replace(/\/$/, "") === other.replace(/\/
 /** Forms and rules are short or plain on purpose. */
 const HAS_CONTENT = /^\/(schools|events|writings|organisations|students|trainings)\/./;
 
+/** The other pages of Praavyo that a page links to: "/schools". */
+const linksOf = (html) => [...new Set(tags(html, "a").map((tag) => attribute(tag, "href")).filter((href) => /^\/(?![/_]|api\/)/.test(href)).map((href) => href.replace(/[?#].*$/, "").replace(/(.)\/$/, "$1") || "/"))].slice(0, 100);
+const factsRead = (html) => [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].some(([, text]) => { try { return Boolean(JSON.parse(text)); } catch { return false; } });
+
 /** One page as a search engine receives it. */
 export function auditPage({ url, status, ms, html }) {
-  if (status !== 200) return { url, title: "", about: "", ms, problems: ["closed"] };
+  if (status !== 200) return { url, title: "", about: "", ms, links: [], problems: ["closed"] };
   const title = decode(html.match(/<title>([^<]*)/)?.[1] || "").trim();
   const about = meta(html, "description");
   const address = attribute(tags(html, "link").find((tag) => attribute(tag, "rel") === "canonical"), "href");
@@ -41,13 +47,14 @@ export function auditPage({ url, status, ms, html }) {
     untitled: !title || (title === "Praavyo"),
     longTitle: title.length > 70,
     thinAbout: about.length < 50,
+    extras: HAS_CONTENT.test(path) && !path.startsWith("/students/") && !path.startsWith("/trainings/") && !factsRead(html),
     heading: !/<h1\b/.test(body),
     picture: !meta(html, "og:image"),
     unnamed: tags(body, "img").some((tag) => !/\salt=/.test(tag)),
     thin: HAS_CONTENT.test(path) && words < 80,
     slow: ms > 3000,
   };
-  return { url, title: title.replace(/ \| Praavyo$/, ""), about, ms, problems: Object.keys(problems).filter((name) => problems[name]) };
+  return { url, title: title.replace(/ \| Praavyo$/, ""), about, ms, links: linksOf(body), problems: Object.keys(problems).filter((name) => problems[name]) };
 }
 
 /** Adds what only shows beside the other pages, and groups by problem: [{ name, first, title, fix, pages }]. */
@@ -59,6 +66,7 @@ export function auditReport(pages) {
     problems: [
       ...page.problems,
       ...(page.title && !page.problems.includes("untitled") && titles.get(page.title) > 1 ? ["sameTitle"] : []),
+      ...(page.alone ? ["alone"] : []),
       ...(page.about && abouts.get(page.about) > 1 ? ["sameAbout"] : []),
     ],
   }));

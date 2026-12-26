@@ -366,3 +366,12 @@ Status: verified locally with tests and sample data; not committed, deployed or 
 - Fonts are served by Praavyo (`app/fonts.css`, `app/fonts/`), not by Google Fonts, which held back the first screen by about 1.25 s.
 - Left for people: two long writing titles, two writings that begin with the same text, "Muncipality" in one school's place.
 - Unknown: the speed after deploy, and the Audit tab on the live site.
+
+## T-029 - Google Search dashboard - 2026-12-26
+
+- Five tabs: Overview (what to do), Performance, Pages (why Google does not have a page, `indexReasons.js`), Audit (15 checks a page, 7 for the whole site, links that lead nowhere) and Speed.
+- The last check of each page is kept in `SearchPage`, written only by `lib/googleSearch/searchPages.js`. A page is checked again after a day, or with Check again. `POST /pages` checks one page; `GET /site` checks the site. The old `/audit` route is gone.
+- Speed needs `PAGESPEED_API_KEY` in Vercel. The key stays on the server.
+- Google gives no program its lists of links, penalties, security warnings and removals: the Overview links to them.
+- Found and fixed with it: the sitemap listed four school events that the Events page does not show, and missed the trainings; nothing linked to `/install`; `/login` had no heading for a search engine; short training introductions.
+- Unknown: a real PageSpeed answer with a key (checked with a saved Lighthouse report), and saving on the live site.
