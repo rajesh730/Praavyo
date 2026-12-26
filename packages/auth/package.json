@@ -8,6 +8,7 @@
     "./*": "./*.js"
   },
   "dependencies": {
+    "@pravyo/core": "*",
     "@pravyo/db": "*",
     "@pravyo/platform": "*",
     "bcryptjs": "^3.0.3",

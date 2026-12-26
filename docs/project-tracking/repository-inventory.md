@@ -25,9 +25,9 @@ This inventory reads directory/file names only. It does not load environment fil
 | Public assets | 24 |
 | Repository controls | 8 |
 | Scripts and operational tools | 35 |
-| Tests and test support | 295 |
+| Tests and test support | 296 |
 | Workspace implementations and assets | 208 |
-| **Total** | **1847** |
+| **Total** | **1848** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -1484,7 +1484,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Tests and test support
 
-<details><summary>Show 295 paths</summary>
+<details><summary>Show 296 paths</summary>
 
 - [apps/pravyo/tests/api/academic-year-promote.route.test.js](../../apps/pravyo/tests/api/academic-year-promote.route.test.js)
 - [apps/pravyo/tests/api/admin-diagnostics.route.test.js](../../apps/pravyo/tests/api/admin-diagnostics.route.test.js)
@@ -1655,6 +1655,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/tests/lib/organizerIndicators.test.js](../../apps/pravyo/tests/lib/organizerIndicators.test.js)
 - [apps/pravyo/tests/lib/organizerReviews.test.js](../../apps/pravyo/tests/lib/organizerReviews.test.js)
 - [apps/pravyo/tests/lib/organizerScreens.test.js](../../apps/pravyo/tests/lib/organizerScreens.test.js)
+- [apps/pravyo/tests/lib/organizerSignIn.test.js](../../apps/pravyo/tests/lib/organizerSignIn.test.js)
 - [apps/pravyo/tests/lib/organizerTalent.test.js](../../apps/pravyo/tests/lib/organizerTalent.test.js)
 - [apps/pravyo/tests/lib/parentAccess.test.js](../../apps/pravyo/tests/lib/parentAccess.test.js)
 - [apps/pravyo/tests/lib/parentCredentials.test.js](../../apps/pravyo/tests/lib/parentCredentials.test.js)

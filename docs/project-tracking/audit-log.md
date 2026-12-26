@@ -302,3 +302,12 @@ Status: verified locally. Not committed, not released.
 - **Next (planned):** School of the month, Most improved and a certificate, once about 10 schools are active.
 - **Not verified:** the signed-in screens with a real login.
 
+
+## T-022 - Organisers could not sign in - 2026-12-26
+
+Status: verified locally with automated tests; not committed or deployed.
+
+- Cause: since commit 88db36d (2026-12-24) the `STARTING_PASSWORD` import in `packages/auth/authOptions.js` sat inside the opening comment. An organiser with the right password and no `mustChangePassword` flag got "STARTING_PASSWORD is not defined", shown as "Sign-in is temporarily unavailable". Other roles never reach that line.
+- Change: the import is with the other imports and the comment is restored. New test `apps/pravyo/tests/lib/organizerSignIn.test.js`, which fails without the fix.
+- Checked: all 2,329 web tests; eslint `no-undef` over packages, app, lib, components and models finds no other missing name. No account data was changed.
+- Unknown: a real organiser sign-in on the live site after deploy.

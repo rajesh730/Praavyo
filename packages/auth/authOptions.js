@@ -2,8 +2,7 @@
  * NextAuth configuration — the single source of truth for authentication.
  *
  * This lives in `lib/` rather than in the NextAuth route because ~108 modules
- * import { STARTING_PASSWORD } from "@pravyo/core/startingPassword";
-import `authOptions`, including `lib/authz.js`. With the config in
+ * import `authOptions`, including `lib/authz.js`. With the config in
  * `app/api/auth/[...nextauth]/route.js`, every one of those imports pointed a
  * lower layer at the delivery layer, inverting the dependency rule in
  * `docs/architecture/system-architecture.md`. The route now imports this and does nothing else.
@@ -15,6 +14,7 @@ import `authOptions`, including `lib/authz.js`. With the config in
  */
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
+import { STARTING_PASSWORD } from "@pravyo/core/startingPassword";
 import connectDB from "@pravyo/db";
 import User from "@pravyo/db/models/User";
 import Teacher from "@pravyo/db/models/Teacher";
