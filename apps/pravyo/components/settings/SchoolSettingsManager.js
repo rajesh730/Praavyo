@@ -17,6 +17,7 @@ import IemisSettingsPanel from "@/components/settings/IemisSettingsPanel";
 import SchoolMapField from "@/components/settings/SchoolMapField";
 import PermissionsSection from "@/components/notifications/PermissionsSection";
 import { askConfirm } from "@pravyo/ui/dialogs";
+import { EMAIL_LANGUAGES, emailLanguageOf } from "@/lib/schools/emailLanguage";
 import { parseGoogleMapEmbed } from "@/lib/location/googleMapEmbed";
 
 const defaultConfig = {
@@ -34,6 +35,7 @@ const defaultConfig = {
   principalName: "",
   website: "",
   establishedYear: "",
+  emailLanguage: "ne",
   grades: [],
 };
 
@@ -91,6 +93,7 @@ function buildSettingsPatch(current, saved) {
     "mapEmbedUrl",
     "website",
     "establishedYear",
+    "emailLanguage",
   ];
   // The IEMIS number is edited and saved in its own section
   // (IemisSettingsPanel), never through this form.
@@ -177,6 +180,7 @@ export default function SchoolSettingsManager() {
         principalName: identity.principalName || "",
         website: identity.website || "",
         establishedYear: identity.establishedYear || "",
+        emailLanguage: emailLanguageOf(identity.emailLanguage),
         grades: settingsConfig.grades || [],
       });
       setSavedConfig({
@@ -194,6 +198,7 @@ export default function SchoolSettingsManager() {
         principalName: identity.principalName || "",
         website: identity.website || "",
         establishedYear: identity.establishedYear || "",
+        emailLanguage: emailLanguageOf(identity.emailLanguage),
         grades: settingsConfig.grades || [],
       });
       setIsDirty(false);
@@ -592,6 +597,20 @@ export default function SchoolSettingsManager() {
                   onChange={handleChange}
                   className="input w-full"
                 />
+              </div>
+              <div>
+                <label htmlFor="emailLanguage" className="mb-2 block text-sm font-medium text-ink">
+                  Language of our emails
+                </label>
+                <select
+                  id="emailLanguage"
+                  name="emailLanguage"
+                  value={config.emailLanguage}
+                  onChange={handleChange}
+                  className="input w-full"
+                >
+                  {EMAIL_LANGUAGES.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+                </select>
               </div>
               <div>
                 <label className="mb-2 block text-sm font-medium text-ink">

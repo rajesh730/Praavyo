@@ -53,7 +53,8 @@ export function InstallPromptCapture() {
   return null;
 }
 
-export default function InstallAppButton({ className = '' }) {
+/** `buttonClassName` draws a normal button in a page, which has the iPhone steps written beside it. */
+export default function InstallAppButton({ className = '', buttonClassName = '' }) {
   const mode = useSyncExternalStore(subscribe, readMode, () => '');
   const [showHint, setShowHint] = useState(false);
   const wrapRef = useRef(null);
@@ -81,6 +82,10 @@ export default function InstallAppButton({ className = '' }) {
     // A prompt can only be used once, whatever the person chose.
     deferredPrompt = null;
     emit();
+  }
+
+  if (buttonClassName) {
+    return mode === 'prompt' ? <button type="button" onClick={install} className={buttonClassName}><Download aria-hidden="true" /> Install Praavyo</button> : null;
   }
 
   return (

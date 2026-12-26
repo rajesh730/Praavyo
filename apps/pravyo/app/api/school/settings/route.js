@@ -9,6 +9,7 @@ import TeacherMembership from "@pravyo/db/models/TeacherMembership";
 import { buildGradeLabels, resolveSchoolGrades } from "@/lib/academics/schoolGrades";
 import { checkSchoolIemis } from "@/lib/identity/iemisRegistry";
 import { recordSettingsAudit } from "@/lib/settings/settingsAudit";
+import { emailLanguageOf } from "@/lib/schools/emailLanguage";
 import { parseGoogleMapEmbed } from "@/lib/location/googleMapEmbed";
 import {
   errorResponse,
@@ -45,7 +46,7 @@ export async function GET() {
     await connectDB();
 
     const user = await User.findById(session.user.id).select(
-      "schoolName principalName principalPhone email schoolPhone schoolLocation schoolMapEmbedUrl website establishedYear schoolConfig"
+      "schoolName principalName principalPhone email schoolPhone schoolLocation schoolMapEmbedUrl website establishedYear emailLanguage schoolConfig"
     );
 
     if (!user) {
@@ -95,6 +96,7 @@ export async function GET() {
         mapEmbedUrl: user.schoolMapEmbedUrl || "",
         website: user.website || "",
         establishedYear: user.establishedYear || "",
+        emailLanguage: emailLanguageOf(user.emailLanguage),
       },
       config: {
         schoolCode: config.schoolCode || "",
@@ -135,7 +137,7 @@ export async function PUT(req) {
 
     const [existingUser, existingConfig] = await Promise.all([
       User.findById(session.user.id).select(
-        "schoolName principalName principalPhone email schoolPhone schoolLocation schoolMapEmbedUrl website establishedYear"
+        "schoolName principalName principalPhone email schoolPhone schoolLocation schoolMapEmbedUrl website establishedYear emailLanguage"
       ),
       SchoolConfig.findOne({ school: session.user.id }),
     ]);
@@ -186,6 +188,9 @@ export async function PUT(req) {
       if (!isValidWebsite(userUpdate.website)) {
         return validationError("Website must start with http:// or https://.");
       }
+    }
+    if (identity.emailLanguage !== undefined) {
+      userUpdate.emailLanguage = emailLanguageOf(identity.emailLanguage);
     }
     if (identity.establishedYear !== undefined) {
       const year = cleanText(identity.establishedYear);
@@ -261,6 +266,7 @@ export async function PUT(req) {
           mapEmbedUrl: existingUser?.schoolMapEmbedUrl || "",
           website: existingUser?.website || "",
           establishedYear: existingUser?.establishedYear || "",
+          emailLanguage: emailLanguageOf(existingUser?.emailLanguage),
         },
         config: {
           schoolCode: existingConfig?.schoolCode || "",
@@ -281,6 +287,7 @@ export async function PUT(req) {
           mapEmbedUrl: updatedUser?.schoolMapEmbedUrl || "",
           website: updatedUser?.website || "",
           establishedYear: updatedUser?.establishedYear || "",
+          emailLanguage: emailLanguageOf(updatedUser?.emailLanguage),
         },
         config: {
           schoolCode: config?.schoolCode || "",
@@ -309,6 +316,7 @@ export async function PUT(req) {
         mapEmbedUrl: updatedUser.schoolMapEmbedUrl || "",
         website: updatedUser.website || "",
         establishedYear: updatedUser.establishedYear || "",
+        emailLanguage: emailLanguageOf(updatedUser.emailLanguage),
       },
       config: {
         schoolCode: config?.schoolCode || "",

@@ -67,7 +67,7 @@ export async function PUT(req, { params }) {
             return NextResponse.json({ message: 'School not found' }, { status: 404 });
         }
 
-        const previous = await User.findOne({ _id: id, role: 'SCHOOL_ADMIN' }).select('status email schoolName schoolPhone').lean();
+        const previous = await User.findOne({ _id: id, role: 'SCHOOL_ADMIN' }).select('status email schoolName principalName schoolPhone emailLanguage').lean();
         if (!previous) {
             console.error("❌ School not found with ID:", id);
             return NextResponse.json({ message: 'School not found' }, { status: 404 });
@@ -91,7 +91,8 @@ export async function PUT(req, { params }) {
         const hadAccess = ['APPROVED', 'SUBSCRIBED'].includes(previous.status);
         const hasAccess = ['APPROVED', 'SUBSCRIBED'].includes(status);
         if (!hadAccess && hasAccess && previous.email) {
-            sendSchoolApprovalEmail(previous.email, previous.schoolName || 'Your school');
+            // Awaited: on Vercel, work left running after the answer may never finish.
+            await sendSchoolApprovalEmail(previous.email, { schoolName: previous.schoolName, principalName: previous.principalName, language: previous.emailLanguage });
         }
         if (!hadAccess && hasAccess) {
             await giveDefaultCurriculum(id, session.user.id);

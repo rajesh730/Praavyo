@@ -105,6 +105,11 @@ const UserSchema = new mongoose.Schema(
       enum: ["AD", "BS"],
       default: "BS",
     },
+    // The language Praavyo emails a school in. Not set means Nepali.
+    emailLanguage: {
+      type: String,
+      enum: ["ne", "en"],
+    },
     principalName: {
       type: String,
     },

@@ -328,3 +328,22 @@ Status: verified locally; not committed or deployed.
 
 - The owner uses only info@praavyo.com for now. It replaces contact@praavyo.com as the built-in support address (`InfoPageShell.js`: Contact, Privacy, Terms; `packages/platform/webPush.js`). `NEXT_PUBLIC_SUPPORT_EMAIL` still overrides it.
 - Unknown: whether mail from the live site goes out through Zoho; that needs the SMTP settings in Vercel and a redeploy.
+
+## T-025 - Welcome email for schools - 2026-12-26
+
+Status: verified locally; not committed or deployed.
+
+- New `lib/infrastructure/schoolWelcomeEmail.js`: the email a school gets when it is approved, with a plain-text copy. Emails now say Praavyo, not Pravyo.
+- The approval and registration routes wait for their email; before, Vercel could stop the send halfway.
+- Checked: all web tests, pictures at phone and computer size, one real test to info@praavyo.com through Zoho.
+- Not done: the schools approved before this have not been sent it; that waits for the owner's yes.
+- Later the same day: the email also has "Download the app" and links to the site. They need the new public page `/install` (steps for Android, iPhone and computer; an Install button where the browser allows it), which answers only after a deploy.
+
+## T-026 - School emails in Nepali or English - 2026-12-26
+
+Status: verified locally; not committed or deployed.
+
+- The welcome and "registration received" emails are written in Nepali unless the school chose English (`User.emailLanguage`; not set means Nepali). Both share one design in `lib/infrastructure/schoolWelcomeEmail.js`.
+- A school chooses "Language of our emails" when it registers and in Settings, School profile.
+- The link at the top of each email opens the same email in the other language at `/welcome?mail=welcome|received&lang=ne|en`. That page names no school and is not indexed.
+- Not done: no school has been sent it; that waits for the owner's yes. Other emails (password reset, notices) are still in English.

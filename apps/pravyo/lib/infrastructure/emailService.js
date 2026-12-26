@@ -1,5 +1,6 @@
 import { Resend } from 'resend';
 import nodemailer from 'nodemailer';
+import { schoolReceivedEmail, schoolWelcomeEmail } from './schoolWelcomeEmail.js';
 
 // Two transports are supported, tried in this order:
 //
@@ -69,13 +70,13 @@ function getFromAddress() {
  * Deliver one email through whichever transport is configured.
  * Resolves `{ success, messageId }` or `{ success, error }` — never throws.
  */
-async function deliver({ to, subject, html }) {
+async function deliver({ to, subject, html, text }) {
   const from = getFromAddress();
 
   try {
     const transport = getSmtpTransport();
     if (transport) {
-      const info = await transport.sendMail({ from, to, subject, html });
+      const info = await transport.sendMail({ from, to, subject, html, text });
       return { success: true, messageId: info.messageId };
     }
 
@@ -87,7 +88,7 @@ async function deliver({ to, subject, html }) {
       return { success: false, error: 'Email service not configured' };
     }
 
-    const response = await client.emails.send({ from, to, subject, html });
+    const response = await client.emails.send({ from, to, subject, html, text });
     if (response.error) {
       console.error('Resend API error:', response.error);
       return { success: false, error: response.error.message };
@@ -119,7 +120,7 @@ function logoBlock() {
     <div style="background-color:#ffffff;padding:24px 0 8px;text-align:center;">
       <a href="${SITE_URL}" style="text-decoration:none;border:0;">
         <img src="${SITE_URL}/pravyo-icon.png?v=2"
-             alt="Pravyo"
+             alt="Praavyo"
              width="56"
              height="56"
              style="display:inline-block;width:56px;height:56px;border:0;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;" />
@@ -239,7 +240,7 @@ function wrapEmailBody(title, bodyHtml) {
           <div class="content">${bodyHtml}</div>
           <div class="footer">
             <p>
-              This email was sent automatically by Pravyo. If you have questions,
+              This email was sent automatically by Praavyo. If you have questions,
               reply to this email or visit ${SITE_URL}/contact.
             </p>
           </div>
@@ -252,62 +253,15 @@ function wrapEmailBody(title, bodyHtml) {
 /**
  * Confirmation sent right after a school submits its registration.
  */
-export async function sendSchoolRegistrationReceivedEmail(email, schoolName) {
-  return deliver({
-    to: email,
-    subject: `Registration received - ${schoolName}`,
-    html: wrapEmailBody(
-      'Registration Received',
-      `
-        <p>Dear <strong>${schoolName}</strong> team,</p>
-        <p>
-          Thank you for registering on Pravyo. Your school account has been
-          created and is now <strong>waiting for review</strong> by our team.
-        </p>
-        <p>
-          You will receive another email as soon as your account is approved.
-          Review usually happens within 1-2 business days.
-        </p>
-        <p>
-          Best regards,<br />
-          <strong>The Pravyo Team</strong>
-        </p>
-      `
-    ),
-  });
+export async function sendSchoolRegistrationReceivedEmail(email, { schoolName, principalName, language } = {}) {
+  return deliver({ to: email, ...schoolReceivedEmail({ schoolName, principalName, language, siteUrl: SITE_URL }) });
 }
 
 /**
  * Welcome email sent when the super admin approves a school account.
  */
-export async function sendSchoolApprovalEmail(email, schoolName) {
-  return deliver({
-    to: email,
-    subject: `Your school is approved - welcome to Pravyo!`,
-    html: wrapEmailBody(
-      'Welcome to Pravyo',
-      `
-        <p>Dear <strong>${schoolName}</strong> team,</p>
-        <p>
-          Great news - your school account has been <strong>approved</strong>.
-          You now have full access to your school dashboard.
-        </p>
-        <p style="text-align:center;">
-          <a class="button" href="${SITE_URL}/login">Log in to your dashboard</a>
-        </p>
-        <p><strong>Suggested first steps:</strong></p>
-        <ul>
-          <li>Set up your public school profile (Showcase tab)</li>
-          <li>Register your students and teachers</li>
-          <li>Create your first school event or notice</li>
-        </ul>
-        <p>
-          Best regards,<br />
-          <strong>The Pravyo Team</strong>
-        </p>
-      `
-    ),
-  });
+export async function sendSchoolApprovalEmail(email, { schoolName, principalName, language } = {}) {
+  return deliver({ to: email, ...schoolWelcomeEmail({ schoolName, principalName, language, siteUrl: SITE_URL }) });
 }
 
 /**
@@ -318,7 +272,7 @@ export async function sendSchoolApprovalEmail(email, schoolName) {
  *
  *  - It sends a short summary plus a link, not the whole notice with its
  *    action buttons. Consent and acknowledgement must be recorded against an
- *    authenticated guardian in Pravyo, so the email deliberately cannot be
+ *    authenticated guardian in Praavyo, so the email deliberately cannot be
  *    "answered" — it drives the parent back to the app.
  *  - It never touches the NoticeReceipt. Sending an email is not the guardian
  *    reading the notice, and nothing here may set `openedAt`.
@@ -357,11 +311,11 @@ export async function sendNoticeEmail({
         ${
           requiresAction
             ? `<p style="color:#b42318;font-weight:bold;">
-                 This notice needs your response. Please open Pravyo to reply.
+                 This notice needs your response. Please open Praavyo to reply.
                </p>`
             : ""
         }
-        <p><a class="button" href="${noticeUrl}">Open in Pravyo</a></p>
+        <p><a class="button" href="${noticeUrl}">Open in Praavyo</a></p>
         <p style="font-size:13px;color:#666;">
           Signing in with your Parent ID and PIN keeps your child's information
           private. If you cannot sign in, please contact the school office.

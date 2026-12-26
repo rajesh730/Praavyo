@@ -8,6 +8,7 @@ import AlertBanner from "@/components/ui/AlertBanner";
 import { DistrictSelect, ProvinceSelect } from "@/components/location/NepalLocationFields";
 import { readJson } from "@/lib/client/readJson";
 import { provinceOfDistrict } from "@/lib/location/nepalLocations";
+import { EMAIL_LANGUAGES } from "@/lib/schools/emailLanguage";
 import { EMPTY_REGISTRATION, REGISTRATION_STEPS, registrationPayload, registrationProblems } from "@/lib/schools/schoolRegistration";
 
 function Field({ name, label, optional = false, problem, hint, wide = false, children }) {
@@ -54,7 +55,12 @@ export function RegistrationStep({ step, form, set, problems, disabled = false }
             {[5, 6, 7, 8, 9, 10].map((grade) => <option key={grade} value={grade}>Grade {grade}</option>)}
           </select>
         </Field>
-        {field("website", "Website", { type: "url", placeholder: "https://" }, { optional: true })}
+        <Field name="emailLanguage" label="Language of our emails">
+          <select {...box("emailLanguage")} value={form.emailLanguage} onChange={(event) => set({ emailLanguage: event.target.value })}>
+            {EMAIL_LANGUAGES.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+          </select>
+        </Field>
+        {field("website", "Website", { type: "url", placeholder: "https://" }, { optional: true, wide: true })}
       </>
     );
   }

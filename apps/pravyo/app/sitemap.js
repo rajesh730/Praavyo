@@ -26,6 +26,7 @@ export default async function sitemap() {
     "/privacy",
     "/terms",
     "/contact",
+    "/install",
   ].map((path) => ({
     url: `${siteUrl}${path}`,
     lastModified: new Date(),

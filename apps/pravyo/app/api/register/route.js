@@ -1,3 +1,4 @@
+import { emailLanguageOf } from "@/lib/schools/emailLanguage";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import connectDB from "@/lib/infrastructure/db";
@@ -49,6 +50,7 @@ export async function POST(req) {
       establishedYear,
       establishedYearCalendar = "AD",
       iemisNumber: submittedIemisNumber,
+      emailLanguage,
       schoolConfig: submittedSchoolConfig,
     } = await req.json();
 
@@ -151,6 +153,7 @@ export async function POST(req) {
       website,
       establishedYear,
       establishedYearCalendar,
+      emailLanguage: emailLanguageOf(emailLanguage),
       educationLevels,
       schoolConfig,
     });
@@ -167,9 +170,9 @@ export async function POST(req) {
       { upsert: true, new: true }
     );
 
-    // Fire-and-forget confirmation; failures are logged inside the helper
-    // and must not fail the registration itself.
-    sendSchoolRegistrationReceivedEmail(email, schoolName);
+    // Awaited, or Vercel may stop it halfway. It never throws, so a mail
+    // problem does not fail the registration itself.
+    await sendSchoolRegistrationReceivedEmail(email, { schoolName, principalName, language: emailLanguage });
 
     await recordActivity({
       action: "SCHOOL_REGISTERED",

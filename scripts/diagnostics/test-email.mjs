@@ -74,7 +74,7 @@ if (usingSmtp) {
 const { sendSchoolApprovalEmail } = await import("../../apps/pravyo/lib/infrastructure/emailService.js");
 
 console.log(`Sending the school-approval template to ${recipient} ...`);
-const result = await sendSchoolApprovalEmail(recipient, "Test School");
+const result = await sendSchoolApprovalEmail(recipient, { schoolName: "Test School" });
 
 if (result.success) {
   console.log("Sent. Message id:", result.messageId);
