@@ -129,7 +129,6 @@ function Steps({ current }) {
 }
 
 export function TrainingCard({ training, calendar, onRegister, onAttendance }) {
-  const nepali = calendar === "BS";
   const registration = training.registration;
   const status = registration?.status;
   const forTeachers = training.audience === "TEACHERS";
@@ -191,10 +190,10 @@ export function TrainingCard({ training, calendar, onRegister, onAttendance }) {
             <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
               {!forTeachers && <span>{gradeRangeText(training.grades) || "All grades"}</span>}
               {training.registrationDeadline && training.registrationOpen && !registration && (
-                <span className="inline-flex items-center gap-1"><CalendarDays aria-hidden /> Register by <span lang={nepali ? "ne" : undefined}>{formatDate(training.registrationDeadline, calendar)}</span></span>
+                <span className="inline-flex items-center gap-1"><CalendarDays aria-hidden /> Register by {formatDate(training.registrationDeadline, calendar)}</span>
               )}
               {registration?.trainingDate && status !== "REGISTERED" && (
-                <span className="inline-flex items-center gap-1"><CalendarDays aria-hidden /> Trained on <span lang={nepali ? "ne" : undefined}>{formatDate(registration.trainingDate, calendar)}</span></span>
+                <span className="inline-flex items-center gap-1"><CalendarDays aria-hidden /> Trained on {formatDate(registration.trainingDate, calendar)}</span>
               )}
             </div>
           </div>
@@ -464,7 +463,6 @@ function AttendanceForm({ trainingId, calendar, onClose }) {
   if (loading) return <Loading />;
   if (!training || !registration) return <Unavailable error={loadError || "Your school is not registered for this training."} onClose={onClose} />;
 
-  const nepali = calendar === "BS";
 
   return (
     <section className="card overflow-hidden">
@@ -481,7 +479,7 @@ function AttendanceForm({ trainingId, calendar, onClose }) {
           <StepTitle number={1} title="When was the training held?" hint={readOnly ? null : "The date printed on the certificates."} />
           <div className="pl-10">
             {readOnly ? (
-              <p className="text-sm font-semibold text-ink" lang={nepali ? "ne" : undefined}>{registration.trainingDate ? formatDate(registration.trainingDate, calendar) : "—"}</p>
+              <p className="text-sm font-semibold text-ink">{registration.trainingDate ? formatDate(registration.trainingDate, calendar) : "—"}</p>
             ) : (
               <div className="max-w-xs">
                 <DatePickerField value={trainingDay} onChange={setDay} calendar={calendar} max={isoOfDate(new Date())} placeholder="Choose the day" />

@@ -58,7 +58,7 @@ export function TrainingHead({ training, organizer = false, calendar, busy = "",
         </p>
         {status === "PENDING" && <p className="text-ink">Schools hear about it once Praavyo approves.</p>}
         {status === "REJECTED" && <p className="text-ink"><strong>Praavyo asks:</strong> {training.reviewReason || "Please check the details."}</p>}
-        {training.registrationDeadline && <p className="text-muted">Last day to register: <span lang={calendar === "BS" ? "ne" : undefined}>{formatDate(training.registrationDeadline, calendar)}</span></p>}
+        {training.registrationDeadline && <p className="text-muted">Last day to register: {formatDate(training.registrationDeadline, calendar)}</p>}
         {host.isOrganizer && <p className="text-muted">{facts(!organizer && `By ${host.name}`, `Schools: ${describeAudience(training.targeting || {})}`)}</p>}
         {training.description && <ExpandableStoryText text={training.description} limit={40} />}
       </div>
@@ -87,7 +87,7 @@ function SchoolLine({ row, training, calendar, busy, onAsk, onRemind }) {
               <span className={`badge badge-${tone}`}>{label}</span>
               {facts(plural(row.participantCount, personWord(training)), row.wholeGrades.length > 0 && `whole of ${gradeRangeText(row.wholeGrades)}`, marked && row.presentCount > 0 && `${row.presentCount} present`, marked && row.absentCount > 0 && `${row.absentCount} absent`)}
             </span>
-            {marked && row.trainingDate && <span className="mt-1 block">Trained on <span lang={calendar === "BS" ? "ne" : undefined}>{formatDate(row.trainingDate, calendar)}</span></span>}
+            {marked && row.trainingDate && <span className="mt-1 block">Trained on {formatDate(row.trainingDate, calendar)}</span>}
             {!marked && row.returnReason && <span className="mt-1 block text-ink"><strong>Sent back:</strong> {row.returnReason}</span>}
           </span>
           <ChevronDown className={`mt-1 shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />

@@ -16,11 +16,13 @@ import { buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity"
 /**
  * A student's profile photo.
  *
- * `photoUrl` is the approved photo. A new one waits in `photoRequest`, seen
- * only by the student and whoever approves it: the student's school, or
- * Praavyo when no school has them on its roster. Removing a photo never waits.
+ * `photoUrl` is the photo others may see. At a school a new one waits in
+ * `photoRequest`, seen only by the student and the school that approves it.
+ * Without a school it is on the profile at once (owner, 2026-12-26); Praavyo
+ * only decides photos sent before that. Removing a photo never waits.
  */
 const PAGE_SIZE = 24;
+const NO_APPROVAL = ["INDEPENDENT", ...LIFELONG_STATUSES];
 const MAX_AT_ONCE = 50;
 const urlOf = (assetId) => `/api/media/r2/${assetId}`;
 const assetIdIn = (url) => /^\/api\/media\/r2\/([a-f0-9]{24})$/i.exec(String(url || ""))?.[1] || null;
@@ -29,7 +31,7 @@ const assetIdIn = (url) => /^\/api\/media\/r2\/([a-f0-9]{24})$/i.exec(String(url
 export function waitingPhotosQuery(session) {
   const waiting = { "photoRequest.status": "PENDING", isDeleted: { $ne: true } };
   return session.user.role === "SUPER_ADMIN"
-    ? { ...waiting, status: { $in: ["INDEPENDENT", ...LIFELONG_STATUSES] } }
+    ? { ...waiting, status: { $in: NO_APPROVAL } }
     : { ...waiting, status: "ACTIVE", school: session.user.id };
 }
 
@@ -56,12 +58,18 @@ const removeFiles = async (student, ids) => {
   if (wanted.length) await deleteMediaAssets({ _id: { $in: wanted }, ownerStudent: student._id, purpose: "PROFILE_PHOTO" });
 };
 
-/** The student sends a photo they uploaded. It replaces one still waiting. */
+/** The student sends a photo they uploaded: for the school to approve, or without a school straight onto the profile. */
 export async function sendOwnPhoto(session, assetId) {
   if (!mongoose.isValidObjectId(assetId)) throw new APIError("Choose a photo first.", 400, "VALIDATION_ERROR");
   const student = await ownStudent(session);
   const asset = await MediaAsset.exists({ _id: assetId, ownerStudent: student._id, purpose: "PROFILE_PHOTO", status: "READY" });
   if (!asset || assetIdIn(student.photoUrl) === String(assetId)) throw new APIError("Choose the photo again.", 400, "VALIDATION_ERROR");
+  if (NO_APPROVAL.includes(student.status)) {
+    const photoUrl = urlOf(assetId);
+    await Student.updateOne({ _id: student._id }, { $set: { photoUrl }, $unset: { photoRequest: 1 } });
+    await removeFiles(student, [assetIdIn(student.photoUrl), student.photoRequest?.asset].filter((id) => id && String(id) !== String(assetId)));
+    return serializeOwnPhoto({ photoUrl });
+  }
   const photoRequest = { asset: assetId, status: "PENDING", reason: "", requestedAt: new Date() };
   await Student.updateOne({ _id: student._id }, { $set: { photoRequest } });
   if (String(student.photoRequest?.asset || "") !== String(assetId)) await removeFiles(student, [student.photoRequest?.asset]);

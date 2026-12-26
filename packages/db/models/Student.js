@@ -251,7 +251,7 @@ const StudentSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
-    // A new photo waiting for approval, or returned with a reason. Not set
+    // A new photo waiting for the school, or returned with a reason. Not set
     // when there is none (lib/students/studentPhotos.js).
     photoRequest: {
       type: new mongoose.Schema(

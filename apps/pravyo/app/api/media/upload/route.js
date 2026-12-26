@@ -15,7 +15,7 @@ const PURPOSES = {
   REPORT_CARD_IMAGE: { role: "SCHOOL_ADMIN", visibility: "PUBLIC", maxBytes: 800_000 },
   WRITING_IMAGE: { role: "STUDENT", visibility: "PRIVATE", maxBytes: 1_200_000 },
   PORTFOLIO_IMAGE: { role: "STUDENT_OR_TEACHER", visibility: "PRIVATE", maxBytes: 1_500_000 },
-  // Seen by others only after approval (lib/students/studentPhotos.js).
+  // At a school, seen by others only after approval (lib/students/studentPhotos.js).
   PROFILE_PHOTO: { role: "STUDENT", visibility: "PRIVATE", maxBytes: 400_000 },
   // School Gallery photos, served to the school's own website.
   GALLERY_IMAGE: { role: "SCHOOL_ADMIN", visibility: "PUBLIC", maxBytes: 1_200_000 },

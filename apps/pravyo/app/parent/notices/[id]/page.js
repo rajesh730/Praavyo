@@ -129,7 +129,7 @@ export default function ParentNoticeDetailPage() {
         </div>
 
         <div className="mt-3 flex items-start gap-3.5">
-          {notice.publishedAt && <DateTile value={notice.publishedAt} calendar={calendar} size="lg" />}
+          {notice.publishedAt && <DateTile value={notice.publishedAt} calendar={calendar} lang={t.locale} size="lg" />}
           <div className="min-w-0">
             <h1 className="break-words font-semibold leading-snug text-ink" lang={text.lang}>
               {text.title}

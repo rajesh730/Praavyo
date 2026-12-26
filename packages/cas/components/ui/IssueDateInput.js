@@ -11,21 +11,22 @@ function dayOf(value) {
   return parsed ? new Date(parsed.ad.getFullYear(), parsed.ad.getMonth(), parsed.ad.getDate(), 12) : null;
 }
 
-/** A stored issue date in words, in the viewer's calendar; '' when there is none. */
-export function issueDateWords(value, calendar) {
+/** A stored issue date in words, in the viewer's calendar and language; '' when there is none. */
+export function issueDateWords(value, calendar, lang = 'en') {
   const day = dayOf(value);
   if (!day) return '';
-  return normalizeCalendar(calendar) === 'BS' ? formatBsDate(day) : formatAdDate(day);
+  return normalizeCalendar(calendar) === 'BS' ? formatBsDate(day, { lang }) : formatAdDate(day);
 }
 
 /**
  * A B.S. issue date: typed as YYYY/MM/DD, or picked from the school's
- * calendar (fully Nepali under the BS setting, English under AD). Whichever
+ * calendar (in the viewer's calendar and language). Whichever
  * calendar is shown, the value stays numeric B.S. in ASCII digits, since that
  * is what the report card prints.
  */
 export default function IssueDateInput({ value, onChange, calendar, t, ...rest }) {
   const system = normalizeCalendar(calendar);
+  const lang = t('en', 'ne');
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
   const ad = dayOf(value);
@@ -45,7 +46,7 @@ export default function IssueDateInput({ value, onChange, calendar, t, ...rest }
   }, [open]);
 
   // Under the typed numbers, the date in words in the viewer's calendar.
-  const hint = issueDateWords(value, calendar);
+  const hint = issueDateWords(value, calendar, lang);
 
   return (
     <span ref={wrapRef} className="relative block">
@@ -70,7 +71,7 @@ export default function IssueDateInput({ value, onChange, calendar, t, ...rest }
           <FaCalendar aria-hidden className="h-4 w-4" />
         </button>
       </span>
-      {hint && <span className="mt-1 block text-xs text-muted" lang={system === 'BS' ? 'ne' : undefined}>{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-muted" lang={lang}>{hint}</span>}
 
       {open && (
         <span
@@ -81,6 +82,7 @@ export default function IssueDateInput({ value, onChange, calendar, t, ...rest }
           <NepaliCalendar
             value={selectedIso}
             calendar={system}
+            lang={lang}
             onChange={(iso) => {
               onChange(formatBsNumeric(dateOfIso(iso)));
               setOpen(false);

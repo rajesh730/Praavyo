@@ -10,7 +10,7 @@ import ExamRow, { PublishedBadge } from '../exams/ExamRow.js';
  * remembers the exam, so Mark Entry opens on it.
  */
 export default function InternalExamRow({ exam, calendar, pending, open, onToggle, onMarks, onEdit, onDelete, onUseCurrent, t }) {
-  const issued = issueDateWords(exam.issueDate, calendar);
+  const issued = issueDateWords(exam.issueDate, calendar, t('en', 'ne'));
   const older = exam.published ? ''
     : exam.pinned ? t('Still on the structure it was published with.', 'प्रकाशन हुँदाकै संरचनामा छ।')
       : exam.oldSplit ? t('Marks were entered on the earlier full marks.', 'अङ्क पहिलेकै पूर्णाङ्कमा भरिएको छ।') : '';

@@ -168,6 +168,76 @@ Status: verified locally. Not committed, not released.
 - **Not verified:** a real phone or computer install, and the deployed site. An installed app keeps its old pictures until it updates itself or is installed again. Other Android browsers, and Chrome on some low-resolution phones, still show their icon first.
 - **Next:** the owner's check.
 
+## T-009 - Certificates print and download like the screen - 2026-12-26
+
+Status: verified locally. Not committed, not released.
+- **Requested by:** owner, 2026-12-26: certificates are perfect on the screen but wrong when printed or downloaded. Every school, event, program and training certificate.
+- **Found:** the 8mm page margin of report cards pushed the A4 certificate onto a second page and cut it; paper colour and ribbon were lost; a phone printed it at screen size in a corner. The PDF had white notches at the corners, slightly smaller text and modest sharpness.
+- **Changed:** print rules in `cas.css`, a full-page margin rule in `CertificateViewport.js`, and `pdfDownload.js` (exact text sizes, 3x sharpness for certificates). Report card downloads use the same tool and also keep exact text sizes now. The screen is unchanged.
+- **Checked in a browser on Green Villege certificates:** event and training, from computer and phone width, with background printing off and on: one page each, same as the screen; three together give three pages.
+- **Not verified:** paper from a real printer, iPhone, a program certificate and the real bulk page (both need a sign-in), and a real report card (a sample sheet was used).
+- **Next:** the owner's check.
+
 ## Findings and follow-ups
 
 The current whole-project [gaps/backlog](risks-and-backlog.md) distinguishes missing evidence, confirmed documentation drift, and pre-existing work. No new runtime defect is asserted by the tracking tasks. Live settings, current browser journeys, hosted CI, recovery readiness, and costs remain unverified. Historical findings must be rechecked in affected source before becoming current defects.
+
+## T-010 - Every document on a complete A4 page - 2026-12-26
+
+Status: verified locally. Not committed, not released.
+- **Requested by:** owner, 2026-12-26: complete A4 size for everything, printed and downloaded. Every school.
+- **Changed:** report cards (CAS and Internal Exam) have one frame, 10mm from the paper edge, on screen, on paper and in the PDF; a phone makes the same PDF as a computer. Parent and teacher cards fill the page (1.5 times screen size). Portfolio and CV downloads are split into A4 pages (`packages/cas/lib/client/a4Pages.js`, `PortfolioSheet.js`) instead of one shrunken picture. The assisted parent view prints alone over as many pages as it needs. A child's summary uses the full width. When a card is printed, only the card is on the paper (`@page a4-full` in `cas.css`); outcome details, when opened, follow on their own pages.
+- **Checked in a browser** on a temporary page, since removed, with stored Green Villege CAS and Internal Exam cards and sample data for the rest: print and download, computer and phone width where both exist; page counts and sizes are right. One event certificate was rechecked.
+- **Not verified:** the real signed-in screens, paper from a real printer, iPhone. The notice follow-up list keeps the ordinary A4 page with an 8mm margin and was not opened.
+- **Next:** the owner's check.
+
+## T-011 - One organised page for an independent student - 2026-12-26
+
+Status: verified locally. Not committed, not released.
+- **Requested by:** owner, 2026-12-26: after a tap on an independent student, show their information in an organised way: writing, photos, profile photo, activities.
+- **Found:** the page existed, but its tabs were hidden while empty, so a new student showed only a few facts. A profile photo waiting for approval was not on it.
+- **Changed:** Super Admin > Independent Students > a student is one page with fixed parts: details with talents and About me, Photos, Writing, Events, Certificates, Portfolio, Recent activity. An empty part says so. Private writing and the portfolio of a private profile, with their pictures, are still never sent.
+- **Checked:** the real query (read-only) and sample data, at computer and phone width; route and screen tests.
+- **Second request, same day:** no Writing and Photos tabs above the list; two tabs only, Students and Schools to approach. Writing and photos appear on the student's page, where a waiting photo is approved or returned. 
+- **Third request, same day:** Praavyo no longer approves photos. A photo from a student without a school (independent, or left their school) is on the profile at once; a school still approves its own students' photos. The button, labels, red dot and Home reminder are gone. A photo sent before this keeps Approve and Return on the student's page; no live data was changed.
+- **Not verified:** a signed-in Super Admin session, so private photos were not seen loading.
+- **Next:** the owner's check.
+
+## T-012 - Daily Update for Super Admin - 2026-12-26
+
+Status: verified locally. Not committed, not released.
+- **Requested by:** owner, 2026-12-26, after approving a plan: visitors, signed in and not signed in, registrations and sign-ins each day, who is online; numbers only, no names; Super Admin left out.
+- **Changed:** Super Admin > Daily Update (`/admin/daily`, `lib/admin/dailyUpdate.js`): online now, each day compared with the day before, bars for 7 or 30 days, schools quiet for 7 days, unusually many failed sign-ins. Nepal days.
+- **Visits are new:** an open screen signals `POST /api/visit` at once and every 4 minutes while in sight; online means seen in the last 5 minutes. `SiteVisit` holds one row per device, account and school a day, deleted after 100 days. The device number is random and changes daily; no name or IP address. Not counted: Super Admin and the browsers they use while signed out, robots, and development servers. Before counting began a number shows as a dash, never 0.
+- **Privacy page:** visit counting added; the photo paragraph corrected (nobody approves photos of students without a school).
+- **Checked:** registration and sign-in counts against the live database (read-only), visit counts by running the real queries on sample rows, the screen at computer and phone width, route and screen tests.
+- **Not verified:** a real signal saved from a deployed site, and the signed-in Super Admin screen. Development servers do not count, so visits start only after release.
+- **Later, if the owner asks:** an evening notification with the numbers.
+
+## T-013 - Clean activity and sign-in lists - 2026-12-26
+
+Status: verified locally. Not committed, not released.
+- **Requested by:** owner, 2026-12-26: Activity & Sign-ins should look clean, organised and specific.
+- **Changed:** search and the main filters on one line, the others behind Filters (`folded` in `ListSearch.js`). Days show their date. A row has a picture of its area or account type (red when something was deleted, rejected, cancelled, blocked, unpublished or deactivated, or a sign-in failed), then what, who and when in columns. Logins and status codes moved from the sentence to the opened row. Sign-ins has one line per account and day, with up to 20 attempts inside (`lib/admin/signInLog.js`). The line of today's numbers was removed: Daily Update has them.
+- **Checked:** the grouping against the live database (read-only), the lists with sample rows at computer and phone width, screen tests. Stored records are unchanged.
+- **Not verified:** the signed-in Super Admin screen.
+
+## T-014 - Updates by day, week, month and year - 2026-12-26
+
+Status: verified locally. Not committed, not released. Replaces parts of T-012 and T-013, which were never released.
+- **Requested by:** owner, 2026-12-26: numbers and charts, a person never repeated but counted up, and daily, weekly, monthly and yearly updates.
+- **Changed:** Daily Update is now Updates (`/admin/updates`, `lib/admin/platformUpdate.js`) with four tabs: 30 days, 12 weeks, 12 months, 5 years, each compared with the one before. Activity and Sign-ins have a chart for the same periods and numbers by area or account type; a tap on a bar shows that period, so the From and To filters are gone. Last seen shows how long ago accounts were used. `lib/shared/periods.js` makes the periods: months and years follow the reader's calendar (Poush under BS), weeks begin on Sunday, days are Nepal days.
+- **Counted once:** a person is one line and one in the number for the whole period; the same action by the same person is one line with a count. Super Admin is left out of the numbers of Sign-ins and Last seen, but keeps a line in the lists.
+- **Visits:** to count a device once in a week or a year its random number now stays for one year (before: one day), and visits are kept 800 days, to compare two years. The privacy page says so.
+- **Checked:** both screens against the live database (read-only): the same people and sign-ins in all four periods; computer and phone width; screen, period and route tests.
+- **Not verified:** the signed-in Super Admin screens, and visits, which start only after release.
+
+## T-015 - Nepali by default for parents - 2026-12-26
+
+Status: verified locally. Not committed, not released.
+- **Requested by:** owner, 2026-12-26: English by default for everyone, Nepali by default for parents, for now.
+- **Found:** only the parent area has a language choice; the other screens are already English. Every parent account had `en` stored as a default nobody picked, and the sign-in page saved its own default at every sign-in.
+- **Changed:** `preferences.languageChosen` marks a language the parent tapped (sign-in page or Settings). Without it `parentLanguage()` gives Nepali, so existing parents change too; no live data was edited. Signing in without tapping a language keeps the earlier pick.
+- **Second request, same day:** the calendar and the language are separate. A BS date is written in the language of the screen: "Poush 11, 2083" in English, "पुस ११, २०८३" for a parent reading Nepali and in CAS set to Nepali. This replaces the 2026-11-06 rule that BS is always Nepali script. `packages/core/nepaliDate.js` takes `lang` ("en" by default). The setting now reads Nepali calendar / English calendar. The calendar itself, printed report cards and stored dates are unchanged.
+- **Checked:** all web and CAS tests, lint, the sign-in page and sample dates in both languages in a browser at phone width.
+- **Not verified:** a signed-in parent session.

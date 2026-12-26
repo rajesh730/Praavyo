@@ -12,7 +12,7 @@ import ExamRow, { PublishedBadge } from './ExamRow.js';
  */
 export default function CasExamRow({ exam, grade, calendar, themeCount, published, students, canEdit, pending, open, onToggle, onCurrent, onEdit, onDelete, onRestore, t }) {
   const archived = exam.status === 'ARCHIVED';
-  const issued = issueDateWords(exam.issueDate, calendar);
+  const issued = issueDateWords(exam.issueDate, calendar, t('en', 'ne'));
   const facts = [
     themeCount == null ? '' : themeCount
       ? t(`${themeCount} theme${themeCount === 1 ? '' : 's'} in ${grade}`, `${grade} मा ${themeCount} थिम`)

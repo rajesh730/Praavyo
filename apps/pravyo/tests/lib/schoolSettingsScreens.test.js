@@ -114,7 +114,7 @@ describe("the school's own website", () => {
       { _id: "1", name: "Our website", prefix: "pvk_", lastFour: "9f2a", lastUsedAt: "2026-12-20T09:00:00Z" },
       { _id: "2", name: "Old website", prefix: "pvk_", lastFour: "1111", revokedAt: "2026-12-01T00:00:00Z" },
     ]} onRevoke={nothing} />);
-    expect(words(html)).toMatch(/Our website.*Last used पुस ५, २०८३/);
+    expect(words(html)).toMatch(/Our website.*Last used Poush 5, 2083/);
     expect(words(html)).not.toContain("Old website");
     expect(actions(html)).toEqual([""]);
   });
@@ -122,8 +122,8 @@ describe("the school's own website", () => {
 
 describe("from one month to another", () => {
   it("names each month once, in the chosen calendar", () => {
-    expect(words(draw(<AppPeriod start="2026-12-20" end="2026-12-22" />))).toBe("पुस २०८३");
-    expect(words(draw(<AppPeriod start="2026-10-20" endWords="Present" />))).toBe("कात्तिक २०८३ – Present");
+    expect(words(draw(<AppPeriod start="2026-12-20" end="2026-12-22" />))).toBe("Poush 2083");
+    expect(words(draw(<AppPeriod start="2026-10-20" endWords="Present" />))).toBe("Kartik 2083 – Present");
     expect(draw(<AppPeriod />)).toBe("");
   });
 });
@@ -131,7 +131,7 @@ describe("from one month to another", () => {
 describe("how long ago", () => {
   it("falls back to a date in the chosen calendar", () => {
     const old = "2026-02-10T09:00:00Z";
-    expect(formatRelativeTime(old, "BS")).toMatch(/[०-९]/);
+    expect(formatRelativeTime(old, "BS")).toMatch(/^[A-Z][a-z]+ \d+, 20\d\d$/);
     expect(formatRelativeTime(old, "AD")).toMatch(/Feb/);
     expect(formatRelativeTime(new Date().toISOString(), "BS")).toBe("now");
   });

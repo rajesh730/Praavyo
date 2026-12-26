@@ -166,7 +166,7 @@ function BottomWave() {
       viewBox="0 0 600 280"
       preserveAspectRatio="none"
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[33%] w-full"
+      className="pointer-events-none absolute inset-x-0 -bottom-px z-0 h-[33%] w-full"
     >
       {/* navy band — steep rise only in the outer ~10%, flat ~88% across the middle */}
       <path

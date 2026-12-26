@@ -9,10 +9,11 @@ const route = (errorMessage, handler) => defineRoute({ roles: ["STUDENT"], error
 export const GET = route("Could not load your photo", async ({ session }) =>
   successResponse(200, "Loaded", { photo: await getOwnPhoto(session) }));
 
-/** POST { assetId }: send an uploaded PROFILE_PHOTO for approval. */
+/** POST { assetId }: use an uploaded PROFILE_PHOTO. At a school it waits for approval. */
 export const POST = route("Could not send your photo", async ({ request, session }) => {
   const body = await request.json().catch(() => null);
-  return successResponse(200, "Photo sent for approval.", { photo: await sendOwnPhoto(session, body?.assetId) });
+  const photo = await sendOwnPhoto(session, body?.assetId);
+  return successResponse(200, photo.request ? "Photo sent for approval." : "Photo saved.", { photo });
 });
 
 export const DELETE = route("Could not remove your photo", async ({ session }) =>

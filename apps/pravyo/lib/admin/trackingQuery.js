@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { PERIODS, addDays, lastSpans, periodKind } from "@/lib/shared/periods";
 
 /**
  * Shared query parsing for the Super Admin tracking APIs
@@ -9,29 +10,32 @@ export const PAGE_SIZE = 50;
 /** NPT is UTC+05:45 all year (no daylight saving). */
 const NPT_OFFSET = "+05:45";
 
-function validDay(value) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""));
-}
+/** The moment a Nepal day ("2026-12-26") begins. */
+export const startOfNepalDay = (day) => new Date(`${day}T00:00:00.000${NPT_OFFSET}`);
 
-/** createdAt filter from ?from=YYYY-MM-DD&to=YYYY-MM-DD, read as Nepal days. */
-export function dateRange(searchParams) {
-  const from = searchParams.get("from");
-  const to = searchParams.get("to");
-  const range = {};
-  if (validDay(from)) range.$gte = new Date(`${from}T00:00:00.000${NPT_OFFSET}`);
-  if (validDay(to)) range.$lte = new Date(`${to}T23:59:59.999${NPT_OFFSET}`);
-  return Object.keys(range).length ? range : null;
-}
+const spanBy = (value, spans, start) => ({
+  $switch: { branches: [...spans].reverse().map((span) => ({ case: { $gte: [value, start(span.start)] }, then: span.start })), default: null },
+});
+/** In an aggregation: the span (its start) a date field falls in. */
+export const spanOf = (field, spans) => spanBy(`$${field}`, spans, startOfNepalDay);
+/** The same for a visit, which keeps its Nepal day. */
+export const spanOfDay = (spans) => spanBy("$day", spans, (start) => start);
 
-/** Start of today in Nepal, as a Date. */
-export function startOfNepalToday() {
-  const day = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kathmandu",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-  return new Date(`${day}T00:00:00.000${NPT_OFFSET}`);
+/**
+ * The spans of a list with a chart, from ?period=day|week|month|year&calendar
+ * and &at= (the start of the chosen one; the running one without it), with the
+ * createdAt filters of the chosen one (`within`) and of the whole chart.
+ */
+export function chosenPeriod(searchParams, now = new Date()) {
+  const kind = periodKind(searchParams.get("period"));
+  const spans = lastSpans(kind, searchParams.get("calendar"), PERIODS[kind].count, now);
+  const span = spans.find(({ start }) => start === searchParams.get("at")) || spans.at(-1);
+  return {
+    kind,
+    spans,
+    within: { $gte: startOfNepalDay(span.start), $lt: startOfNepalDay(addDays(span.end, 1)) },
+    charted: { $gte: startOfNepalDay(spans[0].start) },
+  };
 }
 
 export function pageNumber(searchParams) {

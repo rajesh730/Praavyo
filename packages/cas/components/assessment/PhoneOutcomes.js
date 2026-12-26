@@ -147,6 +147,7 @@ function DateLine({ value, calendar, min, max, disabled, onChange, onClear, t })
         aria-label={t('Assessment date', 'मूल्याङ्कन मिति')}
         className={`flex min-h-11 items-center gap-2 text-left font-medium ${value ? 'text-body' : 'text-danger'}`}
         placeholder={t('Date missing', 'मिति छैन')}
+        lang={t('en', 'ne')}
         {...{ value, calendar, min, max, disabled, onChange }}
       />
       {!disabled && (

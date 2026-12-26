@@ -17,6 +17,11 @@ export function formatNepalDateTime(value, { weekday = true } = {}) {
   })} NPT`;
 }
 
+/** The day a moment falls on in Nepal, as "2026-12-26". */
+export function nepalDay(value = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(value));
+}
+
 /** "just now", "12 min ago", "3 hr ago", "5 days ago". Empty for a bad value. */
 export function formatTimeAgo(value, now = Date.now()) {
   const time = value ? new Date(value).getTime() : NaN;

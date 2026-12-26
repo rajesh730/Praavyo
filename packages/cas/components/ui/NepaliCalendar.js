@@ -19,9 +19,9 @@ import {
 /**
  * One month of the school's calendar, for picking a day.
  *
- * BS (the "Nepali" setting) is fully Nepali, the way a wall calendar reads:
- * बैशाख…चैत, आइत…शनि, Devanagari digits, with the matching English day in
- * the corner of each cell. AD is fully English, with the BS day in the corner.
+ * BS shows Baisakh…Chaitra, or with lang "ne" बैशाख…चैत, आइत…शनि and
+ * Devanagari digits, the way a wall calendar reads; the matching AD day is in
+ * the corner of each cell. AD has the BS day in the corner.
  * In both, Saturday — the weekly holiday — is red, today is ringed and the
  * chosen day is filled.
  *
@@ -55,7 +55,7 @@ function viewOf(iso, calendar) {
 }
 
 /** Cells for the month on view: each has its AD iso, main and corner numbers. */
-function monthOf(view, calendar) {
+function monthOf(view, calendar, nepali) {
   if (calendar === 'BS') {
     const layout = bsMonthLayout(view.year, view.month);
     if (!layout) return null;
@@ -63,7 +63,7 @@ function monthOf(view, calendar) {
       const day = index + 1;
       const ad = parseBsNumeric(`${view.year}/${pad(view.month + 1)}/${pad(day)}`)?.ad;
       const date = ad ? new Date(ad.getFullYear(), ad.getMonth(), ad.getDate(), 12) : null;
-      return date && { iso: isoOfDate(date), main: toNepaliDigits(day), corner: String(date.getDate()), weekday: date.getDay() };
+      return date && { iso: isoOfDate(date), main: nepali ? toNepaliDigits(day) : String(day), corner: String(date.getDate()), weekday: date.getDay() };
     }).filter(Boolean);
     const first = dateOfIso(cells[0]?.iso);
     const last = dateOfIso(cells.at(-1)?.iso);
@@ -74,7 +74,7 @@ function monthOf(view, calendar) {
         : `${AD_MONTHS_SHORT[first.getMonth()]}${first.getFullYear() === last.getFullYear() ? '' : ` ${first.getFullYear()}`} – ${AD_MONTHS_SHORT[last.getMonth()]} ${last.getFullYear()}`
       : '';
     return {
-      title: `${BS_MONTHS_NE[view.month]} ${toNepaliDigits(view.year)}`,
+      title: nepali ? `${BS_MONTHS_NE[view.month]} ${toNepaliDigits(view.year)}` : `${BS_MONTHS_EN[view.month]} ${view.year}`,
       subtitle: span,
       firstWeekday: layout.firstWeekday,
       cells,
@@ -103,11 +103,11 @@ function monthOf(view, calendar) {
   };
 }
 
-export default function NepaliCalendar({ value = '', onChange, calendar, min = '', max = '', yearsBack = 0, className = '' }) {
+export default function NepaliCalendar({ value = '', onChange, calendar, lang = 'en', min = '', max = '', yearsBack = 0, className = '' }) {
   const system = normalizeCalendar(calendar);
-  const nepali = system === 'BS';
+  const nepali = system === 'BS' && lang === 'ne';
   const [view, setView] = useState(() => viewOf(value, system));
-  const month = monthOf(view, system);
+  const month = monthOf(view, system, nepali);
   const today = isoOfDate(new Date());
   const todayDate = dateOfIso(today);
 
@@ -169,7 +169,7 @@ export default function NepaliCalendar({ value = '', onChange, calendar, min = '
             const isToday = cell.iso === today;
             const holiday = cell.weekday === 6;
             const disabled = outOfRange(cell.iso);
-            const label = `${formatWeekday(dateOfIso(cell.iso), system)}, ${formatDate(dateOfIso(cell.iso), system)}`;
+            const label = `${formatWeekday(dateOfIso(cell.iso), system, lang)}, ${formatDate(dateOfIso(cell.iso), system, { lang })}`;
             return (
               <button
                 key={cell.iso}
@@ -203,7 +203,7 @@ export default function NepaliCalendar({ value = '', onChange, calendar, min = '
 
       <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-2 text-xs">
         <span className="min-w-0 truncate text-muted">
-          {nepali ? 'आज' : 'Today'}: <span className="font-semibold text-ink">{formatWeekday(todayDate, system)}, {formatDate(todayDate, system)}</span>
+          {nepali ? 'आज' : 'Today'}: <span className="font-semibold text-ink">{formatWeekday(todayDate, system, lang)}, {formatDate(todayDate, system, { lang })}</span>
         </span>
         <button
           type="button"

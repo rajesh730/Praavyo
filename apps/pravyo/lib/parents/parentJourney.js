@@ -397,7 +397,7 @@ export function groupJourney(entries, groupBy = "YEAR") {
     let label;
     let subLabel = "";
     // YEAR groups carry their start year, so the screen can name the year in
-    // the parent's own calendar (BS "२०८३" / AD "2026").
+    // the parent's own calendar (BS "2083" / AD "2026").
     let yearStart = null;
 
     if (groupBy === "SCHOOL") {

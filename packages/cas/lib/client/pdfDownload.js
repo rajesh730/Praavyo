@@ -15,8 +15,27 @@ const A4 = { width: 210, height: 297 };
 const MESSAGE = 'pravyo-pdf';
 const TIMEOUT_MS = 180000;
 
-/** Build one PDF from `sheets` (one page each) and return it as a Blob. */
-export async function buildPdf(sheets) {
+/**
+ * html-to-image rounds every text size down, so lines wrap differently from the
+ * screen. Write the real sizes on the elements while the sheet is copied, and
+ * leave font-size out of what it copies itself. Returns the undo.
+ */
+export function holdTextSizes(node) {
+  const elements = [node, ...node.querySelectorAll('*')].filter((element) => element.style);
+  const sizes = elements.map((element) => window.getComputedStyle(element).fontSize);
+  const before = elements.map((element) => element.getAttribute('style'));
+  elements.forEach((element, index) => element.style.setProperty('font-size', sizes[index], 'important'));
+  return () => elements.forEach((element, index) => {
+    if (before[index] === null) element.removeAttribute('style');
+    else element.setAttribute('style', before[index]);
+  });
+}
+
+/**
+ * Build one PDF from `sheets` (one page each) and return it as a Blob.
+ * `pixelRatio` is the sharpness: 2 is about 190 dots per inch, 3 is print quality.
+ */
+export async function buildPdf(sheets, { pixelRatio = 2 } = {}) {
   const nodes = [...sheets].filter(Boolean);
   if (!nodes.length) throw new Error('There is nothing to download.');
 
@@ -24,26 +43,42 @@ export async function buildPdf(sheets) {
   await document.fonts?.ready;
 
   const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
-  for (const [index, node] of nodes.entries()) {
-    // On a phone the sheet shrinks to the screen; lay it out at A4 to capture.
-    node.classList.add('pdf-capture');
-    const width = node.offsetWidth;
-    const height = node.offsetHeight;
-    const image = await toJpeg(node, {
-      quality: 0.92,
-      pixelRatio: 2,
-      backgroundColor: '#ffffff',
-      width,
-      height,
-      // Screen-only margin, shadow and fit-to-screen scaling are not part of the page.
-      style: { margin: '0', boxShadow: 'none', transform: 'none' },
-    }).finally(() => node.classList.remove('pdf-capture'));
+  // The library keeps the first list it gets, so every PDF passes the same one.
+  const includeStyleProperties = [...window.getComputedStyle(document.documentElement)].filter((name) => name !== 'font-size');
+  // Phones use a larger base text size; the same file must come out of every device.
+  const root = document.documentElement;
+  root.classList.add('pdf-root');
+  try {
+    for (const [index, node] of nodes.entries()) {
+      // On a phone the sheet shrinks to the screen; lay it out at A4 to capture.
+      node.classList.add('pdf-capture');
+      const width = node.offsetWidth;
+      const height = node.offsetHeight;
+      const releaseTextSizes = holdTextSizes(node);
+      const image = await toJpeg(node, {
+        quality: 0.92,
+        pixelRatio,
+        // Two logos may differ only after the "?" of their address.
+        includeQueryParams: true,
+        includeStyleProperties,
+        backgroundColor: '#ffffff',
+        width,
+        height,
+        // Screen-only margin, shadow and fit-to-screen scaling are not part of the page.
+        style: { margin: '0', boxShadow: 'none', transform: 'none' },
+      }).finally(() => {
+        releaseTextSizes();
+        node.classList.remove('pdf-capture');
+      });
 
-    if (index > 0) pdf.addPage('a4', 'portrait');
-    const scale = Math.min(A4.width / width, A4.height / height);
-    const w = width * scale;
-    const h = height * scale;
-    pdf.addImage(image, 'JPEG', (A4.width - w) / 2, 0, w, h);
+      if (index > 0) pdf.addPage('a4', 'portrait');
+      const scale = Math.min(A4.width / width, A4.height / height);
+      const w = width * scale;
+      const h = height * scale;
+      pdf.addImage(image, 'JPEG', (A4.width - w) / 2, 0, w, h);
+    }
+  } finally {
+    root.classList.remove('pdf-root');
   }
   return pdf.output('blob');
 }
@@ -60,8 +95,8 @@ export function saveBlob(blob, fileName) {
 }
 
 /** Save the sheets currently on this page as one PDF file. */
-export async function downloadSheets(sheets, fileName) {
-  saveBlob(await buildPdf(sheets), fileName);
+export async function downloadSheets(sheets, fileName, options) {
+  saveBlob(await buildPdf(sheets, options), fileName);
 }
 
 /**
@@ -111,11 +146,11 @@ export function downloadPdfFromPage(url) {
  * sheets and returns it to the screen that asked, or saves it directly when
  * the page was opened on its own.
  */
-export async function answerPdfRequest(sheets, fileName) {
+export async function answerPdfRequest(sheets, fileName, options) {
   const token = new URLSearchParams(window.location.search).get('pdfToken');
   const parent = window.parent !== window ? window.parent : null;
   try {
-    const blob = await buildPdf(sheets);
+    const blob = await buildPdf(sheets, options);
     if (parent && token) parent.postMessage({ type: MESSAGE, token, blob, fileName }, window.location.origin);
     else saveBlob(blob, fileName);
   } catch (error) {

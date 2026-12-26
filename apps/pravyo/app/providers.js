@@ -4,6 +4,7 @@ import { SessionProvider, useSession } from "next-auth/react";
 import { NotificationProvider } from "@/components/notifications/NotificationSystem";
 import { setRememberedStateOwner } from "@pravyo/ui/rememberedState";
 import { DashboardLinkProvider } from "@/components/dashboard/DashboardLinkProvider";
+import VisitSignal from "@/components/shared/VisitSignal";
 import DialogHost from "@/components/ui/DialogHost";
 
 /**
@@ -33,6 +34,7 @@ export function Providers({ children }) {
   return (
     <SessionProvider refetchInterval={600} refetchOnWindowFocus={false}>
       <RememberedStateOwner />
+      <VisitSignal />
       <NotificationProvider>
         <DashboardLinkProvider>{children}</DashboardLinkProvider>
         <DialogHost />

@@ -213,7 +213,9 @@ async function verifyCredentials(credentials) {
 
       const result = credentials.cardToken
         ? // A scanned card printed under the old activation flow.
-          await verifyParentCardToken(credentials.cardToken)
+          await verifyParentCardToken(credentials.cardToken, {
+            language: credentials.language,
+          })
         : await verifyParentId(credentials.parentId, {
             language: credentials.language,
           });
@@ -276,9 +278,12 @@ async function verifyCredentials(credentials) {
     }
 
     // Fire-and-forget: a failed timestamp write must never block a login.
+    const pickedLanguage = ["en", "ne"].includes(credentials.language)
+      ? { "preferences.language": credentials.language, "preferences.languageChosen": true }
+      : {};
     Parent.updateOne(
       { _id: parent._id },
-      { $set: { lastLoginAt: new Date() } }
+      { $set: { lastLoginAt: new Date(), ...pickedLanguage } }
     ).catch(() => {});
 
     return {

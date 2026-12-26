@@ -53,7 +53,7 @@ export function formatParentDate(value, options = {}) {
 
   if (calendar === "BS") {
     // Reuse the platform's existing BS conversion — never re-derive it.
-    const nepali = formatNepaliDate(date, "BS");
+    const nepali = formatNepaliDate(date, "BS", { lang: locale });
     if (nepali) return nepali;
   }
 
@@ -93,7 +93,7 @@ export function formatRelativeShort(value, locale = "en", calendar = "AD") {
   if (seconds < 86400) return ne ? `${toNepaliDigits(Math.floor(seconds / 3600))} घण्टा` : `${Math.floor(seconds / 3600)}h`;
   if (seconds < 604800) return ne ? `${toNepaliDigits(Math.floor(seconds / 86400))} दिन` : `${Math.floor(seconds / 86400)}d`;
 
-  if (calendar === "BS") return formatNepaliDate(date, "BS", { withYear: false });
+  if (calendar === "BS") return formatNepaliDate(date, "BS", { withYear: false, lang: locale });
   return date.toLocaleDateString(ne ? "ne-NP" : "en-US", { day: "numeric", month: "short" });
 }
 

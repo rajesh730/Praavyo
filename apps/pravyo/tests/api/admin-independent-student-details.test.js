@@ -9,7 +9,9 @@ jest.mock("@/models/Student", () => ({ __esModule: true, default: { findOne: jes
 jest.mock("@/models/ParticipationRequest", () => ({ __esModule: true, default: { find: jest.fn() } }));
 jest.mock("@/models/SchoolMagazineArticle", () => ({ __esModule: true, default: { countDocuments: jest.fn(async () => 2), find: jest.fn() } }));
 jest.mock("@pravyo/db/models/PortfolioEntry", () => ({ __esModule: true, default: { find: jest.fn() } }));
-jest.mock("@pravyo/db/models/SignInEvent", () => ({ __esModule: true, default: { findOne: jest.fn() } }));
+jest.mock("@pravyo/db/models/SignInEvent", () => ({ __esModule: true, default: { findOne: jest.fn(), find: jest.fn() } }));
+jest.mock("@pravyo/db/models/PlatformActivity", () => ({ __esModule: true, default: { find: jest.fn() } }));
+jest.mock("@pravyo/db/models/StudentTalentProfile", () => ({ __esModule: true, default: { findOne: jest.fn() } }));
 jest.mock("@/lib/portfolio/portfolioCertificates", () => ({
   listOwnCertificates: jest.fn(async () => [{ id: "c1", title: "Quiz – Winner", organisation: "Praavyo", date: null, url: "/certificates/c1" }]),
   attachCertificates: async (rows) => rows,
@@ -22,6 +24,8 @@ import ParticipationRequest from "@/models/ParticipationRequest";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
 import SignInEvent from "@pravyo/db/models/SignInEvent";
+import PlatformActivity from "@pravyo/db/models/PlatformActivity";
+import StudentTalentProfile from "@pravyo/db/models/StudentTalentProfile";
 import { GET } from "@/app/api/admin/independent-students/[id]/route";
 import { GET as listWriting } from "@/app/api/admin/student-writing/route";
 import { StudentView } from "@/components/admin/IndependentStudentDetails";
@@ -40,6 +44,10 @@ beforeEach(() => {
   ]));
   PortfolioEntry.find.mockReturnValue(mockRows([]));
   SignInEvent.findOne.mockReturnValue(mockRows({ createdAt: "2026-12-22" }));
+  SignInEvent.find.mockReturnValue(mockRows([{ _id: "s1", success: true, device: "Chrome", createdAt: "2026-12-22" }]));
+  PlatformActivity.find.mockReturnValue(mockRows([{ _id: "a1", summary: "Sita Rai joined", actor: { role: "STUDENT" }, createdAt: "2026-12-20" }]));
+  StudentTalentProfile.findOne.mockReturnValue(mockRows({ categories: [{ category: "Music", item: "Singing" }] }));
+  SchoolMagazineArticle.find.mockReturnValue(mockRows([]));
 });
 
 it.each(["SCHOOL_ADMIN", "TEACHER", "STUDENT", "ORGANIZER", "PARENT"])("is closed to %s", async (role) => {
@@ -58,6 +66,18 @@ it("gives the details, without a password or anything the student keeps private"
   expect(text).not.toContain("secret-hash");
   expect(PortfolioEntry.find).not.toHaveBeenCalled();
   expect(SchoolMagazineArticle.countDocuments.mock.calls[0][0]).toMatchObject({ authorStudent: ID, status: "APPROVED" });
+});
+
+it("gives the photos, talents and activity, newest first", async () => {
+  Student.findOne.mockReturnValue(mockRows({ _id: ID, name: "Sita Rai", status: "INDEPENDENT", photoUrl: "/api/media/r2/now", photoRequest: { asset: "new", status: "PENDING" }, publicProfile: { visibility: "PUBLIC" } }));
+  SchoolMagazineArticle.find.mockReturnValue(mockRows([{ title: "The river", coverImage: { url: "/cover" } }]));
+  PortfolioEntry.find.mockReturnValue(mockRows([{ _id: "p1", kind: "AWARD", title: "Best speaker", media: ["pic"] }]));
+  const { data } = (await (await open()).json());
+  expect(data.photos.map(({ url, state }) => [url, state])).toEqual([["/api/media/r2/now", undefined], ["/api/media/r2/new", "PENDING"], ["/cover", undefined], ["/api/media/r2/pic", undefined]]);
+  expect(data.talents).toEqual(["Singing"]);
+  expect(data.activity.map(({ what }) => what)).toEqual(["Signed in", "Sita Rai joined"]);
+  // Only covers of public writing: private pieces stay the student's own.
+  expect(SchoolMagazineArticle.find.mock.calls[0][0]).toMatchObject({ authorStudent: ID, school: null, status: "APPROVED" });
 });
 
 it("shows the portfolio of a public profile", async () => {
@@ -81,16 +101,16 @@ it("lists one student's public writing only", async () => {
   expect((await listWriting(new Request("http://localhost/api?student=x"))).status).toBe(404);
 });
 
-it("draws every tab", async () => {
+it("draws every part", async () => {
   const { data } = await (await open()).json();
-  const draw = (tab, extra) => renderToStaticMarkup(<StudentView student={{ ...data, ...extra }} tab={tab} setTab={() => {}} onDone={() => {}} />);
-  expect(draw("ALL")).toContain('href="tel:9841000000"');
-  expect(draw("ALL")).not.toContain("Student&#x27;s phone");
-  expect(draw("events")).toContain("Joined");
-  expect(draw("certificates")).toContain('href="/certificates/c1"');
-  // The portfolio of a private profile is not there at all; the page says the profile is private.
-  expect(draw("ALL")).toContain("Private profile");
-  expect(draw("ALL")).not.toContain("Portfolio");
-  expect(draw("portfolio", { portfolio: [{ id: "p", kind: "Scout camp", title: "Camp 2026", verified: true }] })).toContain("Scout camp");
-  expect(draw("ALL", { status: "BLOCKED", blockReason: "spam" })).toContain("Unblock");
+  const draw = (extra) => renderToStaticMarkup(<StudentView student={{ ...data, writingCount: 0, ...extra }} onDone={() => {}} />);
+  const html = draw();
+  expect(html).toContain('href="tel:9841000000"');
+  expect(html).not.toContain("Student&#x27;s phone");
+  expect(html).toContain("Joined");
+  expect(html).toContain('href="/certificates/c1"');
+  expect(html).toContain("Private profile");
+  expect(html).toContain("Not shown while the profile is private");
+  expect(draw({ portfolio: [{ id: "p", kind: "Scout camp", title: "Camp 2026", skills: ["Knots"], verified: true }] })).toContain("Skills: Knots");
+  expect(draw({ status: "BLOCKED", blockReason: "spam" })).toContain("Unblock");
 });

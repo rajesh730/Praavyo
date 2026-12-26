@@ -13,7 +13,7 @@
   --card-shadow: none; --warning: #b45309; --warning-soft: #fff6e6; --success: #17803d; --success-soft: #ecfaf1;
 }
 .cas-ne, [lang="ne"] { font-family: "Noto Sans Devanagari", var(--font-sans); line-height: 1.75; }
-.cas-a4 { width: 210mm; min-height: 297mm; margin: 0 auto 1.5rem; border: 1px solid #d8dee8; background: #fff; padding: 14mm; color: #172033; box-shadow: var(--shadow-card); }
+.cas-a4 { width: 210mm; min-height: 297mm; margin: 0 auto 1.5rem; border: 1px solid #d8dee8; background: #fff; padding: 10mm; color: #172033; box-shadow: var(--shadow-card); }
 .cas-a4.cas-a4-fit { display: flex; flex-direction: column; }
 .cas-a4-foot { margin-top: auto; }
 .cas-marksheet-exam-title { border-block: 1px solid #94a3b8; background: #f5f8fb; }
@@ -45,10 +45,18 @@
 .cas-avoid-break { break-inside: avoid; }
 @media (max-width: 639px) { .cas-a4 { width: 100%; min-height: 0; padding: 1rem; } }
 /* Parent/student result view: keep the true A4 sheet; A4Viewport shrinks it. */
-.cas-a4-scale .cas-a4, .cas-a4-scale .cas-a4.cas-a4 { width: 210mm; min-height: 297mm; padding: 14mm; margin-bottom: 0; }
+.cas-a4-scale .cas-a4, .cas-a4-scale .cas-a4.cas-a4 { width: 210mm; min-height: 297mm; padding: 10mm; margin-bottom: 0; }
 .cas-a4-scale .cas-a4 + .cas-a4 { margin-top: 1.5rem; }
 /* Held at A4 while a sheet is drawn into a downloaded PDF, even on a phone. */
-.cas-a4.pdf-capture { width: 210mm; min-height: 297mm; }
+.cas-a4.pdf-capture { width: 210mm !important; min-height: 297mm !important; border: 0 !important; border-radius: 0 !important; padding: 10mm !important; }
+/* One downloaded page of a longer document (packages/cas/lib/client/a4Pages.js). */
+.a4-pages { position: fixed; left: -12000px; top: 0; }
+.a4-flow { width: 210mm; height: 297mm; overflow: hidden; background: #fff; padding: 14mm; color: var(--color-ink); }
+.a4-flow > :first-child { margin-top: 0 !important; }
+/* On paper and in a PDF a certificate fills the page, so its corners are square. */
+html.pdf-root { font-size: 16px !important; transition: none !important; }
+.pdf-capture, .pdf-capture * { transition: none !important; }
+.pdf-capture .certificate-sheet { border-radius: 0 !important; box-shadow: none !important; }
 
 /* ------------------------------------------------------- level chips */
 :root { --cas-level-4: #17803d; --cas-level-4-soft: #ecfaf1; --cas-level-3: #2b59c3; --cas-level-3-soft: #eef3fd; --cas-level-2: #b45309; --cas-level-2-soft: #fff6e6; --cas-level-1: #c2352b; --cas-level-1-soft: #fef2f1; }
@@ -220,23 +228,44 @@
   .card-page { min-height: 0; background: #fff; padding: 0; }
   .card-sheet > * { break-after: page; break-inside: avoid; margin-top: 0; }
   .card-sheet > *:last-child { break-after: auto; }
+  /* Ordinary pages (lists, summaries) keep a margin. A report card or access
+     card is a whole A4 page: no page margin, nothing else on the paper, and no
+     spacing from the screen around it that would push it onto a second page. */
   @page { size: A4 portrait; margin: 8mm; }
+  @page a4-full { size: A4 portrait; margin: 0; }
+  @page a4-margin { size: A4 portrait; margin: 10mm; }
+  .a4-after { page: a4-margin; } /* what follows a report card, on its own page */
+  body:has(.cas-a4, .a4-card) { page: a4-full; min-height: 0 !important; margin: 0 !important; padding: 0 !important; }
+  body :has(.cas-a4, .a4-card) { display: block !important; position: static !important; width: auto !important; min-width: 0 !important; max-width: none !important; height: auto !important; min-height: 0 !important; margin: 0 !important; border: 0 !important; padding: 0 !important; overflow: visible !important; transform: none !important; }
+  body:has(.cas-a4, .a4-card) > :not(.cas-a4, .a4-card, .a4-after, :has(.cas-a4, .a4-card)),
+  body :has(.cas-a4, .a4-card) > :not(.cas-a4, .a4-card, .a4-after, :has(.cas-a4, .a4-card)) { display: none !important; }
+  /* An access card fills the page: drawn at 1.5 times its screen size, 10mm from each edge. */
+  .a4-card { zoom: 1.5; display: flex !important; width: calc(190mm / 1.5) !important; max-width: none !important; height: calc(276.5mm / 1.5) !important; flex-direction: column; justify-content: space-between; margin: calc(10mm / 1.5) auto 0 !important; box-shadow: none !important; }
+  /* A full-screen dialog that is printed prints alone, over as many pages as it needs. */
+  body:has(> .print-alone) > :not(.print-alone) { display: none !important; }
+  .print-alone { position: static !important; overflow: visible !important; }
+  .print-alone > div { max-width: none !important; padding: 0 !important; }
   body { background: #fff !important; }
   .cas-print-hide, .cas-print-hide * { display: none !important; }
   .cas-print-flush { margin-left: 0 !important; }
   .cas-print-flush main > div { max-width: none; padding: 0; }
   .cas-a4-scale { height: auto !important; overflow: visible !important; }
   .cas-a4-scale-inner { position: static !important; width: auto !important; transform: none !important; }
-  .cas-a4 { width: auto; min-height: 0; margin: 0; border: 0; box-shadow: none; padding: 0; break-after: page; }
+  /* 1122px is A4 without the half pixel that would start another page. */
+  .cas-a4, .cas-a4-scale .cas-a4.cas-a4 { width: 210mm; min-height: 1122px; margin: 0; border: 0; border-radius: 0; box-shadow: none; padding: 10mm; break-after: page; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .cas-a4:last-child { break-after: auto; }
-  .cas-a4.cas-a4-fit { display: flex; min-height: 281mm; height: 281mm; flex-direction: column; padding: 3.5mm 4mm; break-inside: avoid; }
   .cas-a4.cas-a4-fit .cas-a4-foot { margin-top: auto; }
-  .cas-a4-scale .cas-a4, .cas-a4-scale .cas-a4.cas-a4 { width: auto; min-height: 0; margin: 0; padding: 0; }
-  .cas-a4-scale .cas-a4.cas-a4-fit { min-height: 281mm; height: 281mm; padding: 3.5mm 4mm; }
   .cas-a4-scale .cas-a4 + .cas-a4 { margin-top: 0; }
   .cas-book-scroll, .cas-result-card-sheet { overflow: visible; }
   .cas-book-table { min-width: 0; font-size: 9pt; }
   .cas-book-actions { display: none; }
   .cas-book-table tr, .cas-a4 tr { break-inside: avoid; }
   .no-print { display: none !important; }
+  /* One certificate is one full A4 page, whatever the screen it is printed from.
+     CertificateViewport takes the page margin away; 1122px is A4 without the half
+     pixel that would start a second page. Colours print even when the browser's
+     "Background graphics" is off. */
+  .certificate-viewport { width: 794px !important; max-width: none !important; height: 1122px !important; margin: 0 !important; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .certificate-viewport-inner { transform: none !important; }
+  .certificate-print-page + .certificate-print-page { break-before: page; }
 }

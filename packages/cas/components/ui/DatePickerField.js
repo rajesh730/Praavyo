@@ -11,7 +11,7 @@ import NepaliCalendar, { dateOfIso } from './NepaliCalendar.js';
  *
  * The value is an AD day, "YYYY-MM-DD" — what <input type="date"> gives — so
  * it saves exactly as before; only what the person sees follows their AD/BS
- * setting: "शुक्रबार, कात्तिक २०, २०८३" or "Friday, Nov 6, 2026".
+ * setting: "Friday, Kartik 20, 2083" or "Friday, Nov 6, 2026".
  *
  * `className` gives it another look, for a line of text or a table cell; then
  * it shows the date alone, which can be changed but not emptied.
@@ -20,6 +20,7 @@ export default function DatePickerField({
   value = '',
   onChange,
   calendar,
+  lang = 'en',
   min = '',
   max = '',
   yearsBack = 0,
@@ -32,7 +33,7 @@ export default function DatePickerField({
   className = '',
 }) {
   const system = normalizeCalendar(calendar);
-  const nepali = system === 'BS';
+  const nepali = system === 'BS' && lang === 'ne';
   const short = Boolean(className);
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
@@ -95,7 +96,7 @@ export default function DatePickerField({
         id={id}
         type="button"
         disabled={disabled}
-        aria-label={ariaLabel && date ? `${ariaLabel}: ${formatDate(date, system)}` : ariaLabel}
+        aria-label={ariaLabel && date ? `${ariaLabel}: ${formatDate(date, system, { lang })}` : ariaLabel}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
@@ -106,7 +107,7 @@ export default function DatePickerField({
         <CalendarDays className={`shrink-0 ${short ? 'h-3.5 w-3.5' : 'text-brand'}`} aria-hidden />
         <span className={`min-w-0 flex-1 truncate ${short ? '' : date ? 'text-ink' : 'text-subtle'}`} lang={nepali && date ? 'ne' : undefined}>
           {date
-            ? short ? formatDate(date, system) : `${formatWeekday(date, system)}, ${formatDate(date, system)}`
+            ? short ? formatDate(date, system, { lang }) : `${formatWeekday(date, system, lang)}, ${formatDate(date, system, { lang })}`
             : placeholder || (nepali ? 'मिति छान्नुहोस्' : 'Choose a date')}
         </span>
         {clearable && !short && date && !disabled && (
@@ -142,6 +143,7 @@ export default function DatePickerField({
           <NepaliCalendar
             value={value}
             calendar={system}
+            lang={lang}
             min={min}
             max={max}
             yearsBack={yearsBack}

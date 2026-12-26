@@ -12,13 +12,13 @@ import { actions, buttonOf, draw, linkTo, words } from "../helpers/drawnScreen";
 const nothing = () => {};
 const student = (patch) => ({
   id: "s1", name: "Sita Gurung", grade: "Grade 6", photoUrl: "", status: "INDEPENDENT", platformStudentId: "PRV-10000", email: "sita@mail.example", emailConfirmed: true, phone: "", parentPhone: "9800000001",
-  schoolName: "Himal Academy", profilePublic: false, blockReason: "", joinedAt: "2026-12-01T09:00:00Z", headline: "", bio: "", lastSignInAt: null, events: [], certificates: [], writingCount: 0, portfolio: [], ...patch,
+  schoolName: "Himal Academy", profilePublic: false, blockReason: "", joinedAt: "2026-12-01T09:00:00Z", headline: "", bio: "", lastSignInAt: null, events: [], certificates: [], writingCount: 0, portfolio: [], photos: [], talents: [], activity: [], ...patch,
 });
 
-it("has Students, Writing and Photos in one row, and counts a waiting photo once", () => {
+it("has two tabs, and nothing waiting for a decision", () => {
   const link = ADMIN_NAV_LINKS.find(({ name }) => name === "Independent Students");
-  expect(link.tabs).toEqual([["Students", "/admin/independent-students"], ["Writing", "/admin/independent-students?tab=writing"], ["Photos", "/admin/independent-students?tab=photos"]]);
-  expect(linkIndicator(link, (key) => ({ count: key === "admin.studentPhotos" ? 3 : 0 })).count).toBe(3);
+  expect(link.tabs).toEqual([["Students", "/admin/independent-students"], ["Schools to approach", "/admin/independent-students?tab=schools"]]);
+  expect(linkIndicator(link, () => ({ count: 3 }))).toBeUndefined();
 });
 
 describe("the list", () => {
@@ -48,23 +48,38 @@ describe("schools to approach", () => {
   const schools = Array.from({ length: 7 }, (_, i) => ({ name: `School ${i + 1}`, students: 7 - i, onPraavyo: i === 0 }));
 
   it("shows the ones most students wrote, and warns about the names", () => {
-    const html = draw(<SchoolsToApproach schools={schools} onChoose={nothing} />);
-    expect(actions(html)).toEqual(["School 1 On Praavyo 7 students", "School 2 6 students", "School 3 5 students", "School 4 4 students", "School 5 3 students", "Show 2 more"]);
+    const html = draw(<SchoolsToApproach schools={schools} />);
+    expect(actions(html)).toEqual(["School 1 On Praavyo 7 students", "School 2 6 students", "School 3 5 students", "School 4 4 students", "School 5 3 students", "School 6 2 students", "School 7 1 student"]);
     expect(words(html)).toContain("never the students' names");
+    expect(html).toContain('href="/admin/independent-students?school=School%201"');
   });
 
   it("is not there when no student wrote a school", () => {
-    expect(draw(<SchoolsToApproach schools={[]} onChoose={nothing} />)).toBe("");
+    expect(draw(<SchoolsToApproach schools={[]} />)).toBe("");
   });
 });
 
 describe("one student", () => {
-  const page = (patch, tab = "ALL") => draw(<StudentView student={student(patch)} tab={tab} setTab={nothing} onDone={nothing} onWritingDeleted={nothing} />);
-  const tabs = (html) => [...html.matchAll(/role="tab"[^>]*>(.*?)<\/button>/gs)].map(([, inner]) => words(inner));
+  const page = (patch) => draw(<StudentView student={student(patch)} onDone={nothing} onChanged={nothing} />);
+  const parts = (html) => [...html.matchAll(/<h2[^>]*>(.*?)<\/h2>/gs)].map(([, inner]) => words(inner));
 
-  it("has no tabs for what is not there", () => {
-    expect(tabs(page())).toEqual([]);
-    expect(tabs(page({ certificates: [{ id: "c1", title: "Winner", organisation: "", date: null, url: "/x" }], writingCount: 2 }))).toEqual(["Details", "Certificates 1", "Writing 2"]);
+  it("has every part in the same place, also when it is empty", () => {
+    expect(parts(page())).toEqual(["Photos", "Writing", "Events", "Certificates", "Portfolio", "Recent activity"]);
+    expect(words(page())).toMatch(/No photos yet.*No public writing yet.*No events joined yet.*No certificates yet.*Not shown while the profile is private.*No activity yet/);
+    expect(parts(page({ certificates: [{ id: "c1", title: "Winner", organisation: "", date: null, url: "/x" }] }))).toContain("Certificates 1");
+    expect(words(page({ profilePublic: true }))).toContain("Nothing in the portfolio yet");
+  });
+
+  it("shows the photos, and one sent before approval ended can still be decided", () => {
+    const html = page({ newPhoto: true, photos: [{ url: "/api/media/r2/a", assetId: "a", label: "New profile photo", state: "PENDING" }, { url: "/api/media/r2/b", label: "The river", from: "Writing" }] });
+    expect(html).toContain('src="/api/media/r2/a"');
+    expect(words(html)).toContain("New profile photo Waiting Approve Return The river Writing");
+  });
+
+  it("lists talents and what happened lately", () => {
+    const html = words(page({ talents: ["Singing", "Chess"], activity: [{ id: "x", what: "Signed in", about: "Chrome", failed: false, at: "2026-12-02T09:00:00Z" }] }));
+    expect(html).toContain("Talents Singing, Chess");
+    expect(html).toContain("Signed in · Chrome");
   });
 
   it("says what is known, with numbers that can be called", () => {

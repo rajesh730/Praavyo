@@ -51,7 +51,7 @@ const askPublish = (program, certificates) => ({
   tone: "info",
 });
 
-/** A session's year in the viewer's calendar: "2026-27" is "२०८३" in BS. */
+/** A session's year in the viewer's calendar: "2026-27" is "2083" in BS. */
 const yearText = (year, calendar) => academicYearInCalendar(year, calendar) || year;
 
 function toLocalInput(value) {

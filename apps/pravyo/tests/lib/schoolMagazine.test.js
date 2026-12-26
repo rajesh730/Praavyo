@@ -23,7 +23,7 @@ describe("the list of magazines", () => {
 
   it("has one button to start one, and one row to open each", () => {
     const html = list([issue()]);
-    expect(actions(html)).toEqual(["New magazine", "First School Magazine Writing open साउन २६, २०८३ · 2 pieces", ""]);
+    expect(actions(html)).toEqual(["New magazine", "First School Magazine Writing open Shrawan 26, 2083 · 2 pieces", ""]);
     expect(html).not.toMatch(/<select|role="switch"|role="tab"/);
   });
 
@@ -34,7 +34,7 @@ describe("the list of magazines", () => {
   });
 
   it("shows the published ones when none is being made", () => {
-    expect(words(list([published({ showOnHome: true })]))).toContain("First School Magazine Published भदौ २६, २०८३ · 2 pieces · On the home page");
+    expect(words(list([published({ showOnHome: true })]))).toContain("First School Magazine Published Bhadra 26, 2083 · 2 pieces · On the home page");
   });
 
   it("never opens on an empty list while there is a magazine", () => {
@@ -45,7 +45,7 @@ describe("the list of magazines", () => {
 
   it("asks for a school year only when there is more than one", () => {
     expect(list([issue(), issue({ id: "m2" })])).not.toContain("<select");
-    expect(words(list([issue(), issue({ id: "m2", weekStart: "2025-08-11T00:00:00Z" })]))).toContain("All years २०८३ २०८२");
+    expect(words(list([issue(), issue({ id: "m2", weekStart: "2025-08-11T00:00:00Z" })]))).toContain("All years 2083 2082");
   });
 
   it("says how to start when there is none", () => {

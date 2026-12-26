@@ -122,7 +122,7 @@ describe.each(["CAS", "INTERNAL"])("Correct a result: %s", (kind) => {
     expect(text).toContain("GPA: - → 3.42");
     expect(text).toContain("Took the exam later");
     expect(text).toContain("Green School");
-    expect(text).toContain("पुस ५, २०८३");
+    expect(text).toContain("Poush 5, 2083");
     expect(words(open(kind, { ...CARDS[kind], corrections: OPENED }, { calendar: "AD" }).html)).toContain("Dec 20, 2026");
   });
 

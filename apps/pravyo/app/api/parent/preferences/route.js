@@ -34,6 +34,7 @@ export async function PATCH(request) {
         return validationError("Unsupported language");
       }
       updates["preferences.language"] = body.language;
+      updates["preferences.languageChosen"] = true;
     }
 
     if (body.calendarPreference !== undefined) {

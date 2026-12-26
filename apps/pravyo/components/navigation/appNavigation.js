@@ -1,4 +1,4 @@
-import { Bell as FaBell, BookOpen as FaBookOpen, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, MessageSquareText as FaCommentDots, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, House as FaHome, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, Inbox as FaInbox, UserRound, Search as FaSearch } from "lucide-react";
+import { Bell as FaBell, BookOpen as FaBookOpen, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, MessageSquareText as FaCommentDots, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, ChartColumn, House as FaHome, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, Inbox as FaInbox, UserRound, Search as FaSearch } from "lucide-react";
 import { isOpenWithoutSchool } from "../../lib/navigation/studentAreas.js";
 
 export const PUBLIC_NAV_LINKS = [
@@ -14,12 +14,17 @@ export const ADMIN_NAV_LINKS = [
   { name: "Schools", href: "/admin/dashboard?tab=schools", icon: FaSchool },
   {
     name: "Independent Students", href: "/admin/independent-students", icon: UserRound,
-    tabs: [["Students", "/admin/independent-students"], ["Writing", "/admin/independent-students?tab=writing"], ["Photos", "/admin/independent-students?tab=photos"]],
+    tabs: [["Students", "/admin/independent-students"], ["Schools to approach", "/admin/independent-students?tab=schools"]],
   },
   {
     name: "Activity & Sign-ins", href: "/admin/activity", icon: FaHistory,
     // Drawn by lib/admin/tracking.js, by the same `tab`.
     tabs: [["Activity", "/admin/activity"], ["Sign-ins", "/admin/activity?tab=sign-ins"], ["Last seen", "/admin/activity?tab=last-seen"]],
+  },
+  {
+    name: "Updates", href: "/admin/updates", icon: ChartColumn,
+    // The periods of lib/shared/periods.js, by the same `tab`.
+    tabs: [["Daily", "/admin/updates"], ["Weekly", "/admin/updates?tab=week"], ["Monthly", "/admin/updates?tab=month"], ["Yearly", "/admin/updates?tab=year"]],
   },
   { name: "Talent Organisers", href: "/admin/talent-organizers", icon: FaSearch },
   { name: "Platform Events", href: "/admin/dashboard?tab=events", icon: FaCalendarAlt },
@@ -190,7 +195,7 @@ const NAV_LAYOUT = {
     groups: [
       ["Schools", ["Approvals", "Schools", "Independent Students", "School Spotlight", "Activity & Sign-ins"]],
       ["Programmes", ["Platform Events", "Talent Organisers", "Notices", "Theme Library"]],
-      ["Platform", ["Feedback", "Diagnostics", "Settings"]],
+      ["Platform", ["Updates", "Feedback", "Diagnostics", "Settings"]],
     ],
   },
   SCHOOL_ADMIN: {
@@ -259,7 +264,6 @@ export const HREF_INDICATOR_KEYS = {
   "/admin/dashboard?tab=events": "admin.events",
   "/admin/feedback": "admin.feedback",
   "/admin/talent-organizers": "admin.organizerApplications",
-  "/admin/independent-students?tab=photos": "admin.studentPhotos",
   "/admin/dashboard?tab=spotlight": "admin.spotlight",
   "/school/dashboard?tab=student-transfers": "school.studentTransfers",
   "/school/dashboard?tab=school-events": "school.schoolEvents",

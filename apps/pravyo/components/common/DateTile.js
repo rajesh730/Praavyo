@@ -6,7 +6,7 @@ import useCalendarPreference from "@/lib/client/useCalendarPreference";
 /**
  * A highlighted date block, like a tear-off calendar leaf: the month across
  * the top and the day large beneath it. Follows the viewer's AD/BS setting —
- * under BS it is fully Nepali ("कात्तिक" over "२०").
+ * "Kartik" over "20" under BS, or "कात्तिक" over "२०" with lang "ne".
  *
  * tone: "brand" (default), "danger" (urgent), "muted" (draft / not sent).
  */
@@ -16,10 +16,10 @@ const TONES = {
   muted: { band: "bg-line-strong text-body", body: "border-line-strong border-dashed text-muted" },
 };
 
-export default function DateTile({ value, calendar, tone = "brand", size = "md", className = "" }) {
+export default function DateTile({ value, calendar, lang = "en", tone = "brand", size = "md", className = "" }) {
   const { calendar: preferred } = useCalendarPreference();
   const system = normalizeCalendar(calendar || preferred);
-  const parts = dateTileParts(value, system);
+  const parts = dateTileParts(value, system, lang);
   if (!parts) return null;
   const colors = TONES[tone] || TONES.brand;
   const large = size === "lg";
@@ -27,8 +27,8 @@ export default function DateTile({ value, calendar, tone = "brand", size = "md",
   return (
     <time
       dateTime={new Date(value).toISOString()}
-      title={`${formatWeekday(value, system)}, ${formatDate(value, system)}`}
-      lang={system === "BS" ? "ne" : "en"}
+      title={`${formatWeekday(value, system, lang)}, ${formatDate(value, system, { lang })}`}
+      lang={lang}
       // self-start: in a flex row the tile keeps its own height instead of
       // stretching to the row's, which left an empty white column under it.
       className={`flex shrink-0 flex-col self-start overflow-hidden rounded-control border bg-surface text-center shadow-[var(--shadow-card)] ${colors.body} ${

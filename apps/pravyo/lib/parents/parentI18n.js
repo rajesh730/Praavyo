@@ -18,6 +18,15 @@
 
 export const SUPPORTED_LOCALES = ["en", "ne"];
 export const DEFAULT_LOCALE = "en";
+/** What a parent reads until they pick a language (owner, 2026-12-26). */
+export const PARENT_DEFAULT_LOCALE = "ne";
+
+/** The parent's own pick, or Nepali. A stored "en" that nobody picked is ignored. */
+export function parentLanguage(preferences) {
+  return preferences?.languageChosen && SUPPORTED_LOCALES.includes(preferences.language)
+    ? preferences.language
+    : PARENT_DEFAULT_LOCALE;
+}
 
 export const LOCALE_LABELS = {
   en: "English",
@@ -32,6 +41,8 @@ const en = {
   "settings.school": "My child's school",
   "settings.account": "Account",
   "settings.calendar": "Calendar",
+  "settings.calendarBs": "Nepali (BS)",
+  "settings.calendarAd": "English (AD)",
   "settings.inApp": "In the app",
   "settings.email": "Email",
   "settings.children": "Children connected: {count}",
@@ -368,6 +379,8 @@ const ne = {
   "settings.school": "बच्चाको विद्यालय",
   "settings.account": "खाता",
   "settings.calendar": "पात्रो",
+  "settings.calendarBs": "नेपाली (वि.सं.)",
+  "settings.calendarAd": "अंग्रेजी (ई.सं.)",
   "settings.inApp": "एपमा",
   "settings.email": "इमेल",
   "settings.children": "जोडिएका बच्चा: {count}",

@@ -372,9 +372,9 @@ function ProfileTab({ child, schoolsAttended, calendar, t }) {
                   {[
                     entry.grade,
                     // In the parent's calendar, like the dates below it
-                    // (BS → "२०८३", AD → "2026").
+                    // (BS → "2083" or "२०८३", AD → "2026").
                     entry.academicYearStart != null
-                      ? academicYearInCalendar(entry.academicYearStart, calendar)
+                      ? academicYearInCalendar(entry.academicYearStart, calendar, t.locale)
                       : academicYearDisplayLabel(entry.academicYear, { calendar }),
                   ]
                     .filter(Boolean)

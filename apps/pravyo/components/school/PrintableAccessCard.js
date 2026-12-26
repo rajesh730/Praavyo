@@ -35,7 +35,7 @@ export default function PrintableAccessCard({ card, schoolName, siteUrl }) {
   }, [card.parentIdentifier, siteUrl]);
 
   return (
-    <article className="parent-access-card">
+    <article className="parent-access-card a4-card">
       <header className="pac-header">
         <p className="pac-school">{schoolName}</p>
         <p className="pac-brand">PRAVYO PARENT ACCESS</p>

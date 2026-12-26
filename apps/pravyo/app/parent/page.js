@@ -73,7 +73,7 @@ export function NoticeRows({ notices, t, calendar }) {
 
 /** The newest report card the school published for this child. */
 export function LatestResult({ result, t, calendar }) {
-  const year = result.year ? academicYearInCalendar(result.year, calendar) : "";
+  const year = result.year ? academicYearInCalendar(result.year, calendar, t.locale) : "";
   return <StatusCard status="COMPLETE" icon={GraduationCap} eyebrow={t("home.newestResult")}
     title={result.examTitle || [result.grade, year].filter(Boolean).join("\u00a0· ") || t("nav.learning")}
     body={result.examTitle ? [result.grade, year].filter(Boolean).join("\u00a0· ") : ""}

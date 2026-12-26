@@ -12,7 +12,7 @@ import IssueDateInput, { issueDateWords } from '../ui/IssueDateInput.js';
  */
 export default function PublishExamBar({ t, exam, exams, examId, calendar, needsDate, anyPublished, pending, onExam, onIssueDate }) {
   const [typed, setTyped] = useState(null); // null = not changing it
-  const date = issueDateWords(exam?.issueDate, calendar);
+  const date = issueDateWords(exam?.issueDate, calendar, t('en', 'ne'));
 
   async function save(event) {
     event.preventDefault();

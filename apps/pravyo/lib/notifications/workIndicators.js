@@ -71,7 +71,6 @@ async function getSuperAdminIndicators(session) {
     newFeedback,
     pendingPromotions,
     pendingOffers,
-    waitingPhotos,
     unfinishedEvents,
     organizerApplications,
   ] = await Promise.all([
@@ -83,7 +82,6 @@ async function getSuperAdminIndicators(session) {
       status: "DRAFT",
     }),
     countPendingReviews(),
-    Student.countDocuments(waitingPhotosQuery(session)),
     // Praavyo's own events whose day is over without results.
     Event.countDocuments({
       eventScope: "PLATFORM",
@@ -101,7 +99,6 @@ async function getSuperAdminIndicators(session) {
   addIndicator(indicators, "admin.events", pendingEvents + unfinishedEvents);
   addIndicator(indicators, "admin.feedback", newFeedback);
   addIndicator(indicators, "admin.spotlight", pendingPromotions);
-  addIndicator(indicators, "admin.studentPhotos", waitingPhotos);
 
   return indicators;
 }

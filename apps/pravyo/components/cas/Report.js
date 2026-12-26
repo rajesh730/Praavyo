@@ -88,7 +88,7 @@ export default function Report({ report, t = english }) {
       </A4Viewport>
 
       {detail && !internal && (
-        <section ref={detailRef} className={`${styles.report} ${styles['report-details']}`}>
+        <section ref={detailRef} className={`a4-after ${styles.report} ${styles['report-details']}`}>
           <h2>{t('results.detailTitle')}</h2>
           {(s.subjects || []).map((subject) => (
             <div key={subject.subjectCode}>

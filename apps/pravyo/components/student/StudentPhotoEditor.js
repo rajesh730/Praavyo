@@ -7,7 +7,7 @@ import PersonPhoto from "@/components/profile/PersonPhoto";
 import { readJson } from "@/lib/client/readJson";
 import { askConfirm } from "@pravyo/ui/dialogs";
 
-/** Add, change or remove the profile photo. A new photo waits for approval. */
+/** Add, change or remove the profile photo. At a school a new photo waits for approval. */
 export default function StudentPhotoEditor() {
   const { data: session } = useSession();
   const user = session?.user || {};
@@ -44,7 +44,7 @@ export default function StudentPhotoEditor() {
   };
 
   const request = photo?.request;
-  const reviewer = user.independent || user.lifelong ? "Praavyo" : "your school";
+  const noApproval = user.independent || user.lifelong;
   const hasPhoto = Boolean(photo?.url || request);
 
   return (
@@ -52,7 +52,7 @@ export default function StudentPhotoEditor() {
       <PersonPhoto name={user.name} url={request?.status === "PENDING" ? request.url : photo?.url} size={96} />
       <div className="min-w-0 flex-1 space-y-2">
         <h2>Photo</h2>
-        {request?.status === "PENDING" && <p className="text-sm text-muted">Waiting for {reviewer} to approve. Only you see this photo until then.</p>}
+        {request?.status === "PENDING" && <p className="text-sm text-muted">{noApproval ? "Only you see this photo. Choose it again to put it on your profile." : "Waiting for your school to approve. Only you see this photo until then."}</p>}
         {request?.status === "RETURNED" && <p className="text-sm text-danger">Please choose another photo: {request.reason}</p>}
         {photo && (
           <div className="flex flex-wrap items-start justify-center gap-2 sm:justify-start">

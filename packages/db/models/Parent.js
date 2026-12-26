@@ -31,7 +31,13 @@ const parentPreferenceSchema = new mongoose.Schema(
     language: {
       type: String,
       enum: ["en", "ne"],
-      default: "en",
+      default: "ne",
+    },
+    // True once the parent picked a language. Older accounts were given "en"
+    // without being asked, so only a picked language is kept (parentLanguage).
+    languageChosen: {
+      type: Boolean,
+      default: false,
     },
     calendarPreference: {
       type: String,

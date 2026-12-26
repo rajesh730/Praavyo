@@ -31,7 +31,7 @@ function progressSheet(progress) {
 export default function StudentProgressPage() {
   // `api` is the school's or the teacher's API, whichever area this is shown in.
   const { school, academicYear, t, lang, api, actor } = useCas();
-  const dateWords = (value) => (value ? formatDate(value, actor?.calendar) : '');
+  const dateWords = (value) => (value ? formatDate(value, actor?.calendar, { lang }) : '');
   const isPhone = useIsPhone();
   // Filters are remembered until the page is refreshed.
   const [chosenGrade, setGrade] = useRememberedState('cas-progress:grade', '');

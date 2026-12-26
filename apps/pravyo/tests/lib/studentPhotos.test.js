@@ -27,14 +27,23 @@ const as = (role, id = "me") => ({ user: { id, role, email: "x@example.com" } })
 const asset = { _id: NEW, ownerStudent: KID, purpose: "PROFILE_PHOTO" };
 
 describe("the student", () => {
-  it("sends a photo for approval without changing the approved one", async () => {
-    Student.findOne.mockReturnValue(chain({ _id: KID, photoUrl: url(OLD) }));
+  it("at a school, sends a photo for approval without changing the approved one", async () => {
+    Student.findOne.mockReturnValue(chain({ _id: KID, status: "ACTIVE", photoUrl: url(OLD) }));
     MediaAsset.exists.mockResolvedValue({ _id: NEW });
     const photo = await sendOwnPhoto(as("STUDENT"), NEW);
     expect(photo).toMatchObject({ url: url(OLD), request: { url: url(NEW), status: "PENDING" } });
     expect(Object.keys(Student.updateOne.mock.calls[0][1].$set)).toEqual(["photoRequest"]);
     expect(MediaAsset.exists.mock.calls[0][0]).toMatchObject({ ownerStudent: KID, purpose: "PROFILE_PHOTO" });
     expect(deleteMediaAssets).not.toHaveBeenCalled();
+  });
+
+  it.each(["INDEPENDENT", "ALUMNI", "GRADUATED", "TRANSFERRED_OUT"])("without a school (%s), the photo is on the profile at once", async (status) => {
+    Student.findOne.mockReturnValue(chain({ _id: KID, status, photoUrl: url(OLD), photoRequest: { asset: NEW, status: "PENDING" } }));
+    MediaAsset.exists.mockResolvedValue({ _id: NEW });
+    expect(await sendOwnPhoto(as("STUDENT"), NEW)).toEqual({ url: url(NEW), request: null });
+    expect(Student.updateOne.mock.calls[0][1]).toEqual({ $set: { photoUrl: url(NEW) }, $unset: { photoRequest: 1 } });
+    // The old picture goes; the one now shown stays, also when it was waiting before.
+    expect(deleteMediaAssets.mock.calls[0][0]._id).toEqual({ $in: [OLD] });
   });
 
   it("cannot send a picture that is not their own profile photo", async () => {

@@ -73,8 +73,8 @@ describe("Manage Exams", () => {
 
   it("says the facts in one line, without listing every theme", () => {
     const text = words(page({ exams: [exam("e1", "First Terminal"), exam("e2", "Second Terminal")] }));
-    expect(text).toContain("2 themes in Grade 1 · Issue date कात्तिक १५, २०८३");
-    expect(text).toContain("No themes in Grade 1 yet · Issue date कात्तिक १५, २०८३");
+    expect(text).toContain("2 themes in Grade 1 · Issue date Kartik 15, 2083");
+    expect(text).toContain("No themes in Grade 1 yet · Issue date Kartik 15, 2083");
     expect(text).not.toMatch(/Alphabet|Assigned in|Not published/);
   });
 
@@ -123,7 +123,7 @@ describe("Assessment", () => {
     for (const phone of [true, false]) {
       useIsPhone.mockReturnValue(phone);
       const html = show(rows);
-      expect(words(html)).toContain("पुस ५, २०८३");
+      expect(words(html)).toContain("Poush 5, 2083");
       expect(html).not.toMatch(/2026-12-20|type="date"/);
     }
   });
@@ -181,7 +181,7 @@ describe("Student Progress", () => {
     expect(words(html)).toMatch(/2\. Outcome 2 .*Extra support/);
     expect(words(html)).toMatch(/4\. Outcome 4 Not assessed/);
     // In the reader's calendar, not as the computer stores it.
-    expect(words(html)).toContain("भदौ ९, २०८३");
+    expect(words(html)).toContain("Bhadra 9, 2083");
     expect(html).not.toContain("2026-08-25");
   });
 

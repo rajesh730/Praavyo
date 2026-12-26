@@ -10,7 +10,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { createTranslator } from "@/lib/parents/parentI18n";
+import { createTranslator, PARENT_DEFAULT_LOCALE } from "@/lib/parents/parentI18n";
 
 /**
  * The Parent App's single source of client state: who the guardian is, which
@@ -38,7 +38,7 @@ export function ParentAppProvider({ children }) {
     parent: null,
     preferences: {
       simpleMode: false,
-      language: "en",
+      language: PARENT_DEFAULT_LOCALE,
       calendarPreference: "BS",
       dataSaver: false,
     },

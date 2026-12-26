@@ -88,7 +88,7 @@ export function InquiryRow({ inquiry, open, busy = false, onToggle, onStatus }) 
           {inquiry.admission && <AdmissionDetails admission={inquiry.admission} guardian={inquiry.name} />}
           <p className="mt-2 break-words text-xs text-muted">
             {[inquiry.email, inquiry.phone].filter(Boolean).join("\u00a0· ")}
-            {"\u00a0· "}<span lang={calendar === "BS" ? "ne" : undefined}>{formatRelativeDateTime(inquiry.createdAt, calendar)}</span>
+            {"\u00a0· "}{formatRelativeDateTime(inquiry.createdAt, calendar)}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <a href={`tel:${inquiry.phone.replace(/[^\d+]/g, "")}`} className="btn btn-primary btn-sm"><Phone aria-hidden /> Call {inquiry.phone}</a>

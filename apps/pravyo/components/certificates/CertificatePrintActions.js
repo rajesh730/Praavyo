@@ -10,6 +10,7 @@ import { showMessage } from "@pravyo/ui/dialogs";
 
 // The unscaled sheet, so the PDF is full A4 whatever the screen width.
 const sheets = () => document.querySelectorAll(".certificate-viewport-inner");
+const PRINT_QUALITY = { pixelRatio: 3 };
 const tellFailure = (error) => showMessage({ title: "The PDF could not be made", message: error.message });
 
 export default function CertificatePrintActions({
@@ -22,13 +23,13 @@ export default function CertificatePrintActions({
   useEffect(() => {
     if (!autoDownload || answeredRef.current) return;
     answeredRef.current = true;
-    answerPdfRequest(sheets(), fileName).catch(tellFailure);
+    answerPdfRequest(sheets(), fileName, PRINT_QUALITY).catch(tellFailure);
   }, [autoDownload, fileName]);
 
   const download = async () => {
     setDownloading(true);
     try {
-      await downloadSheets(sheets(), fileName);
+      await downloadSheets(sheets(), fileName, PRINT_QUALITY);
     } catch (error) {
       tellFailure(error);
     } finally {

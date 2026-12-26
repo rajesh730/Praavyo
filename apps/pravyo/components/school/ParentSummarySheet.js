@@ -19,7 +19,7 @@ function Part({ title, children }) {
 export default function ParentSummarySheet({ summary: { child, counts, recentAchievement, recentWritings, importantNotice } }) {
   const done = [some(counts.achievements, "achievement"), some(counts.writings, "piece of writing", "pieces of writing"), some(counts.events, "event")].filter(Boolean).join("\u00a0· ");
   return (
-    <article className="card mx-auto max-w-2xl space-y-4 p-5 print:border-0 print:p-0">
+    <article className="card mx-auto max-w-2xl space-y-4 p-5 print:max-w-none print:border-0 print:p-0">
       <header>
         <p className="text-sm text-muted">{child.schoolName}</p>
         <h1 className="text-xl font-semibold text-ink">{child.name}</h1>

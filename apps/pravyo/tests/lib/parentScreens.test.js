@@ -81,7 +81,7 @@ it("writes short times in Nepali", () => {
 });
 
 it("writes an older day in the reader's calendar", () => {
-  expect(formatRelativeShort("2026-02-10", "en", "BS")).toBe("माघ २७");
+  expect(formatRelativeShort("2026-02-10", "en", "BS")).toBe("Magh 27");
   expect(formatRelativeShort("2026-02-10", "en", "AD")).toBe("Feb 10");
 });
 

@@ -75,6 +75,7 @@ export default function ScoreRows({ rows, draft, year, today, disabled = false, 
                     aria-label={t(`Regular date, outcome ${row.serial}`, `नियमित मिति, उपलब्धि ${row.serial}`)}
                     value={value.regularDate}
                     calendar={calendar}
+                    lang={casLang}
                     placeholder="—"
                     disabled={disabled || value.regularLevel == null}
                     min={year.startDate}
@@ -100,6 +101,7 @@ export default function ScoreRows({ rows, draft, year, today, disabled = false, 
                     aria-label={t(`Remedial date, outcome ${row.serial}`, `सहायतापछिको मिति, उपलब्धि ${row.serial}`)}
                     value={value.remedialDate}
                     calendar={calendar}
+                    lang={casLang}
                     placeholder="—"
                     disabled={remedialDisabled || value.remedialLevel == null}
                     min={value.regularDate || year.startDate}

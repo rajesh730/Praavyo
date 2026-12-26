@@ -20,7 +20,7 @@ All eight were approved. Number 7 was changed later the same day.
 |---|---|---|
 | 1 | Where is the public/private switch? | Only in **Manage profile**. Settings links to it |
 | 2 | Does My Journey join My Profile? | **Yes**, as a tab. Old links keep working |
-| 3 | Can students add a photo? | **Yes**. The school approves it, or Praavyo for students without a school. Until then only the student sees it |
+| 3 | Can students add a photo? | **Yes**. The school approves it, and until then only the student sees it. Without a school it needs no approval (owner, 2026-12-26) |
 | 4 | Do official details stay with the school? | **Yes**. The student sees them with a small lock |
 | 5 | What do parents and Super Admin get? | A **private** profile: name, photo, contact |
 | 6 | What do schools and organisers get? | A **public organisation page**, edited in one place |

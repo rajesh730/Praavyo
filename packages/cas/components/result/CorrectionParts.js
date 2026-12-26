@@ -136,7 +136,7 @@ export function CorrectionSaved({ kind, card: { student, grade, exam, year }, sa
 
 /** The card's history, newest first; nothing when it was never corrected. */
 export function EarlierCorrections({ corrections }) {
-  const { t, actor } = useCas();
+  const { t, lang, actor } = useCas();
   if (!corrections.length) return null;
   return (
     <Card title={t('Earlier corrections', 'यसअघि सच्याइएका')}>
@@ -144,7 +144,7 @@ export function EarlierCorrections({ corrections }) {
         {corrections.map(({ id, at, reason, byName, ...change }) => (
           <li key={id} className="py-2.5 text-sm first:pt-0 last:pb-0">
             <Changes {...change} />
-            <p className="mt-0.5 text-muted">{[formatDate(at, actor?.calendar), reason, byName].filter(Boolean).join('\u00a0· ')}</p>
+            <p className="mt-0.5 text-muted">{[formatDate(at, actor?.calendar, { lang }), reason, byName].filter(Boolean).join('\u00a0· ')}</p>
           </li>
         ))}
       </ul>

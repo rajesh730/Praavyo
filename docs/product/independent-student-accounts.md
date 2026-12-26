@@ -88,8 +88,9 @@ school's Talent Discovery rules then apply, switched off at first.
 **Writing (owner, 2026-12-23).** The student posts it directly as **Private** or
 **Public**; nobody checks it first. Public writing is on the public profile, so
 it is read only while that profile is public. It is never on
-the home page or a school wall. Super Admin → Independent students → Writing
-lists public writing and can delete it; the student is told.
+the home page or a school wall. Super Admin →
+Independent students → the student shows public writing and can delete it; the
+student is told.
 
 At the start of each school year the student is asked to update their grade.
 After Grade 10 they keep the account and portfolio.
@@ -172,7 +173,10 @@ After connecting:
 - A list of independent students (`/admin/independent-students`): block with a
   reason, unblock, send a password link. A blocked student (`BLOCKED`) cannot
   sign in, be connected or be seen in public; nothing is deleted.
-- Counts by typed school name, to show which schools to approach. Schools are
+- One page per student: details, photos, public writing, events, certificates,
+  the portfolio of a public profile, and recent activity. What the student
+  keeps private is not sent.
+- Two tabs: Students, and Schools to approach (counts by typed school name). Schools are
   told a number, never student names.
 - One switch to open or close independent sign-up.
 

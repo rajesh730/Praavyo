@@ -36,7 +36,7 @@ export default function JourneyTimeline({ groups }) {
           <header className="sticky top-[var(--parent-header-h,0px)] z-10 -mx-1 mb-3 bg-canvas px-1 py-1.5">
             <h2 className="font-semibold text-ink">
               {group.yearStart != null
-                ? academicYearInCalendar(group.yearStart, preferences.calendarPreference) || group.label
+                ? academicYearInCalendar(group.yearStart, preferences.calendarPreference, t.locale) || group.label
                 : group.label}
             </h2>
             {group.subLabel ? (

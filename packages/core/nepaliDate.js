@@ -8,8 +8,10 @@ const NepaliDate = NepaliDateModule.default || NepaliDateModule;
 // (BS). BS uses an exact, table-based conversion (via nepali-date-converter),
 // not the +57 year approximation used for academic-year *labels*.
 //
-// Choosing BS means a fully Nepali date: Devanagari digits, Nepali month and
-// weekday names — "कात्तिक २०, २०८३", "शुक्रबार". AD stays English.
+// The calendar and the language are two separate choices. The calendar says
+// which date it is; `lang` says how it is written. A BS date is "Kartik 20,
+// 2083", "Friday" in English (the default) and "कात्तिक २०, २०८३", "शुक्रबार"
+// for a reader of Nepali (lang "ne"). AD is written in English here.
 //
 // Only the CONVERSION comes from the package. Its own Nepali output is not
 // used: it spells months formally (श्रावण, भाद्र, फाल्गुण) where Nepali
@@ -35,6 +37,8 @@ export function toNepaliDigits(value) {
 export function normalizeCalendar(value) {
   return String(value || "").toUpperCase() === "AD" ? "AD" : "BS";
 }
+
+const inNepali = (calendar, lang) => lang === "ne" && normalizeCalendar(calendar) === "BS";
 
 function toDate(value) {
   if (!value) return null;
@@ -86,13 +90,13 @@ export function formatAdDate(value, { withYear = true } = {}) {
   });
 }
 
-// Exact BS date in Nepali, e.g. "असार १०, २०८३" (or "असार १०" without year).
-export function formatBsDate(value, { withYear = true } = {}) {
+// Exact BS date, e.g. "Asar 10, 2083" or "असार १०, २०८३" (or without the year).
+export function formatBsDate(value, { withYear = true, lang = "en" } = {}) {
   const parts = bsParts(value);
   // Out of the converter's supported range — fall back to AD rather than fail.
   if (!parts) return formatAdDate(value, { withYear });
-  const dayMonth = `${parts.monthNe} ${toNepaliDigits(parts.day)}`;
-  return withYear ? `${dayMonth}, ${toNepaliDigits(parts.year)}` : dayMonth;
+  const text = `${lang === "ne" ? parts.monthNe : parts.monthEn} ${parts.day}${withYear ? `, ${parts.year}` : ""}`;
+  return lang === "ne" ? toNepaliDigits(text) : text;
 }
 
 // Numeric BS date, e.g. "2083/04/10". Report cards print the issue date this
@@ -116,56 +120,60 @@ export function formatDate(value, calendar = "AD", options = {}) {
     : formatAdDate(value, options);
 }
 
-// The time alone, e.g. "दिउँसो २:१४" / "02:14 PM".
-export function formatTime(value, calendar = "AD") {
+// The time alone, e.g. "02:14 PM" / "दिउँसो २:१४".
+export function formatTime(value, calendar = "AD", lang = "en") {
   const date = toDate(value);
   if (!date) return "";
-  return normalizeCalendar(calendar) === "BS" && bsParts(date)
+  return inNepali(calendar, lang) && bsParts(date)
     ? formatNepaliTime(date)
     : date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
 }
 
-// Date + time, e.g. "असार १०, २०८३, दिउँसो २:१४" / "Jun 24, 2026, 02:14 PM".
-export function formatDateTime(value, calendar = "AD") {
+// Date + time, e.g. "Asar 10, 2083, 02:14 PM" / "Jun 24, 2026, 02:14 PM".
+export function formatDateTime(value, calendar = "AD", lang = "en") {
   const date = toDate(value);
-  return date ? `${formatDate(date, calendar)}, ${formatTime(date, calendar)}` : "";
+  return date ? `${formatDate(date, calendar, { lang })}, ${formatTime(date, calendar, lang)}` : "";
 }
 
-// Month + year only, e.g. "असार २०८३" / "June 2026" — for "since"/range labels.
-export function formatMonthYear(value, calendar = "AD") {
+// Month + year only, e.g. "Asar 2083" / "June 2026" — for "since"/range labels.
+export function formatMonthYear(value, calendar = "AD", lang = "en") {
   const date = toDate(value);
   if (!date) return "";
   if (normalizeCalendar(calendar) === "BS") {
     const parts = bsParts(date);
-    if (parts) return `${parts.monthNe} ${toNepaliDigits(parts.year)}`;
+    if (parts) return lang === "ne" ? `${parts.monthNe} ${toNepaliDigits(parts.year)}` : `${parts.monthEn} ${parts.year}`;
   }
   return date.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 }
 
-// "आज, दिउँसो २:१४" / "Today, 02:14 PM"; further away the full date and time.
-export function formatRelativeDateTime(value, calendar = "AD", now = new Date()) {
+// "Today, 02:14 PM" / "आज, दिउँसो २:१४"; further away the full date and time.
+export function formatRelativeDateTime(value, calendar = "AD", now = new Date(), lang = "en") {
   const date = toDate(value);
-  return date ? `${formatRelativeDay(date, calendar, now)}, ${formatTime(date, calendar)}` : "";
+  return date ? `${formatRelativeDay(date, calendar, now, lang)}, ${formatTime(date, calendar, lang)}` : "";
 }
 
-// Weekday name: "शुक्रबार" / "Friday".
-export function formatWeekday(value, calendar = "AD") {
+// Weekday name: "Friday" / "शुक्रबार".
+export function formatWeekday(value, calendar = "AD", lang = "en") {
   const date = toDate(value);
   if (!date) return "";
-  return normalizeCalendar(calendar) === "BS"
+  return inNepali(calendar, lang)
     ? WEEKDAYS_NE[date.getDay()]
     : date.toLocaleDateString("en-US", { weekday: "long" });
 }
 
 /**
  * The pieces of a calendar-tile date, for a highlighted date block:
- * BS → { day: "२०", month: "कात्तिक", year: "२०८३", weekday: "शुक्रबार" },
+ * BS → { day: "20", month: "Kartik", year: "2083", weekday: "Friday" }, or in
+ * Nepali { day: "२०", month: "कात्तिक", year: "२०८३", weekday: "शुक्रबार" },
  * AD → { day: "6", month: "Nov", year: "2026", weekday: "Friday" }.
  */
-export function dateTileParts(value, calendar = "AD") {
+export function dateTileParts(value, calendar = "AD", lang = "en") {
   const date = toDate(value);
   if (!date) return null;
   const parts = normalizeCalendar(calendar) === "BS" ? bsParts(date) : null;
+  if (parts && lang !== "ne") {
+    return { day: String(parts.day), month: parts.monthEn, year: String(parts.year), weekday: formatWeekday(date) };
+  }
   if (parts) {
     return {
       day: toNepaliDigits(parts.day),
@@ -183,21 +191,21 @@ export function dateTileParts(value, calendar = "AD") {
 }
 
 /**
- * Near dates in words, else the full date: "आज", "हिजो", "३ दिन अघि" /
- * "Today", "Yesterday", "3 days ago". Days are counted on the local calendar.
+ * Near dates in words, else the full date: "Today", "Yesterday", "3 days ago" /
+ * "आज", "हिजो", "३ दिन अघि". Days are counted on the local calendar.
  */
-export function formatRelativeDay(value, calendar = "AD", now = new Date()) {
+export function formatRelativeDay(value, calendar = "AD", now = new Date(), lang = "en") {
   const date = toDate(value);
   if (!date) return "";
   const startOf = (moment) => new Date(moment.getFullYear(), moment.getMonth(), moment.getDate()).getTime();
   const days = Math.round((startOf(date) - startOf(now)) / 86400000);
-  const nepali = normalizeCalendar(calendar) === "BS";
+  const nepali = inNepali(calendar, lang);
   if (days === 0) return nepali ? "आज" : "Today";
   if (days === -1) return nepali ? "हिजो" : "Yesterday";
   if (days === 1) return nepali ? "भोलि" : "Tomorrow";
   if (days < 0 && days > -7) return nepali ? `${toNepaliDigits(-days)} दिन अघि` : `${-days} days ago`;
   if (days > 0 && days < 7) return nepali ? `${toNepaliDigits(days)} दिन पछि` : `in ${days} days`;
-  return formatDate(date, calendar);
+  return formatDate(date, calendar, { lang });
 }
 
 // Today's date in Kathmandu as numeric BS, e.g. "2083/06/08".
@@ -265,12 +273,15 @@ export function bsAcademicYearLabel(yearStart) {
 }
 
 // An academic year shown in the VIEWER's calendar, from its canonical start
-// year: BS → "२०८३" (Devanagari, like every BS date), AD → "2026". The year a
+// year: BS → "2083" ("२०८३" in Nepali), AD → "2026". The year a
 // school saved its session under does not matter — only the viewer's choice.
-export function academicYearInCalendar(yearStart, calendar = "BS") {
+export function academicYearInCalendar(yearStart, calendar = "BS", lang = "en") {
   const start = Number.parseInt(yearStart, 10);
   if (!Number.isFinite(start)) return "";
-  if (normalizeCalendar(calendar) === "BS") return toNepaliDigits(bsAcademicYearLabel(start));
+  if (normalizeCalendar(calendar) === "BS") {
+    const year = bsAcademicYearLabel(start);
+    return lang === "ne" ? toNepaliDigits(year) : year;
+  }
   // A start year already in BS (2060 onward) is turned back into AD.
   return String(start >= 2060 ? start - 57 : start);
 }

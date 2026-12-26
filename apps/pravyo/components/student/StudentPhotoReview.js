@@ -11,11 +11,9 @@ import useAnswer from "@/lib/client/useAnswer";
 const REASONS = ["The face is not clear.", "This is not a photo of you.", "More than one person is in the photo.", "This photo is not suitable for a school profile."];
 const itemOf = ({ studentId, assetId }) => ({ studentId, assetId });
 
-/** Student photos waiting for this school, or for Praavyo. Many on one screen. */
-export default function StudentPhotoReview() {
+/** Approve or return photos: `dialog` asks why before one goes back. `after` each decision. */
+export function usePhotoDecision(after) {
   const { success, error: failed } = useNotification();
-  const { answer, error, again } = useAnswer("/api/student-photos");
-  const data = answer?.data;
   const [busy, setBusy] = useState(false);
   const [returning, setReturning] = useState(null);
   const [reason, setReason] = useState(REASONS[0]);
@@ -27,10 +25,38 @@ export default function StudentPhotoReview() {
     } catch (refusal) {
       failed(refusal.message);
     }
-    again();
+    after();
     setReturning(null);
     setBusy(false);
   };
+
+  const dialog = (
+    <ConfirmDialog
+      open={Boolean(returning)}
+      title={`Return ${returning?.name || "this"}'s photo?`}
+      confirmLabel="Return"
+      busy={busy}
+      onConfirm={() => decide("RETURN", [returning])}
+      onClose={() => setReturning(null)}
+    >
+      <fieldset className="mt-3 space-y-2">
+        <legend className="label">What should the student change?</legend>
+        {REASONS.map((text) => (
+          <label key={text} className="flex items-center gap-2 text-sm text-ink">
+            <input type="radio" name="photo-return-reason" checked={reason === text} onChange={() => setReason(text)} /> {text}
+          </label>
+        ))}
+      </fieldset>
+    </ConfirmDialog>
+  );
+  return { busy, dialog, approve: (photos) => decide("APPROVE", photos), askReturn: (photo) => { setReason(REASONS[0]); setReturning(photo); } };
+}
+
+/** Student photos waiting for this school. Many on one screen. */
+export default function StudentPhotoReview() {
+  const { answer, error, again } = useAnswer("/api/student-photos");
+  const data = answer?.data;
+  const { busy, dialog, approve, askReturn } = usePhotoDecision(again);
 
   const items = data?.items || [];
   return (
@@ -46,7 +72,7 @@ export default function StudentPhotoReview() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted">{data.total > items.length ? `${items.length} of ${data.total} waiting` : `${data.total} waiting`}</p>
             {items.length > 1 && (
-              <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => decide("APPROVE", items)}>Approve all {items.length}</button>
+              <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => approve(items)}>Approve all {items.length}</button>
             )}
           </div>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -60,8 +86,8 @@ export default function StudentPhotoReview() {
                     <p className="text-xs text-muted">{photo.grade}</p>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    <button type="button" className="btn btn-soft btn-sm" disabled={busy} aria-label={`Approve ${photo.name}`} onClick={() => decide("APPROVE", [photo])}><Check aria-hidden size={16} /></button>
-                    <button type="button" className="btn btn-soft-danger btn-sm" disabled={busy} aria-label={`Return ${photo.name}`} onClick={() => { setReason(REASONS[0]); setReturning(photo); }}><Undo2 aria-hidden size={16} /></button>
+                    <button type="button" className="btn btn-soft btn-sm" disabled={busy} aria-label={`Approve ${photo.name}`} onClick={() => approve([photo])}><Check aria-hidden size={16} /></button>
+                    <button type="button" className="btn btn-soft-danger btn-sm" disabled={busy} aria-label={`Return ${photo.name}`} onClick={() => askReturn(photo)}><Undo2 aria-hidden size={16} /></button>
                   </div>
                 </div>
               </li>
@@ -70,23 +96,7 @@ export default function StudentPhotoReview() {
         </>
       )}
 
-      <ConfirmDialog
-        open={Boolean(returning)}
-        title={`Return ${returning?.name || "this"}'s photo?`}
-        confirmLabel="Return"
-        busy={busy}
-        onConfirm={() => decide("RETURN", [returning])}
-        onClose={() => setReturning(null)}
-      >
-        <fieldset className="mt-3 space-y-2">
-          <legend className="label">What should the student change?</legend>
-          {REASONS.map((text) => (
-            <label key={text} className="flex items-center gap-2 text-sm text-ink">
-              <input type="radio" name="photo-return-reason" checked={reason === text} onChange={() => setReason(text)} /> {text}
-            </label>
-          ))}
-        </fieldset>
-      </ConfirmDialog>
+      {dialog}
     </div>
   );
 }

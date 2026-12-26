@@ -115,7 +115,7 @@ describe.each(["CAS", "INTERNAL"])("Publish results page: %s", (kind) => {
   });
 
   it("shows the issue date in the school's own calendar", () => {
-    expect(words(page(kind, [ready("Grade 1")]))).toContain("Issue date: पुस १०, २०८३");
+    expect(words(page(kind, [ready("Grade 1")]))).toContain("Issue date: Poush 10, 2083");
     expect(words(page(kind, [ready("Grade 1")], { calendar: "AD" }))).toMatch(/Issue date: .*Dec.* 2026/);
   });
 

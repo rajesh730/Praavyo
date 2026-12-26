@@ -29,6 +29,10 @@ export default function CertificateViewport({ children }) {
   }, []);
 
   return (
+    <>
+    {/* The certificate runs to the paper's edge. Report cards keep the 8mm
+        margin of cas.css, so this rule is only on pages with a certificate. */}
+    <style>{"@page { size: A4 portrait; margin: 0; }"}</style>
     <div
       ref={viewportRef}
       className="certificate-viewport relative mx-auto w-full max-w-[794px] overflow-hidden"
@@ -41,5 +45,6 @@ export default function CertificateViewport({ children }) {
         {children}
       </div>
     </div>
+    </>
   );
 }

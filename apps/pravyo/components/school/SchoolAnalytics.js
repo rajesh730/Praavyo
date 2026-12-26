@@ -113,7 +113,7 @@ export function YearReport({ data, yearText, onYear }) {
 
 export default function SchoolAnalytics() {
   const section = useSearchParams().get("section");
-  // Years follow the viewer's calendar: BS → "२०८३", AD → "2026".
+  // Years follow the viewer's calendar: BS → "2083", AD → "2026".
   const { calendar } = useCalendarPreference();
   const [data, setData] = useState(null);
   // The chosen year is remembered until the page is refreshed.

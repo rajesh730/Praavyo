@@ -22,11 +22,11 @@ export function WritingList({ items, onOpen }) {
   );
 }
 
-/** Public writing by students without a school (`studentId`: by one of them). Praavyo can delete it. */
-export default function IndependentWritingList({ studentId = "", onDeleted }) {
+/** The public writing of one student without a school. Praavyo can delete it. */
+export default function IndependentWritingList({ studentId, onDeleted }) {
   const { success, error: failed } = useNotification();
   const [page, setPage] = useState(1);
-  const { answer, error, loading, again } = useAnswer(`/api/admin/student-writing?${new URLSearchParams({ page, ...(studentId && { student: studentId }) })}`);
+  const { answer, error, loading, again } = useAnswer(`/api/admin/student-writing?${new URLSearchParams({ page, student: studentId })}`);
   const [open, setOpen] = useState(null);
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState("");

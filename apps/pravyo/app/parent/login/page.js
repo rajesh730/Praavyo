@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { PARENT_DEFAULT_LOCALE } from "@/lib/parents/parentI18n";
 import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Users } from "lucide-react";
@@ -85,7 +86,10 @@ function ParentLogin() {
   const scannedId = searchParams.get("id");
   const scannedToken = searchParams.get("t");
 
-  const [language, setLanguage] = useState("en");
+  // Nepali until the parent taps a language. Only a tap is sent and saved, so
+  // signing in again never replaces the language they picked before.
+  const [pickedLanguage, setPickedLanguage] = useState("");
+  const language = pickedLanguage || PARENT_DEFAULT_LOCALE;
   const [mode, setMode] = useState("CARD");
   const [parentId, setParentId] = useState("");
   const [sharedDevice, setSharedDevice] = useState(false);
@@ -109,7 +113,7 @@ function ParentLogin() {
         const result = await Promise.race([
           signIn("credentials", {
             loginScope: "parent",
-            language,
+            ...(pickedLanguage && { language: pickedLanguage }),
             deviceMode: sharedDevice ? "SHARED" : "PERSONAL",
             redirect: false,
             ...credentials,
@@ -131,7 +135,7 @@ function ParentLogin() {
         setLoading(false);
       }
     },
-    [language, sharedDevice]
+    [language, pickedLanguage, sharedDevice]
   );
 
   // A card scanned with the phone's own camera app opens this page directly.
@@ -197,7 +201,7 @@ function ParentLogin() {
             <button
               key={option.code}
               type="button"
-              onClick={() => setLanguage(option.code)}
+              onClick={() => setPickedLanguage(option.code)}
               aria-pressed={language === option.code}
               className={[
                 "btn btn-ghost transition-colors",

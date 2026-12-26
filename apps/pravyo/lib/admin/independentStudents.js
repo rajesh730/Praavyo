@@ -5,7 +5,9 @@ import ParticipationRequest from "@/models/ParticipationRequest";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import "@/models/Event";
 import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
+import PlatformActivity from "@pravyo/db/models/PlatformActivity";
 import SignInEvent from "@pravyo/db/models/SignInEvent";
+import StudentTalentProfile from "@pravyo/db/models/StudentTalentProfile";
 import { attachCertificates, listOwnCertificates } from "@/lib/portfolio/portfolioCertificates";
 import { portfolioKindLabel } from "@/lib/portfolio/portfolioKinds";
 import StudentConnection from "@pravyo/db/models/StudentConnection";
@@ -69,29 +71,61 @@ function serialize(row) {
   };
 }
 
+const mediaUrl = (asset) => `/api/media/r2/${asset}`;
+const RECENT = 30;
+
+/** Every picture of the student Praavyo may see, the profile photo first. */
+function picturesOf(student, covers, portfolio) {
+  const request = student.photoRequest;
+  return [
+    student.photoUrl && { url: student.photoUrl, label: "Profile photo" },
+    request?.asset && { url: mediaUrl(request.asset), label: "New profile photo", assetId: String(request.asset), state: request.status, reason: request.reason || "" },
+    ...covers.map((row) => ({ url: row.coverImage.url, label: row.title, from: "Writing" })),
+    ...portfolio.flatMap((entry) => (entry.media || []).map((asset) => ({ url: mediaUrl(asset), label: entry.title, from: "Portfolio" }))),
+  ].filter(Boolean);
+}
+
+/** What the student did, and what Praavyo did for them, newest first. */
+function recentActivity(signIns, actions) {
+  return [
+    ...signIns.map((row) => ({ id: String(row._id), what: row.success ? "Signed in" : "Sign-in failed", about: (row.success ? row.device : row.failureReason) || "", failed: !row.success, at: row.createdAt })),
+    ...actions.map((row) => ({ id: String(row._id), what: row.summary, about: row.actor?.role === "SUPER_ADMIN" ? "Praavyo" : "", failed: false, at: row.createdAt })),
+  ].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, RECENT);
+}
+
 /**
- * One student's page. What the student keeps private (writing, and
- * the portfolio of a private profile) is never sent.
+ * One student's page. What the student keeps private (writing, and the
+ * portfolio of a private profile, with their pictures) is never sent.
  */
 export async function independentStudentDetails(id) {
   const student = mongoose.isValidObjectId(id) && (await Student.findOne({ _id: id, ...live, status: { $in: LISTED } })
-    .select("name grade status photoUrl platformStudentId email phone parentContactNumber recoveryEmail recoveryEmailVerifiedAt claimedSchool publicProfile statusReason createdAt")
+    .select("name grade status photoUrl platformStudentId email phone parentContactNumber recoveryEmail recoveryEmailVerifiedAt claimedSchool publicProfile photoRequest statusReason createdAt")
     .lean());
   if (!student) throw new APIError("Student not found. A school may have connected this student.", 404, "NOT_FOUND");
   const own = { student: student._id, isDeleted: { $ne: true } };
   const profilePublic = student.publicProfile?.visibility === "PUBLIC";
-  const [entries, certificates, writing, portfolio, signIn] = await Promise.all([
+  const publicWriting = { authorStudent: student._id, school: null, status: "APPROVED", isDeleted: { $ne: true } };
+  const [entries, certificates, writing, covers, portfolio, talents, signIn, signIns, actions] = await Promise.all([
     ParticipationRequest.find({ student: student._id }).select("event status requestedAt").populate("event", "title date").sort({ requestedAt: -1 }).lean(),
     listOwnCertificates({ student: student._id }),
-    SchoolMagazineArticle.countDocuments({ authorStudent: student._id, school: null, status: "APPROVED", isDeleted: { $ne: true } }),
+    SchoolMagazineArticle.countDocuments(publicWriting),
+    SchoolMagazineArticle.find({ ...publicWriting, "coverImage.url": { $gt: "" } }).select("title coverImage.url").sort({ submittedAt: -1 }).lean(),
     profilePublic ? PortfolioEntry.find(own).sort({ startDate: -1, createdAt: -1 }).lean().then(attachCertificates) : [],
+    StudentTalentProfile.findOne({ student: student._id }).select("categories").lean(),
     SignInEvent.findOne({ accountId: student._id, success: true }).sort({ createdAt: -1 }).select("createdAt").lean(),
+    SignInEvent.find({ accountId: student._id }).sort({ createdAt: -1 }).limit(RECENT).select("success device failureReason createdAt").lean(),
+    PlatformActivity.find({ $or: [{ "actor.id": student._id }, { "target.id": student._id }] }).sort({ createdAt: -1 }).limit(RECENT).select("summary actor.role createdAt").lean(),
   ]);
   return {
     ...serialize(student),
+    // Sent before photos stopped needing approval; Praavyo can still decide it here.
+    newPhoto: student.status === "INDEPENDENT" && student.photoRequest?.status === "PENDING",
     headline: student.publicProfile?.headline || "",
     bio: student.publicProfile?.bio || "",
+    talents: (talents?.categories || []).map((row) => row.item),
     lastSignInAt: signIn?.createdAt || null,
+    photos: picturesOf(student, covers, portfolio),
+    activity: recentActivity(signIns, actions),
     events: entries.filter((entry) => entry.event).map((entry) => ({
       id: String(entry._id),
       eventId: String(entry.event._id),
@@ -108,6 +142,9 @@ export async function independentStudentDetails(id) {
       organisation: entry.organisation || "",
       description: entry.description || "",
       date: entry.startDate || null,
+      skills: entry.skills || [],
+      link: entry.link || "",
+      videoUrl: entry.videoUrl || "",
       verified: entry.verification?.status === "VERIFIED",
     })),
   };

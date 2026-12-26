@@ -2,6 +2,7 @@
 
 import { readJson } from "@/lib/client/readJson";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { X as FaTimes, Printer as FaPrint } from "lucide-react";
 import Glyph from "@/components/ui/Glyph";
 import AppDate from "@/components/common/AppDate";
@@ -48,12 +49,13 @@ export default function AssistedAccessDialog({
     }
   };
 
-  return (
+  // Directly under <body>, so it can be printed without the page behind it.
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Assisted parent view"
-      className="fixed inset-0 z-50 overflow-y-auto bg-surface"
+      className="print-alone fixed inset-0 z-50 overflow-y-auto bg-surface"
     >
       <header className="no-print sticky top-0 flex items-center gap-2 border-b border-line bg-surface px-4 py-3">
         <button
@@ -138,7 +140,8 @@ export default function AssistedAccessDialog({
           <AssistedView data={state.data} />
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

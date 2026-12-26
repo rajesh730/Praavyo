@@ -82,7 +82,6 @@ export default function NoticeManager({
 }) {
   const router = useRouter();
   const { calendar } = useCalendarPreference();
-  const nepali = calendar === "BS";
   const [notices, setNotices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -432,11 +431,8 @@ export default function NoticeManager({
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  /** "कात्तिक २५ सम्म" / "Until Nov 11". */
-  const untilLabel = (value) =>
-    nepali
-      ? `${formatDate(value, calendar, { withYear: false })} सम्म`
-      : `Until ${formatDate(value, calendar, { withYear: false })}`;
+  /** "Until Kartik 25" / "Until Nov 11". */
+  const untilLabel = (value) => `Until ${formatDate(value, calendar, { withYear: false })}`;
 
   const filtersActive = Object.entries(filters).some(([key, value]) => key !== "status" && value);
 
@@ -781,7 +777,7 @@ export default function NoticeManager({
                   onChange={(value) => setField("expiryDate", value)}
                   calendar={calendar}
                   min={isoOfDate(new Date())}
-                  placeholder={nepali ? "नहटाएसम्म देखिन्छ" : "Stays up until you archive it"}
+                  placeholder="Stays up until you archive it"
                 />
                 <p className="mt-1 text-xs text-muted">After this day it leaves the board by itself.</p>
               </div>
@@ -851,7 +847,7 @@ export default function NoticeManager({
                     targetAudience: isStudentBoardMode ? { ...noticeForm.targetAudience, students: true } : noticeForm.targetAudience,
                     targetStudents: choosingFamilies ? noticeForm.targetStudents : [],
                   }, isPlatformMode)}
-                  {noticeForm.expiryDate && <span lang={nepali ? "ne" : undefined}>&nbsp;· {untilLabel(dateOfIso(noticeForm.expiryDate))}</span>}
+                  {noticeForm.expiryDate && <span>&nbsp;· {untilLabel(dateOfIso(noticeForm.expiryDate))}</span>}
                 </p>
               </div>
             </aside>

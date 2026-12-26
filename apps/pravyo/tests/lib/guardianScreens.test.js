@@ -118,6 +118,6 @@ describe("the page a school sends home", () => {
   it("prints a notice that needs an answer, with its last day", () => {
     const text = words(sheet({ importantNotice: { title: "School trip", preview: "We go to Lumbini.", actionDeadline: "2026-12-30T00:00:00Z", requiresConsent: true } }));
     expect(text).toContain("School trip");
-    expect(text).toContain("Please answer the school by पुस १५, २०८३");
+    expect(text).toContain("Please answer the school by Poush 15, 2083");
   });
 });

@@ -134,7 +134,7 @@ function NoticeSection({ title, emoji, notices, calendar, t, simpleMode, action 
             >
               {!muted && <span className={`absolute inset-y-0 left-0 w-1 ${action ? "bg-danger" : "bg-brand"}`} aria-hidden />}
               {notice.publishedAt && (
-                <DateTile value={notice.publishedAt} calendar={calendar} tone={action ? "danger" : muted ? "muted" : "brand"} />
+                <DateTile value={notice.publishedAt} calendar={calendar} lang={t.locale} tone={action ? "danger" : muted ? "muted" : "brand"} />
               )}
               <span className="min-w-0 flex-1">
                 <span className={`break-words font-semibold ${muted ? "text-body" : "text-ink"} ${simpleMode ? "block" : "line-clamp-2"}`}>

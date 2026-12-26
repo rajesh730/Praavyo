@@ -94,7 +94,7 @@ export function ParentSettings() {
                         : "border-line bg-surface text-ink",
                     ].join(" ")}
                   >
-                    {calendar === "BS" ? "बिक्रम सम्वत् (BS)" : "AD"}
+                    {t(calendar === "BS" ? "settings.calendarBs" : "settings.calendarAd")}
                   </button>
                 );
               })}

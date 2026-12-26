@@ -4,6 +4,7 @@ import {
   normalizeLocale,
   SUPPORTED_LOCALES,
   DEFAULT_LOCALE,
+  parentLanguage,
 } from "@/lib/parents/parentI18n";
 
 /**
@@ -54,6 +55,17 @@ describe("translate", () => {
     expect(translate("en", "does.not.exist")).toBe("does.not.exist");
     expect(translate("ne", "does.not.exist")).toBe("does.not.exist");
   });
+});
+
+describe("parentLanguage", () => {
+  it("is Nepali until the parent picks a language", () => {
+    expect(parentLanguage(undefined)).toBe("ne");
+    expect(parentLanguage({ language: "en" })).toBe("ne");
+    expect(parentLanguage({ language: "en", languageChosen: true })).toBe("en");
+    expect(parentLanguage({ language: "ne", languageChosen: true })).toBe("ne");
+  });
+
+  it("leaves everyone else in English", () => expect(DEFAULT_LOCALE).toBe("en"));
 });
 
 describe("createTranslator", () => {

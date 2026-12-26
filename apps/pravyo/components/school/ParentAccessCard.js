@@ -36,7 +36,7 @@ export default async function ParentAccessCard({
   const qrSvg = await cardQrSvg(loginUrl);
 
   return (
-    <article className="parent-access-card">
+    <article className="parent-access-card a4-card">
       <header className="pac-header">
         <p className="pac-school">{schoolName}</p>
         <p className="pac-brand">PRAVYO PARENT ACCESS</p>

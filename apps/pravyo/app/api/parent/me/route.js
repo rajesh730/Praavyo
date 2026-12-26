@@ -6,6 +6,7 @@ import {
   requireParentSession,
   getParentChildren,
 } from "@/lib/parents/parentAccess";
+import { parentLanguage } from "@/lib/parents/parentI18n";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,7 @@ export async function GET() {
       },
       preferences: {
         simpleMode: Boolean(parent.preferences?.simpleMode),
-        language: parent.preferences?.language || "en",
+        language: parentLanguage(parent.preferences),
         calendarPreference: parent.preferences?.calendarPreference || "BS",
         dataSaver: Boolean(parent.preferences?.dataSaver),
         notifications: parent.preferences?.notifications || {

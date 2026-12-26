@@ -208,6 +208,7 @@ async function completeSignIn(parent, { language } = {}) {
   if (["en", "ne"].includes(language)) {
     parent.preferences = parent.preferences || {};
     parent.preferences.language = language;
+    parent.preferences.languageChosen = true;
   }
 
   parent.lastLoginAt = new Date();
@@ -280,7 +281,7 @@ export function hashActivationToken(token) {
  * letting a card lapse into uselessness in a drawer would strand exactly the
  * guardians this flow is for.
  */
-export async function verifyParentCardToken(token) {
+export async function verifyParentCardToken(token, options = {}) {
   await connectDB();
 
   const raw = String(token || "").trim();
@@ -300,7 +301,7 @@ export async function verifyParentCardToken(token) {
     isDeleted: { $ne: true },
   });
 
-  return completeSignIn(parent);
+  return completeSignIn(parent, options);
 }
 
 // --------------------------------------------------------------------------

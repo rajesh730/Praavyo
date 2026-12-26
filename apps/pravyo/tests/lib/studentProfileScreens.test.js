@@ -175,8 +175,8 @@ it("writes a school year in the calendar of its dates", () => {
   signIn({ school: "s1" });
   useCalendarPreference.mockReturnValue({ calendar: "BS" });
   const nepali = draw(<StudentRecords kind="schools" />, { ...history, years: [{ year: "2025", yearStart: 2025 }, { year: "2024", yearStart: 2024 }], journey: history.journey.map((row) => ({ ...row, academicYear: String(row.academicYearStart) })) });
-  expect(nepali).toContain("२०८२");
-  expect(nepali).toContain("२०८१");
+  expect(nepali).toContain("2082");
+  expect(nepali).toContain("2081");
   expect(nepali).not.toMatch(/>2025<|2025\s·/);
   useCalendarPreference.mockReturnValue({ calendar: "AD" });
   expect(draw(<StudentRecords kind="schools" />, history)).toMatch(/2025\s· Since April 2025/);

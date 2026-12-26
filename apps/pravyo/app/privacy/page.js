@@ -15,7 +15,7 @@ export default function PrivacyPolicyPage() {
       eyebrow="Legal"
       title="Privacy Policy"
       intro="Praavyo helps schools showcase student talent, events, and verified achievements. Because we work with schools and students, we take privacy seriously. This page explains, in plain language, what information we store and how it is used."
-      updated="December 23, 2026"
+      updated="December 26, 2026"
     >
       <InfoSection title="What information we collect">
         <p>
@@ -36,9 +36,9 @@ export default function PrivacyPolicyPage() {
         </p>
         <p>
           <strong>Student photos:</strong> only if the student adds one. The
-          school, or Praavyo for students without a school, approves it before
-          linked guardians see it. It is public only while the
-          student&apos;s own profile is public.
+          school approves it before linked guardians see it. A student without
+          a school adds their own photo, and nobody checks it first. It is
+          public only while the student&apos;s own profile is public.
         </p>
         <p>
           <strong>Teacher information:</strong> registered by the school —
@@ -47,6 +47,14 @@ export default function PrivacyPolicyPage() {
         <p>
           <strong>Account information:</strong> login email or username and a
           securely hashed password. We never store passwords in readable form.
+        </p>
+        <p>
+          <strong>Visits:</strong> we count how many devices open Praavyo each
+          day, how many pages they open, and if they are phones or computers.
+          So that a device is not counted twice, your browser keeps a random
+          number for one year. We do not keep your name or IP address with it.
+          If you are signed in, we also keep which account, account type and
+          school it was. We delete these records after about two years.
         </p>
       </InfoSection>
 

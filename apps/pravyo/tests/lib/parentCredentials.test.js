@@ -217,6 +217,16 @@ describe("signing in with a Parent ID", () => {
     await verifyParentId(PARENT_ID, { language: "ne" });
 
     expect(parent.preferences.language).toBe("ne");
+    expect(parent.preferences.languageChosen).toBe(true);
+  });
+
+  it("keeps the saved language when none was tapped", async () => {
+    const parent = parentDoc({ preferences: { language: "en", languageChosen: true } });
+    foundParent(parent);
+
+    await verifyParentId(PARENT_ID, {});
+
+    expect(parent.preferences).toEqual({ language: "en", languageChosen: true });
   });
 
   it("ignores a language it does not support", async () => {

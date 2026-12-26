@@ -58,7 +58,7 @@ export default async function TeacherLoginCardPage({ searchParams }) {
         <PrintButton />
       </div>
 
-      <article className="mx-auto max-w-[22rem] rounded-card border border-line-strong bg-white p-5 text-black print:break-inside-avoid">
+      <article className="a4-card mx-auto max-w-[22rem] rounded-card border border-line-strong bg-white p-5 text-black print:break-inside-avoid">
         <header className="border-b border-black/20 pb-3 text-center">
           <p className="text-base font-semibold">{schoolRow?.schoolName || schoolRow?.name || "School"}</p>
           <p className="mt-0.5 text-xs font-semibold tracking-widest">PRAVYO TEACHER LOGIN</p>

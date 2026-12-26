@@ -5,14 +5,14 @@ import useCalendarPreference from "@/lib/client/useCalendarPreference";
 import { formatDate, formatWeekday } from "@/lib/shared/nepaliDate";
 
 const OPTIONS = [
-  { value: "BS", label: "नेपाली", detail: "बिक्रम संवत् (बि.सं.)", short: "बि.सं." },
-  { value: "AD", label: "English", detail: "Gregorian (AD)", short: "AD" },
+  { value: "BS", label: "Nepali calendar", detail: "Bikram Sambat (BS)" },
+  { value: "AD", label: "English calendar", detail: "Gregorian (AD)" },
 ];
 
 /**
  * The AD / BS date setting. Persists per user and updates every date on
- * screen. BS shows dates fully in Nepali (कात्तिक २०, २०८३, शुक्रबार); AD in
- * English.
+ * screen: "Kartik 20, 2083" or "Nov 6, 2026". It changes the calendar, never
+ * the language.
  *
  * variant "cards" (Settings): two choices with a live preview of today.
  * variant "compact" (inline): a small segmented switch.
@@ -48,11 +48,10 @@ export default function CalendarToggle({ withLabel = true, className = "", varia
                 {active && <Check className="h-3 w-3" />}
               </span>
               <span className="min-w-0">
-                <span className="block font-semibold text-ink" lang={option.value === "BS" ? "ne" : "en"}>{option.label}</span>
-                <span className="block text-xs text-muted" lang={option.value === "BS" ? "ne" : "en"}>{option.detail}</span>
+                <span className="block font-semibold text-ink">{option.label}</span>
+                <span className="block text-xs text-muted">{option.detail}</span>
                 <span
                   className="mt-2 block text-sm font-semibold text-brand-strong"
-                  lang={option.value === "BS" ? "ne" : "en"}
                   suppressHydrationWarning
                 >
                   {formatWeekday(today, option.value)}, {formatDate(today, option.value)}
@@ -83,9 +82,8 @@ export default function CalendarToggle({ withLabel = true, className = "", varia
             onClick={() => setCalendar(option.value)}
             title={option.detail}
             className={`tab ${calendar === option.value ? "is-active" : ""}`}
-            lang={option.value === "BS" ? "ne" : "en"}
           >
-            {option.value === "BS" ? option.label : option.short}
+            {option.value}
           </button>
         ))}
       </div>

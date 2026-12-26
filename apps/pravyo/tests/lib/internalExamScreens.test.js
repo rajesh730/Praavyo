@@ -113,7 +113,7 @@ describe("Manage Exams", () => {
     expect(actions(html)).toEqual(expect.arrayContaining(["Create exam", "Publish results", "Teachers"]));
     for (const rare of ["Mark entry", "Enter marks", "Edit", "Delete"]) expect(actions(html)).not.toContain(rare);
     expect(html).toContain('aria-label="Options for First Terminal"');
-    expect(words(html)).toContain("Issue date भदौ २०, २०८३");
+    expect(words(html)).toContain("Issue date Bhadra 20, 2083");
     expect(words(html)).not.toMatch(/School-wide assessment structure|Not published|Each exam covers every grade|Grade 1 exams/);
   });
 
