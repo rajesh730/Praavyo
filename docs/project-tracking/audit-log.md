@@ -311,3 +311,13 @@ Status: verified locally with automated tests; not committed or deployed.
 - Change: the import is with the other imports and the comment is restored. New test `apps/pravyo/tests/lib/organizerSignIn.test.js`, which fails without the fix.
 - Checked: all 2,329 web tests; eslint `no-undef` over packages, app, lib, components and models finds no other missing name. No account data was changed.
 - Unknown: a real organiser sign-in on the live site after deploy.
+
+## T-023 - Organisation's own profile: new look and a place for every part - 2026-12-26
+
+Status: verified locally with tests and pictures; not committed or deployed.
+
+- My Profile (`app/organizer/profile/page.js`) shares its look with the public page (`OrganisationTop`, `AboutText`, `SpecialityGrid`, `SocialLinks`, `PhotoGallery`). Each part has Edit, or Add when empty, which opens that part of Manage profile (`#about`, `#photos`, ...). Each part of the form has its own Save; Save sends the whole form.
+- New on the organisation's User record: `organizationCoverUrl`, `organizationPhotos` (12 at most), `organizationSocial` (Facebook, Instagram, YouTube, TikTok; only links to those sites, `lib/talent/socialLinks.js`). New picture uses `ORGANIZER_COVER` and `ORGANIZER_PHOTO`. A replaced or deleted picture's file is deleted.
+- Visitors see the cover, photos and social pages on `/organisations/[id]`; schools and students see the social pages under "By ...". Nobody checks photos first; Hide from public removes the whole profile.
+- Live data: ECA Academy's four social links, copied from its own website at the owner's request.
+- Unknown: a real upload and a signed-in screen.

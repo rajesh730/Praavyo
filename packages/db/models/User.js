@@ -61,6 +61,16 @@ const UserSchema = new mongoose.Schema(
       maxlength: 2000,
       default: undefined,
     },
+    // The wide photo on top of its profile, and up to 12 photos of its work (/api/media/r2/<id>).
+    organizationCoverUrl: { type: String, trim: true, maxlength: 200, default: undefined },
+    organizationPhotos: { type: [{ type: String, trim: true, maxlength: 200 }], default: undefined },
+    // Its social pages, checked in lib/talent/socialLinks.js.
+    organizationSocial: {
+      facebook: { type: String, trim: true, maxlength: 400, default: undefined },
+      instagram: { type: String, trim: true, maxlength: 400, default: undefined },
+      youtube: { type: String, trim: true, maxlength: 400, default: undefined },
+      tiktok: { type: String, trim: true, maxlength: 400, default: undefined },
+    },
     // Super Admin took the organisation off the public pages. Not set otherwise.
     organizationHidden: {
       type: Boolean,

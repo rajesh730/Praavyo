@@ -145,7 +145,7 @@ describe("the profile it fills in", () => {
   });
 
   it("asks on Home only for what is missing", () => {
-    const full = { logoUrl: LOGO, about: "Music", specialities: ["Guitar"], mapUrl: "m" };
+    const full = { logoUrl: LOGO, about: "Music", specialities: ["Guitar"], mapUrl: "m", coverUrl: LOGO, photos: [LOGO] };
     expect(draw(<ProfileTodo organizer={full} />)).toBe("");
     expect(words(draw(<ProfileTodo organizer={{ ...full, logoUrl: "", mapUrl: "" }} />))).toBe("Finish your public profile Add your logo Add your place on the map");
   });

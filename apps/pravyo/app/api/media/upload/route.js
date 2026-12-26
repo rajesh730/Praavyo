@@ -23,6 +23,9 @@ const PURPOSES = {
   // A talent organiser's logo, on its events and certificates. The asset's
   // `school` field holds the organiser's own account id.
   ORGANIZER_LOGO: { role: "ORGANIZER", visibility: "PUBLIC", maxBytes: 800_000 },
+  // The cover and the photos of its public profile.
+  ORGANIZER_COVER: { role: "ORGANIZER", visibility: "PUBLIC", maxBytes: 1_500_000 },
+  ORGANIZER_PHOTO: { role: "ORGANIZER", visibility: "PUBLIC", maxBytes: 1_200_000 },
 };
 
 function uploadFailureResponse(error) {
@@ -136,7 +139,7 @@ export async function POST(request) {
     }
 
     const extension = "webp";
-    const key = purpose === "ORGANIZER_LOGO"
+    const key = policy.role === "ORGANIZER"
       ? `organizers/${school}/${purpose.toLowerCase()}/${randomUUID()}.${extension}`
       : school
         ? `schools/${school}/${purpose.toLowerCase()}/${randomUUID()}.${extension}`

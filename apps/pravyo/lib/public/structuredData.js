@@ -39,7 +39,8 @@ export function organisationData(organisation) {
     logo: absolute(organisation.logoUrl),
     knowsAbout: organisation.specialities.length ? organisation.specialities : undefined,
     address: organisation.place ? { "@type": "PostalAddress", streetAddress: organisation.place, addressCountry: "NP" } : undefined,
-    sameAs: organisation.website ? [organisation.website] : undefined,
+    image: absolute(organisation.coverUrl),
+    sameAs: webOnly([organisation.website, ...Object.values(organisation.social || {})]).slice(0, 5),
   }, trail(["Organisations", "/organisations"], [organisation.name, path]));
 }
 

@@ -1,101 +1,88 @@
 "use client";
 
-import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from "react";
+import { askConfirm } from "@pravyo/ui/dialogs";
+import { readJson } from "@/lib/client/readJson";
 import ImageUploadField from "@/components/media/ImageUploadField";
 import OrganizationDetailsCard from "@/components/organizer/OrganizationDetailsCard";
+import PhotoGallery from "@/components/public/PhotoGallery";
+import SchoolLogoMark from "@/components/public/SchoolLogoMark";
+import FeatherBanner from "@/components/public/FeatherBanner";
 import AlertBanner from "@/components/ui/AlertBanner";
 
-function initialsOf(name) {
-  return String(name || "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("") || "O";
-}
+const MOST_PHOTOS = 12;
 
-// The organisation's logo: shown on its events (schools, students, manage
-// page) and on the certificates it issues.
-function OrganizationLogoCard({ profile, setProfile }) {
+/** Pictures are saved as soon as they are chosen. */
+function usePictures(setProfile) {
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState(null);
-
-  const saveLogo = async (logoUrl) => {
+  const [error, setError] = useState("");
+  const save = async (change) => {
     setSaving(true);
-    setMessage(null);
+    setError("");
     try {
-      const res = await fetch("/api/organizer/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ logoUrl }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || "Logo could not be saved");
-      setProfile(data.data?.profile || { ...profile, logoUrl });
-      setMessage({ type: "success", title: logoUrl ? "Logo saved" : "Logo removed", message: logoUrl ? "It now appears on your events and certificates." : "Your initials are shown instead." });
-    } catch (error) {
-      setMessage({ type: "error", title: "Logo was not saved", message: error.message });
+      const res = await fetch("/api/organizer/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.message || "Please try again.");
+      setProfile(json.data.profile);
+    } catch (reason) {
+      setError(reason.message);
     } finally {
       setSaving(false);
     }
   };
+  return { saving, error, save };
+}
 
-  const name = profile?.organizationName || profile?.name || "Organisation";
-
+/** The logo (home page, events, certificates) and the wide photo behind it. */
+function LogoAndCover({ profile, setProfile }) {
+  const { saving, error, save } = usePictures(setProfile);
+  const remove = async (key, what) => {
+    if (await askConfirm({ title: `Remove the ${what}?`, confirmLabel: "Remove", danger: true })) save({ [key]: "" });
+  };
+  const picture = (key, purpose, what, maxEdge) => (
+    <div className="flex flex-wrap items-center gap-2">
+      <ImageUploadField purpose={purpose} value={null} onChange={(asset) => asset?.url && save({ [key]: asset.url })} label={`${profile[key] ? "Change" : "Add"} ${what}`} maxEdge={maxEdge} allowRemove={false} buttonClassName="btn btn-secondary inline-flex items-center gap-2" />
+      {profile[key] && <button type="button" disabled={saving} onClick={() => remove(key, what)} className="btn btn-ghost text-danger">Remove {what}</button>}
+    </div>
+  );
   return (
-    <section className="card p-4">
-      <h2>Logo</h2>
-      <p className="mb-4 text-sm text-muted">
-        Shown on Praavyo&apos;s home page, on your events and on the certificates students receive from them.
-      </p>
-      {message && (
-        <div className="mb-4">
-          <AlertBanner type={message.type} title={message.title} message={message.message} />
-        </div>
-      )}
-      {!profile ? (
-        <p className="text-sm text-muted">Loading...</p>
-      ) : (
-        <div className="flex flex-col gap-4 sm:flex-row">
-          <div className="shrink-0">
-            <div className="grid h-24 w-24 place-items-center overflow-hidden rounded-card border border-line bg-white">
-              {profile.logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={profile.logoUrl} alt={`${name} logo`} className="h-full w-full object-contain p-2" />
-              ) : (
-                <span className="text-2xl font-semibold text-brand-strong">{initialsOf(name)}</span>
-              )}
-            </div>
-          </div>
-          <div className="min-w-0 flex-1">
-            <ImageUploadField
-              purpose="ORGANIZER_LOGO"
-              value={null}
-              onChange={(asset) => asset?.url && saveLogo(asset.url)}
-              label={profile.logoUrl ? "Replace logo" : "Upload logo"}
-              maxEdge={512}
-              quality={0.72}
-              allowRemove={false}
-            />
-            {profile.logoUrl && (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => saveLogo("")}
-                className="btn btn-ghost btn-sm mt-2 text-danger"
-              >
-                Remove logo
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+    <section id="pictures" className="card scroll-mt-20 overflow-hidden">
+      {profile.coverUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={profile.coverUrl} alt="Your cover" className="h-32 w-full object-cover sm:h-44" />
+      ) : <FeatherBanner className="h-24 sm:h-32" />}
+      <div className="space-y-3 px-4 pb-4">
+        <SchoolLogoMark imageUrl={profile.logoUrl} name={profile.organizationName || profile.name} className="relative -mt-12 h-24 w-24" shapeClassName="rounded-card" />
+        <h2>Logo and cover photo</h2>
+        <p className="text-sm text-muted">The logo is also on your events and certificates. A wide photo works best as the cover.</p>
+        {error && <AlertBanner type="error" title="Not saved" message={error} />}
+        {picture("logoUrl", "ORGANIZER_LOGO", "logo", 512)}
+        {picture("coverUrl", "ORGANIZER_COVER", "cover photo", 1600)}
+      </div>
     </section>
   );
 }
 
-/** The organisation's logo and what schools read about it. */
+function Photos({ profile, setProfile }) {
+  const { saving, error, save } = usePictures(setProfile);
+  const photos = profile.photos || [];
+  const remove = async (url) => {
+    if (await askConfirm({ title: "Delete this photo?", confirmLabel: "Delete", danger: true })) save({ removePhoto: url });
+  };
+  return (
+    <section id="photos" className="card flex scroll-mt-20 flex-col gap-3 p-4">
+      <div>
+        <h2>Photos</h2>
+        <p className="text-sm text-muted">Everyone can see these, up to {MOST_PHOTOS}. If a child is in a photo, ask their parents first.</p>
+      </div>
+      {error && <AlertBanner type="error" title="Not saved" message={error} />}
+      <PhotoGallery photos={photos} name={profile.organizationName} onRemove={remove} disabled={saving} />
+      {photos.length < MOST_PHOTOS && <ImageUploadField purpose="ORGANIZER_PHOTO" value={null} onChange={(asset) => asset?.url && save({ addPhoto: asset.url })} label="Add photo" allowRemove={false} buttonClassName="btn btn-secondary inline-flex items-center gap-2" />}
+    </section>
+  );
+}
+
+/** Everything on the organisation's profile, each part in its own place. */
 export default function ManageOrganizerProfile() {
   const [profile, setProfile] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -115,11 +102,19 @@ export default function ManageOrganizerProfile() {
     };
   }, []);
 
+  // "Edit" on My Profile names the part, which is only drawn once the details are here.
+  const ready = Boolean(profile);
+  useEffect(() => {
+    if (ready && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, [ready]);
+
+  if (failed) return <AlertBanner type="error" title="Your details could not be loaded" message="Refresh the page to try again." />;
+  if (!profile) return <div className="skeleton h-40 w-full" />;
   return (
     <div className="space-y-4">
-      {failed && <AlertBanner type="error" title="Your details could not be loaded" message="Refresh the page to try again." />}
-      {!failed && <OrganizationLogoCard profile={profile} setProfile={setProfile} />}
-      {profile && <OrganizationDetailsCard profile={profile} onSaved={setProfile} />}
+      <LogoAndCover profile={profile} setProfile={setProfile} />
+      <Photos profile={profile} setProfile={setProfile} />
+      <OrganizationDetailsCard profile={profile} onSaved={setProfile} />
     </div>
   );
 }

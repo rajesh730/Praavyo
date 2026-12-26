@@ -1,9 +1,9 @@
-import mongoose from "mongoose";
 import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import MediaAsset from "@/models/MediaAsset";
 import User from "@/models/User";
 import { ORGANIZER_CARD_FIELDS } from "@/lib/talent/organizerBranding";
+import { readSocialLinks } from "@/lib/talent/socialLinks";
 import { readSpecialities } from "@/lib/talent/specialities";
 import { canonicalDistrict, provinceOfDistrict } from "@/lib/location/nepalLocations";
 import { parseGoogleMapEmbed } from "@/lib/location/googleMapEmbed";
@@ -32,6 +32,9 @@ function serialize(user) {
     municipality: user?.municipality || "",
     specialities: [...(user?.organizationSpecialities || [])],
     mapUrl: user?.organizationMapUrl || "",
+    coverUrl: user?.organizationCoverUrl || "",
+    photos: [...(user?.organizationPhotos || [])],
+    social: readSocialLinks(user?.organizationSocial).links,
   };
 }
 
@@ -56,7 +59,54 @@ function detailsFrom(body) {
     if (error) throw new APIError(error, 400, "VALIDATION_ERROR");
     more.organizationMapUrl = url;
   }
+  if (body.social !== undefined) {
+    const { links, error } = readSocialLinks(body.social);
+    if (error) throw new APIError(error, 400, "VALIDATION_ERROR");
+    more.organizationSocial = links;
+  }
   return { ...more, organizationAbout: about, name, phone, website, district, province: provinceOfDistrict(district), municipality: clean(body.municipality, 120) };
+}
+
+const MOST_PHOTOS = 12;
+
+/** The id of a picture this organisation uploaded for this use, "" for none. Anything else is refused. */
+async function ownPicture(url, purpose, organizer) {
+  const id = assetIdFromUrl(url);
+  if (!id) return "";
+  if (id === "invalid") throw new APIError("Choose a picture uploaded through this form.", 400, "VALIDATION_ERROR");
+  const owns = await MediaAsset.exists({ _id: id, school: organizer, purpose, visibility: "PUBLIC", status: "READY" });
+  if (!owns) throw new APIError("This picture does not belong to your organisation.", 400, "VALIDATION_ERROR");
+  return id;
+}
+
+const change = (filter, update) => User.findOneAndUpdate({ role: "ORGANIZER", ...filter }, update, { new: true, projection: ORGANIZER_CARD_FIELDS }).lean();
+
+/** Set or clear the logo or the cover. The file it replaces is deleted. */
+async function setPicture(organizer, field, purpose, value) {
+  const url = String(value || "").trim();
+  const id = await ownPicture(url, purpose, organizer);
+  const previous = await User.findById(organizer).select(field).lean();
+  const user = await change({ _id: organizer }, { $set: { [field]: url } });
+  const old = assetIdFromUrl(previous?.[field]);
+  if (old && old !== "invalid" && old !== id) await deleteMediaAssets({ _id: old, school: organizer, purpose });
+  return user;
+}
+
+async function addPhoto(organizer, url) {
+  const id = await ownPicture(url, "ORGANIZER_PHOTO", organizer);
+  if (!id) throw new APIError("Choose a photo.", 400, "VALIDATION_ERROR");
+  const user = await change({ _id: organizer, [`organizationPhotos.${MOST_PHOTOS - 1}`]: { $exists: false } }, { $addToSet: { organizationPhotos: url } });
+  if (user) return user;
+  await deleteMediaAssets({ _id: id, school: organizer, purpose: "ORGANIZER_PHOTO" });
+  throw new APIError(`You can show ${MOST_PHOTOS} photos. Delete one first.`, 409, "PHOTOS_FULL");
+}
+
+async function removePhoto(organizer, url) {
+  const user = await change({ _id: organizer, organizationPhotos: url }, { $pull: { organizationPhotos: url } });
+  if (!user) throw new APIError("This photo is already deleted. Refresh the page.", 404, "NOT_FOUND");
+  const id = assetIdFromUrl(url);
+  if (id && id !== "invalid") await deleteMediaAssets({ _id: id, school: organizer, purpose: "ORGANIZER_PHOTO" });
+  return user;
 }
 
 /** GET: the signed-in organiser's name and logo (sidebar, settings). */
@@ -71,13 +121,12 @@ export const GET = defineRoute(
 );
 
 /**
- * PATCH { details }: about, contact person, phone, website and place.
- * PATCH { logoUrl }: set or clear the organiser's logo. The logo must be an
- * ORGANIZER_LOGO image this organiser uploaded (/api/media/upload). A replaced
- * logo's file is removed, like a school's replaced logo.
+ * PATCH { details }: about, contact person, phone, website, social pages and place.
+ * PATCH { logoUrl } or { coverUrl }: set or clear it. { addPhoto } or { removePhoto }: one photo.
+ * A picture must be one this organiser uploaded for that use (/api/media/upload).
  */
 export const PATCH = defineRoute(
-  { roles: ["ORGANIZER"], errorMessage: "Failed to update organiser logo" },
+  { roles: ["ORGANIZER"], errorMessage: "Failed to update organiser profile" },
   async ({ request, session }) => {
     const body = await request.json().catch(() => ({}));
     if (body?.details) {
@@ -88,34 +137,13 @@ export const PATCH = defineRoute(
       ).lean();
       return successResponse(200, "Details saved", { profile: serialize(saved) });
     }
-    const logoUrl = String(body?.logoUrl || "").trim();
-    const assetId = assetIdFromUrl(logoUrl);
-    if (assetId === "invalid" || (assetId && !mongoose.Types.ObjectId.isValid(assetId))) {
-      throw new APIError("Choose a logo uploaded through this form.", 400, "VALIDATION_ERROR");
-    }
-    if (assetId) {
-      const ownsAsset = await MediaAsset.exists({
-        _id: assetId,
-        school: session.user.id,
-        purpose: "ORGANIZER_LOGO",
-        visibility: "PUBLIC",
-        status: "READY",
-      });
-      if (!ownsAsset) throw new APIError("This logo does not belong to your organisation.", 400, "VALIDATION_ERROR");
-    }
-
-    const previous = await User.findById(session.user.id).select("organizationLogoUrl").lean();
-    const user = await User.findByIdAndUpdate(
-      session.user.id,
-      { $set: { organizationLogoUrl: logoUrl } },
-      { new: true, projection: ORGANIZER_CARD_FIELDS }
-    ).lean();
-
-    const previousAssetId = assetIdFromUrl(previous?.organizationLogoUrl);
-    if (previousAssetId && previousAssetId !== "invalid" && previousAssetId !== assetId) {
-      await deleteMediaAssets({ _id: previousAssetId, school: session.user.id, purpose: "ORGANIZER_LOGO" });
-    }
-
-    return successResponse(200, logoUrl ? "Logo updated" : "Logo removed", { profile: serialize(user) });
+    const organizer = session.user.id;
+    let user;
+    if (body?.addPhoto !== undefined) user = await addPhoto(organizer, String(body.addPhoto));
+    else if (body?.removePhoto !== undefined) user = await removePhoto(organizer, String(body.removePhoto));
+    else if (body?.coverUrl !== undefined) user = await setPicture(organizer, "organizationCoverUrl", "ORGANIZER_COVER", body.coverUrl);
+    else if (body?.logoUrl !== undefined) user = await setPicture(organizer, "organizationLogoUrl", "ORGANIZER_LOGO", body.logoUrl);
+    else throw new APIError("Nothing to save.", 400, "VALIDATION_ERROR");
+    return successResponse(200, "Profile saved", { profile: serialize(user) });
   }
 );

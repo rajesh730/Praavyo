@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { X } from "lucide-react";
 import PlaceMap from "@/components/public/PlaceMap";
+import SocialLinks from "@/components/public/SocialLinks";
 import Specialities from "@/components/organizer/Specialities";
 import OrganizerContact from "@/components/organizer/OrganizerContact";
 
@@ -55,6 +56,7 @@ export default function AboutOrganizer({ id, name, prefix = "By " }) {
                 {organizer.about && <p className="whitespace-pre-line break-words">{organizer.about}</p>}
                 <Specialities names={organizer.specialities} />
                 <OrganizerContact organizer={organizer} />
+                <SocialLinks pages={organizer.social} />
                 <PlaceMap mapUrl={organizer.mapUrl} name={name} address={organizer.location} />
               </div>
             )}

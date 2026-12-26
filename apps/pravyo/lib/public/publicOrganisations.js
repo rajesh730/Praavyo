@@ -5,13 +5,14 @@ import { getPublicEventsHubData } from "@/lib/public/publicEventsHub";
 import { PUBLIC_ORGANISATION } from "@/lib/public/publicOrganisation";
 import { getWinners } from "@/lib/public/publicWinners";
 import { PUBLIC_TRAINING_STATUSES } from "@/lib/events/certificates";
+import { readSocialLinks } from "@/lib/talent/socialLinks";
 import Training from "@/models/Training";
 import TrainingRegistration from "@/models/TrainingRegistration";
 import User from "@/models/User";
 
 export { PUBLIC_ORGANISATION };
 // Never the contact person, phone or email: those are for schools.
-const FIELDS = "organizationName organizationType organizationAbout organizationLogoUrl organizationSpecialities organizationMapUrl website province district municipality";
+const FIELDS = "organizationName organizationType organizationAbout organizationLogoUrl organizationSpecialities organizationMapUrl organizationCoverUrl organizationPhotos organizationSocial website province district municipality";
 const BESIDE = 6;
 
 const forVisitors = (user) => ({
@@ -21,6 +22,9 @@ const forVisitors = (user) => ({
   about: user.organizationAbout || "",
   specialities: [...(user.organizationSpecialities || [])],
   mapUrl: user.organizationMapUrl || "",
+  coverUrl: user.organizationCoverUrl || "",
+  photos: [...(user.organizationPhotos || [])],
+  social: readSocialLinks(user.organizationSocial).links,
   place: shortPlace(user),
   website: /^https?:\/\//i.test(user.website || "") ? user.website : "",
   logoUrl: user.organizationLogoUrl || "",

@@ -22,13 +22,10 @@ const PICTURES = [
   [/sport|football|cricket|basketball|volleyball|swim/i, Trophy],
 ];
 
-/** What an organisation is good at, each with a picture, on its public profile. */
-export default function SpecialityTiles({ names = [] }) {
-  if (names.length === 0) return null;
+/** What an organisation is good at, each with a picture. */
+export function SpecialityGrid({ names = [] }) {
   return (
-    <section className="card p-4 sm:p-5">
-      <h2 className="mb-3">Speciality</h2>
-      <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-4">
+    <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-4">
         {names.map((name) => {
           const Picture = PICTURES.find(([words]) => words.test(name))?.[1] || Star;
           return (
@@ -39,6 +36,16 @@ export default function SpecialityTiles({ names = [] }) {
           );
         })}
       </ul>
+  );
+}
+
+/** The same as a part of its public profile. */
+export default function SpecialityTiles({ names = [] }) {
+  if (names.length === 0) return null;
+  return (
+    <section className="card p-4 sm:p-5">
+      <h2 className="mb-3">Speciality</h2>
+      <SpecialityGrid names={names} />
     </section>
   );
 }

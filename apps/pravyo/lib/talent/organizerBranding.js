@@ -1,3 +1,4 @@
+import { readSocialLinks } from "@/lib/talent/socialLinks";
 import User from "@/models/User";
 
 const idOf = (value) => String(value?._id || value || "");
@@ -42,7 +43,7 @@ export function organizerBrandFor(event, brands) {
 }
 
 export const ORGANIZER_CARD_FIELDS =
-  "name email phone province district municipality website organizationName organizationType organizationAbout organizationLogoUrl organizationSpecialities organizationMapUrl";
+  "name email phone province district municipality website organizationName organizationType organizationAbout organizationLogoUrl organizationSpecialities organizationMapUrl organizationCoverUrl organizationPhotos organizationSocial";
 
 /** The same without a person to call: for students. */
 export function organizerCardForStudents(user) {
@@ -60,6 +61,9 @@ export function organizerCard(user) {
     about: user?.organizationAbout || "",
     specialities: [...(user?.organizationSpecialities || [])],
     mapUrl: user?.organizationMapUrl || "",
+    coverUrl: user?.organizationCoverUrl || "",
+    photos: [...(user?.organizationPhotos || [])],
+    social: readSocialLinks(user?.organizationSocial).links,
     location: [user?.municipality, user?.district, user?.province].filter(Boolean).join(", "),
     contactName: user?.name || "",
     phone: user?.phone || "",

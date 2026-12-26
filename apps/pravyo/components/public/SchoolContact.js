@@ -1,12 +1,8 @@
 import { Globe, Mail, MapPin, Phone } from "lucide-react";
-import { FaFacebookF, FaInstagram, FaLinkedinIn, FaTiktok, FaTwitter, FaYoutube } from "react-icons/fa";
 import PlaceMap from "@/components/public/PlaceMap";
+import SocialLinks from "@/components/public/SocialLinks";
 import { parseGoogleMapEmbed } from "@/lib/location/googleMapEmbed";
 
-const PAGES = [
-  ["facebook", "Facebook", FaFacebookF], ["instagram", "Instagram", FaInstagram], ["youtube", "YouTube", FaYoutube],
-  ["tiktok", "TikTok", FaTiktok], ["linkedin", "LinkedIn", FaLinkedinIn], ["twitter", "X", FaTwitter],
-];
 const onTheWeb = (address) => {
   const text = String(address || "").trim();
   return !text || /^https?:\/\//i.test(text) ? text : `https://${text}`;
@@ -21,8 +17,7 @@ export default function SchoolContact({ school }) {
     email && [Mail, email, `mailto:${email}`],
     website && [Globe, website.replace(/^https?:\/\//i, ""), onTheWeb(website)],
   ].filter(Boolean);
-  const given = PAGES.filter(([key]) => pages?.[key]);
-  if (!school.address && !map && ways.length === 0 && given.length === 0) return null;
+  if (!school.address && !map && ways.length === 0 && !Object.values(pages || {}).some(Boolean)) return null;
 
   return (
     <section className="card p-4">
@@ -33,11 +28,7 @@ export default function SchoolContact({ school }) {
           <Icon aria-hidden className="h-5 w-5 shrink-0" /> <span className="min-w-0 break-words">{text}</span>
         </a>
       ))}
-      {given.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {given.map(([key, name, Icon]) => <a key={key} href={onTheWeb(pages[key])} target="_blank" rel="noopener noreferrer" aria-label={name} className="btn-icon btn-soft"><Icon aria-hidden /></a>)}
-        </div>
-      )}
+      <SocialLinks pages={pages} className="mt-2" />
       <PlaceMap mapUrl={map} name={school.name} address={school.address} />
     </section>
   );

@@ -1,13 +1,15 @@
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, Globe } from "lucide-react";
-import FeatherBanner from "@/components/public/FeatherBanner";
+import AboutText from "@/components/public/AboutText";
+import OrganisationTop from "@/components/public/OrganisationTop";
+import PhotoGallery from "@/components/public/PhotoGallery";
 import PlaceMap from "@/components/public/PlaceMap";
 import { EventRow } from "@/components/public/PublicEventsHub";
 import PublicPage from "@/components/public/PublicPage";
 import PublicPeopleList from "@/components/public/PublicPeopleList";
 import PublicPageTop from "@/components/public/PublicPageTop";
-import SchoolLogoMark from "@/components/public/SchoolLogoMark";
+import SocialLinks from "@/components/public/SocialLinks";
 import StructuredData from "@/components/public/StructuredData";
 import SpecialityTiles from "@/components/public/SpecialityTiles";
 import { gradeRangeText } from "@/lib/academics/gradeRange";
@@ -48,42 +50,32 @@ export default async function OrganisationPage({ params }) {
   const { id } = await params;
   const organisation = await getOrganisation(id);
   if (!organisation) notFound();
-  const { name, type, place, about, website, logoUrl, specialities, mapUrl, events, trainings, winners } = organisation;
+  const { name, type, place, about, website, logoUrl, specialities, mapUrl, coverUrl, photos, social, events, trainings, winners } = organisation;
   const { url: map } = parseGoogleMapEmbed(mapUrl);
+  const hasText = Boolean(about) || specialities.length + photos.length > 0;
   const hasWork = events.length + trainings.length + winners.length > 0;
   return (
     <PublicPage active="organisations">
       <StructuredData data={organisationData(organisation)} />
       <PublicPageTop href="/organisations" label="Organisations" shareHref={`/organisations/${organisation.id}`} title={name} />
-      <section className="card overflow-hidden">
-        <FeatherBanner className="h-24 sm:h-40" />
-        <div className="px-4 pb-4 sm:px-6 sm:pb-6">
-          <SchoolLogoMark imageUrl={logoUrl} name={name} className="relative -mt-12 h-24 w-24 sm:-mt-16 sm:h-32 sm:w-32" shapeClassName="rounded-card" />
-          <div className="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-            <div className="min-w-0">
-              <h1 className="break-words">{name}</h1>
-              <p className="mt-1 text-muted">{[type, place].filter(Boolean).join("\u00a0· ")}</p>
-            </div>
-            {website && (
-              <a href={website} target="_blank" rel="noopener noreferrer" className="btn btn-primary min-w-0 max-w-full max-sm:w-full">
-                <Globe aria-hidden="true" /><span className="truncate">{website.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}</span><ArrowUpRight aria-hidden="true" />
-              </a>
-            )}
-          </div>
-        </div>
-      </section>
-      <div className={`grid gap-4 ${map && (about || specialities.length > 0 || hasWork) ? "lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]" : ""}`}>
-        {(about || specialities.length > 0) && (
+      <OrganisationTop name={name} logoUrl={logoUrl} coverUrl={coverUrl} line={[type, place].filter(Boolean).join("\u00a0· ")} below={<SocialLinks pages={social} className="mt-3" />}>
+        {website && (
+          <a href={website} target="_blank" rel="noopener noreferrer" className="btn btn-primary min-w-0 max-w-full max-sm:w-full">
+            <Globe aria-hidden="true" /><span className="truncate">{website.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}</span><ArrowUpRight aria-hidden="true" />
+          </a>
+        )}
+      </OrganisationTop>
+      <div className={`grid gap-4 ${map && (hasText || hasWork) ? "lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]" : ""}`}>
+        {hasText && (
           <div className="min-w-0 space-y-4">
             {about && (
               <section className="card p-4 sm:p-5">
                 <h2 className="mb-2">About</h2>
-                <div className="space-y-3 text-body">
-                  {about.split(/\n\s*\n/).map((part, at) => <p key={at} className={`whitespace-pre-line break-words ${at === 0 ? "text-lg text-ink" : ""}`}>{part}</p>)}
-                </div>
+                <AboutText text={about} />
               </section>
             )}
             <SpecialityTiles names={specialities} />
+            {photos.length > 0 && <section className="card p-4 sm:p-5"><h2 className="mb-3">Photos</h2><PhotoGallery photos={photos} name={name} /></section>}
           </div>
         )}
         {map && (
