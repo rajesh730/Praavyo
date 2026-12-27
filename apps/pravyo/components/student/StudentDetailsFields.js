@@ -30,7 +30,7 @@ export function OptionalFields({ form, onChange, disabled }) {
     <>
       <div>
         <Input label="Parent's phone number (optional)" name="parentPhone" type="tel" value={form.parentPhone} onChange={onChange} disabled={disabled} maxLength={20} autoComplete="off" aria-describedby="parent-phone-hint" />
-        <p id="parent-phone-hint" className="mt-1 text-xs text-muted">You need it later to join events or make your profile public.</p>
+        <p id="parent-phone-hint" className="mt-1 text-xs text-muted">Organisers use it to reach your parent.</p>
       </div>
       <Input label="School name (optional)" name="schoolName" value={form.schoolName} onChange={onChange} disabled={disabled} maxLength={160} autoComplete="organization" />
       <Input label="Your phone number (optional)" name="phone" type="tel" value={form.phone} onChange={onChange} disabled={disabled} maxLength={20} autoComplete="tel" />

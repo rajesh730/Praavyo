@@ -1,4 +1,4 @@
-jest.mock("@/models/SchoolMagazineArticle", () => ({ __esModule: true, default: { findOneAndUpdate: jest.fn(), countDocuments: jest.fn(), findOne: jest.fn() } }));
+jest.mock("@/models/SchoolMagazineArticle", () => ({ __esModule: true, default: { findOneAndUpdate: jest.fn(), updateOne: jest.fn(), countDocuments: jest.fn(), findOne: jest.fn() } }));
 jest.mock("@/models/Student", () => ({ __esModule: true, default: { exists: jest.fn() } }));
 jest.mock("@/models/UserNotification", () => ({ __esModule: true, default: { create: jest.fn(async () => [{}]) } }));
 jest.mock("@pravyo/db/platformTracking", () => ({ recordActivity: jest.fn(), actorFrom: jest.fn(() => ({})) }));
@@ -12,7 +12,8 @@ jest.mock("@/lib/writing/writingMedia", () => ({
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import Student from "@/models/Student";
 import UserNotification from "@/models/UserNotification";
-import { changeOwnWriting, deleteIndependentWriting, isOnPublicProfile } from "@/lib/writing/independentWriting";
+import { changeOwnWriting, deleteIndependentWriting, isOnPublicProfile, markWritingRead } from "@/lib/writing/independentWriting";
+import { isToRead } from "@/lib/writing/writingToRead";
 import { isOpenWithoutSchool } from "@/lib/navigation/studentAreas";
 
 const ID = "64b000000000000000000001";
@@ -75,6 +76,16 @@ describe("Praavyo deletes public writing", () => {
     await expect(deleteIndependentWriting({ id: ID, session })).rejects.toMatchObject({ status: 404 });
     expect(UserNotification.create).not.toHaveBeenCalled();
   });
+});
+
+it("is read in the version that was on the screen, so a later change is read again", async () => {
+  const posted = "2026-12-27T05:00:00.000Z";
+  await markWritingRead(ID, posted);
+  const checkedAt = SchoolMagazineArticle.updateOne.mock.calls[0][1].$set.checkedAt;
+  expect(isToRead({ submittedAt: posted, checkedAt })).toBe(false);
+  expect(isToRead({ submittedAt: "2026-12-27T06:00:00.000Z", checkedAt })).toBe(true);
+  expect(isToRead({ submittedAt: posted, checkedAt: null })).toBe(true);
+  await expect(markWritingRead(ID)).rejects.toMatchObject({ status: 404 });
 });
 
 it("shows pictures in public only while the student's profile is public", async () => {

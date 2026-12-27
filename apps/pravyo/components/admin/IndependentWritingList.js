@@ -17,12 +17,12 @@ import useAnswer from "@/lib/client/useAnswer";
 export function WritingList({ items, onOpen }) {
   return (
     <div className="grid gap-3 md:grid-cols-2">
-      {items.map((writing) => <WritingCard key={writing.id} article={{ ...writing, authorStudent: writing.author, publishedAt: writing.postedAt }} onOpen={() => onOpen(writing)} />)}
+      {items.map((writing) => <WritingCard key={writing.id} article={{ ...writing, authorStudent: writing.author, publishedAt: writing.postedAt }} badge={writing.toRead ? "To read" : ""} onOpen={() => onOpen(writing)} />)}
     </div>
   );
 }
 
-/** The public writing of one student without a school. Praavyo can delete it. */
+/** The public writing of one student without a school. Praavyo reads it, and can delete it. */
 export default function IndependentWritingList({ studentId, onDeleted }) {
   const { success, error: failed } = useNotification();
   const [page, setPage] = useState(1);
@@ -32,6 +32,12 @@ export default function IndependentWritingList({ studentId, onDeleted }) {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const { items = [], pages = 1 } = answer?.data || {};
+
+  /** Opening a piece is reading it; if that is not saved, it stays "To read". */
+  const read = (writing) => {
+    setOpen(writing);
+    if (writing.toRead) sendJson("POST", `/api/admin/student-writing/${writing.id}`, { postedAt: writing.postedAt }).then(again, () => {});
+  };
 
   const remove = async () => {
     setBusy(true);
@@ -55,7 +61,7 @@ export default function IndependentWritingList({ studentId, onDeleted }) {
       {!answer && !error && <LoadingState title="Loading writing" message="" />}
       {answer && items.length === 0 && <div className="card"><EmptyState icon={Feather} title="No public writing yet" /></div>}
       <div aria-busy={loading} className={loading ? "opacity-60" : ""}>
-        <WritingList items={items} onOpen={setOpen} />
+        <WritingList items={items} onOpen={read} />
         <PaginationControls currentPage={page} totalPages={pages} onPageChange={setPage} />
       </div>
 

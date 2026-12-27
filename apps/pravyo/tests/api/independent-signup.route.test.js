@@ -187,13 +187,13 @@ describe("a student's own details", () => {
     expect(Student.updateOne.mock.calls.map(([, { $set }]) => [$set.middleName, $set.name])).toEqual([["Kumari", "Sita Kumari Rai"], ["", "Sita Rai"]]);
   });
 
-  it("can be saved without a parent's phone, but one that is there is not removed", async () => {
+  it("can be saved without a parent's phone, and take one out again", async () => {
     const save = () => saveDetails(send({ firstName: "Sita", lastName: "Rai", grade: "Grade 9", parentPhone: "" }, "PATCH"));
     expect((await save()).status).toBe(200);
     Student.updateOne.mockClear();
     Student.findOne.mockReturnValue(chain({ ...student, parentContactNumber: "9841000000" }));
-    expect((await save()).status).toBe(400);
-    expect(Student.updateOne).not.toHaveBeenCalled();
+    expect((await save()).status).toBe(200);
+    expect(Student.updateOne.mock.calls[0][1].$set.parentContactNumber).not.toBe("9841000000");
   });
 
   it("belong to the school once one is connected", async () => {

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, GraduationCap, MailCheck, Phone, School } from "lucide-react";
+import { ChevronRight, GraduationCap, MailCheck, School } from "lucide-react";
 import { readJson } from "@/lib/client/readJson";
 import { settingsTab } from "@/lib/students/studentScreens";
 
@@ -21,7 +21,6 @@ export default function StudentTodo() {
 
   const rows = [
     details?.gradeNeedsConfirmation && ["Confirm your grade for this school year", settingsTab("personal"), GraduationCap],
-    details && !details.parentPhone && ["Add your parent's phone number", settingsTab("personal"), Phone],
     details && !details.emailConfirmed && ["Confirm your email", settingsTab("security"), MailCheck],
     ["Connect my school", settingsTab("school"), School],
   ].filter(Boolean);

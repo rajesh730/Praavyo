@@ -71,11 +71,14 @@ describe("joining", () => {
 
   it.each([
     ["EMAIL_NOT_CONFIRMED", { recoveryEmailVerifiedAt: null }],
-    ["PARENT_PHONE_MISSING", { parentContactNumber: "To be added" }],
     ["GRADE_NOT_CONFIRMED", { gradeYearStart: currentSchoolYearStart() - 1 }],
   ])("asks first: %s", async (code, extra) => {
     expect(await joinAsIndependent({ event: event(), student: student(extra) })).toMatchObject({ status: 403, code });
     expect(ParticipationRequest.create).not.toHaveBeenCalled();
+  });
+
+  it("needs no parent's phone", async () => {
+    expect((await joinAsIndependent({ event: event(), student: student({ parentContactNumber: "To be added" }) })).status).toBe(200);
   });
 
   it("keeps to the event's grades", async () => {

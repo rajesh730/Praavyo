@@ -106,8 +106,8 @@ After Grade 12 they keep the account and portfolio.
   not.
 - Organisers see name, grade, "Independent student" and the parent's phone of
   students in their event. They do not see the student's own email or phone.
-- The student adds a parent's phone, confirms their email, and their grade for the running school
-  year, before joining. A student the organiser removed cannot rejoin.
+- The student confirms their email, and their grade for the running school
+  year, before joining. A parent's phone is optional. A student the organiser removed cannot rejoin.
 - They see only their own entry and result, never other students' names. Other
   students see "Independent student" instead of their name.
 - Notices of an event they entered, and a cancellation, stay in **Notices** with
@@ -156,8 +156,12 @@ After connecting:
 
 - Private by default. The student makes it public alone; the guardian approval
   first built here was removed (owner, 2026-12-23).
-- A parent's phone is optional at sign-up (owner, 2026-12-26). It is required
-  before going public or joining an event, and once given it is not removed.
+- A parent's phone is optional everywhere (owner, 2026-12-27): many parents do
+  not know Praavyo or cannot read. Email stays compulsory.
+- Praavyo's team looks after these students instead. Public writing appears at
+  once; every Super Admin device rings, and the piece stays "To read" until it
+  is opened, again after a change. Super Admin can delete it or block the
+  student. An organiser who finds no number writes to info@praavyo.com.
 - **Contact parent** on the public page shows that number to signed-in, approved
   organisers and Super Admin only (50 a day each). It is never printed on the
   open page. After a school connects, people contact the school instead.

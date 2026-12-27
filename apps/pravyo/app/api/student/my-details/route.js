@@ -2,7 +2,7 @@ import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import { APIError, successResponse } from "@/lib/infrastructure/apiResponse";
 import Student from "@/models/Student";
 import { buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity";
-import { claimedSchoolFor, parentPhoneOf, parseStudentDetails, serializeStudentDetails } from "@/lib/students/independentStudents";
+import { claimedSchoolFor, parseStudentDetails, serializeStudentDetails } from "@/lib/students/independentStudents";
 import { currentSchoolYearStart } from "@pravyo/core/independentStudents";
 import { isIndependentStudentStatus } from "@pravyo/db/studentStatus";
 
@@ -43,8 +43,6 @@ export const PATCH = defineRoute({ roles: ["STUDENT"], errorMessage: "Failed to 
   const student = await independentStudent(session);
   const { value, error } = parseStudentDetails(await request.json().catch(() => null));
   if (error) throw new APIError(error, 400, "VALIDATION_ERROR");
-  // Organisers may already count on it: a public profile and joined events need a number to call.
-  if (!value.parentPhone && parentPhoneOf(student)) throw new APIError("You can change your parent's phone number, but not remove it.", 400, "VALIDATION_ERROR");
   const changes = {
     firstName: value.firstName,
     middleName: value.middleName,

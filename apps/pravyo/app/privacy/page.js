@@ -32,8 +32,8 @@ export default function PrivacyPolicyPage() {
         </p>
         <p>
           <strong>Students who join without a school:</strong> name, grade,
-          email, password and a parent&apos;s phone number, and, only if they
-          choose, their own phone number and their school&apos;s name.
+          email and password, and, only if they choose, a parent&apos;s phone
+          number, their own phone number and their school&apos;s name.
         </p>
         <p>
           <strong>Student photos:</strong> only if the student adds one. The
@@ -104,8 +104,9 @@ export default function PrivacyPolicyPage() {
           certificates and their portfolio. Their profile starts private, and
           the student decides if it is public. A public profile also
           shows the portfolio, and approved organisers can find them by the talents
-          they choose. We ask for a parent&apos;s phone
-          number. Organisers of an event the student joins, and approved
+          they choose. Praavyo&apos;s team reads
+          the writing they make public and can delete it. A parent&apos;s phone
+          number is optional. If there is one, organisers of an event the student joins, and approved
           organisers who open a public profile, can see that number so they
           can contact the parent. They do not see the student&apos;s own phone
           or email.

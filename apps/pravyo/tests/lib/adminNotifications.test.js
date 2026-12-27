@@ -13,7 +13,7 @@ jest.mock("@/models/User", () => ({ __esModule: true, default: { findOne: jest.f
 import { sendAccountPush } from "@pravyo/platform/webPush";
 import { POST } from "@/app/api/register/route";
 import { HREF_INDICATOR_KEYS } from "@/components/navigation/appNavigation";
-import { STUDENTS_SEEN, notifyAdminsOfStudent } from "@/lib/notifications/adminNotifications";
+import { STUDENTS_SEEN, notifyAdminsOfStudent, notifyAdminsOfWriting } from "@/lib/notifications/adminNotifications";
 import User from "@/models/User";
 
 const register = () => POST(new Request("http://localhost/api/register", { method: "POST", body: JSON.stringify({ email: "s@example.com", password: "school123", schoolName: "Shree Janata", principalName: "Hari Rai", schoolLocation: "Dharan", district: "Sunsari", schoolPhone: "025000000", iemisNumber: "123456789" }) }));
@@ -37,6 +37,15 @@ it("rings for a student, and an alert that fails never fails the registration", 
   jest.spyOn(console, "error").mockImplementation(() => {});
   sendAccountPush.mockRejectedValueOnce(new Error("no network"));
   expect((await register()).status).toBe(201);
+});
+
+it("rings for public writing, again after a change, and opens that student", async () => {
+  const piece = (submittedAt) => notifyAdminsOfWriting({ article: { _id: "w1", title: "The river", submittedAt }, student: { _id: "s1", name: "Sita Rai" } });
+  await piece(new Date(1));
+  await piece(new Date(2));
+  const sent = sendAccountPush.mock.calls.map(([, alert]) => alert);
+  expect(sent[0]).toMatchObject({ title: "New student writing to read", body: "Sita Rai: The river", href: "/admin/independent-students/s1" });
+  expect(sent[0].notificationId).not.toBe(sent[1].notificationId);
 });
 
 it("counts new students beside their list in the menu", () => {

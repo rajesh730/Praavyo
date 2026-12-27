@@ -35,6 +35,6 @@ export const GET = defineRoute({ roles: ["ORGANIZER", "SUPER_ADMIN"], errorMessa
     isDeleted: { $ne: true },
   }).select("parentContactNumber").lean());
   const parentPhone = parentPhoneOf(student);
-  if (!parentPhone) throw new APIError("There is no number to show.", 404, "NOT_FOUND");
+  if (!parentPhone) throw new APIError("This student has not added a parent's number. Write to info@praavyo.com and we will help you.", 404, "NOT_FOUND");
   return successResponse(200, "Loaded", { parentPhone });
 });

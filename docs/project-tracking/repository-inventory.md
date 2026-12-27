@@ -12,7 +12,7 @@ This inventory reads directory/file names only. It does not load environment fil
 | --- | ---: |
 | App API routes | 358 |
 | App components | 358 |
-| App helpers | 281 |
+| App helpers | 282 |
 | App layouts | 10 |
 | App models and compatibility exports | 43 |
 | App pages | 161 |
@@ -27,7 +27,7 @@ This inventory reads directory/file names only. It does not load environment fil
 | Scripts and operational tools | 36 |
 | Tests and test support | 309 |
 | Workspace implementations and assets | 213 |
-| **Total** | **2067** |
+| **Total** | **2068** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -765,7 +765,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App helpers
 
-<details><summary>Show 281 paths</summary>
+<details><summary>Show 282 paths</summary>
 
 - [apps/pravyo/lib/academics/academicYear.js](../../apps/pravyo/lib/academics/academicYear.js)
 - [apps/pravyo/lib/academics/gradeRange.js](../../apps/pravyo/lib/academics/gradeRange.js)
@@ -1047,6 +1047,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/lib/writing/writingMedia.js](../../apps/pravyo/lib/writing/writingMedia.js)
 - [apps/pravyo/lib/writing/writingProvenance.js](../../apps/pravyo/lib/writing/writingProvenance.js)
 - [apps/pravyo/lib/writing/writingTags.js](../../apps/pravyo/lib/writing/writingTags.js)
+- [apps/pravyo/lib/writing/writingToRead.js](../../apps/pravyo/lib/writing/writingToRead.js)
 - [apps/pravyo/lib/writing/writtenIn.js](../../apps/pravyo/lib/writing/writtenIn.js)
 
 </details>

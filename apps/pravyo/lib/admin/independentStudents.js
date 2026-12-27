@@ -19,6 +19,7 @@ import { sendNewPasswordEmail } from "@/lib/infrastructure/emailService";
 import { printableOrigin, CANONICAL_SITE_URL } from "@/lib/public/siteUrl";
 import { ACTIVE_PARTICIPATION_REQUEST_STATUSES } from "@/lib/events/participationPresentation";
 import { selfSignupGrade } from "@pravyo/core/independentStudents";
+import { totalOf, writingToReadByStudent } from "@/lib/writing/writingToRead";
 import { PAGE_SIZE, pageNumber, searchRegex } from "@/lib/admin/trackingQuery";
 
 /**
@@ -39,6 +40,9 @@ export async function listIndependentStudents(params) {
   const search = searchRegex(params.get("q"));
   if (search) filter.$or = ["name", "email", "platformStudentId", "phone", "parentContactNumber", "claimedSchool.name"].map((field) => ({ [field]: search }));
 
+  const toRead = await writingToReadByStudent();
+  if (params.get("writing") === "TO_READ") filter._id = { $in: [...toRead.keys()] };
+
   const page = pageNumber(params);
   const [rows, total] = await Promise.all([
     Student.find(filter)
@@ -49,7 +53,7 @@ export async function listIndependentStudents(params) {
       .lean(),
     Student.countDocuments(filter),
   ]);
-  return { items: rows.map(serialize), total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+  return { items: rows.map((row) => ({ ...serialize(row), toRead: toRead.get(String(row._id)) || 0 })), total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
 }
 
 function serialize(row) {
@@ -152,7 +156,8 @@ export async function independentStudentDetails(id) {
 
 /** Totals, and how many students typed each school name. */
 export async function independentStudentSummary() {
-  const [students, blocked, joinedEvent, connected, schools] = await Promise.all([
+  const [toRead, students, blocked, joinedEvent, connected, schools] = await Promise.all([
+    writingToReadByStudent(),
     Student.countDocuments({ ...live, status: "INDEPENDENT" }),
     Student.countDocuments({ ...live, status: "BLOCKED" }),
     ParticipationRequest.distinct("student", { school: null, status: { $in: ACTIVE_PARTICIPATION_REQUEST_STATUSES } }),
@@ -172,6 +177,7 @@ export async function independentStudentSummary() {
     ]),
   ]);
   return {
+    toRead: totalOf(toRead),
     students,
     blocked,
     joinedEvent: joinedEvent.length,

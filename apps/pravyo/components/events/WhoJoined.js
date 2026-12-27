@@ -60,6 +60,9 @@ export default function WhoJoined({ eventId, entries, isOrganizer = false }) {
             <ChevronDown aria-hidden size={18} className="shrink-0 text-subtle transition-transform group-open:rotate-180" />
           </summary>
           {group.phone && <p className="px-3 pb-2 text-sm text-muted">{group.contactName} <Call phone={group.phone} /></p>}
+          {isOrganizer && group.id === "none" && group.students.some((student) => !student.parentPhone) && (
+            <p className="px-3 pb-2 text-sm text-muted">No parent&apos;s number? Write to <a href="mailto:info@praavyo.com" className="font-semibold text-brand-strong underline">info@praavyo.com</a>.</p>
+          )}
           <div className="border-t border-line"><StudentRows students={group.students} /></div>
         </details>
       ))}

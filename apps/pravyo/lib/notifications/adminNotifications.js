@@ -2,8 +2,8 @@ import { sendAccountPush } from "@pravyo/platform/webPush";
 import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
 
 /**
- * Rings every Super Admin when somebody joins Praavyo by themselves (owner,
- * 2026-12-27). An organisation's application is in organizerNotifications.js.
+ * Rings every Super Admin when somebody joins Praavyo by themselves, or a
+ * student without a school makes writing public (owner, 2026-12-27). An organisation's application is in organizerNotifications.js.
  * Super Admin has no bell: the menu's numbers keep what the device rang about.
  * Never throws, so a registration never fails because of its alert.
  */
@@ -32,4 +32,13 @@ export const notifyAdminsOfStudent = ({ id, name, grade }) =>
     title: "New student joined",
     body: [name, grade].filter(Boolean).join(", "),
     href: "/admin/independent-students",
+  });
+
+/** Each time it is made public: a changed piece has to be read again. */
+export const notifyAdminsOfWriting = ({ article, student }) =>
+  ringAdmins({
+    notificationId: `student-writing-${article._id}-${new Date(article.submittedAt).getTime()}`,
+    title: "New student writing to read",
+    body: [student.name, article.title].filter(Boolean).join(": "),
+    href: `/admin/independent-students/${student._id}`,
   });

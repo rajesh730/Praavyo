@@ -520,3 +520,9 @@ Status: documentation only; no application change.
 - The sheet now shrinks to the space the printer gives and is printed in one piece (`cas.css`), for every certificate and for many at once.
 - The QR code is drawn as solid squares; some programs drew the library's thin lines too faintly to scan.
 - Checked with sample data: computer, phone, a 4.6 mm strip, three at once, inside the dashboard window with real Chrome, and the download. The QR code was read from print and download. Not checked: a real printer, iPhone.
+
+## T-051: no parent's phone needed, Praavyo reads the writing (2026-12-27)
+
+- The parent's phone is optional everywhere for students without a school: joining an event, a public profile, and it can be taken out again. Email stays compulsory. Organisers without a number are pointed to info@praavyo.com.
+- New or changed public writing by these students rings Super Admin and stays "To read" (`checkedAt`) until it is opened. It is counted beside Independent Students, with a button to list only those students and a mark on each piece. It still appears at once; there is no approval step.
+- Checked with sample data at phone size. Not checked: a real alert, signed-in accounts.

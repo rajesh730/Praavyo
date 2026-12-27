@@ -180,7 +180,7 @@ it("writes a school year in the calendar of its dates", () => {
 it("lists only what is still to do", () => {
   const html = draw(<StudentTodo />, { emailConfirmed: true, gradeNeedsConfirmation: true });
   expect(html).toContain("Confirm your grade");
-  expect(html).toContain("Add your parent&#x27;s phone number");
+  expect(html).not.toContain("phone number"); // optional
   expect(html).not.toContain("Confirm your email");
   expect(html).toContain("/student/account?tab=school");
 });

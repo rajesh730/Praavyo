@@ -9,12 +9,14 @@ import { publishRealtimeEvent } from "@/lib/infrastructure/realtimeBus";
 import { pushUserNotifications } from "@/lib/notifications/devicePush";
 import { cleanupRemovedWritingMedia, resolveWritingCover } from "@/lib/writing/writingMedia";
 import { normalizeWritingTags } from "@/lib/writing/writingTags";
+import { isToRead } from "@/lib/writing/writingToRead";
+import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
 
 /**
  * Writing by a student who has no school (owner, 2026-12-23): the student
- * chooses Private or Public and nobody checks it first. Super Admin can delete
- * it afterwards. Such a piece has `school: null` for good, also when a school
- * connects the student later.
+ * chooses Private or Public and nobody checks it first. Praavyo's team reads it
+ * afterwards (writingToRead.js) and can delete it. Such a piece has
+ * `school: null` for good, also when a school connects the student later.
  *
  * Public writing (status APPROVED) is read by everyone while the student's
  * profile is public: on that profile, and since 2026-12-26 on the home page and
@@ -113,6 +115,7 @@ export async function listIndependentWriting(params) {
       content: row.content,
       coverImage: row.coverImage?.url ? row.coverImage : null,
       postedAt: row.submittedAt,
+      toRead: isToRead(row),
       author: {
         name: row.authorStudent?.name || "Student",
         grade: row.authorGrade || row.authorStudent?.grade || "",
@@ -120,6 +123,22 @@ export async function listIndependentWriting(params) {
       },
     })),
   };
+}
+
+/**
+ * Super Admin opened a public piece: it leaves the "to read" number.
+ * `postedAt` is the version on the screen, so a change made meanwhile still
+ * has to be read.
+ */
+export async function markWritingRead(id, postedAt) {
+  const seen = new Date(postedAt || NaN);
+  if (!mongoose.isValidObjectId(id) || Number.isNaN(seen.getTime())) throw new APIError("Writing not found", 404, "NOT_FOUND");
+  await SchoolMagazineArticle.updateOne(
+    { _id: id, school: null, status: "APPROVED" },
+    { $set: { checkedAt: seen } },
+    { timestamps: false }
+  );
+  publishWorkIndicatorsUpdate("student-writing-read");
 }
 
 /** Super Admin deletes a public piece. The record is kept, marked deleted. */

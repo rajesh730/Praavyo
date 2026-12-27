@@ -22,6 +22,7 @@ import {
 } from "@/lib/writing/writingMedia";
 import { normalizeWritingTags } from "@/lib/writing/writingTags";
 import { changeOwnWriting, isIndependentWriting } from "@/lib/writing/independentWriting";
+import { notifyAdminsOfWriting } from "@/lib/notifications/adminNotifications";
 import { APIError } from "@/lib/infrastructure/apiResponse";
 
 export async function PATCH(request, props) {
@@ -73,6 +74,8 @@ export async function PATCH(request, props) {
     if (isIndependentWriting(article)) {
       const outcome = await changeOwnWriting({ article, student, body });
       publishWorkIndicatorsUpdate("student-writing-updated", { studentId: String(student._id), status: article.status });
+      // Once a school has connected the student, Super Admin has no page for them.
+      if (article.status === "APPROVED" && !student.school) runAfterResponse(() => notifyAdminsOfWriting({ article, student }));
       return NextResponse.json(outcome);
     }
 

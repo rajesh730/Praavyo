@@ -21,17 +21,18 @@ const PAGE_SIZE = 50;
 // Fewer students than this are found faster by looking than by searching.
 const FEW = 8;
 
-/** "9 students · 4 joined an event", without zeros. The blocked ones open on a tap. */
-export function StudentCounts({ summary: { students, joinedEvent, connected, blocked }, onBlocked }) {
+/** "9 students · 4 joined an event", without zeros. The writing to read and the blocked ones open on a tap. */
+export function StudentCounts({ summary: { students, joinedEvent, connected, blocked, toRead }, onBlocked, onToRead }) {
   const counts = [
     students > 0 && plural(students, "student"),
     joinedEvent > 0 && `${joinedEvent} joined an event`,
     connected > 0 && `${connected} now in a school`,
   ].filter(Boolean).join("\u00a0· ");
-  if (!counts && !blocked) return null;
+  if (!counts && !blocked && !toRead) return null;
   return (
     <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted">
       {counts}
+      {toRead > 0 && <button type="button" onClick={onToRead} className="btn btn-secondary btn-sm">{toRead} to read</button>}
       {blocked > 0 && <button type="button" onClick={onBlocked} className="btn btn-soft-danger btn-sm">{blocked} blocked</button>}
     </p>
   );
@@ -43,7 +44,7 @@ export function StudentRow({ student }) {
       <Link href={`/admin/independent-students/${student.id}`} className="list-row">
         <PersonPhoto name={student.name} url={student.photoUrl} size={44} />
         <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-          <span className="block font-semibold text-ink">{student.name} {student.profilePublic && <span className="badge badge-success">Public profile</span>}</span>
+          <span className="block font-semibold text-ink">{student.name} {student.profilePublic && <span className="badge badge-success">Public profile</span>} {student.toRead > 0 && <span className="badge badge-warning">Writing to read</span>}</span>
           <span className="block text-sm text-muted">{[student.grade, student.schoolName].filter(Boolean).join("\u00a0· ")}&nbsp;· joined <AppDate value={student.joinedAt} /></span>
         </span>
         <ChevronRight aria-hidden className="shrink-0 text-muted" />
@@ -105,20 +106,20 @@ export default function IndependentStudentsPanel({ school = "" }) {
   useEffect(() => { if (isLoaded) void markSurfaceSeen("admin.independentStudents"); }, [isLoaded, markSurfaceSeen]);
 
   const choose = (change) => { setFilters((now) => ({ ...now, ...change })); setPage(1); };
-  /** The blocked ones: chosen from their number, undone in one line above them. */
+  /** The blocked ones, or writing to read: chosen from their number, undone in one line above them. */
   const only = (change) => {
     setSearch("");
     setFilters(change);
     setPage(1);
     top.current.scrollIntoView({ behavior: "smooth", block: "start" });
   };
-  const group = filters.status === "BLOCKED" ? "Blocked students" : filters.school;
+  const group = filters.status === "BLOCKED" ? "Blocked students" : filters.writing ? "Writing to read" : filters.school;
 
   return (
     <div ref={top} className="scroll-mt-20 space-y-4">
       <div>
         <h1>Independent Students</h1>
-        {summary && <StudentCounts summary={summary} onBlocked={() => only({ status: "BLOCKED" })} />}
+        {summary && <StudentCounts summary={summary} onBlocked={() => only({ status: "BLOCKED" })} onToRead={() => only({ writing: "TO_READ" })} />}
       </div>
       {error && <AlertBanner type="error" message={error} />}
       {(summary?.students > FEW || asked.length > 0) && !group && (

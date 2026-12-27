@@ -80,12 +80,8 @@ describe("an independent student's own settings", () => {
     Student.findOne.mockReturnValue(query(independent()));
   });
 
-  it("makes the profile public alone, once there is a parent's phone to call", async () => {
-    const goPublic = () => saveProfile(send("PATCH", { visibility: "PUBLIC", headline: "Hi", bio: "" }));
-    expect((await (await goPublic()).json()).code).toBe("PARENT_PHONE_MISSING");
-    expect(Student.updateOne).not.toHaveBeenCalled();
-    Student.findOne.mockReturnValue(query(independent({ parentContactNumber: "9800000000" })));
-    expect((await goPublic()).status).toBe(200);
+  it("makes the profile public alone, without a parent's phone", async () => {
+    expect((await saveProfile(send("PATCH", { visibility: "PUBLIC", headline: "Hi", bio: "" }))).status).toBe(200);
     expect(Student.updateOne.mock.calls[0][1].$set["publicProfile.visibility"]).toBe("PUBLIC");
   });
 

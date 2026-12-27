@@ -40,9 +40,6 @@ export function entryRequirement(student) {
   if (!student?.recoveryEmail || !student?.recoveryEmailVerifiedAt) {
     return { code: "EMAIL_NOT_CONFIRMED", message: "Confirm your email in Settings first, then join the event." };
   }
-  if (!parentPhoneOf(student)) {
-    return { code: "PARENT_PHONE_MISSING", message: "Add your parent's phone number in Settings first, then join the event." };
-  }
   if (needsGradeConfirmation(student)) {
     return { code: "GRADE_NOT_CONFIRMED", message: "Confirm your grade for this school year on Home first, then join the event." };
   }

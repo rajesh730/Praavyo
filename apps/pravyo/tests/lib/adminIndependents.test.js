@@ -22,7 +22,7 @@ it("has two tabs, and shows how many new students joined", () => {
 });
 
 describe("the list", () => {
-  const counts = (patch) => draw(<StudentCounts summary={{ students: 9, joinedEvent: 4, connected: 2, blocked: 0, ...patch }} onBlocked={nothing} />);
+  const counts = (patch) => draw(<StudentCounts summary={{ students: 9, joinedEvent: 4, connected: 2, blocked: 0, toRead: 0, ...patch }} onBlocked={nothing} onToRead={nothing} />);
 
   it("says how many in one line, without zeros", () => {
     expect(words(counts())).toBe("9 students · 4 joined an event · 2 now in a school");
@@ -33,6 +33,8 @@ describe("the list", () => {
   it("opens the blocked ones from their number, when there are any", () => {
     expect(actions(counts())).toEqual([]);
     expect(buttonOf(counts({ blocked: 1 }), "1 blocked")).toBeDefined();
+    expect(buttonOf(counts({ toRead: 2 }), "2 to read")).toBeDefined();
+    expect(words(draw(<ul><StudentRow student={student({ toRead: 1 })} /></ul>))).toContain("Writing to read");
   });
 
   it("has a row for each student that opens their page", () => {
@@ -96,5 +98,6 @@ it("reads writing as a card, and Delete is asked for only after opening it", () 
   const html = draw(<WritingList items={[writing]} onOpen={nothing} />);
   expect(actions(html)).toHaveLength(1);
   expect(words(html)).toContain("Grade 6 · Dec 2, 2026");
-  expect(words(html)).not.toMatch(/Delete|PRV-/);
+  expect(words(html)).not.toMatch(/Delete|PRV-|To read/);
+  expect(words(draw(<WritingList items={[{ ...writing, toRead: true }]} onOpen={nothing} />))).toContain("To read");
 });

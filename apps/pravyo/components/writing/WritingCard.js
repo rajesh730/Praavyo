@@ -17,9 +17,9 @@ function hashtagLine(tags = []) {
 /**
  * One piece of student writing in a list: who wrote it, its title and its first
  * lines. A tap anywhere opens it: `href` for a page, `onOpen` to read it here.
- * `article.schoolName` is for a list of many schools.
+ * `article.schoolName` is for a list of many schools, `badge` for the person who checks it.
  */
-export default function WritingCard({ article, href, onOpen }) {
+export default function WritingCard({ article, href, onOpen, badge }) {
   const writer = article.authorStudent?.name || "Student";
   const about = [writtenIn(article), article.schoolName].filter(Boolean).join("\u00a0· ");
   const Card = href ? Link : "button";
@@ -39,6 +39,7 @@ export default function WritingCard({ article, href, onOpen }) {
           {about && article.publishedAt && "\u00a0· "}
           {article.publishedAt && <AppDate value={article.publishedAt} />}
         </span>
+        {badge && <span className="badge badge-warning shrink-0">{badge}</span>}
       </span>
       <span className="mt-3 flex items-start gap-3">
         <span className="min-w-0 flex-1">

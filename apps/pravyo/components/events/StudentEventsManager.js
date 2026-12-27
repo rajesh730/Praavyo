@@ -272,7 +272,7 @@ export default function StudentEventsManager({ independent = false }) {
         <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
           <p className="text-sm text-ink">{requirement.message}</p>
           <Link href={requirement.code === "EMAIL_NOT_CONFIRMED" ? "/student/account?tab=security" : "/student/account?tab=personal"} className="btn btn-secondary">
-            {requirement.code === "EMAIL_NOT_CONFIRMED" ? "Confirm email" : requirement.code === "PARENT_PHONE_MISSING" ? "Add phone number" : "Confirm grade"}
+            {requirement.code === "EMAIL_NOT_CONFIRMED" ? "Confirm email" : "Confirm grade"}
           </Link>
         </div>
       )}
