@@ -10,7 +10,7 @@ Implementation presence, acceptance results, browser checks, and deployed readin
 
 ## Start a task
 
-1. Read [memory](memory.md) and [rules](rules.md). Check the current worktree before editing.
+1. Read [all projects](projects.md), then [memory](memory.md) and [rules](rules.md). Check the current worktree before editing.
 2. Select the affected IDs in project status and the [feature map](feature-map.md). Read that area's entry point, relevant imports, and tests; search the inventory for exact paths and open detailed guides only as needed.
 3. Record the outcome, expected files, exclusions, shared consumers, and validation using the [change brief](change-template.md). A small task can keep its brief directly in the [audit log](audit-log.md).
 4. Make the focused change, review this task's diff against its starting state, run the relevant checks, and record the actual outcome.
@@ -22,6 +22,7 @@ Do not load every document or review the whole codebase for a local fix. Expand 
 
 | File | Purpose | Update when |
 | --- | --- | --- |
+| [projects.md](projects.md) | Every project on one page, for the owner: status, folder, next step, what is waiting | At the end of every task |
 | [project-status.md](project-status.md) | Whole-project feature/shared-system state and next evidence | An affected feature's implementation or acceptance state changes |
 | [repository-inventory.md](repository-inventory.md) | Generated complete maintained path index | Refresh after path additions, deletions, or renames |
 | [rules.md](rules.md) | Scope control and protected behavior | A durable working rule changes |

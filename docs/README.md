@@ -4,6 +4,7 @@ Start here for supporting files, project context, and operating instructions. Th
 
 | I need to... | Open |
 | --- | --- |
+| See every project on one page: status, folder, next step | [All projects](project-tracking/projects.md) |
 | Resume work, define a focused change, or track requirements, decisions, and readiness | [Project tracking](project-tracking/README.md), [current memory](project-tracking/memory.md), [working rules](project-tracking/rules.md) |
 | See whole-project feature/shared-system status, exact file paths, tests, and outstanding gaps | [Project status](project-tracking/project-status.md), [feature map](project-tracking/feature-map.md), [generated inventory](project-tracking/repository-inventory.md), [verification](project-tracking/verification.md), [backlog](project-tracking/risks-and-backlog.md) |
 | Find current record ownership, role boundaries, or external service contracts | [Data and access](project-tracking/data-and-access.md), [integrations](project-tracking/integrations.md) |

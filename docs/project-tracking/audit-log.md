@@ -461,3 +461,10 @@ Status: verified locally with tests and sample data; not committed or deployed.
 - Now each post, poster, film and lesson is told once (`told` in packages/db/models/Desk.js, `lib/desk/deskAlert.js`); what comes out together is one alert. Quiet from 20:00 to 7:00 in Nepal; the morning job tells the rest.
 - Schools get the bell line, the device alert and `/school/desk`, where the week's posts open.
 - Tested with stand-ins only: no real alert was sent from development, which uses the live data.
+
+## T-043 - One page for all projects - 2026-12-27
+
+Status: documentation only; no application change.
+
+- The owner asked to keep track of every project inside the documents. New [projects.md](projects.md): status, folder, next step, what may be pushed, and what waits for the owner. Linked from both README files.
+- The 3D lesson (`lesson-3d`) is recorded there but stays out of Git until the owner likes the first film. `video tools` and VoiceStudio are never pushed.

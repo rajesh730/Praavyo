@@ -8,7 +8,7 @@ import { analyzeModuleGraph, moduleReferences } from './lib/module-graph.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const application = join(root, 'apps/pravyo');
-const excluded = new Set(['node_modules', '.git', '.next', '.next-isolated', '.swc', '.tools', '.jetro', '.artifacts', '.cursor', '.agents', '.playwright-cli']);
+const excluded = new Set(['node_modules', '.git', '.next', '.next-isolated', '.swc', '.tools', '.jetro', '.artifacts', '.cursor', '.agents', '.playwright-cli', 'video tools', 'lesson-3d']);
 const problems = new Set();
 const display = (file) => relative(root, file).replaceAll('\\', '/');
 

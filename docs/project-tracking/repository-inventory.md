@@ -20,14 +20,14 @@ This inventory reads directory/file names only. It does not load environment fil
 | Application configuration and other maintained files | 16 |
 | CI configuration | 2 |
 | Curriculum and seed data | 30 |
-| Documentation and business references | 76 |
+| Documentation and business references | 77 |
 | Load testing | 7 |
 | Public assets | 95 |
 | Repository controls | 8 |
 | Scripts and operational tools | 36 |
 | Tests and test support | 305 |
 | Workspace implementations and assets | 212 |
-| **Total** | **2031** |
+| **Total** | **2032** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -1397,7 +1397,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Documentation and business references
 
-<details><summary>Show 76 paths</summary>
+<details><summary>Show 77 paths</summary>
 
 - [docs/README.md](../../docs/README.md)
 - [docs/architecture/iemis-identity.md](../../docs/architecture/iemis-identity.md)
@@ -1460,6 +1460,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [docs/project-tracking/phases.md](../../docs/project-tracking/phases.md)
 - [docs/project-tracking/product-requirements.md](../../docs/project-tracking/product-requirements.md)
 - [docs/project-tracking/project-status.md](../../docs/project-tracking/project-status.md)
+- [docs/project-tracking/projects.md](../../docs/project-tracking/projects.md)
 - [docs/project-tracking/repository-inventory.md](../../docs/project-tracking/repository-inventory.md)
 - [docs/project-tracking/risks-and-backlog.md](../../docs/project-tracking/risks-and-backlog.md)
 - [docs/project-tracking/rules.md](../../docs/project-tracking/rules.md)
