@@ -224,7 +224,7 @@ it("keeps School Wall and Magazine under one menu item", () => {
   const item = STUDENT_NAV_LINKS.find((link) => link.name === "Wall & Magazine");
   expect(isNavLinkActive(item, "/student/magazine/issues/1", "")).toBe(true);
   expect(isNavLinkActive(item, "/student/events", "")).toBe(false);
-  expect(STUDENT_NAV_LINKS).toHaveLength(9);
+  expect(STUDENT_NAV_LINKS).toHaveLength(10);
   expect(groupNavLinks("STUDENT", STUDENT_NAV_LINKS).some((group) => group.title === "Other")).toBe(false);
 });
 

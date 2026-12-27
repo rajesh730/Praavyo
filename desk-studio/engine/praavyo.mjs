@@ -7,7 +7,7 @@ import { OUTPUT, STUDIO } from "./browser.mjs";
 const APP = join(STUDIO, "../apps/pravyo");
 const FILMS = join(APP, "public/desk-films");
 /** What a browser needs to play a film and to make its video file. */
-const ENGINE = ["motion.js", "sound.js", "record.js", "mp4.js"];
+const ENGINE = ["motion.js", "sound.js", "record.js", "mp4.js", "land.js", "paint.js", "lesson.js", "music.js"];
 
 export async function putInPraavyo(name, cover) {
   if (!existsSync(APP)) throw new Error("Praavyo is not beside this folder");
@@ -19,10 +19,11 @@ export async function putInPraavyo(name, cover) {
   await cp(cover, join(place, "cover.webp"));
 
   const list = await Promise.all((await readdir(join(FILMS, "films"))).sort().map(async (film) => {
-    const { big, small } = JSON.parse(await readFile(join(FILMS, "films", film, "words.json"), "utf8"));
-    return { film, title: big.join(" "), ne: small.join(" ") };
+    const { big, small, lesson } = JSON.parse(await readFile(join(FILMS, "films", film, "words.json"), "utf8"));
+    return { film, title: big.join(" "), ne: small.join(" "), ...(lesson && { subject: lesson.subject, questions: lesson.questions }) };
   }));
-  await writeFile(join(APP, "lib/desk/readyFilms.js"), `// Made by "node desk-studio/make.mjs <film> app". One line for each film in public/desk-films/films.\nexport const READY_FILMS = [\n${list.map((one) => `  ${JSON.stringify(one)},`).join("\n")}\n];\n`);
+  const lines = (films) => films.map((one) => `  ${JSON.stringify(one)},`).join("\n");
+  await writeFile(join(APP, "lib/desk/readyFilms.js"), `// Made by "node desk-studio/make.mjs <film> app". One line for each film in public/desk-films/films.\n\n/** Quotes as films. */\nexport const READY_FILMS = [\n${lines(list.filter(({ subject }) => !subject))}\n];\n\n/** Lessons. The film stops \`at\` that second for each question. \`right\`: the place of the right choice. */\nexport const READY_LESSONS = [\n${lines(list.filter(({ subject }) => subject))}\n];\n`);
   return `${name} is in Praavyo. Commit and push to put it on the site.`;
 }
 

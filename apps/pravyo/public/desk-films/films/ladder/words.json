@@ -1,0 +1,22 @@
+{
+  "quote": 0,
+  "big": ["How long is the ladder?"],
+  "small": ["भर्‍याङ कति लामो छ?"],
+  "lesson": {
+    "subject": "Maths",
+    "says": [
+      { "from": 0.3, "en": "The window is 4 metres up. The ladder stands 3 metres from the wall.", "ne": "झ्याल ४ मिटर माथि छ। भर्‍याङ भित्ताबाट ३ मिटर टाढा छ।" },
+      { "from": 7, "en": "The wall, the ground and the ladder make a right triangle.", "ne": "भित्ता, जमिन र भर्‍याङले समकोण त्रिभुज बनाउँछन्।" },
+      { "from": 12, "en": "Take four of them. The gold space inside is c × c.", "ne": "यस्ता चार त्रिभुज लिऊँ। बीचको सुनौलो भाग c × c हो।" },
+      { "from": 18.5, "en": "Now slide the triangles. No gold is added, none is lost.", "ne": "अब त्रिभुज सारौँ। सुनौलो भाग न थपिन्छ, न घट्छ।" },
+      { "from": 24.5, "en": "The same gold is now two squares: a × a and b × b.", "ne": "उही सुनौलो भाग अब दुई वर्ग बन्यो: a × a र b × b।" },
+      { "from": 30, "en": "So a² + b² = c². For our ladder: 9 + 16 = 25, and 25 is 5 × 5.", "ne": "त्यसैले a² + b² = c²। हाम्रो भर्‍याङ: ९ + १६ = २५ = ५ × ५।" },
+      { "from": 36.5, "en": "The ladder is 5 metres. This works for every right triangle.", "ne": "भर्‍याङ ५ मिटर लामो छ। हरेक समकोण त्रिभुजमा यो मिल्छ।" }
+    ],
+    "questions": [
+      { "at": 6.6, "ask": { "en": "How long is the ladder? Make a guess.", "ne": "भर्‍याङ कति लामो छ? अनुमान गर।" }, "choices": [{ "en": "5 metres", "ne": "५ मिटर" }, { "en": "6 metres", "ne": "६ मिटर" }, { "en": "7 metres", "ne": "७ मिटर" }], "right": 0, "why": { "en": "It is 5 metres. Watch how we can be sure without measuring.", "ne": "यो ५ मिटर छ। ननापी कसरी थाहा हुन्छ, हेर।" } },
+      { "at": 24.2, "ask": { "en": "The triangles moved. What happened to the gold?", "ne": "त्रिभुज सरे। सुनौलो भागलाई के भयो?" }, "choices": [{ "en": "There is more of it", "ne": "बढ्यो" }, { "en": "There is less of it", "ne": "घट्यो" }, { "en": "It is just as much", "ne": "उत्ति नै छ" }], "right": 2, "why": { "en": "The big square and the four triangles stayed the same, so the gold did too.", "ne": "ठूलो वर्ग र चार त्रिभुज उही छन्, त्यसैले सुनौलो भाग पनि उत्ति नै छ।" } },
+      { "at": 40.6, "ask": { "en": "A field is 6 m wide and 8 m long. How far is it from corner to corner?", "ne": "एउटा बारी ६ मिटर चौडा र ८ मिटर लामो छ। एक कुनाबाट सामुन्नेको कुना कति टाढा छ?" }, "choices": [{ "en": "14 metres", "ne": "१४ मिटर" }, { "en": "10 metres", "ne": "१० मिटर" }, { "en": "12 metres", "ne": "१२ मिटर" }], "right": 1, "why": { "en": "6 × 6 + 8 × 8 = 36 + 64 = 100, and 100 is 10 × 10.", "ne": "६ × ६ + ८ × ८ = ३६ + ६४ = १००, र १०० भनेको १० × १० हो।" } }
+    ]
+  }
+}

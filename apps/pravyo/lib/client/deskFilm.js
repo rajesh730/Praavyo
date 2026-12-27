@@ -36,9 +36,10 @@ function plainClock() {
 
 /**
  * Plays a film on `canvas`. `audio`: an AudioContext made in the tap itself, or a phone stays silent.
+ * `stops`: seconds where it stands still and calls `onStop` with their place in the list; `play` goes on.
  * The sound is the clock, so picture and sound stay together on a slow phone too.
  */
-export async function playFilm(name, canvas, audio, onEnd) {
+export async function playFilm(name, canvas, audio, onEnd, { stops = [], onStop } = {}) {
   const [{ film, sound, extras }, { renderSound }] = await Promise.all([openFilm(name), load("engine/sound.js")]);
   const wide = Math.min(720, Math.round(canvas.clientWidth * Math.min(window.devicePixelRatio || 1, 2)) || 540);
   canvas.width = wide;
@@ -68,8 +69,16 @@ export async function playFilm(name, canvas, audio, onEnd) {
   let start = 0;
   let next = 0;
   let ended = false;
+  let stopped = 0;
   const step = () => {
     const t = clock.now() - start;
+    if (t >= stops[stopped]) {
+      draw(stops[stopped], detail);
+      clock.pause();
+      onStop(stopped);
+      stopped += 1;
+      return;
+    }
     draw(Math.min(Math.max(t, 0), film.seconds - 0.03), detail);
     if (t < film.seconds) { next = requestAnimationFrame(step); return; }
     ended = true;
@@ -79,6 +88,7 @@ export async function playFilm(name, canvas, audio, onEnd) {
     cancelAnimationFrame(next);
     if (ended || !start) {
       ended = false;
+      stopped = 0;
       start = clock.now() + 0.05;
       if (heard) { source = audio.createBufferSource(); source.buffer = buffer; source.connect(level); source.start(start); }
     }

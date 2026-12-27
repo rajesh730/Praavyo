@@ -31,7 +31,7 @@ export function DeskRow({ post, now = false, options, onOpen }) {
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 py-2 text-left">
         <span className="block break-words text-sm font-semibold text-ink">{post.title}</span>
         <span className="block break-words text-xs text-muted">
-          {now ? "Today" : post.day ? <AppDate value={noon(post.day)} /> : "Waiting"}{kindOf(post) === "post" && `\u00a0· ${post.column}`}
+          {now ? "Today" : post.day ? <AppDate value={noon(post.day)} /> : "Waiting"}{["post", "lesson"].includes(kindOf(post)) && `\u00a0· ${post.column}`}
         </span>
       </button>
       <OptionsMenu label={`Options for ${post.title}`} title={post.title} options={options} />
@@ -78,15 +78,22 @@ function Part({ title, rows, step, className, children }) {
 
 const ROWS = "card divide-y divide-line p-0";
 const PICTURES = "grid gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3";
-const KINDS = { post: "Posts", poster: "Posters", video: "Videos" };
+/** The three sections, the kinds in each, and what Super Admin can write there. */
+const SECTIONS = {
+  reply: { label: "Students reply", kinds: ["post"], writes: "post" },
+  motivation: { label: "Motivation", kinds: ["poster", "video"], writes: "poster" },
+  learn: { label: "Learn with video", kinds: ["lesson"] },
+};
+const isFilm = (post) => Boolean(post.film);
 
-/** Praavyo Desk: posts, posters and videos for the home page and every student's Wall. A poster or a video goes out only after "Good, post it". */
+/** Praavyo Desk: what students reply to, motivation, and lessons. Everything but a post goes out only after "Good, post it". */
 export default function DeskManager() {
   const { success, error: failed } = useNotification();
   const [desk, setDesk] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [kind, setKind] = useState("post");
+  const [section, setSection] = useState("reply");
+  const { kinds, writes } = SECTIONS[section];
   const [open, setOpen] = useState(null);
   const [editing, setEditing] = useState(null);
   const [making, setMaking] = useState("");
@@ -110,7 +117,7 @@ export default function DeskManager() {
       setBusy(false);
     }
   };
-  const isMade = ({ id }) => /^(quote|film)-/.test(id);
+  const isMade = ({ id }) => /^(quote|film|lesson)-/.test(id);
   const remove = async (post) => {
     const words = isMade(post)
       ? { title: "Take this back?", message: "Students no longer see it. It waits in To check again.", confirmLabel: "Take back" }
@@ -135,40 +142,42 @@ export default function DeskManager() {
   };
 
   const optionsOf = (post, list) => {
-    const at = list ? list.findIndex(({ id }) => id === post.id) : -1;
+    // Posters and videos each have their own line of days; lessons have none.
+    const line = kindOf(post) === "lesson" ? [] : (list || []).filter((one) => kindOf(one) === kindOf(post));
+    const at = line.findIndex(({ id }) => id === post.id);
     const moving = (label, icon, to) => ({ label, icon, disabled: busy, onSelect: () => change({ action: "move", id: post.id, to }) });
     return [
-      kind === "video" ? { label: making ? `Making the video, ${making}` : "Download video", icon: Download, disabled: Boolean(making), onSelect: () => download(post) } : { label: "Edit", icon: Pencil, onSelect: () => setEditing(post) },
+      isFilm(post) ? { label: making ? `Making the video, ${making}` : "Download video", icon: Download, disabled: Boolean(making), onSelect: () => download(post) } : { label: "Edit", icon: Pencil, onSelect: () => setEditing(post) },
       at > 0 && moving("Show next", ChevronsUp, "next"),
       at > 0 && moving("Move up", ArrowUp, "up"),
-      at >= 0 && at < list.length - 1 && moving("Move down", ArrowDown, "down"),
+      at >= 0 && at < line.length - 1 && moving("Move down", ArrowDown, "down"),
       isMade(post) ? { label: "Take back", icon: Undo2, disabled: busy, onSelect: () => remove(post) } : { label: "Delete", icon: Trash2, danger: true, disabled: busy, onSelect: () => remove(post) },
     ];
   };
 
-  const of = (list) => desk[list].filter((post) => kindOf(post) === kind);
+  const of = (list) => desk[list].filter((post) => kinds.includes(kindOf(post)));
   const [check, waiting, shown] = desk ? [of("check"), of("waiting"), of("shown")] : [[], [], []];
   const row = (list) => function Row(post) {
     return <DeskRow key={post.id} post={post} now={post.day === desk.today} options={optionsOf(post, list)} onOpen={() => setOpen(post)} />;
   };
-  const countOf = (name) => ["check", "waiting", "shown"].reduce((sum, list) => sum + desk[list].filter((post) => kindOf(post) === name).length, 0);
+  const countOf = (names) => ["check", "waiting", "shown"].reduce((sum, list) => sum + desk[list].filter((post) => names.includes(kindOf(post))).length, 0);
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Praavyo Desk" action={desk && kind !== "video" && <button type="button" onClick={() => setEditing({})} className="btn btn-primary"><Plus aria-hidden /> New {kind}</button>} />
+      <PageHeader title="Praavyo Desk" action={desk && writes && <button type="button" onClick={() => setEditing({})} className="btn btn-primary"><Plus aria-hidden /> New {writes}</button>} />
       {error && <AlertBanner type="error" message={error} />}
       {!desk && !error && <LoadingState title="Loading Praavyo Desk" message="" />}
       {desk && (
         <>
           <DeskSwitch desk={desk} busy={busy} onSwitch={() => change({ action: "switch", on: !desk.on })} onPace={(perDay) => change({ action: "pace", perDay })} />
-          <ListTabs label="Praavyo Desk" active={kind} onChange={setKind} tabs={Object.entries(KINDS).map(([key, label]) => ({ key, label, count: countOf(key), dot: desk.check.some((post) => post.kind === key) }))} />
-          {kind === "post" && desk.readyCount > 0 && (
+          <ListTabs label="Praavyo Desk" active={section} onChange={setSection} tabs={Object.entries(SECTIONS).map(([key, { label, kinds: names }]) => ({ key, label, count: countOf(names), dot: desk.check.some((post) => names.includes(post.kind)) }))} />
+          {section === "reply" && desk.readyCount > 0 && (
             <section className="card flex items-center gap-4 p-4">
               <p className="min-w-0 flex-1 font-semibold text-ink">{plural(desk.readyCount, "post")} written for you</p>
               <button type="button" disabled={busy} onClick={() => change({ action: "addReady" })} className="btn btn-secondary shrink-0">Add them</button>
             </section>
           )}
-          <div key={kind} className="space-y-6">
+          <div key={section} className="space-y-6">
             <Part title="To check" rows={check} step={9} className={PICTURES}>
               {(post) => (
                 <li key={post.id} className="flex min-w-0 flex-col gap-2">
@@ -185,17 +194,17 @@ export default function DeskManager() {
             <Part title="Coming" rows={waiting} className={ROWS}>{row(waiting)}</Part>
             <Part title="Shown" rows={shown} className={ROWS}>{row(null)}</Part>
           </div>
-          {check.length + waiting.length + shown.length === 0 && <div className="card"><EmptyState icon={Newspaper} title={`No ${KINDS[kind].toLowerCase()} yet`} /></div>}
+          {check.length + waiting.length + shown.length === 0 && <div className="card"><EmptyState icon={Newspaper} title="Nothing here yet" /></div>}
         </>
       )}
       {open && (
-        <Modal title="What readers see" size="md" onClose={() => setOpen(null)} footer={kindOf(open) !== "video" && <button type="button" onClick={() => { setEditing(open); setOpen(null); }} className="btn btn-secondary">Edit</button>}>
+        <Modal title="What readers see" size="md" onClose={() => setOpen(null)} footer={!isFilm(open) && <button type="button" onClick={() => { setEditing(open); setOpen(null); }} className="btn btn-secondary">Edit</button>}>
           <DeskItem post={{ ...open, day: "", answer: null }} />
           {open.answer?.en && <p className="mt-3 text-sm text-muted">Answer, shown the next day: {open.answer.en}{open.answer.ne && ` / ${open.answer.ne}`}</p>}
         </Modal>
       )}
-      {editing && kind === "post" && <DeskPostDialog post={editing.id ? editing : null} onClose={() => setEditing(null)} onSave={save} />}
-      {editing && kind === "poster" && <DeskPosterDialog poster={editing.id ? editing : null} saveLabel={editing.unchecked ? "Save and post it" : "Save"} onClose={() => setEditing(null)} onSave={save} />}
+      {editing && writes === "post" && <DeskPostDialog post={editing.id ? editing : null} onClose={() => setEditing(null)} onSave={save} />}
+      {editing && writes === "poster" && <DeskPosterDialog poster={editing.id ? editing : null} saveLabel={editing.unchecked ? "Save and post it" : "Save"} onClose={() => setEditing(null)} onSave={save} />}
     </div>
   );
 }

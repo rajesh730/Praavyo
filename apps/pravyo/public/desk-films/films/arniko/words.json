@@ -1,0 +1,20 @@
+{
+  "quote": 0,
+  "big": ["Arniko, the young artist from Nepal"],
+  "small": ["अरनिको, नेपालका युवा कलाकार"],
+  "lesson": {
+    "subject": "History",
+    "says": [
+      { "from": 0.3, "en": "More than 750 years ago, the Kathmandu Valley was famous for its artists.", "ne": "७५० वर्षभन्दा अघि काठमाडौँ उपत्यका कलाकारका लागि प्रसिद्ध थियो।" },
+      { "from": 6, "en": "Around 1260, artists were called to Tibet to build a golden stupa. Arniko led them.", "ne": "सन् १२६० तिर सुनौलो स्तूप बनाउन कलाकारलाई तिब्बत बोलाइयो। अरनिकोले नेतृत्व गरे।" },
+      { "from": 13, "en": "Eighty artists walked over the Himalaya with him.", "ne": "उनीसँग असी जना कलाकार हिमाल पार गरेर हिँडे।" },
+      { "from": 20, "en": "His work was so good that he was sent on to the ruler, Kublai Khan, in China.", "ne": "उनको काम यति राम्रो थियो कि उनलाई चीनमा शासक कुब्लाई खानकहाँ पठाइयो।" },
+      { "from": 27.5, "en": "In Beijing he built the White Stupa. It was finished in 1279.", "ne": "बेइजिङमा उनले श्वेत स्तूप बनाए। यो सन् १२७९ मा पूरा भयो।" },
+      { "from": 35.5, "en": "It still stands there today, about 51 metres high.", "ne": "यो आज पनि त्यहीँ उभिएको छ, करिब ५१ मिटर अग्लो।" }
+    ],
+    "questions": [
+      { "at": 12.6, "ask": { "en": "How old was Arniko when he led them?", "ne": "नेतृत्व गर्दा अरनिको कति वर्षका थिए?" }, "choices": [{ "en": "About 50", "ne": "करिब ५०" }, { "en": "About 35", "ne": "करिब ३५" }, { "en": "About 17", "ne": "करिब १७" }], "right": 2, "why": { "en": "He was a teenager. Some books say 16, others 17.", "ne": "उनी किशोर थिए। कुनै किताबले १६, कुनैले १७ वर्ष भन्छन्।" } },
+      { "at": 27.2, "ask": { "en": "What did he build in Beijing?", "ne": "उनले बेइजिङमा के बनाए?" }, "choices": [{ "en": "The Great Wall", "ne": "चीनको ठूलो पर्खाल" }, { "en": "A white stupa", "ne": "सेतो स्तूप" }, { "en": "A stone bridge", "ne": "ढुङ्गाको पुल" }], "right": 1, "why": { "en": "Watch it grow, from the base to the golden top.", "ne": "फेददेखि सुनौलो टुप्पोसम्म बन्दै गरेको हेर।" } }
+    ]
+  }
+}

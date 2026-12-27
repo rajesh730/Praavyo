@@ -7,6 +7,11 @@ Praavyo's own daily post for students of Grades 7 to 10, under the name **Praavy
 | [Posts 1 to 30](posts-01.md) | 30 | Written 2026-12-26, waiting for the owner to read |
 | [AI, values and motivation](posts-02-life.md) | 15 | Written 2026-12-26, waiting for the owner to read |
 | [Quotes 1 to 32](quotes-01.md) | 32 | Written 2026-12-27; they wait as posters in Super Admin, and only those the owner marks good are shown |
+| Lessons: [ladder](../../desk-studio/films/ladder/words.json), [moon](../../desk-studio/films/moon/words.json), [Arniko](../../desk-studio/films/arniko/words.json) | 3 | Made 2026-12-27; they wait in Super Admin, Learn with video |
+
+In Super Admin the desk has three sections. **Students reply**: posts with Write yours. **Motivation**: quotes as pictures and films, which ask for nothing. **Learn with video**: short lessons with questions; once good, they stay on the student's Learn screen.
+
+Readers see everything of the last week as one row of small cards. A tap opens a card over the whole screen; the next is a swipe away.
 
 Videos are made in `desk-studio` (its README explains how), apart from the app. The app keeps only their code, a few kilobytes, and draws them when someone presses play.
 

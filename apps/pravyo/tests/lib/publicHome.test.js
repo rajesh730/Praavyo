@@ -272,13 +272,13 @@ describe("one public piece of writing", () => {
 });
 
 describe("Praavyo Desk on the home page", () => {
-  it("shows today's post under Praavyo's own name, and leads to the student sign-in", async () => {
+  it("shows its posts under Praavyo's own name", async () => {
     publicStars.mockResolvedValue({ winner: null, newWriters: [], latest: [] });
     expect(draw(await Home())).not.toContain("Praavyo Desk");
     deskPosts.mockResolvedValueOnce([{ id: "p1", column: "Know Nepal", title: "Eight giants", day: "2026-12-30", isToday: true, en: "Nepal has eight.", ne: "", task: { en: "Name two.", ne: "" }, answer: null }]);
     const html = draw(await Home());
-    expect(words(html)).toContain("Praavyo Desk Know Nepal · Today Eight giants Nepal has eight. Name two. Write yours");
-    expect(linkTo(html, "Write yours")).toBe("/student/login");
+    expect(html).toContain('aria-label="Praavyo Desk"');
+    expect(words(html)).toContain("Eight giants");
   });
 });
 

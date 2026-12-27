@@ -1,4 +1,5 @@
 // Runs inside the browser: loads a film, then draws stills or the whole video.
+import { FLOOR } from "./lesson.js";
 import { recordFilm } from "./record.js";
 
 const WIDTH = 1080;
@@ -47,9 +48,13 @@ window.film = async (name, scale, fps, file) => {
 
 /** The still that stands for a film until it is played. */
 window.cover = async (name, t, file) => {
-  const { canvas, frame } = drawer(await open(name), 0.5);
-  frame(t);
-  await save(file, await canvas.convertToBlob({ type: "image/webp", quality: 0.82 }));
+  const opened = await open(name);
+  const { canvas, frame } = drawer(opened, 0.5);
+  frame(opened.film.still ?? t);
+  // A lesson's cover is its picture, without the words under it.
+  const cover = new OffscreenCanvas(canvas.width, opened.extras.text.lesson ? FLOOR / 2 : canvas.height);
+  cover.getContext("2d").drawImage(canvas, 0, 0);
+  await save(file, await cover.convertToBlob({ type: "image/webp", quality: 0.82 }));
 };
 
 /** Reads a finished video back, as a phone would: pictures from it, and what its sound does. */

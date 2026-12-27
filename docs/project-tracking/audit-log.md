@@ -444,3 +444,13 @@ Status: verified locally with tests and sample data; not committed or deployed.
 - Quotes 31 and 32 are the owner's own words, added the same day with their scenes.
 - Quotes 1, 10, 11, 13, 16, 29, 31 and 32 have their own moving scene (`desk-studio/posters`). `node desk-studio/make.mjs posters app` copies code and small pictures to `public/desk-films/posters` and writes `lib/desk/readyScenes.js`. A poster's `look` is either a still picture (`DESK_LOOKS`) or a scene's name. Other quotes keep the still picture for now.
 - `DeskScene.js` shows a still at once and moves only while on the screen; less motion or saved data gives a play button. `lib/client/deskScene.js` draws smaller and calmer on a slow device.
+
+
+## T-041 - Praavyo Desk as stories, and Learn with video - 2026-12-27
+
+- Owner: the desk row should be small like Facebook stories, open full screen, and go on by a swipe or tap; posts become "Students reply", posters "Motivation", videos "Learn with video"; Learn takes Result's place in the phone bar and Result stays under More.
+- `DeskFeed` draws small cards for the home page and the student Wall; `DeskStories` is the full-screen viewer. `useLayer` lets the phone's Back button close the topmost layer only. What was seen, and which lessons were finished, is kept on the device (`useDeviceList`), never in the database.
+- New desk kind `lesson` (packages/db/models/Desk.js). A lesson is a film with questions in its `words.json`; `playFilm` stops at each. Lessons come out the moment Super Admin marks them good, and stay on `/student/learn` after their week and while the desk is off. The page is open to students without a school.
+- The kite film is a quote, so it stands under Motivation; its saved record was not changed.
+- First three: right triangle (Maths), the Moon's shape (Science), Arniko (History). Sources for Arniko differ on his age (16 or 17), and the lesson says so.
+- Checked in a browser at 360 px and on a computer with a temporary page: swipe, taps, Back, Close, a lesson to its end. Not checked: a real phone, and signed in as a student or Super Admin.

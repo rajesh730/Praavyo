@@ -5,8 +5,8 @@ export const DESK_COLUMNS = ["Word of the Day", "Science Corner", "Riddle Time",
 /** The still pictures a poster can have (components/desk/PosterArt.js). The moving ones are in readyScenes.js. */
 export const DESK_LOOKS = { mountain: "Mountain", road: "Road", kite: "Kite", lamp: "Lamp", stars: "Night sky", river: "River", plant: "Plant", book: "Book", friends: "Friends" };
 
-/** Posts, posters and videos each have their own line of days. Readers see a day's in this order. */
-const KINDS = ["video", "poster", "post"];
+/** Each kind has its own line of days. Readers see a day's in this order. */
+const KINDS = ["lesson", "video", "poster", "post"];
 export const kindOf = (post) => post.kind || "post";
 
 /** Readers see the posts of this many days. */
@@ -29,9 +29,12 @@ export function arrange(posts, today, on, perDay = 1) {
   return [...shown, ...waiting];
 }
 
-/** Every kind with its days set again: `perDay` posts, one poster and one video a day. */
+/** How many a day. Lessons go out as soon as they are good: students choose among them. */
+const paceOf = (kind, perDay) => ({ post: perDay, lesson: Infinity })[kind] ?? 1;
+
+/** Every kind with its days set again: `perDay` posts, one poster and one video a day, lessons at once. */
 export const arrangeAll = (posts, today, on, perDay) =>
-  [...KINDS].reverse().flatMap((kind) => arrange(posts.filter((post) => kindOf(post) === kind), today, on, kind === "post" ? perDay : 1));
+  [...KINDS].reverse().flatMap((kind) => arrange(posts.filter((post) => kindOf(post) === kind), today, on, paceOf(kind, perDay)));
 
 /** Moves a waiting post `up`, `down` or to be the `next` one. */
 export function move(posts, id, to, today) {
@@ -43,6 +46,13 @@ export function move(posts, id, to, today) {
   others.splice(Math.min(Math.max(place, firstWaiting), others.length), 0, posts[from]);
   return others;
 }
+
+/** Every lesson that has come out, newest first. They stay, also after their week and while the desk is off. */
+export const lessonsOf = (desk, today) =>
+  (desk?.posts || [])
+    .filter((post) => kindOf(post) === "lesson" && wasShown(post, today))
+    .sort((a, b) => b.day.localeCompare(a.day))
+    .map(({ id, film, column, title, ne }) => ({ id, film, subject: column, title, ne: ne || "" }));
 
 /** What readers see, the newest day first. An answer comes out only on a later day than its question. */
 export function readersSee(desk, today) {

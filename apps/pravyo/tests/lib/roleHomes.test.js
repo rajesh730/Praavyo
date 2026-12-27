@@ -97,7 +97,7 @@ describe("menus", () => {
   it("keeps the top bar still while the tabs of one item change, and offers a way back only deeper inside", () => {
     const own = (role, links, pathname, tab) => getTabLinks(role, links).some((link) => isOwnScreen(link, pathname, tab));
     const student = (pathname) => own("STUDENT", STUDENT_NAV_LINKS, pathname, null);
-    expect([student("/student/learning/cas"), student("/student/learning/progress")]).toEqual([true, true]);
+    expect([student("/student/school-wall"), student("/student/magazine")]).toEqual([true, true]);
     expect([student("/student/learning/cas/r1"), student("/student/events")]).toEqual([false, false]);
     const school = (tab, pathname = "/school/dashboard") => own("SCHOOL_ADMIN", SCHOOL_NAV_LINKS, pathname, tab);
     expect([school(null), school("students"), school("report"), school("register-student")]).toEqual([true, true, false, false]);

@@ -1,4 +1,4 @@
-import { Bell as FaBell, BookOpen as FaBookOpen, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, Star, MessageSquareText as FaCommentDots, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, ChartColumn, Globe, House as FaHome, Newspaper, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, Inbox as FaInbox, UserRound, Search as FaSearch, TriangleAlert } from "lucide-react";
+import { Bell as FaBell, BookOpen as FaBookOpen, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, Star, MessageSquareText as FaCommentDots, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, ChartColumn, Globe, House as FaHome, Newspaper, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, Inbox as FaInbox, Lightbulb, UserRound, Search as FaSearch, TriangleAlert } from "lucide-react";
 import { isOpenWithoutSchool } from "../../lib/navigation/studentAreas.js";
 
 export const PUBLIC_NAV_LINKS = [
@@ -149,6 +149,8 @@ export const STUDENT_NAV_LINKS = [
     name: "Wall & Magazine", href: "/student/school-wall", icon: FaSchool,
     tabs: [["Wall", "/student/school-wall"], ["Magazine", "/student/magazine"]],
   },
+  // Praavyo Desk's lessons: short films that ask questions.
+  { name: "Learn with video", href: "/student/learn", icon: Lightbulb },
   {
     name: "My Result", href: "/student/learning/cas", icon: FaClipboardCheck,
     // Each result has its own address and keeps the tabs above it.
@@ -225,9 +227,9 @@ const NAV_LAYOUT = {
     ],
   },
   STUDENT: {
-    tabs: [["Wall & Magazine", "Wall"], ["My Result", "Result"], ["My Writing", "Writing"], ["Notices"]],
+    tabs: [["Wall & Magazine", "Wall"], ["Learn with video", "Learn"], ["My Writing", "Writing"], ["Notices"]],
     groups: [
-      ["My work", ["Wall & Magazine", "My Result", "My Writing", "Certificates", "My Profile"]],
+      ["My work", ["Wall & Magazine", "Learn with video", "My Result", "My Writing", "Certificates", "My Profile"]],
       ["School", ["Notices", "Events"]],
       ["Help", ["Feedback", "Settings"]],
     ],

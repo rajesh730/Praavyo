@@ -10,6 +10,7 @@ const OPEN_WITHOUT_SCHOOL = [
   // Without a school: the writing and magazines that everyone may read.
   "/student/school-wall",
   "/student/magazine",
+  "/student/learn",
   "/student/events",
   "/student/notices",
   "/student/writing",

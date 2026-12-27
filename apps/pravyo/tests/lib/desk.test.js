@@ -28,10 +28,13 @@ import StudentSchoolWallPage from "@/app/student/school-wall/page";
 import { DeskRow, DeskSwitch } from "@/components/admin/DeskManager";
 import DeskCard from "@/components/desk/DeskCard";
 import DeskFeed from "@/components/desk/DeskFeed";
+import DeskItem from "@/components/desk/DeskItem";
+import LessonQuestion from "@/components/desk/LessonQuestion";
+import LessonShelf from "@/components/desk/LessonShelf";
 import { changeDesk, deskForAdmin } from "@/lib/admin/desk";
-import { deskIdea, deskPosts } from "@/lib/desk/desk";
+import { deskIdea, deskLessons, deskPosts } from "@/lib/desk/desk";
 import { DESK_COLUMNS, DESK_LOOKS, addDays, arrange, move, readersSee } from "@/lib/desk/deskPlan";
-import { READY_FILMS } from "@/lib/desk/readyFilms";
+import { READY_FILMS, READY_LESSONS } from "@/lib/desk/readyFilms";
 import { READY_POSTS } from "@/lib/desk/readyPosts";
 import { READY_QUOTES } from "@/lib/desk/readyQuotes";
 import { READY_SCENES } from "@/lib/desk/readyScenes";
@@ -97,10 +100,10 @@ describe("what readers see", () => {
 });
 
 describe("a signed-in student", () => {
-  it("sees it on the School Wall, above the writing, and can write about it", async () => {
+  it("sees it on the School Wall, above the writing, as small cards that open", async () => {
     const html = draw(await StudentSchoolWallPage());
-    expect(words(html)).toMatch(/^Praavyo Desk Know Nepal · Today Eight giants .*Write yours the wall$/);
-    expect(linkTo(html, "Write yours")).toBe("/student/writing/new?desk=p1");
+    expect(words(html)).toBe("Eight giants A flag the wall");
+    expect(actions(html)).toEqual(["Eight giants", "A flag"]);
   });
 });
 
@@ -159,7 +162,7 @@ describe("posters and videos", () => {
   it("wait for Super Admin's yes, and nobody sees them before", async () => {
     await changeDesk({ action: "switch", on: true });
     const { check } = await deskForAdmin();
-    expect(check).toHaveLength(READY_QUOTES.length + READY_FILMS.length);
+    expect(check).toHaveLength(READY_QUOTES.length + READY_FILMS.length + READY_LESSONS.length);
     expect(await deskPosts()).toEqual([]);
   });
 
@@ -173,9 +176,8 @@ describe("posters and videos", () => {
     const seen = await deskPosts();
     expect(kinds(seen)).toEqual([`video ${TODAY}`, `poster ${TODAY}`, `post ${TODAY}`]);
     expect(await deskIdea("quote-3")).toBe(null);
-    const html = draw(<DeskFeed posts={seen} student />);
-    expect(actions(html).filter((name) => name === "Write yours")).toHaveLength(1);
-    expect(words(html)).toContain("A kite rises against the wind. Praavyo Desk");
+    expect(seen.filter((one) => actions(draw(<DeskItem post={one} writeHref="/go" />)).includes("Write yours")).map(({ kind }) => kind)).toEqual(["post"]);
+    expect(actions(draw(<DeskFeed posts={seen} student />))).toEqual(seen.map(({ title }) => title));
     await expect(good("quote-3")).rejects.toMatchObject({ status: 409 });
   });
 
@@ -198,10 +200,10 @@ describe("posters and videos", () => {
   it("are all complete: every quote has a picture, every film its few files", () => {
     expect(READY_QUOTES.filter(({ look, en, ne }) => !Object.hasOwn(DESK_LOOKS, look) || !en || !ne)).toEqual([]);
     const place = path.join(process.cwd(), "public/desk-films");
-    const sizes = ["engine/motion.js", "engine/sound.js", "engine/record.js", "engine/mp4.js", ...READY_FILMS.flatMap(({ film }) => ["film.js", "sound.js", "words.json", "cover.webp"].map((file) => `films/${film}/${file}`))].map((file) => fs.statSync(path.join(place, file)).size);
+    const sizes = ["engine/motion.js", "engine/sound.js", "engine/record.js", "engine/mp4.js", "engine/lesson.js", "engine/music.js", ...[...READY_FILMS, ...READY_LESSONS].flatMap(({ film }) => ["film.js", "sound.js", "words.json", "cover.webp"].map((file) => `films/${film}/${file}`))].map((file) => fs.statSync(path.join(place, file)).size);
     // Code, never a video file.
     expect(Math.max(...sizes)).toBeLessThan(100000);
-    expect(fs.readdirSync(path.join(place, "films")).sort()).toEqual(READY_FILMS.map(({ film }) => film).sort());
+    expect(fs.readdirSync(path.join(place, "films")).sort()).toEqual([...READY_FILMS, ...READY_LESSONS].map(({ film }) => film).sort());
   });
 
   it("show a quote's own moving picture, first in the list, with a still until it moves", async () => {
@@ -221,6 +223,47 @@ describe("posters and videos", () => {
       expect(fs.readdirSync(folder).sort()).toEqual(needed.sort());
       expect(needed.reduce((sum, file) => sum + fs.statSync(path.join(folder, file)).size, 0)).toBeLessThan(250000);
     }
+  });
+});
+
+describe("lessons", () => {
+  const good = (id) => changeDesk({ action: "good", id });
+
+  it("come out as soon as they are good, and stay for ever", async () => {
+    await changeDesk({ action: "switch", on: true });
+    expect(await deskLessons()).toEqual([]);
+    for (const { film } of READY_LESSONS) expect((await good(`lesson-${film}`)).message).toBe("Posted. Students see it today");
+    expect((await deskPosts()).map(({ kind }) => kind)).toEqual(READY_LESSONS.map(() => "lesson"));
+    jest.setSystemTime(new Date("2027-03-01T06:15:00Z"));
+    await changeDesk({ action: "switch", on: false });
+    expect(await deskPosts()).toEqual([]);
+    expect((await deskLessons()).map(({ film }) => film).sort()).toEqual(READY_LESSONS.map(({ film }) => film).sort());
+    await expect(changeDesk({ action: "save", id: "lesson-moon", post: { en: "x" } })).rejects.toMatchObject({ status: 400 });
+    expect((await changeDesk({ action: "remove", id: "lesson-moon" })).message).toBe("Taken back to To check");
+    expect(await deskLessons()).toHaveLength(READY_LESSONS.length - 1);
+  });
+
+  it("stand on the Learn screen by subject", () => {
+    const lessons = READY_LESSONS.map(({ film, subject, title, ne }) => ({ id: film, film, subject, title, ne }));
+    expect(words(draw(<LessonShelf lessons={lessons} />))).toMatch(/^Learn with video All 3 History 1 Maths 1 Science 1 /);
+    expect(words(draw(<LessonShelf lessons={[]} />))).toBe("Learn with video No lessons yet");
+  });
+
+  it("have complete questions in both languages, in the order of the film", () => {
+    expect([...new Set(READY_LESSONS.map(({ subject }) => subject))].sort()).toEqual(["History", "Maths", "Science"]);
+    for (const { film, questions } of READY_LESSONS) {
+      const place = path.join(process.cwd(), "public/desk-films/films", film);
+      const seconds = Number(/export const seconds = (\d+)/.exec(fs.readFileSync(path.join(place, "film.js"), "utf8"))[1]);
+      const { says } = JSON.parse(fs.readFileSync(path.join(place, "words.json"), "utf8")).lesson;
+      const times = questions.map(({ at }) => at);
+      expect(questions.length).toBeGreaterThan(1);
+      expect(times).toEqual([...times].sort((a, b) => a - b));
+      expect(times.at(-1)).toBeLessThan(seconds);
+      const texts = [...says, ...questions.flatMap(({ ask, choices, why }) => [ask, ...choices, why])];
+      expect(texts.filter(({ en, ne }) => !en || !/[\u0900-\u097f]/.test(ne))).toEqual([]);
+      expect(questions.filter(({ choices, right }) => !choices[right])).toEqual([]);
+    }
+    expect(actions(draw(<LessonQuestion question={READY_LESSONS[0].questions[0]} />))).toHaveLength(3);
   });
 });
 

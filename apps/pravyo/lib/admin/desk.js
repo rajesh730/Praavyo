@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import Desk from "@pravyo/db/models/Desk";
 import connectDB from "@/lib/infrastructure/db";
 import { DESK_COLUMNS, DESK_LOOKS, MOST_A_DAY, arrangeAll, kindOf, move, wasShown } from "@/lib/desk/deskPlan";
-import { READY_FILMS } from "@/lib/desk/readyFilms";
+import { READY_FILMS, READY_LESSONS } from "@/lib/desk/readyFilms";
 import { READY_POSTS } from "@/lib/desk/readyPosts";
 import { READY_QUOTES } from "@/lib/desk/readyQuotes";
 import { READY_SCENES } from "@/lib/desk/readyScenes";
@@ -46,10 +46,11 @@ const madeQuote = ({ ready, ...quote }) => {
 };
 const moves = ({ look }) => Number(Object.hasOwn(READY_SCENES, look));
 
-/** The posters and videos made for the desk. Each waits for Super Admin's yes. */
+/** The posters, videos and lessons made for the desk. Each waits for Super Admin's yes. */
 const MADE = [
   ...READY_QUOTES.map(madeQuote).sort((a, b) => moves(b) - moves(a)),
   ...READY_FILMS.map(({ film, title, ne }) => ({ id: `film-${film}`, kind: "video", film, column: "Video", title, en: title, ne, ...NOTHING_ASKED, day: "" })),
+  ...READY_LESSONS.map(({ film, title, ne, subject }) => ({ id: `lesson-${film}`, kind: "lesson", film, column: subject, title, en: title, ne, ...NOTHING_ASKED, day: "" })),
 ];
 const notChosen = ({ posts }) => MADE.filter(({ id }) => !posts.some((post) => post.id === id));
 
@@ -96,7 +97,7 @@ const changes = {
     desk.readyAdded.push(...added.map(({ ready }) => ready));
     return `${plural(added.length, "post")} added`;
   },
-  // Super Admin's yes to a poster or a video, with the words as they are or changed.
+  // Super Admin's yes to a poster, a video or a lesson, with the words as they are or changed.
   good: (desk, { id, post }) => {
     const made = notChosen(desk).find((one) => one.id === id) || refuse("This one was chosen already", 409);
     desk.posts.push({ ...made, ...(post && made.kind === "poster" ? cleanPoster(post) : {}) });
@@ -108,7 +109,7 @@ const changes = {
   save: (desk, { id, post }) => {
     const old = desk.posts.find((one) => one.id === id);
     const kind = old ? kindOf(old) : post?.kind;
-    if (kind === "video") refuse("A video cannot be changed here");
+    if (["video", "lesson"].includes(kind)) refuse("A video cannot be changed here");
     const clean = kind === "poster" ? cleanPoster(post) : cleanPost(post);
     if (!id) {
       desk.posts.push({ ...clean, id: randomUUID(), day: "" });
