@@ -22,12 +22,12 @@ This inventory reads directory/file names only. It does not load environment fil
 | Curriculum and seed data | 30 |
 | Documentation and business references | 76 |
 | Load testing | 7 |
-| Public assets | 71 |
+| Public assets | 81 |
 | Repository controls | 8 |
 | Scripts and operational tools | 36 |
 | Tests and test support | 305 |
 | Workspace implementations and assets | 212 |
-| **Total** | **1998** |
+| **Total** | **2008** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -1485,7 +1485,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Public assets
 
-<details><summary>Show 71 paths</summary>
+<details><summary>Show 81 paths</summary>
 
 - [apps/pravyo/public/app-icon-192.png](../../apps/pravyo/public/app-icon-192.png)
 - [apps/pravyo/public/app-icon-512.png](../../apps/pravyo/public/app-icon-512.png)
@@ -1548,6 +1548,16 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/public/desk-films/posters/quote-29/ready.json](../../apps/pravyo/public/desk-films/posters/quote-29/ready.json)
 - [apps/pravyo/public/desk-films/posters/quote-29/scene.js](../../apps/pravyo/public/desk-films/posters/quote-29/scene.js)
 - [apps/pravyo/public/desk-films/posters/quote-29/still.webp](../../apps/pravyo/public/desk-films/posters/quote-29/still.webp)
+- [apps/pravyo/public/desk-films/posters/quote-31/0.webp](../../apps/pravyo/public/desk-films/posters/quote-31/0.webp)
+- [apps/pravyo/public/desk-films/posters/quote-31/1.webp](../../apps/pravyo/public/desk-films/posters/quote-31/1.webp)
+- [apps/pravyo/public/desk-films/posters/quote-31/ready.json](../../apps/pravyo/public/desk-films/posters/quote-31/ready.json)
+- [apps/pravyo/public/desk-films/posters/quote-31/scene.js](../../apps/pravyo/public/desk-films/posters/quote-31/scene.js)
+- [apps/pravyo/public/desk-films/posters/quote-31/still.webp](../../apps/pravyo/public/desk-films/posters/quote-31/still.webp)
+- [apps/pravyo/public/desk-films/posters/quote-32/0.webp](../../apps/pravyo/public/desk-films/posters/quote-32/0.webp)
+- [apps/pravyo/public/desk-films/posters/quote-32/1.webp](../../apps/pravyo/public/desk-films/posters/quote-32/1.webp)
+- [apps/pravyo/public/desk-films/posters/quote-32/ready.json](../../apps/pravyo/public/desk-films/posters/quote-32/ready.json)
+- [apps/pravyo/public/desk-films/posters/quote-32/scene.js](../../apps/pravyo/public/desk-films/posters/quote-32/scene.js)
+- [apps/pravyo/public/desk-films/posters/quote-32/still.webp](../../apps/pravyo/public/desk-films/posters/quote-32/still.webp)
 - [apps/pravyo/public/file.svg](../../apps/pravyo/public/file.svg)
 - [apps/pravyo/public/globe.svg](../../apps/pravyo/public/globe.svg)
 - [apps/pravyo/public/next.svg](../../apps/pravyo/public/next.svg)

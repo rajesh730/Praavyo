@@ -30,4 +30,6 @@ export const READY_QUOTES = [
   {"ready":28,"look":"stars","en":"Dream big. Then do the small thing next to you.","ne":"ठूलो सपना देख्नुहोस्। अनि छेउकै सानो काम गर्नुहोस्।"},
   {"ready":29,"look":"mountain","en":"Clouds hide the mountain. They do not move it.","ne":"बादलले हिमाल छोप्छ, सार्न सक्दैन।"},
   {"ready":30,"look":"book","en":"Today is a new page. Write one good line.","ne":"आज नयाँ पाना हो। एउटा राम्रो लाइन लेख्नुहोस्।"},
+  {"ready":31,"look":"river","en":"Be not as you are, but as you should be.","ne":"जस्तो हुनुहुन्छ त्यस्तै नरहनुहोस्, जस्तो हुनुपर्छ त्यस्तै बन्नुहोस्।"},
+  {"ready":32,"look":"stars","en":"“I don’t know” doesn’t mean I can never know.","ne":"थाहा नहुनु भनेको कहिल्यै जान्न नसक्नु होइन।"},
 ];

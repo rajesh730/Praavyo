@@ -1,4 +1,4 @@
-# Praavyo Desk: quotes 1 to 30
+# Praavyo Desk: quotes 1 to 32
 
 Motivational posters that ask for nothing: a big line, a drawn picture and no task. Written by Praavyo Desk, so no famous person's name is on them.
 
@@ -38,3 +38,5 @@ After a change here, run `node scripts/maintenance/desk-posts.mjs`.
 | 28 | stars | Dream big. Then do the small thing next to you. | ठूलो सपना देख्नुहोस्। अनि छेउकै सानो काम गर्नुहोस्। |
 | 29 | mountain | Clouds hide the mountain. They do not move it. | बादलले हिमाल छोप्छ, सार्न सक्दैन। |
 | 30 | book | Today is a new page. Write one good line. | आज नयाँ पाना हो। एउटा राम्रो लाइन लेख्नुहोस्। |
+| 31 | river | Be not as you are, but as you should be. | जस्तो हुनुहुन्छ त्यस्तै नरहनुहोस्, जस्तो हुनुपर्छ त्यस्तै बन्नुहोस्। |
+| 32 | stars | “I don’t know” doesn’t mean I can never know. | थाहा नहुनु भनेको कहिल्यै जान्न नसक्नु होइन। |

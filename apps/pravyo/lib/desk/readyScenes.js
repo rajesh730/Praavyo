@@ -5,5 +5,7 @@ export const READY_SCENES = {
   "quote-11": "River finding the sea",
   "quote-13": "Seedling to shade",
   "quote-16": "Lamp in a dark room",
-  "quote-29": "Clouds over the mountain"
+  "quote-29": "Clouds over the mountain",
+  "quote-31": "Growing into your reflection",
+  "quote-32": "Question that turns into light"
 };

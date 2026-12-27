@@ -441,5 +441,6 @@ Status: verified locally with tests and sample data; not committed or deployed.
 ## T-040 - Praavyo Desk: moving posters that show what the quote means - 2026-12-27
 
 - Owner: the poster pictures must be more meaningful, realistic and animated, and explain the quote.
-- Quotes 1, 10, 11, 13, 16 and 29 have their own moving scene (`desk-studio/posters`). `node desk-studio/make.mjs posters app` copies code and small pictures to `public/desk-films/posters` and writes `lib/desk/readyScenes.js`. A poster's `look` is either a still picture (`DESK_LOOKS`) or a scene's name. Other quotes keep the still picture for now.
+- Quotes 31 and 32 are the owner's own words, added the same day with their scenes.
+- Quotes 1, 10, 11, 13, 16, 29, 31 and 32 have their own moving scene (`desk-studio/posters`). `node desk-studio/make.mjs posters app` copies code and small pictures to `public/desk-films/posters` and writes `lib/desk/readyScenes.js`. A poster's `look` is either a still picture (`DESK_LOOKS`) or a scene's name. Other quotes keep the still picture for now.
 - `DeskScene.js` shows a still at once and moves only while on the screen; less motion or saved data gives a play button. `lib/client/deskScene.js` draws smaller and calmer on a slow device.
