@@ -17,7 +17,7 @@ jest.mock("next/cache", () => ({ unstable_cache: (load) => load }));
 jest.mock("next/navigation", () => ({ notFound: () => { throw new Error("404"); } }));
 jest.mock("@/lib/public/publicSchools", () => ({ getPublicSchools: jest.fn(async () => []) }));
 jest.mock("@/lib/trainings/publicTrainings", () => ({ getPublicTrainings: jest.fn(async () => [{ id: "t1" }]) }));
-jest.mock("@/lib/desk/desk", () => ({ deskToday: jest.fn(async () => null) }));
+jest.mock("@/lib/desk/desk", () => ({ deskPosts: jest.fn(async () => []) }));
 jest.mock("@/lib/public/starStudents", () => ({ publicStars: jest.fn() }));
 
 import fs from "fs";
@@ -34,7 +34,7 @@ import WritingPage from "@/app/writings/[id]/page";
 import HomepageHeroCarousel from "@/components/public/HomepageHeroCarousel";
 import { IssueCard } from "@/components/writing/MagazineIssue";
 import WritingCard from "@/components/writing/WritingCard";
-import { deskToday } from "@/lib/desk/desk";
+import { deskPosts } from "@/lib/desk/desk";
 import { getPublicSchools } from "@/lib/public/publicSchools";
 import { publicStudentHref } from "@/lib/public/publicStudent";
 import { publicWriting } from "@/lib/public/publicWritings";
@@ -275,9 +275,9 @@ describe("Praavyo Desk on the home page", () => {
   it("shows today's post under Praavyo's own name, and leads to the student sign-in", async () => {
     publicStars.mockResolvedValue({ winner: null, newWriters: [], latest: [] });
     expect(draw(await Home())).not.toContain("Praavyo Desk");
-    deskToday.mockResolvedValueOnce({ id: "p1", column: "Know Nepal", title: "Eight giants", en: "Nepal has eight.", ne: "", task: { en: "Name two.", ne: "" }, solved: null });
+    deskPosts.mockResolvedValueOnce([{ id: "p1", column: "Know Nepal", title: "Eight giants", day: "2026-12-30", isToday: true, en: "Nepal has eight.", ne: "", task: { en: "Name two.", ne: "" }, answer: null }]);
     const html = draw(await Home());
-    expect(words(html)).toContain("Praavyo Desk Know Nepal Eight giants Nepal has eight. Name two. Write yours");
+    expect(words(html)).toContain("Praavyo Desk Know Nepal · Today Eight giants Nepal has eight. Name two. Write yours");
     expect(linkTo(html, "Write yours")).toBe("/student/login");
   });
 });

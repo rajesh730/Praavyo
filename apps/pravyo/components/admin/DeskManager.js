@@ -16,6 +16,7 @@ import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
 import PageHeader from "@/components/ui/PageHeader";
 import { sendJson } from "@/lib/client/sendJson";
+import { MOST_A_DAY } from "@/lib/desk/deskPlan";
 import { plural } from "@/lib/shared/plural";
 
 const ADDRESS = "/api/admin/desk";
@@ -28,7 +29,7 @@ export function DeskRow({ post, now = false, options, onOpen }) {
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 py-2 text-left">
         <span className="block break-words text-sm font-semibold text-ink">{post.title}</span>
         <span className="block break-words text-xs text-muted">
-          {now ? "On show now" : post.day ? <AppDate value={noon(post.day)} /> : "Waiting"}{`\u00a0· ${post.column}`}
+          {now ? "Today" : post.day ? <AppDate value={noon(post.day)} /> : "Waiting"}{`\u00a0· ${post.column}`}
         </span>
       </button>
       <OptionsMenu label={`Options for ${post.title}`} title={post.title} options={options} />
@@ -37,23 +38,29 @@ export function DeskRow({ post, now = false, options, onOpen }) {
 }
 
 /** The switch, what is on show, and how long the posts last. */
-export function DeskSwitch({ desk, busy, onSwitch }) {
+export function DeskSwitch({ desk, busy, onSwitch, onPace }) {
   const last = desk.waiting.at(-1)?.day;
   const count = desk.waiting.length;
   return (
-    <section className="card flex items-center gap-4 p-4">
+    <section className="card flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
       <div className="min-w-0 flex-1">
         <h2 className="text-base">{desk.on ? "On" : "Off"}</h2>
         <p className="text-sm text-muted">
           {count === 0 ? "No posts left. Add more to go on." : <>{plural(count, "post")} left{last && <>, until <AppDate value={noon(last)} /></>}</>}
         </p>
       </div>
+      <label className="order-last flex w-full items-center justify-between gap-3 text-sm sm:order-none sm:w-auto">
+        Posts a day
+        <select className="w-20" value={desk.perDay} disabled={busy} onChange={(event) => onPace(Number(event.target.value))}>
+          {Array.from({ length: MOST_A_DAY }, (_, index) => <option key={index} value={index + 1}>{index + 1}</option>)}
+        </select>
+      </label>
       <button type="button" disabled={busy || (!desk.on && count + desk.shown.length === 0)} onClick={onSwitch} className={`btn shrink-0 ${desk.on ? "btn-secondary" : "btn-primary"}`}>{desk.on ? "Turn off" : "Turn on"}</button>
     </section>
   );
 }
 
-/** Praavyo Desk: one post a day on the home page and on every student's Home. */
+/** Praavyo Desk: new posts every day on the home page and on every student's Wall. */
 export default function DeskManager() {
   const { success, error: failed } = useNotification();
   const [desk, setDesk] = useState(null);
@@ -110,7 +117,7 @@ export default function DeskManager() {
       {!desk && !error && <LoadingState title="Loading posts" message="" />}
       {desk && (
         <>
-          <DeskSwitch desk={desk} busy={busy} onSwitch={() => change({ action: "switch", on: !desk.on })} />
+          <DeskSwitch desk={desk} busy={busy} onSwitch={() => change({ action: "switch", on: !desk.on })} onPace={(perDay) => change({ action: "pace", perDay })} />
           {desk.readyCount > 0 && (
             <section className="card flex items-center gap-4 p-4">
               <p className="min-w-0 flex-1 font-semibold text-ink">{plural(desk.readyCount, "post")} written for you</p>
@@ -119,14 +126,14 @@ export default function DeskManager() {
           )}
           <ListTabs label="Posts" active={tab} onChange={setTab} tabs={[{ key: "waiting", label: "Coming", count: desk.waiting.length }, { key: "shown", label: "Shown", count: desk.shown.length }]} />
           {rows.length > 0
-            ? <ul className="card m-0 list-none divide-y divide-line p-0">{rows.map((post) => <DeskRow key={post.id} post={post} now={post.id === desk.now} options={optionsOf(post)} onOpen={() => setOpen(post)} />)}</ul>
+            ? <ul className="card m-0 list-none divide-y divide-line p-0">{rows.map((post) => <DeskRow key={post.id} post={post} now={post.day === desk.today} options={optionsOf(post)} onOpen={() => setOpen(post)} />)}</ul>
             : <div className="card"><EmptyState icon={Newspaper} title="No posts here" /></div>}
           {more}
         </>
       )}
       {open && (
         <Modal title="What readers see" size="md" onClose={() => setOpen(null)} footer={<button type="button" onClick={() => { setEditing(open); setOpen(null); }} className="btn btn-secondary">Edit</button>}>
-          <DeskCard post={open} />
+          <DeskCard post={{ ...open, day: "", answer: null }} />
           {open.answer?.en && <p className="mt-3 text-sm text-muted">Answer, shown the next day: {open.answer.en}{open.answer.ne && ` / ${open.answer.ne}`}</p>}
         </Modal>
       )}

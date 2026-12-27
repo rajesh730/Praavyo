@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import connectDB from "../../../../lib/infrastructure/db.js";
 import Student from "../../../../models/Student.js";
 import AcademicYear from "../../../../models/AcademicYear.js";
@@ -16,6 +17,7 @@ import {
   makeEnrollmentEntry,
 } from "../../../../lib/students/studentEnrollment.js";
 import { DEFAULT_STUDENT_PASSWORD } from "@/lib/auth/passwordGenerator";
+import { sendAddedBySchoolEmails } from "@/lib/infrastructure/emailService";
 import { checkStudentPlacement } from "@/lib/students/studentPlacement";
 
 export async function POST(req) {
@@ -150,6 +152,7 @@ export async function POST(req) {
     });
 
     await newStudent.save();
+    after(() => sendAddedBySchoolEmails("STUDENT", [{ email: newStudent.email, name: newStudent.name }]));
 
     if (academicYear?._id) {
       await AcademicYear.updateOne(

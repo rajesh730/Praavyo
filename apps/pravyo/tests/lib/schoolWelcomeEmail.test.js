@@ -1,13 +1,13 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { GET } from "@/app/welcome/route";
-import { organisationWelcomeEmail, studentWelcomeEmail } from "@/lib/infrastructure/memberWelcomeEmail";
+import { organisationWelcomeEmail, studentWelcomeEmail, teacherWelcomeEmail } from "@/lib/infrastructure/memberWelcomeEmail";
 import { schoolReceivedEmail, schoolWelcomeEmail } from "@/lib/infrastructure/schoolWelcomeEmail";
 import { EMPTY_REGISTRATION, registrationPayload } from "@/lib/schools/schoolRegistration";
 
 const about = { schoolName: " Hill  School ", principalName: "Sita Rai", siteUrl: "https://www.praavyo.com" };
 const mail = (extra) => schoolWelcomeEmail({ ...about, language: "en", ...extra });
-const every = ["ne", "en"].flatMap((language) => [schoolWelcomeEmail({ ...about, language }), schoolReceivedEmail({ ...about, language }), studentWelcomeEmail({ ...about, name: "Sita Rai", language }), organisationWelcomeEmail({ ...about, organizationName: "Hill School", name: "Sita Rai", language })]);
+const every = ["ne", "en"].flatMap((language) => [schoolWelcomeEmail({ ...about, language }), schoolReceivedEmail({ ...about, language }), studentWelcomeEmail({ ...about, name: "Sita Rai", language }), studentWelcomeEmail({ ...about, name: "Sita Rai", language, bySchool: true }), teacherWelcomeEmail({ ...about, name: "Sita Rai", language }), organisationWelcomeEmail({ ...about, organizationName: "Hill School", name: "Sita Rai", language })]);
 
 it("welcomes the school by name, with its sign-in link, also without pictures", () => {
   const { subject, html, text } = mail();

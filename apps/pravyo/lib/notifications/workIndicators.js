@@ -393,7 +393,11 @@ async function getStudentIndicators(session) {
     (notification) => notification.noticeType === "EVENT"
   );
   const unreadNoticeNotifications = unreadNotifications.filter(
-    (notification) => notification.noticeType !== "EVENT"
+    (notification) => !["EVENT", "DESK"].includes(notification.noticeType)
+  );
+  // Praavyo Desk's posts stand on the Wall, so its alert is counted there.
+  const unreadDesk = unreadNotifications.filter(
+    (notification) => notification.noticeType === "DESK"
   );
 
   addIndicator(indicators, "student.notices", unreadNoticeNotifications.length, {
@@ -402,7 +406,7 @@ async function getStudentIndicators(session) {
   addIndicator(indicators, "student.events", unreadEventNotifications.length, {
     tone: "new",
   });
-  addIndicator(indicators, "student.schoolWall", newSchoolWallPosts, {
+  addIndicator(indicators, "student.schoolWall", newSchoolWallPosts + unreadDesk.length, {
     tone: "new",
   });
   addIndicator(indicators, "student.schoolMagazine", newMagazineIssues, {

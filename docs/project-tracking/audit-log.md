@@ -410,3 +410,24 @@ Status: verified locally with tests and sample data; not committed or deployed.
 - Collected by itself: `instrumentation.js` starts `lib/faults/faultLog.js`, which hears every `console.error("...", error)` of the routes and every error none of them caught; `app/error.js` reports crashed screens to `/api/faults`; `emailService.js` reports failed emails.
 - Personal data is taken out (`lib/faults/faultText.js`), except the address of a failed email, which is needed to correct it. Faults are written only by the live site and removed 90 days after they last happened.
 - Not seen: an email the mail server accepted and later returned. That message comes to info@praavyo.com.
+
+## T-035 - Praavyo Desk posts up to three times a day - 2026-12-27
+
+- Super Admin chooses 1 to 3 posts a day (`perDay` on the desk). The posts of the last seven days stay on the home page and the student Wall: a sliding row on a phone, two by two on a computer. An answer appears on its own post from the next day.
+- "Write yours" works for any post still on show. Every student menu also has Certificates.
+
+## T-036 - Students are told about Praavyo Desk posts - 2026-12-27
+
+- One alert a day for all of the day's posts, to every student with or without a school: the bell, the dot on the Wall and the phone (`lib/desk/deskAlert.js`). Opening the Wall reads it.
+- Sent by the daily job in `vercel.json` (about 8 in the morning in Nepal), or by the first student who opens the Wall, or when Super Admin turns the desk on or changes the pace. `alertedDay` on the desk keeps it to once a day; nothing rings before 7 or after 20.
+
+## T-037 - Every new account gets its welcome email - 2026-12-27
+
+- New: students and teachers added by their school, one by one or from a file (`sendAddedBySchoolEmails`), and an organisation Super Admin creates directly. Already there: students who join alone, and schools and organisations when Praavyo approves them.
+- Sent once, when the account is made, in English with a link to the Nepali one. No password is in it. Nobody without an email address, and no teacher who already had an account, gets one.
+
+## T-038 - Desk Studio: videos made only from code - 2026-12-27
+
+- New top-level folder `desk-studio`, separate from the app: neither uses the other, and deleting the folder removes it. No package is installed; it uses the Edge or Chrome already on the computer. Guide: `desk-studio/README.md`.
+- First sample film: `kite` ("A kite rises against the wind."), 16 seconds, 1080 x 1920, English and Nepali, with sound made in code.
+- Finished videos stay in `desk-studio/output`, outside Git. Nothing is posted by it; the owner first marks the good quotes in `docs/praavyo-desk/quotes-01.md`.

@@ -1,6 +1,8 @@
+import { after } from "next/server";
 import bcrypt from "bcryptjs";
 import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
+import { sendOrganizerDecisionEmail } from "@/lib/infrastructure/emailService";
 import User from "@/models/User";
 import { DEFAULT_ORGANIZER_PASSWORD } from "@/lib/auth/passwordGenerator";
 
@@ -31,6 +33,7 @@ export const POST = defineRoute({ roles: ["SUPER_ADMIN"], errorMessage: "Failed 
   }
   if (await User.exists({ email })) throw new APIError("A user with this email already exists", 409, "DUPLICATE_EMAIL");
   const row = await User.create({ name, email, phone, province, district, municipality, website, password: await bcrypt.hash(DEFAULT_ORGANIZER_PASSWORD, 10), role: "ORGANIZER", status: "APPROVED", mustChangePassword: true, organizationName, organizationType });
+  after(() => sendOrganizerDecisionEmail({ to: email, name, organizationName, approved: true }));
   return successResponse(201, "Talent organiser created with the default password", { organiser: safe(row), credentials: { password: DEFAULT_ORGANIZER_PASSWORD } });
 });
 

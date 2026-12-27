@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen as FaBookOpen, Megaphone as FaBullhorn, CalendarDays as FaCalendarAlt, MessageSquareText as FaCommentDots, ArrowLeftRight as FaExchangeAlt, Inbox, Presentation as FaPresentation, School as FaSchool, Trophy as FaTrophy } from "lucide-react";
+import { BookOpen as FaBookOpen, Megaphone as FaBullhorn, CalendarDays as FaCalendarAlt, MessageSquareText as FaCommentDots, ArrowLeftRight as FaExchangeAlt, Feather as FaFeather, Inbox, Presentation as FaPresentation, School as FaSchool, Trophy as FaTrophy } from "lucide-react";
 import { formatDate } from "@/lib/shared/nepaliDate";
 
 // Per-type visual identity (icon + colored avatar) so each category is instantly
@@ -55,6 +55,11 @@ export const NOTIFICATION_TYPES = {
     label: "Praavyo",
     Icon: FaBullhorn,
     circle: "bg-surface-2 text-muted",
+  },
+  DESK: {
+    label: "Praavyo Desk",
+    Icon: FaFeather,
+    circle: "bg-brand-soft text-brand-strong",
   },
   SCHOOL: {
     label: "School",

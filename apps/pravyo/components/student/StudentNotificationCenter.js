@@ -22,7 +22,7 @@ export default function StudentNotificationCenter() {
           ? `Magazine update: ${notification.title}`
           : notification.noticeType === "EVENT"
           ? independent ? notification.title : `New event notice: ${notification.title}`
-          : independent
+          : independent || notification.noticeType === "DESK"
           ? notification.title
           : `New school notice: ${notification.title}`
       }

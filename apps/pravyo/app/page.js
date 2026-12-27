@@ -1,5 +1,5 @@
 import Link from "next/link";
-import DeskCard from "@/components/desk/DeskCard";
+import DeskFeed from "@/components/desk/DeskFeed";
 import HomeScrollMemory from "@/components/public/HomeScrollMemory";
 import HomepageHeroCarousel from "@/components/public/HomepageHeroCarousel";
 import { EventRow } from "@/components/public/PublicEventsHub";
@@ -50,7 +50,7 @@ export default async function Home() {
       <div className={`grid gap-5 ${beside ? "lg:grid-cols-[minmax(0,1fr)_20rem]" : "lg:mx-auto lg:max-w-4xl"}`}>
         <div id="home-feed-scroll" className={`contents lg:block lg:space-y-5 ${beside ? "lg:max-h-[calc(100vh-5.75rem)] lg:overflow-y-auto lg:overscroll-contain" : ""}`}>
           {schools.length > 0 && <div className="min-w-0 max-lg:order-first"><SchoolStories schools={schools} /></div>}
-          {desk && <div className="min-w-0 max-lg:order-first"><DeskCard post={desk} writeHref="/student/login" /></div>}
+          {desk.length > 0 && <div className="min-w-0 max-lg:order-first"><DeskFeed posts={desk} /></div>}
           {stories.length > 0 && <div className="min-w-0 max-lg:order-1"><HomepageHeroCarousel stories={stories} /></div>}
           {feed.length > 0 && (
             <Part title="Student writing" href="/student-voices" className="max-lg:order-3">

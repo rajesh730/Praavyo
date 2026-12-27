@@ -1,6 +1,6 @@
 import { Resend } from 'resend';
 import nodemailer from 'nodemailer';
-import { organisationWelcomeEmail, studentWelcomeEmail } from './memberWelcomeEmail.js';
+import { organisationWelcomeEmail, studentWelcomeEmail, teacherWelcomeEmail } from './memberWelcomeEmail.js';
 import { schoolReceivedEmail, schoolWelcomeEmail } from './schoolWelcomeEmail.js';
 
 // Two transports are supported, tried in this order:
@@ -425,6 +425,21 @@ export async function sendRecoveryCodeEmail({ to, name, code, minutes }) {
 /** Welcome email of a student who joined without a school. */
 export async function sendStudentWelcomeEmail(email, { name, language } = {}) {
   return deliver({ to: email, ...studentWelcomeEmail({ name, language, siteUrl: SITE_URL }) });
+}
+
+/**
+ * Welcome emails of the students or teachers a school has just added, one
+ * after the other. Whoever has no email address is left out. Several failures
+ * in a row mean the mail server refuses more for now, so it stops there.
+ */
+export async function sendAddedBySchoolEmails(role, people) {
+  const write = role === 'TEACHER' ? teacherWelcomeEmail : studentWelcomeEmail;
+  let failures = 0;
+  for (const { email, name } of people.filter((person) => person.email)) {
+    const { success } = await deliver({ to: email, ...write({ name, bySchool: true, siteUrl: SITE_URL }) });
+    failures = success ? 0 : failures + 1;
+    if (failures === 3) return;
+  }
 }
 
 /**

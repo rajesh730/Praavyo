@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import connectDB from "../../../../lib/infrastructure/db.js";
 import Student from "../../../../models/Student.js";
 import AcademicYear from "../../../../models/AcademicYear.js";
@@ -20,6 +21,7 @@ import {
 import bcrypt from "bcryptjs";
 import { DEFAULT_STUDENT_PASSWORD } from "../../../../lib/auth/passwordGenerator.js";
 import { linkGuardianFromStudentRecord } from "../../../../lib/parents/guardianLinking.js";
+import { sendAddedBySchoolEmails } from "@/lib/infrastructure/emailService";
 import { checkStudentIemis } from "@/lib/identity/iemisRegistry";
 import { OFF_ROSTER_STATUSES } from "@pravyo/db/studentStatus";
 import { findStudentDuplicateMatches } from "@/lib/students/studentDuplicateCheck";
@@ -45,6 +47,7 @@ export async function POST(req) {
       success: [],
       failed: [],
     };
+    const toWelcome = [];
     const reservedUsernames = new Set();
     const reservedRegistrations = new Set();
     const reservedIemis = new Set();
@@ -174,6 +177,7 @@ export async function POST(req) {
         });
 
         await newStudent.save();
+        toWelcome.push({ email: newStudent.email, name: newStudent.name });
         reservedRegistrations.add(normalizedRegistrationNumber);
         reservedIemis.add(normalizedIemisNumber);
 
@@ -208,6 +212,7 @@ export async function POST(req) {
       );
     }
 
+    after(() => sendAddedBySchoolEmails("STUDENT", toWelcome));
     return successResponse(200, "Bulk registration completed", results);
 
   } catch (error) {

@@ -1,7 +1,9 @@
+import { after } from "next/server";
 import bcrypt from "bcryptjs";
 import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import { requireInstitutionRegistrationSession } from "@/lib/auth/authz";
+import { sendAddedBySchoolEmails } from "@/lib/infrastructure/emailService";
 import Teacher from "@/models/Teacher";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
 import { ensureTeacherIndexes } from "@pravyo/db/teacherMemberships";
@@ -86,6 +88,7 @@ export const POST = defineRoute({ roles: ["SCHOOL_ADMIN"] }, async ({ request, s
   });
   await TeacherMembership.create({ teacher: teacher._id, school, status: "ACTIVE", addedBy: school, ...membership });
 
+  after(() => sendAddedBySchoolEmails("TEACHER", [{ email, name }]));
   return successResponse(201, "Teacher registered", {
     teacherId: String(teacher._id),
     credentials: { name, username, email, password: plainPassword },

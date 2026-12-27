@@ -1,4 +1,4 @@
-import { deskToday } from "@/lib/desk/desk";
+import { deskPosts } from "@/lib/desk/desk";
 import connectDB from "@/lib/infrastructure/db";
 import { comingEvents } from "@/lib/public/eventOrder";
 import { getPublicEventsHubData } from "@/lib/public/publicEventsHub";
@@ -34,7 +34,7 @@ export async function getPublicHome() {
     getPublicEventsHubData(),
     publicStars(),
     getPublicOrganisations(),
-    deskToday(),
+    deskPosts(),
   ]);
   const stories = takingTurns(topWritings, STORIES);
   const onTop = new Set(stories.map(({ id }) => id));

@@ -1,6 +1,7 @@
 // A student without a school has a bell, and it never holds a school's notices.
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
 jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/desk/deskAlert", () => ({ deskNotice: jest.fn(async () => null) }));
 const mockFind = (value) => { const chain = { select: () => chain, sort: () => chain, limit: () => chain, lean: async () => value }; return jest.fn(() => chain); };
 jest.mock("@/models/Student", () => ({ __esModule: true, default: { findOne: jest.fn() } }));
 jest.mock("@/models/Notice", () => ({ __esModule: true, default: {} }));
@@ -18,6 +19,7 @@ import ParticipationRequest from "@/models/ParticipationRequest";
 import Student from "@/models/Student";
 import User from "@/models/User";
 import UserNotification from "@/models/UserNotification";
+import { deskNotice } from "@/lib/desk/deskAlert";
 import { getStudentNotificationPayload } from "@/lib/notifications/studentNotifications";
 
 const session = { user: { id: "s1", role: "STUDENT", email: "s@example.com" } };
@@ -55,6 +57,13 @@ it("shows Praavyo's notice and the notice of an event they entered, with who sen
   expect(Notice.find.mock.calls[0][0]["targetAudience.students"]).toBe(true);
   expect(ParticipationRequest.find.mock.calls[0][0]).toMatchObject({ student: "s1", school: null });
   expect(EventNotice.find.mock.calls[0][0]).toMatchObject({ round: null, status: "PUBLISHED", visibility: "PUBLIC" });
+});
+
+it("holds the Praavyo Desk alert", async () => {
+  Student.findOne = mockFind({ _id: "s1", grade: "Grade 8", status: "INDEPENDENT" });
+  deskNotice.mockResolvedValueOnce({ id: "desk-1", noticeType: "DESK", title: "New post", publishedAt: new Date(), isRead: false });
+  const { notifications, unreadCount } = await getStudentNotificationPayload(session);
+  expect([notifications.map((row) => row.noticeType).sort(), unreadCount]).toEqual([["DESK", "EVENT"], 2]);
 });
 
 it("still asks for a school student's own school", async () => {

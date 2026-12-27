@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 import Desk from "@pravyo/db/models/Desk";
 import connectDB from "@/lib/infrastructure/db";
-import { DESK_COLUMNS, arrange, move, shownNow, wasShown } from "@/lib/desk/deskPlan";
+import { DESK_COLUMNS, MOST_A_DAY, arrange, move, wasShown } from "@/lib/desk/deskPlan";
 import { READY_POSTS } from "@/lib/desk/readyPosts";
 import { APIError } from "@/lib/infrastructure/apiResponse";
 import { nepalDay } from "@/lib/shared/nepalTime";
@@ -26,15 +26,16 @@ function cleanPost(body) {
   return post;
 }
 
-const plain = (desk) => ({ on: desk.on, posts: desk.toObject().posts, readyAdded: [...desk.readyAdded] });
+const plain = (desk) => ({ on: desk.on, perDay: desk.perDay || 1, posts: desk.toObject().posts, readyAdded: [...desk.readyAdded] });
 const notAdded = ({ readyAdded }) => READY_POSTS.filter(({ ready }) => !readyAdded.includes(ready));
 
 function screen(desk) {
   const today = nepalDay();
-  const { on, posts } = desk;
+  const { on, perDay, posts } = desk;
   return {
     on,
-    now: shownNow(desk, today)?.id || "",
+    perDay,
+    today,
     waiting: posts.filter((post) => !wasShown(post, today)),
     shown: posts.filter((post) => wasShown(post, today)).reverse(),
     readyCount: notAdded(desk).length,
@@ -55,6 +56,11 @@ const changes = {
   switch: (desk, { on }) => {
     desk.on = on === true;
     return desk.on ? "Praavyo Desk is on" : "Praavyo Desk is off";
+  },
+  pace: (desk, { perDay }) => {
+    if (!Number.isInteger(perDay) || perDay < 1 || perDay > MOST_A_DAY) refuse(`Choose 1 to ${MOST_A_DAY} posts a day`);
+    desk.perDay = perDay;
+    return `${plural(perDay, "post")} a day`;
   },
   addReady: (desk) => {
     const added = notAdded(desk);
@@ -88,9 +94,9 @@ export async function changeDesk(body) {
   const desk = plain(saved);
   if (body.id && !desk.posts.some(({ id }) => id === body.id)) refuse("This post is no longer there", 404);
   // First as they stand today, so that a move counts from the right place.
-  desk.posts = arrange(desk.posts, nepalDay(), desk.on);
+  desk.posts = arrange(desk.posts, nepalDay(), desk.on, desk.perDay);
   const message = change(desk, body);
-  desk.posts = arrange(desk.posts, nepalDay(), desk.on);
+  desk.posts = arrange(desk.posts, nepalDay(), desk.on, desk.perDay);
   saved.set(desk);
   try {
     await saved.save();

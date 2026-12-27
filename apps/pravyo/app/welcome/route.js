@@ -1,10 +1,12 @@
-import { organisationWelcomeEmail, studentWelcomeEmail } from "@/lib/infrastructure/memberWelcomeEmail";
+import { organisationWelcomeEmail, studentWelcomeEmail, teacherWelcomeEmail } from "@/lib/infrastructure/memberWelcomeEmail";
 import { schoolReceivedEmail, schoolWelcomeEmail } from "@/lib/infrastructure/schoolWelcomeEmail";
 
 const EMAILS = new Map([
   ["welcome", schoolWelcomeEmail],
   ["received", schoolReceivedEmail],
   ["student", studentWelcomeEmail],
+  ["school-student", (email) => studentWelcomeEmail({ ...email, bySchool: true })],
+  ["teacher", teacherWelcomeEmail],
   ["organisation", organisationWelcomeEmail],
 ]);
 

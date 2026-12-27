@@ -1,8 +1,7 @@
 import { emailLanguageOf } from '../schools/emailLanguage.js';
 import { oneLine, welcomeEmail } from './welcomeEmailPage.js';
 
-// The welcome emails of a student who joined without a school, and of an
-// organisation Praavyo has approved. Schools: schoolWelcomeEmail.js.
+// The welcome emails of students, teachers and organisations. Schools: schoolWelcomeEmail.js.
 const STUDENT = {
   en: {
     someone: "Student",
@@ -52,12 +51,76 @@ const STUDENT = {
   },
 };
 
+// A student whose school made the account: only what differs from STUDENT.
+const SCHOOL_STUDENT = {
+  en: {
+    why: "You get this email because your school added you to Praavyo with this address. If it was a mistake, reply and tell us.",
+    signInHint: "Use your IEMIS number. Your school gives you the password, and you can change it later.",
+    lastOffer: ["Results", "See them when your school publishes them."],
+  },
+  ne: {
+    why: "तपाईंको विद्यालयले यो ठेगाना राखेर तपाईंलाई प्राव्योमा थपेकाले यो इमेल पठाइएको हो। गल्तीले आएको हो भने यही इमेलमा जवाफ लेखेर हामीलाई भन्नुहोस्।",
+    signInHint: "आफ्नो IEMIS नम्बर प्रयोग गर्नुहोस्। पासवर्ड विद्यालयले दिन्छ, र पछि आफैँ बदल्न सकिन्छ।",
+    lastOffer: ["नतिजा", "विद्यालयले प्रकाशित गरेपछि यहीँ हेर्नुहोस्।"],
+  },
+};
+
+const TEACHER = {
+  en: {
+    someone: "Teacher",
+    dear: (name) => `Dear ${name},`,
+    why: "You get this email because your school added you to Praavyo as a teacher. If it was a mistake, reply and tell us.",
+    preview: "Your teacher account is ready. Here is how to start.",
+    intro: "Your school has added you to Praavyo, and your teacher account is ready. Here you can enter marks, read your school's notices and follow your students' writing.",
+    signIn: "Sign in as a teacher",
+    signInHint: "Use this email address. Your school gives you the password.",
+    stepsTitle: "Three steps to start",
+    steps: [
+      ["Sign in", "Ask your school for your password if you do not have it yet."],
+      ["Check your classes and subjects", "If something is missing, tell your school."],
+      ["Complete your profile", "Add your photo and a few words about your work."],
+    ],
+    offersTitle: "What you can do",
+    offers: [
+      ["Marks", "Enter them for your own subjects."],
+      ["Notices", "Read what your school sends you."],
+      ["Student writing", "Read it and encourage your students."],
+      ["Your record", "Keep your certificates, also if you change school."],
+    ],
+    appText: "Free for Android, iPhone and computer. Your classes are always with you.",
+  },
+  ne: {
+    someone: "शिक्षक",
+    dear: (name) => `आदरणीय ${name},`,
+    person: (name) => `${name} ज्यू`,
+    why: "तपाईंको विद्यालयले तपाईंलाई शिक्षकका रूपमा प्राव्योमा थपेकाले यो इमेल पठाइएको हो। गल्तीले आएको हो भने यही इमेलमा जवाफ लेखेर हामीलाई भन्नुहोस्।",
+    preview: "तपाईंको शिक्षक खाता तयार छ। सुरु गर्ने तरिका यहाँ छ।",
+    intro: "तपाईंको विद्यालयले तपाईंलाई प्राव्योमा थपेको छ, र तपाईंको शिक्षक खाता तयार छ। यहाँ तपाईं अङ्क राख्न, विद्यालयका सूचना पढ्न र विद्यार्थीका रचना हेर्न सक्नुहुन्छ।",
+    signIn: "शिक्षक खाता खोल्नुहोस्",
+    signInHint: "यही इमेल ठेगाना प्रयोग गर्नुहोस्। पासवर्ड विद्यालयले दिन्छ।",
+    stepsTitle: "सुरु गर्ने तीन चरण",
+    steps: [
+      ["साइन इन गर्नुहोस्", "पासवर्ड पाउनुभएको छैन भने विद्यालयसँग माग्नुहोस्।"],
+      ["आफ्ना कक्षा र विषय हेर्नुहोस्", "केही छुटेको भए विद्यालयलाई भन्नुहोस्।"],
+      ["आफ्नो प्रोफाइल पूरा गर्नुहोस्", "फोटो र आफ्नो कामबारे छोटो परिचय राख्नुहोस्।"],
+    ],
+    offersTitle: "यहाँ के के गर्न सकिन्छ",
+    offers: [
+      ["अङ्क", "आफ्नो विषयको अङ्क राख्नुहोस्।"],
+      ["सूचना", "विद्यालयले पठाएका सूचना पढ्नुहोस्।"],
+      ["विद्यार्थीका रचना", "पढ्नुहोस् र विद्यार्थीलाई हौसला दिनुहोस्।"],
+      ["तपाईंको अभिलेख", "विद्यालय बदले पनि प्रमाणपत्र आफूसँगै रहन्छ।"],
+    ],
+    appText: "एन्ड्रोइड, आइफोन र कम्प्युटरका लागि निःशुल्क। आफ्ना कक्षा सधैँ साथमा।",
+  },
+};
+
 const ORGANISATION = {
   en: {
     someone: "Your organisation",
     dear: (name) => `Dear ${name},`,
     team: (organisation) => `${organisation} team`,
-    why: "You get this email because your organisation applied to join Praavyo.",
+    why: "You get this email because this address was used to register your organisation on Praavyo.",
     preview: "Your organisation is approved. Here is how to start.",
     intro: "Your organisation is approved. On Praavyo you can hold events and trainings for schools and students, and show people what you do.",
     signIn: "Sign in to your organisation",
@@ -82,7 +145,7 @@ const ORGANISATION = {
     dear: (name) => `आदरणीय ${name},`,
     person: (name) => `${name} ज्यू`,
     team: (organisation) => `${organisation} परिवार`,
-    why: "तपाईंको संस्थाले प्राव्योमा जोडिन आवेदन दिएकाले यो इमेल पठाइएको हो।",
+    why: "यो ठेगाना राखेर तपाईंको संस्था प्राव्योमा दर्ता भएकाले यो इमेल पठाइएको हो।",
     preview: "तपाईंको संस्था स्वीकृत भयो। सुरु गर्ने तरिका यहाँ छ।",
     intro: "तपाईंको संस्था स्वीकृत भयो। प्राव्योमा तपाईं विद्यालय र विद्यार्थीका लागि कार्यक्रम र तालिम गर्न र आफ्नो काम सबैलाई देखाउन सक्नुहुन्छ।",
     signIn: "संस्थाको खाता खोल्नुहोस्",
@@ -107,12 +170,23 @@ const ORGANISATION = {
 /** Anyone can type any name and any email when joining, so a web address never goes out as a name. */
 const notALink = (name) => (/[/@]|\.\p{L}{2}/u.test(name) ? "" : name);
 
-/** A student joined without a school: { subject, html, text }. */
-export function studentWelcomeEmail({ name, siteUrl, language: asked }) {
+/** A new student: { subject, html, text }. `bySchool`: the school made the account. */
+export function studentWelcomeEmail({ name, siteUrl, language: asked, bySchool = false }) {
   const language = emailLanguageOf(asked);
-  const words = STUDENT[language];
+  const own = STUDENT[language];
+  const { lastOffer, ...school } = SCHOOL_STUDENT[language];
+  const words = bySchool ? { ...own, ...school, offers: [...own.offers.slice(0, 3), lastOffer] } : own;
   const title = notALink(oneLine(name)) || words.someone;
-  return welcomeEmail({ words, language, siteUrl, mail: "student", title, dear: words.dear(title), signInPath: "/student/login" });
+  return welcomeEmail({ words, language, siteUrl, mail: bySchool ? "school-student" : "student", title, dear: words.dear(title), signInPath: "/student/login" });
+}
+
+/** A teacher whose school made the account: { subject, html, text }. The password is not in it. */
+export function teacherWelcomeEmail({ name, siteUrl, language: asked }) {
+  const language = emailLanguageOf(asked);
+  const words = TEACHER[language];
+  const person = notALink(oneLine(name));
+  const title = person || words.someone;
+  return welcomeEmail({ words, language, siteUrl, mail: "teacher", title, dear: words.dear(person ? (words.person?.(person) ?? person) : title), signInPath: "/login?as=teacher" });
 }
 
 /** Praavyo approved the organisation: { subject, html, text }. The starting password is not in it. */

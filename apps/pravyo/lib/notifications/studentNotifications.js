@@ -5,6 +5,7 @@ import EventNotice from "@/models/EventNotice";
 import ParticipationRequest from "@/models/ParticipationRequest";
 import UserNotification from "@/models/UserNotification";
 import UserSurfaceSeenState from "@/models/UserSurfaceSeenState";
+import { deskNotice } from "@/lib/desk/deskAlert";
 import { getEquivalentGradeValues } from "@/lib/academics/schoolGrades";
 import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
 import { excludedByChosenFamilies } from "@/lib/notices/noticeTargets";
@@ -94,7 +95,7 @@ export async function getStudentNotificationPayload(session, limit = 20) {
 
   const eligibleGradeValues = getEquivalentGradeValues(student.grade);
 
-  const [unreadAfter, schoolNotices, schoolEvents, userNotifications, platformNotices, ownEvents] = await Promise.all([
+  const [unreadAfter, schoolNotices, schoolEvents, userNotifications, platformNotices, ownEvents, desk] = await Promise.all([
     getNotificationUnreadBaseline(session),
     // No school means no school notices: an empty school must never reach the
     // query, where it would match every school.
@@ -142,6 +143,7 @@ export async function getStudentNotificationPayload(session, limit = 20) {
       .limit(Math.max(limit, 50))
       .lean(),
     eventsEnteredAlone(student._id),
+    deskNotice(session.user.id),
   ]);
 
   const schoolEventIds = schoolEvents.map((event) => event._id);
@@ -242,6 +244,7 @@ export async function getStudentNotificationPayload(session, limit = 20) {
     ...schoolNotifications,
     ...praavyoNotifications,
     ...eventNotifications,
+    ...(desk ? [desk] : []),
   ]
     .sort(
       (a, b) =>

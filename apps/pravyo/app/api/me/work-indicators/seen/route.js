@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { requireApiSession } from "@/lib/auth/authz";
 import connectDB from "@/lib/infrastructure/db";
+import { DESK_SEEN } from "@/lib/desk/deskAlert";
 import UserSurfaceSeenState from "@/models/UserSurfaceSeenState";
 import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
 import { invalidateWorkIndicatorsCache } from "@/lib/notifications/workIndicators";
+
+// The Wall has the Praavyo Desk posts on top, so opening it reads their alert too.
+const ALSO_SEEN = { "student.schoolWall": [DESK_SEEN] };
 
 const ALLOWED_SURFACES = new Set([
   "school.platformEvents",
@@ -45,17 +49,21 @@ export async function POST(request) {
 
     await connectDB();
     const seenAt = new Date();
-    await UserSurfaceSeenState.updateOne(
-      { user: session.user.id, surface },
-      {
-        $set: {
-          user: session.user.id,
-          role: session.user.role,
-          surface,
-          seenAt,
-        },
-      },
-      { upsert: true }
+    await Promise.all(
+      [surface, ...(ALSO_SEEN[surface] || [])].map((name) =>
+        UserSurfaceSeenState.updateOne(
+          { user: session.user.id, surface: name },
+          {
+            $set: {
+              user: session.user.id,
+              role: session.user.role,
+              surface: name,
+              seenAt,
+            },
+          },
+          { upsert: true }
+        )
+      )
     );
 
     invalidateWorkIndicatorsCache(session.user.id);

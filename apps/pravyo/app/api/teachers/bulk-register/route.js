@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import connectDB from "@/lib/infrastructure/db";
+import { sendAddedBySchoolEmails } from "@/lib/infrastructure/emailService";
 import Teacher from "@/models/Teacher";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
 import bcrypt from "bcryptjs";
@@ -38,6 +39,8 @@ export async function POST(req) {
       failed: [],
     };
 
+    // Only new accounts: a teacher who already had one was welcomed then.
+    const toWelcome = [];
     for (const teacherData of teachers) {
       try {
         if (!teacherData.name || !teacherData.email) {
@@ -98,6 +101,7 @@ export async function POST(req) {
         });
         await TeacherMembership.create({ teacher: newTeacher._id, school: schoolId, status: "ACTIVE", addedBy: schoolId, ...membership });
 
+        toWelcome.push({ email: newTeacher.email, name: newTeacher.name });
         results.success.push({
           name: newTeacher.name,
           email: newTeacher.email,
@@ -112,6 +116,7 @@ export async function POST(req) {
       }
     }
 
+    after(() => sendAddedBySchoolEmails("TEACHER", toWelcome));
     return NextResponse.json(
       {
         message: "Bulk registration completed",

@@ -22,9 +22,13 @@ const DeskSchema = new mongoose.Schema(
   {
     _id: { type: String, default: "desk" },
     on: { type: Boolean, default: false },
+    perDay: { type: Number, default: 1, min: 1, max: 3 },
     posts: [PostSchema],
     // The numbers of lib/desk/readyPosts.js that were added once, so a deleted one does not come back.
     readyAdded: [Number],
+    // The last Nepal day students were told about, and when (lib/desk/deskAlert.js).
+    alertedDay: { type: String, default: "" },
+    alertedAt: { type: Date, default: null },
   },
   { timestamps: true, optimisticConcurrency: true }
 );
