@@ -17,6 +17,6 @@ export const POST = defineRoute({ roles: ["SUPER_ADMIN"], errorMessage: "Could n
   const body = await request.json().catch(() => null);
   const { message, desk } = await changeDesk(body);
   revalidatePath("/");
-  if (["switch", "pace"].includes(body.action)) after(() => alertStudents());
+  if (["switch", "pace", "good"].includes(body.action)) after(() => alertStudents());
   return successResponse(200, message, desk);
 });

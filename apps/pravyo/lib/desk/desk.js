@@ -1,6 +1,6 @@
 import Desk from "@pravyo/db/models/Desk";
 import connectDB from "@/lib/infrastructure/db";
-import { readersSee } from "@/lib/desk/deskPlan";
+import { kindOf, readersSee } from "@/lib/desk/deskPlan";
 import { nepalDay } from "@/lib/shared/nepalTime";
 
 /** The Praavyo Desk posts of the last days for readers, newest first. None while the desk is off. */
@@ -11,6 +11,6 @@ export async function deskPosts() {
 
 /** The post a student chose to write about, once readers can see it. */
 export async function deskIdea(id) {
-  const post = id ? (await deskPosts()).find((one) => one.id === id) : null;
+  const post = id ? (await deskPosts()).find((one) => one.id === id && kindOf(one) === "post") : null;
   return post ? { title: post.title, task: post.task } : null;
 }

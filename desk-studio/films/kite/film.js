@@ -256,10 +256,11 @@ function girl(c, t, x, y, scale) {
   return [m.a * handA[0] + m.c * handA[1] + m.e, m.b * handA[0] + m.d * handA[1] + m.f];
 }
 
-function grass(c, t, place, from, to, seed, colours, tall, groundAt) {
+function grass(c, t, place, from, to, seed, colours, tall, groundAt, detail) {
   const wind = gust(t);
-  for (let i = 0; i < 330; i += 1) {
-    const x = -120 + (i / 330) * 1330 + random(seed + i) * 6;
+  const blades = Math.round(330 * detail);
+  for (let i = 0; i < blades; i += 1) {
+    const x = -120 + (i / blades) * 1330 + random(seed + i) * 6;
     const depth = random(seed + i * 3);
     const [px, py, s] = place(x, groundAt(x) - mix(from, to, depth));
     if (px < -80 || px > 1160 || py > 2000) continue;
@@ -331,7 +332,8 @@ function words(c, t, { big, small }) {
   block(small, 62, 668, 78, ABOVE + 1.75, 500, 0.09);
 }
 
-export function draw(c, t, { text, logo }) {
+/** `detail`: 1 for a video file; less on a slow phone, which then draws less grass. */
+export function draw(c, t, { text, logo, detail = 1 }) {
   const cam = cameraAt(t);
   const shift = noise(t * 0.5, 8) * 5;
   /** World to screen; `depth` 1 is where the girl stands, less is further away. */
@@ -384,13 +386,13 @@ export function draw(c, t, { text, logo }) {
     g.addColorStop(0, "#a9b23f");
     g.addColorStop(0.3, "#5f8a34");
     g.addColorStop(1, "#1f4a2c");
-    grass(c, t, place, -14, 10, 5, ["#c9bd4a", "#98a83a", "#b4b043"], 58, ground);
+    grass(c, t, place, -14, 10, 5, ["#c9bd4a", "#98a83a", "#b4b043"], 58, ground, detail);
     fill(c, g, () => {
       c.moveTo(-100, 2400);
       for (let x = -260; x <= 1340; x += 30) c.lineTo(...place(x, ground(x)).slice(0, 2));
       c.lineTo(1300, 2400);
     });
-    grass(c, t, place, 20, 150, 60, ["#87a23a", "#6c9335", "#a6ac42"], 62, ground);
+    grass(c, t, place, 20, 150, 60, ["#87a23a", "#6c9335", "#a6ac42"], 62, ground, detail);
     const [sx, sy, s] = place(GIRL.x, ground(GIRL.x) - 10);
     fill(c, "rgba(20,44,30,.32)", () => c.ellipse(sx + 30 * s, sy + 2, 92 * s, 13 * s, 0, 0, 7));
     hand = girl(c, t, sx, sy, s * 1.12);
@@ -409,7 +411,7 @@ export function draw(c, t, { text, logo }) {
   kite(c, t, place, mix(104, 150, smooth(ramp(t, 6, 8.4))) - 8 * smooth(ramp(t, ABOVE, 12)));
 
   if (onStage) {
-    grass(c, t, place, 190, 420, 130, ["#3f6d2e", "#54802f", "#2f5a2b"], 104, ground);
+    grass(c, t, place, 190, 420, 130, ["#3f6d2e", "#54802f", "#2f5a2b"], 104, ground, detail);
     // Dust and torn grass where it strikes.
     const p = ramp(t, HIT, HIT + 0.9);
     if (p > 0 && p < 1) for (let i = 0; i < 22; i += 1) {

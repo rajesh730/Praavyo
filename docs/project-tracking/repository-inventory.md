@@ -11,8 +11,8 @@ This inventory reads directory/file names only. It does not load environment fil
 | Maintained area | File paths |
 | --- | ---: |
 | App API routes | 358 |
-| App components | 338 |
-| App helpers | 273 |
+| App components | 344 |
+| App helpers | 276 |
 | App layouts | 10 |
 | App models and compatibility exports | 43 |
 | App pages | 157 |
@@ -22,12 +22,12 @@ This inventory reads directory/file names only. It does not load environment fil
 | Curriculum and seed data | 30 |
 | Documentation and business references | 76 |
 | Load testing | 7 |
-| Public assets | 24 |
+| Public assets | 32 |
 | Repository controls | 8 |
 | Scripts and operational tools | 36 |
 | Tests and test support | 305 |
 | Workspace implementations and assets | 212 |
-| **Total** | **1939** |
+| **Total** | **1956** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -400,7 +400,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App components
 
-<details><summary>Show 338 paths</summary>
+<details><summary>Show 344 paths</summary>
 
 - [apps/pravyo/components/admin/AccountManager.js](../../apps/pravyo/components/admin/AccountManager.js)
 - [apps/pravyo/components/admin/AddedTalentRow.js](../../apps/pravyo/components/admin/AddedTalentRow.js)
@@ -410,6 +410,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/components/admin/ApprovalsPanel.js](../../apps/pravyo/components/admin/ApprovalsPanel.js)
 - [apps/pravyo/components/admin/DeskManager.js](../../apps/pravyo/components/admin/DeskManager.js)
 - [apps/pravyo/components/admin/DeskPostDialog.js](../../apps/pravyo/components/admin/DeskPostDialog.js)
+- [apps/pravyo/components/admin/DeskPosterDialog.js](../../apps/pravyo/components/admin/DeskPosterDialog.js)
 - [apps/pravyo/components/admin/EditAccountDialog.js](../../apps/pravyo/components/admin/EditAccountDialog.js)
 - [apps/pravyo/components/admin/FaultReport.js](../../apps/pravyo/components/admin/FaultReport.js)
 - [apps/pravyo/components/admin/GoogleSearchPanel.js](../../apps/pravyo/components/admin/GoogleSearchPanel.js)
@@ -474,6 +475,11 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/components/dashboard/TransferRow.js](../../apps/pravyo/components/dashboard/TransferRow.js)
 - [apps/pravyo/components/desk/DeskCard.js](../../apps/pravyo/components/desk/DeskCard.js)
 - [apps/pravyo/components/desk/DeskFeed.js](../../apps/pravyo/components/desk/DeskFeed.js)
+- [apps/pravyo/components/desk/DeskItem.js](../../apps/pravyo/components/desk/DeskItem.js)
+- [apps/pravyo/components/desk/DeskPoster.js](../../apps/pravyo/components/desk/DeskPoster.js)
+- [apps/pravyo/components/desk/DeskVideo.js](../../apps/pravyo/components/desk/DeskVideo.js)
+- [apps/pravyo/components/desk/FilmPlayer.js](../../apps/pravyo/components/desk/FilmPlayer.js)
+- [apps/pravyo/components/desk/PosterArt.js](../../apps/pravyo/components/desk/PosterArt.js)
 - [apps/pravyo/components/desk/StudentDesk.js](../../apps/pravyo/components/desk/StudentDesk.js)
 - [apps/pravyo/components/events/EventCard.js](../../apps/pravyo/components/events/EventCard.js)
 - [apps/pravyo/components/events/EventDetailDashboard.js](../../apps/pravyo/components/events/EventDetailDashboard.js)
@@ -745,7 +751,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App helpers
 
-<details><summary>Show 273 paths</summary>
+<details><summary>Show 276 paths</summary>
 
 - [apps/pravyo/lib/academics/academicYear.js](../../apps/pravyo/lib/academics/academicYear.js)
 - [apps/pravyo/lib/academics/gradeRange.js](../../apps/pravyo/lib/academics/gradeRange.js)
@@ -783,6 +789,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/lib/client/alertsTurnedOff.js](../../apps/pravyo/lib/client/alertsTurnedOff.js)
 - [apps/pravyo/lib/client/compressImage.js](../../apps/pravyo/lib/client/compressImage.js)
 - [apps/pravyo/lib/client/copyLink.js](../../apps/pravyo/lib/client/copyLink.js)
+- [apps/pravyo/lib/client/deskFilm.js](../../apps/pravyo/lib/client/deskFilm.js)
 - [apps/pravyo/lib/client/notificationContext.js](../../apps/pravyo/lib/client/notificationContext.js)
 - [apps/pravyo/lib/client/notificationSound.js](../../apps/pravyo/lib/client/notificationSound.js)
 - [apps/pravyo/lib/client/organizerSeen.js](../../apps/pravyo/lib/client/organizerSeen.js)
@@ -808,7 +815,9 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/lib/desk/desk.js](../../apps/pravyo/lib/desk/desk.js)
 - [apps/pravyo/lib/desk/deskAlert.js](../../apps/pravyo/lib/desk/deskAlert.js)
 - [apps/pravyo/lib/desk/deskPlan.js](../../apps/pravyo/lib/desk/deskPlan.js)
+- [apps/pravyo/lib/desk/readyFilms.js](../../apps/pravyo/lib/desk/readyFilms.js)
 - [apps/pravyo/lib/desk/readyPosts.js](../../apps/pravyo/lib/desk/readyPosts.js)
+- [apps/pravyo/lib/desk/readyQuotes.js](../../apps/pravyo/lib/desk/readyQuotes.js)
 - [apps/pravyo/lib/events/certificateRevocation.js](../../apps/pravyo/lib/events/certificateRevocation.js)
 - [apps/pravyo/lib/events/certificates.js](../../apps/pravyo/lib/events/certificates.js)
 - [apps/pravyo/lib/events/competitionFlow.js](../../apps/pravyo/lib/events/competitionFlow.js)
@@ -1473,7 +1482,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Public assets
 
-<details><summary>Show 24 paths</summary>
+<details><summary>Show 32 paths</summary>
 
 - [apps/pravyo/public/app-icon-192.png](../../apps/pravyo/public/app-icon-192.png)
 - [apps/pravyo/public/app-icon-512.png](../../apps/pravyo/public/app-icon-512.png)
@@ -1489,6 +1498,14 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/public/app-start-512.png](../../apps/pravyo/public/app-start-512.png)
 - [apps/pravyo/public/apple-icon.png](../../apps/pravyo/public/apple-icon.png)
 - [apps/pravyo/public/demo_bulk_upload/student_demo_upload.csv](../../apps/pravyo/public/demo_bulk_upload/student_demo_upload.csv)
+- [apps/pravyo/public/desk-films/engine/motion.js](../../apps/pravyo/public/desk-films/engine/motion.js)
+- [apps/pravyo/public/desk-films/engine/mp4.js](../../apps/pravyo/public/desk-films/engine/mp4.js)
+- [apps/pravyo/public/desk-films/engine/record.js](../../apps/pravyo/public/desk-films/engine/record.js)
+- [apps/pravyo/public/desk-films/engine/sound.js](../../apps/pravyo/public/desk-films/engine/sound.js)
+- [apps/pravyo/public/desk-films/films/kite/cover.webp](../../apps/pravyo/public/desk-films/films/kite/cover.webp)
+- [apps/pravyo/public/desk-films/films/kite/film.js](../../apps/pravyo/public/desk-films/films/kite/film.js)
+- [apps/pravyo/public/desk-films/films/kite/sound.js](../../apps/pravyo/public/desk-films/films/kite/sound.js)
+- [apps/pravyo/public/desk-films/films/kite/words.json](../../apps/pravyo/public/desk-films/films/kite/words.json)
 - [apps/pravyo/public/file.svg](../../apps/pravyo/public/file.svg)
 - [apps/pravyo/public/globe.svg](../../apps/pravyo/public/globe.svg)
 - [apps/pravyo/public/next.svg](../../apps/pravyo/public/next.svg)

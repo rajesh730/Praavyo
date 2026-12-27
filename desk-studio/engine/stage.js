@@ -45,6 +45,13 @@ window.film = async (name, scale, fps, file) => {
   return report;
 };
 
+/** The still that stands for a film until it is played. */
+window.cover = async (name, t, file) => {
+  const { canvas, frame } = drawer(await open(name), 0.5);
+  frame(t);
+  await save(file, await canvas.convertToBlob({ type: "image/webp", quality: 0.82 }));
+};
+
 /** Reads a finished video back, as a phone would: pictures from it, and what its sound does. */
 window.check = async (file, name, times, picture) => {
   const { cues, seconds } = await import(`/films/${name}/film.js`);

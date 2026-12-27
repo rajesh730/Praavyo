@@ -431,3 +431,9 @@ Status: verified locally with tests and sample data; not committed or deployed.
 - New top-level folder `desk-studio`, separate from the app: neither uses the other, and deleting the folder removes it. No package is installed; it uses the Edge or Chrome already on the computer. Guide: `desk-studio/README.md`.
 - First sample film: `kite` ("A kite rises against the wind."), 16 seconds, 1080 x 1920, English and Nepali, with sound made in code.
 - Finished videos stay in `desk-studio/output`, outside Git. Nothing is posted by it; the owner first marks the good quotes in `docs/praavyo-desk/quotes-01.md`.
+
+## T-039 - Praavyo Desk: posts, posters and videos - 2026-12-27
+
+- Super Admin > Praavyo Desk has three sections. The 30 quotes wait as drawn posters (`PosterArt.js`, nine pictures) and the films wait as videos; "Good, post it" is needed before anyone sees one. Then one poster and one video go out a day, beside the posts.
+- No video file is stored. `public/desk-films` holds each film as code (about 12 KB sent) and a cover; the reader's device draws it on play (`lib/client/deskFilm.js`, `FilmPlayer.js`) with less detail on a slow one. Download makes the MP4 in Super Admin's own browser.
+- `node desk-studio/make.mjs <film> app` copies a film in. The app never imports `desk-studio`.

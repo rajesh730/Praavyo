@@ -27,10 +27,13 @@ import path from "path";
 import StudentSchoolWallPage from "@/app/student/school-wall/page";
 import { DeskRow, DeskSwitch } from "@/components/admin/DeskManager";
 import DeskCard from "@/components/desk/DeskCard";
+import DeskFeed from "@/components/desk/DeskFeed";
 import { changeDesk, deskForAdmin } from "@/lib/admin/desk";
 import { deskIdea, deskPosts } from "@/lib/desk/desk";
-import { DESK_COLUMNS, addDays, arrange, move, readersSee } from "@/lib/desk/deskPlan";
+import { DESK_COLUMNS, DESK_LOOKS, addDays, arrange, move, readersSee } from "@/lib/desk/deskPlan";
+import { READY_FILMS } from "@/lib/desk/readyFilms";
 import { READY_POSTS } from "@/lib/desk/readyPosts";
+import { READY_QUOTES } from "@/lib/desk/readyQuotes";
 import { actions, draw, linkTo, words } from "../helpers/drawnScreen";
 
 const TODAY = "2026-12-30";
@@ -145,6 +148,59 @@ describe("Super Admin", () => {
     expect(see({ on: false, waiting: [post("a")] })).toBe("Off 1 post left Posts a day 1 2 3 Turn on");
     expect(see({ on: true })).toBe("On No posts left. Add more to go on. Posts a day 1 2 3 Turn off");
     expect(words(draw(<DeskRow post={post("a", TODAY)} now options={[]} />))).toContain("Title a Today\u00a0· Riddle Time".replace("\u00a0", " "));
+  });
+});
+
+describe("posters and videos", () => {
+  const good = (id, words) => changeDesk({ action: "good", id, post: words });
+  const kinds = (posts) => posts.map(({ kind, day }) => `${kind} ${day}`);
+
+  it("wait for Super Admin's yes, and nobody sees them before", async () => {
+    await changeDesk({ action: "switch", on: true });
+    const { check } = await deskForAdmin();
+    expect(check).toHaveLength(READY_QUOTES.length + READY_FILMS.length);
+    expect(await deskPosts()).toEqual([]);
+  });
+
+  it("go out one a day each, beside the posts, and never ask for writing", async () => {
+    await changeDesk({ action: "addReady" });
+    await changeDesk({ action: "switch", on: true });
+    expect((await good("quote-3")).message).toBe("Posted. Students see it today");
+    expect((await good("quote-1", { en: "My words", ne: "", look: "river" })).message).toBe("Added to Coming");
+    const { desk } = await good("film-kite");
+    expect(desk.waiting.find(({ id }) => id === "quote-1")).toMatchObject({ day: "2026-12-31", en: "My words", look: "river" });
+    const seen = await deskPosts();
+    expect(kinds(seen)).toEqual([`video ${TODAY}`, `poster ${TODAY}`, `post ${TODAY}`]);
+    expect(await deskIdea("quote-3")).toBe(null);
+    const html = draw(<DeskFeed posts={seen} student />);
+    expect(actions(html).filter((name) => name === "Write yours")).toHaveLength(1);
+    expect(words(html)).toContain("A kite rises against the wind. Praavyo Desk");
+    await expect(good("quote-3")).rejects.toMatchObject({ status: 409 });
+  });
+
+  it("go back to be checked when they are taken back, and moving one leaves the posts alone", async () => {
+    await changeDesk({ action: "addReady" });
+    for (const id of ["quote-1", "quote-2"]) await good(id);
+    const { desk } = await changeDesk({ action: "move", id: "quote-2", to: "up" });
+    expect(desk.waiting.filter(({ kind }) => kind === "poster").map(({ id }) => id)).toEqual(["quote-2", "quote-1"]);
+    expect(desk.waiting.filter(({ kind }) => kind !== "poster")).toHaveLength(READY_POSTS.length);
+    const back = await changeDesk({ action: "remove", id: "quote-1" });
+    expect([back.message, back.desk.check.some(({ id }) => id === "quote-1")]).toEqual(["Taken back to To check", true]);
+  });
+
+  it("can be written by Super Admin, but not without words or a picture", async () => {
+    const write = (patch) => changeDesk({ action: "save", post: { kind: "poster", en: "Go on.", ne: "", look: "road", ...patch } });
+    expect((await write()).message).toBe("Poster added");
+    for (const patch of [{ en: " " }, { look: "constructor" }, { en: "a".repeat(121) }]) await expect(write(patch)).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("are all complete: every quote has a picture, every film its few files", () => {
+    expect(READY_QUOTES.filter(({ look, en, ne }) => !Object.hasOwn(DESK_LOOKS, look) || !en || !ne)).toEqual([]);
+    const place = path.join(process.cwd(), "public/desk-films");
+    const sizes = ["engine/motion.js", "engine/sound.js", "engine/record.js", "engine/mp4.js", ...READY_FILMS.flatMap(({ film }) => ["film.js", "sound.js", "words.json", "cover.webp"].map((file) => `films/${film}/${file}`))].map((file) => fs.statSync(path.join(place, file)).size);
+    // Code, never a video file.
+    expect(Math.max(...sizes)).toBeLessThan(100000);
+    expect(fs.readdirSync(path.join(place, "films")).sort()).toEqual(READY_FILMS.map(({ film }) => film).sort());
   });
 });
 

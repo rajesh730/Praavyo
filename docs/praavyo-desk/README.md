@@ -6,9 +6,9 @@ Praavyo's own daily post for students of Grades 7 to 10, under the name **Praavy
 | --- | --- | --- |
 | [Posts 1 to 30](posts-01.md) | 30 | Written 2026-12-26, waiting for the owner to read |
 | [AI, values and motivation](posts-02-life.md) | 15 | Written 2026-12-26, waiting for the owner to read |
-| [Quotes 1 to 30](quotes-01.md) | 30 | Written 2026-12-27; the owner marks the good ones, only those are posted. Cards not built in the app yet |
+| [Quotes 1 to 30](quotes-01.md) | 30 | Written 2026-12-27; they wait as posters in Super Admin, and only those the owner marks good are shown |
 
-Videos and pictures of the quotes are made in `desk-studio` (its README explains how), apart from the app.
+Videos are made in `desk-studio` (its README explains how), apart from the app. The app keeps only their code, a few kilobytes, and draws them when someone presses play.
 
 [The contest message for schools](contest-message.md) invites real students to write.
 

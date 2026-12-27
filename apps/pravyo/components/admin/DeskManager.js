@@ -1,22 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronsUp, Newspaper, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUp, Download, Newspaper, Pencil, Plus, Trash2, Undo2 } from "lucide-react";
 import { askConfirm } from "@pravyo/ui/dialogs";
 import ListTabs from "@pravyo/ui/listTabs";
 import OptionsMenu from "@pravyo/ui/optionsMenu";
 import useShowMore from "@pravyo/ui/showMore";
 import DeskPostDialog from "@/components/admin/DeskPostDialog";
+import DeskPosterDialog from "@/components/admin/DeskPosterDialog";
 import AppDate from "@/components/common/AppDate";
-import DeskCard from "@/components/desk/DeskCard";
+import DeskItem from "@/components/desk/DeskItem";
 import { useNotification } from "@/components/notifications/NotificationSystem";
 import EmptyState from "@/components/shared/EmptyState";
 import Modal from "@/components/shared/Modal";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
 import PageHeader from "@/components/ui/PageHeader";
+import { downloadFilm } from "@/lib/client/deskFilm";
 import { sendJson } from "@/lib/client/sendJson";
-import { MOST_A_DAY } from "@/lib/desk/deskPlan";
+import { MOST_A_DAY, kindOf } from "@/lib/desk/deskPlan";
 import { plural } from "@/lib/shared/plural";
 
 const ADDRESS = "/api/admin/desk";
@@ -29,7 +31,7 @@ export function DeskRow({ post, now = false, options, onOpen }) {
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 py-2 text-left">
         <span className="block break-words text-sm font-semibold text-ink">{post.title}</span>
         <span className="block break-words text-xs text-muted">
-          {now ? "Today" : post.day ? <AppDate value={noon(post.day)} /> : "Waiting"}{`\u00a0· ${post.column}`}
+          {now ? "Today" : post.day ? <AppDate value={noon(post.day)} /> : "Waiting"}{kindOf(post) === "post" && `\u00a0· ${post.column}`}
         </span>
       </button>
       <OptionsMenu label={`Options for ${post.title}`} title={post.title} options={options} />
@@ -39,8 +41,9 @@ export function DeskRow({ post, now = false, options, onOpen }) {
 
 /** The switch, what is on show, and how long the posts last. */
 export function DeskSwitch({ desk, busy, onSwitch, onPace }) {
-  const last = desk.waiting.at(-1)?.day;
-  const count = desk.waiting.length;
+  const posts = desk.waiting.filter((post) => kindOf(post) === "post");
+  const last = posts.at(-1)?.day;
+  const count = posts.length;
   return (
     <section className="card flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
       <div className="min-w-0 flex-1">
@@ -55,21 +58,38 @@ export function DeskSwitch({ desk, busy, onSwitch, onPace }) {
           {Array.from({ length: MOST_A_DAY }, (_, index) => <option key={index} value={index + 1}>{index + 1}</option>)}
         </select>
       </label>
-      <button type="button" disabled={busy || (!desk.on && count + desk.shown.length === 0)} onClick={onSwitch} className={`btn shrink-0 ${desk.on ? "btn-secondary" : "btn-primary"}`}>{desk.on ? "Turn off" : "Turn on"}</button>
+      <button type="button" disabled={busy || (!desk.on && desk.waiting.length + desk.shown.length === 0)} onClick={onSwitch} className={`btn shrink-0 ${desk.on ? "btn-secondary" : "btn-primary"}`}>{desk.on ? "Turn off" : "Turn on"}</button>
     </section>
   );
 }
 
-/** Praavyo Desk: new posts every day on the home page and on every student's Wall. */
+/** A part of the desk with its name and count, twenty at a time. */
+function Part({ title, rows, step, className, children }) {
+  const [shown, more] = useShowMore(rows, step);
+  if (!rows.length) return null;
+  return (
+    <section>
+      <h2 className="mb-2 text-base">{title} <span className="font-medium text-muted">{rows.length}</span></h2>
+      <ul className={`m-0 list-none ${className}`}>{shown.map(children)}</ul>
+      {more}
+    </section>
+  );
+}
+
+const ROWS = "card divide-y divide-line p-0";
+const PICTURES = "grid gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3";
+const KINDS = { post: "Posts", poster: "Posters", video: "Videos" };
+
+/** Praavyo Desk: posts, posters and videos for the home page and every student's Wall. A poster or a video goes out only after "Good, post it". */
 export default function DeskManager() {
   const { success, error: failed } = useNotification();
   const [desk, setDesk] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState("waiting");
+  const [kind, setKind] = useState("post");
   const [open, setOpen] = useState(null);
   const [editing, setEditing] = useState(null);
-  const [rows, more] = useShowMore(desk?.[tab] || []);
+  const [making, setMaking] = useState("");
 
   useEffect(() => {
     sendJson("GET", ADDRESS).then((reply) => setDesk(reply.data), (reason) => setError(reason.message));
@@ -90,54 +110,92 @@ export default function DeskManager() {
       setBusy(false);
     }
   };
-  const remove = async ({ id, title }) => {
-    if (await askConfirm({ title: "Delete this post?", message: title, confirmLabel: "Delete" })) await change({ action: "remove", id });
+  const isMade = ({ id }) => /^(quote|film)-/.test(id);
+  const remove = async (post) => {
+    const words = isMade(post)
+      ? { title: "Take this back?", message: "Students no longer see it. It waits in To check again.", confirmLabel: "Take back" }
+      : { title: `Delete this ${kindOf(post)}?`, message: post.title, confirmLabel: "Delete" };
+    if (await askConfirm(words)) await change({ action: "remove", id: post.id });
   };
   const save = async (form) => {
-    await send({ action: "save", id: editing.id, post: form });
+    const { id, unchecked } = editing;
+    await send({ action: unchecked ? "good" : "save", id, post: form });
     setEditing(null);
   };
+  const download = async ({ film }) => {
+    setMaking("0%");
+    try {
+      await downloadFilm(film, (done) => setMaking(`${Math.round(done * 100)}%`));
+      success("Video saved in your downloads");
+    } catch (reason) {
+      failed(reason.message);
+    } finally {
+      setMaking("");
+    }
+  };
 
-  const optionsOf = (post) => {
-    const at = tab === "waiting" ? desk.waiting.findIndex(({ id }) => id === post.id) : -1;
+  const optionsOf = (post, list) => {
+    const at = list ? list.findIndex(({ id }) => id === post.id) : -1;
     const moving = (label, icon, to) => ({ label, icon, disabled: busy, onSelect: () => change({ action: "move", id: post.id, to }) });
     return [
-      { label: "Edit", icon: Pencil, onSelect: () => setEditing(post) },
+      kind === "video" ? { label: making ? `Making the video, ${making}` : "Download video", icon: Download, disabled: Boolean(making), onSelect: () => download(post) } : { label: "Edit", icon: Pencil, onSelect: () => setEditing(post) },
       at > 0 && moving("Show next", ChevronsUp, "next"),
       at > 0 && moving("Move up", ArrowUp, "up"),
-      at >= 0 && at < desk.waiting.length - 1 && moving("Move down", ArrowDown, "down"),
-      { label: "Delete", icon: Trash2, danger: true, disabled: busy, onSelect: () => remove(post) },
+      at >= 0 && at < list.length - 1 && moving("Move down", ArrowDown, "down"),
+      isMade(post) ? { label: "Take back", icon: Undo2, disabled: busy, onSelect: () => remove(post) } : { label: "Delete", icon: Trash2, danger: true, disabled: busy, onSelect: () => remove(post) },
     ];
   };
 
+  const of = (list) => desk[list].filter((post) => kindOf(post) === kind);
+  const [check, waiting, shown] = desk ? [of("check"), of("waiting"), of("shown")] : [[], [], []];
+  const row = (list) => function Row(post) {
+    return <DeskRow key={post.id} post={post} now={post.day === desk.today} options={optionsOf(post, list)} onOpen={() => setOpen(post)} />;
+  };
+  const countOf = (name) => ["check", "waiting", "shown"].reduce((sum, list) => sum + desk[list].filter((post) => kindOf(post) === name).length, 0);
+
   return (
     <div className="space-y-4">
-      <PageHeader title="Praavyo Desk" action={desk && <button type="button" onClick={() => setEditing({})} className="btn btn-primary"><Plus aria-hidden /> New post</button>} />
+      <PageHeader title="Praavyo Desk" action={desk && kind !== "video" && <button type="button" onClick={() => setEditing({})} className="btn btn-primary"><Plus aria-hidden /> New {kind}</button>} />
       {error && <AlertBanner type="error" message={error} />}
-      {!desk && !error && <LoadingState title="Loading posts" message="" />}
+      {!desk && !error && <LoadingState title="Loading Praavyo Desk" message="" />}
       {desk && (
         <>
           <DeskSwitch desk={desk} busy={busy} onSwitch={() => change({ action: "switch", on: !desk.on })} onPace={(perDay) => change({ action: "pace", perDay })} />
-          {desk.readyCount > 0 && (
+          <ListTabs label="Praavyo Desk" active={kind} onChange={setKind} tabs={Object.entries(KINDS).map(([key, label]) => ({ key, label, count: countOf(key), dot: desk.check.some((post) => post.kind === key) }))} />
+          {kind === "post" && desk.readyCount > 0 && (
             <section className="card flex items-center gap-4 p-4">
               <p className="min-w-0 flex-1 font-semibold text-ink">{plural(desk.readyCount, "post")} written for you</p>
               <button type="button" disabled={busy} onClick={() => change({ action: "addReady" })} className="btn btn-secondary shrink-0">Add them</button>
             </section>
           )}
-          <ListTabs label="Posts" active={tab} onChange={setTab} tabs={[{ key: "waiting", label: "Coming", count: desk.waiting.length }, { key: "shown", label: "Shown", count: desk.shown.length }]} />
-          {rows.length > 0
-            ? <ul className="card m-0 list-none divide-y divide-line p-0">{rows.map((post) => <DeskRow key={post.id} post={post} now={post.day === desk.today} options={optionsOf(post)} onOpen={() => setOpen(post)} />)}</ul>
-            : <div className="card"><EmptyState icon={Newspaper} title="No posts here" /></div>}
-          {more}
+          <div key={kind} className="space-y-6">
+            <Part title="To check" rows={check} step={9} className={PICTURES}>
+              {(post) => (
+                <li key={post.id} className="flex min-w-0 flex-col gap-2">
+                  <div className="flex-1"><DeskItem post={post} /></div>
+                  <div className="flex gap-2">
+                    <button type="button" disabled={busy} onClick={() => change({ action: "good", id: post.id })} className="btn btn-primary flex-1">Good, post it</button>
+                    {post.kind === "poster"
+                      ? <button type="button" onClick={() => setEditing({ ...post, unchecked: true })} className="btn btn-secondary">Edit</button>
+                      : <button type="button" disabled={Boolean(making)} onClick={() => download(post)} className="btn btn-secondary"><Download aria-hidden /> {making || "Download"}</button>}
+                  </div>
+                </li>
+              )}
+            </Part>
+            <Part title="Coming" rows={waiting} className={ROWS}>{row(waiting)}</Part>
+            <Part title="Shown" rows={shown} className={ROWS}>{row(null)}</Part>
+          </div>
+          {check.length + waiting.length + shown.length === 0 && <div className="card"><EmptyState icon={Newspaper} title={`No ${KINDS[kind].toLowerCase()} yet`} /></div>}
         </>
       )}
       {open && (
-        <Modal title="What readers see" size="md" onClose={() => setOpen(null)} footer={<button type="button" onClick={() => { setEditing(open); setOpen(null); }} className="btn btn-secondary">Edit</button>}>
-          <DeskCard post={{ ...open, day: "", answer: null }} />
+        <Modal title="What readers see" size="md" onClose={() => setOpen(null)} footer={kindOf(open) !== "video" && <button type="button" onClick={() => { setEditing(open); setOpen(null); }} className="btn btn-secondary">Edit</button>}>
+          <DeskItem post={{ ...open, day: "", answer: null }} />
           {open.answer?.en && <p className="mt-3 text-sm text-muted">Answer, shown the next day: {open.answer.en}{open.answer.ne && ` / ${open.answer.ne}`}</p>}
         </Modal>
       )}
-      {editing && <DeskPostDialog post={editing.id ? editing : null} onClose={() => setEditing(null)} onSave={save} />}
+      {editing && kind === "post" && <DeskPostDialog post={editing.id ? editing : null} onClose={() => setEditing(null)} onSave={save} />}
+      {editing && kind === "poster" && <DeskPosterDialog poster={editing.id ? editing : null} saveLabel={editing.unchecked ? "Save and post it" : "Save"} onClose={() => setEditing(null)} onSave={save} />}
     </div>
   );
 }

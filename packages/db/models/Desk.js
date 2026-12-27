@@ -5,6 +5,10 @@ const BothSchema = new mongoose.Schema({ en: { type: String, default: "" }, ne: 
 const PostSchema = new mongoose.Schema(
   {
     id: { type: String, required: true },
+    // "poster": a quote on a drawn picture (`look`). "video": a film drawn from code (`film`). Neither asks for anything.
+    kind: { type: String, enum: ["post", "poster", "video"], default: "post" },
+    look: { type: String, default: "" },
+    film: { type: String, default: "" },
     column: { type: String, required: true },
     title: { type: String, required: true },
     en: { type: String, required: true },

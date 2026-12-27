@@ -2,7 +2,7 @@
 
 Makes animated videos and pictures for Praavyo Desk. Everything is written as text and code: the drawing, the movement, the words and the sound. There is no video editor, no stock footage and no recording.
 
-It stands alone. Praavyo does not use anything in this folder, and this folder uses nothing from Praavyo. To remove it, delete `desk-studio`.
+It stands alone. Praavyo never opens this folder; it plays its own copies of the finished films, a few kilobytes of code each. So `desk-studio` can be deleted without breaking the site.
 
 ## Use it
 
@@ -11,6 +11,7 @@ Needs Node and Microsoft Edge or Google Chrome. Nothing has to be installed. Run
 | Command | What it makes |
 |---|---|
 | `node desk-studio/make.mjs kite` | The finished video, 1080 x 1920 |
+| `node desk-studio/make.mjs kite app` | Copies the film's code and a cover into Praavyo. It then waits in Super Admin > Praavyo Desk > Videos, and is shown to nobody before it is marked good |
 | `node desk-studio/make.mjs kite draft` | A small, quick video |
 | `node desk-studio/make.mjs kite stills 1,5.5,12` | The film at those seconds, side by side |
 | `node desk-studio/make.mjs kite picture 15` | One full-size picture |
@@ -24,11 +25,12 @@ Results go to `desk-studio/output`, which Git ignores. If the browser is somewhe
 |---|---|
 | `make.mjs` | The one command |
 | `films/<name>/words.json` | The words. Change them here |
-| `films/<name>/film.js` | The picture at any second: `seconds`, `cues`, `draw(c, t, { text, logo })` |
+| `films/<name>/film.js` | The picture at any second: `seconds`, `cues`, `draw(c, t, { text, logo, detail })` |
 | `films/<name>/sound.js` | The sound, on the same `cues`: `play(studio, { seconds, cues })` |
 | `engine/motion.js` | Easing, springs, paths and noise |
 | `engine/stage.js` | Runs in the browser: stills, video, check |
-| `engine/record.js`, `engine/mp4.js` | Encode picture and sound, write the MP4 |
+| `engine/sound.js`, `engine/record.js`, `engine/mp4.js` | Make the sound, encode, write the MP4 |
+| `engine/praavyo.mjs` | The one place that knows Praavyo: what is copied, and where |
 | `engine/browser.mjs` | Starts the browser without a window |
 | `assets` | Copies of the Mukta letters and the Praavyo icon |
 
@@ -36,4 +38,4 @@ Results go to `desk-studio/output`, which Git ignores. If the browser is somewhe
 
 Copy `films/kite` to a new name and change its three files. A film draws any second by itself, without remembering the one before; use `random` and `noise` from `engine/motion.js`, never `Math.random`, so that every run gives the same video.
 
-Only quotes the owner has marked as good are published. The studio itself publishes nothing.
+To take a film out of Praavyo, delete its folder in `apps/pravyo/public/desk-films/films` and its line in `apps/pravyo/lib/desk/readyFilms.js`.

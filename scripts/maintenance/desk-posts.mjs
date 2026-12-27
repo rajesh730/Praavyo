@@ -1,4 +1,4 @@
-// Turns docs/praavyo-desk/posts-*.md into apps/pravyo/lib/desk/readyPosts.js.
+// Turns docs/praavyo-desk/posts-*.md and quotes-*.md into readyPosts.js and readyQuotes.js in apps/pravyo/lib/desk.
 //   node scripts/maintenance/desk-posts.mjs
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -32,4 +32,9 @@ const mixed = posts.filter(({ column }) => MIXED_IN.includes(column));
 const inOrder = others.flatMap((post, index) => (index % 2 ? [post, mixed.shift()] : [post])).filter(Boolean).concat(mixed);
 
 writeFileSync(at("apps/pravyo/lib/desk/readyPosts.js"), `// Made by scripts/maintenance/desk-posts.mjs from docs/praavyo-desk. Change the posts there.\nexport const READY_POSTS = ${JSON.stringify(inOrder, null, 1)};\n`);
-console.log(`${inOrder.length} posts written`);
+
+const quotes = readdirSync(FOLDER).filter((name) => /^quotes-.*\.md$/.test(name)).sort()
+  .flatMap((name) => [...readFileSync(FOLDER + name, "utf8").matchAll(/^\| *(\d+) *\|([^|]+)\|([^|]+)\|([^|]+)\|/gm)])
+  .map(([, number, look, en, ne]) => ({ ready: Number(number), look: look.trim(), en: en.trim(), ne: ne.trim() }));
+writeFileSync(at("apps/pravyo/lib/desk/readyQuotes.js"), `// Made by scripts/maintenance/desk-posts.mjs from docs/praavyo-desk. Change the quotes there.\nexport const READY_QUOTES = [\n${quotes.map((one) => `  ${JSON.stringify(one)},`).join("\n")}\n];\n`);
+console.log(`${inOrder.length} posts and ${quotes.length} quotes written`);

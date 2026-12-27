@@ -2,6 +2,13 @@
 
 export const DESK_COLUMNS = ["Word of the Day", "Science Corner", "Riddle Time", "Know Nepal", "Finish the Story", "Study Smart", "Poem of the Week", "AI and You", "Living Together", "You Can Do It"];
 
+/** The pictures a poster can have (components/desk/PosterArt.js). */
+export const DESK_LOOKS = { mountain: "Mountain", road: "Road", kite: "Kite", lamp: "Lamp", stars: "Night sky", river: "River", plant: "Plant", book: "Book", friends: "Friends" };
+
+/** Posts, posters and videos each have their own line of days. Readers see a day's in this order. */
+const KINDS = ["video", "poster", "post"];
+export const kindOf = (post) => post.kind || "post";
+
 /** Readers see the posts of this many days. */
 const WEEK = 7;
 export const MOST_A_DAY = 3;
@@ -22,6 +29,10 @@ export function arrange(posts, today, on, perDay = 1) {
   return [...shown, ...waiting];
 }
 
+/** Every kind with its days set again: `perDay` posts, one poster and one video a day. */
+export const arrangeAll = (posts, today, on, perDay) =>
+  [...KINDS].reverse().flatMap((kind) => arrange(posts.filter((post) => kindOf(post) === kind), today, on, kind === "post" ? perDay : 1));
+
 /** Moves a waiting post `up`, `down` or to be the `next` one. */
 export function move(posts, id, to, today) {
   const from = posts.findIndex((post) => post.id === id);
@@ -38,9 +49,9 @@ export function readersSee(desk, today) {
   if (!desk?.on) return [];
   return desk.posts
     .filter((post) => wasShown(post, today) && post.day > addDays(today, -WEEK))
-    .sort((a, b) => b.day.localeCompare(a.day))
-    .map(({ id, column, title, day, en, ne, task, answer }) => ({
-      id, column, title, day, isToday: day === today, en, ne: ne || "", task: { en: task?.en || "", ne: task?.ne || "" },
+    .sort((a, b) => b.day.localeCompare(a.day) || KINDS.indexOf(kindOf(a)) - KINDS.indexOf(kindOf(b)))
+    .map(({ id, kind, look, film, column, title, day, en, ne, task, answer }) => ({
+      id, kind: kind || "post", look: look || "", film: film || "", column, title, day, isToday: day === today, en, ne: ne || "", task: { en: task?.en || "", ne: task?.ne || "" },
       answer: day < today && answer?.en ? { en: answer.en, ne: answer.ne || answer.en } : null,
     }));
 }
