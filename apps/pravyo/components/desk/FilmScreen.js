@@ -67,7 +67,7 @@ export default function FilmScreen({ film, title, audio, questions = NOTHING, on
       {state === "loading" && <p role="status" className="absolute inset-0 grid place-items-center text-white">Loading…</p>}
       {state === "failed" && <p role="alert" className="absolute inset-0 grid place-items-center p-6 text-center text-white">This video could not be played. Check your internet and try again.</p>}
       {(state === "paused" || (state === "ended" && !questions.length)) && <button type="button" onClick={toggle} aria-label={label} className="absolute inset-0 m-auto grid h-16 w-16 place-items-center rounded-full bg-black/55 text-white"><Icon aria-hidden size={28} /></button>}
-      <div className="absolute inset-x-0 top-0 flex justify-end gap-2 p-3 pt-[max(0.75rem,var(--film-top,env(safe-area-inset-top)))]">
+      <div className="absolute inset-x-0 top-0 flex justify-end gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         {running && language && <button type="button" onClick={speak} lang={language === "ne" ? "en" : "ne"} className="min-h-11 rounded-full bg-black/45 px-4 text-sm font-semibold text-white hover:bg-black/65">{language === "ne" ? "English" : "नेपाली"}</button>}
         {state === "playing" && <button type="button" onClick={toggle} aria-label={label} className={ROUND}><Icon aria-hidden /></button>}
         {running && heard && <button type="button" onClick={mute} aria-pressed={muted} aria-label="Mute" className={ROUND}>{muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}</button>}

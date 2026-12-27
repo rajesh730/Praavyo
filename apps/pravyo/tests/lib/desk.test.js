@@ -29,12 +29,11 @@ import { DeskRow, DeskSwitch } from "@/components/admin/DeskManager";
 import DeskCard from "@/components/desk/DeskCard";
 import DeskFeed from "@/components/desk/DeskFeed";
 import DeskItem from "@/components/desk/DeskItem";
-import DeskLibrary from "@/components/desk/DeskLibrary";
 import LessonQuestion from "@/components/desk/LessonQuestion";
-import LessonReels from "@/components/desk/LessonReels";
+import DeskReels from "@/components/desk/DeskReels";
 import { changeDesk, deskForAdmin } from "@/lib/admin/desk";
 import { deskIdea, deskLessons, deskLibrary, deskPosts } from "@/lib/desk/desk";
-import { DESK_COLUMNS, DESK_LOOKS, arrange, library, move, onWall, withHours } from "@/lib/desk/deskPlan";
+import { DESK_COLUMNS, DESK_LOOKS, arrange, library, mixed, move, onWall, withHours } from "@/lib/desk/deskPlan";
 import { READY_FILMS, READY_LESSONS } from "@/lib/desk/readyFilms";
 import { READY_POSTS } from "@/lib/desk/readyPosts";
 import { READY_QUOTES } from "@/lib/desk/readyQuotes";
@@ -141,11 +140,17 @@ describe("a signed-in student", () => {
     expect(actions(draw(<DeskFeed posts={posts.slice(0, 2)} />))).toHaveLength(2);
   });
 
-  it("has all that left the Wall in Learn, in three parts", () => {
-    const all = library({ on: true, posts: [post("p1", "2026-12-20T18"), post("q1", "2026-12-20T07"), post("q2", "2026-12-21T07")] }, NOON);
-    const html = draw(<DeskLibrary library={all} reels student />);
-    expect(words(html)).toBe("Motivation 2 Students reply 1 Title q2 New Title q1 New");
-    expect(words(draw(<DeskLibrary library={{ ...all, motivation: [], reply: [] }} reels />))).toBe("Nothing here yet");
+  it("has all that left the Wall in one feed in Learn, mixed, without tabs", () => {
+    const old = ["p1", "p2", "p3", "q1", "q2", "l1"].map((id, index) => post(id, `2026-12-${20 - index}T07`, id === "l1" ? { film: "moon" } : {}));
+    const all = library({ on: true, posts: old }, NOON);
+    expect(ids(mixed(all))).toBe("l1 q1 p1 q2 p2 p3");
+    const html = draw(<DeskReels library={all} />);
+    expect(html).not.toContain('role="tab"');
+    expect(html.match(/<li /g)).toHaveLength(6);
+    // Only those near the one on the screen are drawn.
+    expect(words(html)).toMatch(/Title l1.*Text q1.*Title p1/);
+    expect(words(html)).not.toContain("q2");
+    expect(words(draw(<DeskReels library={library(null, NOON)} />))).toBe("Nothing here yet");
   });
 });
 
@@ -295,10 +300,10 @@ describe("lessons", () => {
   });
 
   it("stand one on a screen, with only a Share button, the shared one first", () => {
-    const lessons = READY_LESSONS.map(({ film, subject, title, ne }) => ({ id: film, film, subject, title, ne }));
-    const html = draw(<LessonReels lessons={lessons} first="moon" />);
+    const lessons = READY_LESSONS.map(({ film, subject, title, ne }) => ({ id: film, kind: "lesson", film, column: subject, title, ne }));
+    const html = draw(<DeskReels library={{ learn: lessons, motivation: [], reply: [] }} first="moon" />);
     expect(html.match(/films\/([a-z]+)\/cover\.webp/g)[0]).toContain("moon");
-    expect(words(html).match(/Share/g)).toHaveLength(lessons.length);
+    expect(words(html).match(/Share/g)).toHaveLength(3);
     expect(words(html)).not.toMatch(/Like|Comment|Repost|Download/);
   });
 

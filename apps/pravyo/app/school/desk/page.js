@@ -1,11 +1,12 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import DeskFeed from "@/components/desk/DeskFeed";
-import DeskLibrary from "@/components/desk/DeskLibrary";
+import DeskShelf from "@/components/desk/DeskShelf";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import PageHeader from "@/components/ui/PageHeader";
 import { authOptions } from "@/lib/auth/authOptions";
 import { deskLibrary, deskPosts } from "@/lib/desk/desk";
+import { mixed } from "@/lib/desk/deskPlan";
 
 export const metadata = {
   title: "Praavyo Desk",
@@ -24,7 +25,7 @@ export default async function SchoolDeskPage() {
         <PageHeader title="Praavyo Desk" />
         {posts.length > 0 && <DeskFeed posts={posts} canWrite={false} />}
         <h2 className="mb-2 mt-6 text-base">Earlier</h2>
-        <DeskLibrary library={library} canWrite={false} />
+        <DeskShelf name="Earlier" posts={mixed(library)} />
       </div>
     </DashboardLayout>
   );

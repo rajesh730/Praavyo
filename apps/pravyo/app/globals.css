@@ -323,9 +323,9 @@
   .app-backdrop { display: none; }
 
   /* Phone tab bar: fixed, thumb-reachable, safe-area aware. */
-  /* Learn with video: a whole phone screen above the tab bar, a tall box on a computer. */
-  .lesson-reels { --film-top: 0px; position: relative; display: flex; flex-direction: column; height: calc(100dvh - var(--topbar-h) - 4rem); aspect-ratio: 9 / 16; margin-inline: auto; overflow: hidden; border-radius: var(--radius-card); background: #000; }
-  .lesson-reels > ul { width: 100%; min-height: 0; flex: 1; margin: 0 auto; }
+  /* Learn: a whole phone screen above the tab bar, a tall box on a computer. */
+  .lesson-reels { position: relative; height: calc(100dvh - var(--topbar-h) - 4rem); aspect-ratio: 9 / 16; margin-inline: auto; overflow: hidden; border-radius: var(--radius-card); background: #000; }
+  .lesson-reels > ul { margin: 0 auto; }
   @media (max-width: 1023px) {
     .lesson-reels { position: fixed; z-index: 41; inset: 0 0 calc(var(--tabbar-h) + env(safe-area-inset-bottom)); height: auto; aspect-ratio: auto; border-radius: 0; }
     .lesson-reels > ul { max-width: 40rem; }

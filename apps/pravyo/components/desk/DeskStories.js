@@ -3,8 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Pointer, X } from "lucide-react";
-import DeskItem from "@/components/desk/DeskItem";
-import DeskPicture from "@/components/desk/DeskPicture";
+import DeskSlide from "@/components/desk/DeskSlide";
 import useDeviceList from "@/lib/client/useDeviceList";
 
 const SIDE = "btn-icon shrink-0 rounded-full bg-white/15 text-white hover:bg-white/30 max-sm:hidden";
@@ -91,10 +90,7 @@ export default function DeskStories({ name, posts, first, hrefOf, onSeen, onClos
         <div ref={slides} onClick={onTap} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd} className="story-slides absolute inset-0 touch-pan-y">
           {posts.map((one, index) => Math.abs(index - at) < 2 && (
             <div key={one.id} inert={index !== at} style={{ "--place": index - at }} className="isolate flex flex-col overflow-hidden bg-bar">
-              <DeskPicture post={one} className="absolute inset-0 -z-10 h-full w-full scale-125 opacity-70 blur-xl" />
-              <div className="mt-[calc(4rem+env(safe-area-inset-top))] flex min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-                <div className={`m-auto w-full ${one.film ? "h-full max-h-[75dvh]" : ""}`}><DeskItem post={one} writeHref={hrefOf(one)} /></div>
-              </div>
+              <DeskSlide post={one} writeHref={hrefOf(one)} className="mt-[calc(4rem+env(safe-area-inset-top))] touch-pan-y overscroll-contain pb-[max(1.5rem,env(safe-area-inset-bottom))]" />
             </div>
           ))}
         </div>

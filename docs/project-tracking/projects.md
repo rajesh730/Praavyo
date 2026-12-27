@@ -18,7 +18,7 @@ Last updated: 2026-12-27. Read this page first. It says what each project is, wh
 | 2 | **Praavyo Desk**, the daily posts, motivation and lessons | Words in `docs/praavyo-desk`; screens in `apps/pravyo` | Live. Three posts a day (7, 13 and 18), 24 hours in three cards on the Wall, then in Learn. Each rings students and schools | All 45 posts, 33 motivation and 4 lessons are in Learn since 2026-12-27; the Wall has posts in line until 2027-01-22. New things are made from 2026-12-28 on | Yes |
 | 3 | **Desk Studio**, flat films and moving posters made by code | `desk-studio` | Working. 1 film, 3 lessons, 8 moving posters | The 24 older posters could move too, if the owner wants it | Yes |
 | 4 | **3D lessons**, science in Nepali, drawn live by code | `lesson-3d` | Working. 1 lesson | The owner names the next topic | Yes, without drafts and recordings of VoiceStudio |
-| 5 | **Learn like reels**: full screen, swipe up, only a Share button | `apps/pravyo` (`components/desk/LessonReels.js`) | Live | The owner tries it on a phone | Yes |
+| 5 | **Learn like reels**: videos, motivation and posts mixed in one feed, swipe up, only a Share button, no tabs | `apps/pravyo` (`components/desk/DeskReels.js`) | Live | The owner tries it on a phone | Yes |
 | 6 | **Video tools**, the owner's Blender studio | `video tools` | Looked at only | Use it when a lesson needs it | **Never** |
 | 7 | **VoiceStudio**, the owner's voice program | Outside this folder, on the Desktop | Made the draft voice of the first 3D lesson | Only use it, never change it | **Never** |
 
@@ -49,7 +49,7 @@ Last updated: 2026-12-27. Read this page first. It says what each project is, wh
 
 ## Waiting for the owner
 
-1. Listen to the new voice of the 3D heart film, have a teacher check the lesson, then press "Good, post it".
+1. Have a teacher check the facts and the Nepali of the lessons and posts in Learn. They are live since 2026-12-27.
 2. Turn on alerts on one student phone and one school device, and test a post.
 3. Do the same for the Maths and Moon lessons.
 4. Get the correct email address of the school whose saved one does not work.

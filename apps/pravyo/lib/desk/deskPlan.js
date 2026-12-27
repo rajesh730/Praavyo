@@ -104,3 +104,9 @@ export function library(desk, now, film = "") {
   const kept = allOpen(desk, now).filter(({ id }) => !wall.has(id));
   return Object.fromEntries(Object.keys(DESK_SECTIONS).map((section) => [section, kept.filter((post) => sectionOf(post) === section)]));
 }
+
+/** The sections of a library as one feed: a lesson, motivation, one to reply to, and again, while there are any. */
+export function mixed(groups) {
+  const lines = Object.keys(DESK_SECTIONS).map((section) => groups[section]);
+  return Array.from({ length: Math.max(...lines.map((line) => line.length)) }, (_, turn) => lines.map((line) => line[turn])).flat().filter(Boolean);
+}
