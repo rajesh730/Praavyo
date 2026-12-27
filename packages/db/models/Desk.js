@@ -16,8 +16,9 @@ const PostSchema = new mongoose.Schema(
     ne: { type: String, default: "" },
     task: { type: BothSchema, default: () => ({}) },
     answer: { type: BothSchema, default: () => ({}) },
-    // Its day in Nepal, "2026-12-26". Empty while the desk is off and the post still waits.
+    // When it comes out: its day in Nepal, "2026-12-26", and the hour there. Empty while the desk is off and the post still waits.
     day: { type: String, default: "" },
+    hour: { type: Number, default: null },
   },
   { _id: false, id: false }
 );
@@ -27,7 +28,6 @@ const DeskSchema = new mongoose.Schema(
   {
     _id: { type: String, default: "desk" },
     on: { type: Boolean, default: false },
-    perDay: { type: Number, default: 1, min: 1, max: 3 },
     posts: [PostSchema],
     // The numbers of lib/desk/readyPosts.js that were added once, so a deleted one does not come back.
     readyAdded: [Number],

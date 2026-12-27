@@ -18,7 +18,7 @@ import LoadingState from "@/components/ui/LoadingState";
 import PageHeader from "@/components/ui/PageHeader";
 import { downloadFilm, isIn3d } from "@/lib/client/deskFilm";
 import { sendJson } from "@/lib/client/sendJson";
-import { MOST_A_DAY, kindOf } from "@/lib/desk/deskPlan";
+import { DESK_SECTIONS, kindOf, sectionOf, timeName } from "@/lib/desk/deskPlan";
 import { plural } from "@/lib/shared/plural";
 
 const ADDRESS = "/api/admin/desk";
@@ -31,7 +31,7 @@ export function DeskRow({ post, now = false, options, onOpen }) {
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 py-2 text-left">
         <span className="block break-words text-sm font-semibold text-ink">{post.title}</span>
         <span className="block break-words text-xs text-muted">
-          {now ? "Today" : post.day ? <AppDate value={noon(post.day)} /> : "Waiting"}{["post", "lesson"].includes(kindOf(post)) && `\u00a0· ${post.column}`}
+          {now ? "Today" : post.day ? <AppDate value={noon(post.day)} /> : "Waiting"}{post.day && `, ${timeName(post.hour).toLowerCase()}`}{["post", "lesson"].includes(kindOf(post)) && `\u00a0· ${post.column}`}
         </span>
       </button>
       <OptionsMenu label={`Options for ${post.title}`} title={post.title} options={options} />
@@ -39,11 +39,10 @@ export function DeskRow({ post, now = false, options, onOpen }) {
   );
 }
 
-/** The switch, what is on show, and how long the posts last. */
-export function DeskSwitch({ desk, busy, onSwitch, onPace }) {
-  const posts = desk.waiting.filter((post) => kindOf(post) === "post");
-  const last = posts.at(-1)?.day;
-  const count = posts.length;
+/** The switch, the three times of a day, and how long the posts last. */
+export function DeskSwitch({ desk, busy, onSwitch }) {
+  const last = desk.waiting.at(-1)?.day;
+  const count = desk.waiting.length;
   return (
     <section className="card flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
       <div className="min-w-0 flex-1">
@@ -51,13 +50,8 @@ export function DeskSwitch({ desk, busy, onSwitch, onPace }) {
         <p className="text-sm text-muted">
           {count === 0 ? "No posts left. Add more to go on." : <>{plural(count, "post")} left{last && <>, until <AppDate value={noon(last)} /></>}</>}
         </p>
+        <p className="text-sm text-muted">Motivation at 7 in the morning, a lesson at 1, students reply at 6. If one has run out, another takes its place.</p>
       </div>
-      <label className="order-last flex w-full items-center justify-between gap-3 text-sm sm:order-none sm:w-auto">
-        Posts a day
-        <select className="w-20" value={desk.perDay} disabled={busy} onChange={(event) => onPace(Number(event.target.value))}>
-          {Array.from({ length: MOST_A_DAY }, (_, index) => <option key={index} value={index + 1}>{index + 1}</option>)}
-        </select>
-      </label>
       <button type="button" disabled={busy || (!desk.on && desk.waiting.length + desk.shown.length === 0)} onClick={onSwitch} className={`btn shrink-0 ${desk.on ? "btn-secondary" : "btn-primary"}`}>{desk.on ? "Turn off" : "Turn on"}</button>
     </section>
   );
@@ -78,12 +72,8 @@ function Part({ title, rows, step, className, children }) {
 
 const ROWS = "card divide-y divide-line p-0";
 const PICTURES = "grid gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3";
-/** The three sections, the kinds in each, and what Super Admin can write there. */
-const SECTIONS = {
-  reply: { label: "Students reply", kinds: ["post"], writes: "post" },
-  motivation: { label: "Motivation", kinds: ["poster", "video"], writes: "poster" },
-  learn: { label: "Learn with video", kinds: ["lesson"] },
-};
+/** What Super Admin can write in a section. */
+const WRITES = { reply: "post", motivation: "poster" };
 const isFilm = (post) => Boolean(post.film);
 const canDownload = (post) => isFilm(post) && !isIn3d(post.film);
 
@@ -94,7 +84,7 @@ export default function DeskManager() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [section, setSection] = useState("reply");
-  const { kinds, writes } = SECTIONS[section];
+  const writes = WRITES[section];
   const [open, setOpen] = useState(null);
   const [editing, setEditing] = useState(null);
   const [making, setMaking] = useState("");
@@ -143,8 +133,7 @@ export default function DeskManager() {
   };
 
   const optionsOf = (post, list) => {
-    // Posters and videos each have their own line of days; lessons have none.
-    const line = kindOf(post) === "lesson" ? [] : (list || []).filter((one) => kindOf(one) === kindOf(post));
+    const line = list || [];
     const at = line.findIndex(({ id }) => id === post.id);
     const moving = (label, icon, to) => ({ label, icon, disabled: busy, onSelect: () => change({ action: "move", id: post.id, to }) });
     return [
@@ -156,12 +145,12 @@ export default function DeskManager() {
     ];
   };
 
-  const of = (list) => desk[list].filter((post) => kinds.includes(kindOf(post)));
+  const of = (list) => desk[list].filter((post) => sectionOf(post) === section);
   const [check, waiting, shown] = desk ? [of("check"), of("waiting"), of("shown")] : [[], [], []];
   const row = (list) => function Row(post) {
     return <DeskRow key={post.id} post={post} now={post.day === desk.today} options={optionsOf(post, list)} onOpen={() => setOpen(post)} />;
   };
-  const countOf = (names) => ["check", "waiting", "shown"].reduce((sum, list) => sum + desk[list].filter((post) => names.includes(kindOf(post))).length, 0);
+  const countOf = (key) => ["check", "waiting", "shown"].reduce((sum, list) => sum + desk[list].filter((post) => sectionOf(post) === key).length, 0);
 
   return (
     <div className="space-y-4">
@@ -170,8 +159,8 @@ export default function DeskManager() {
       {!desk && !error && <LoadingState title="Loading Praavyo Desk" message="" />}
       {desk && (
         <>
-          <DeskSwitch desk={desk} busy={busy} onSwitch={() => change({ action: "switch", on: !desk.on })} onPace={(perDay) => change({ action: "pace", perDay })} />
-          <ListTabs label="Praavyo Desk" active={section} onChange={setSection} tabs={Object.entries(SECTIONS).map(([key, { label, kinds: names }]) => ({ key, label, count: countOf(names), dot: desk.check.some((post) => names.includes(post.kind)) }))} />
+          <DeskSwitch desk={desk} busy={busy} onSwitch={() => change({ action: "switch", on: !desk.on })} />
+          <ListTabs label="Praavyo Desk" active={section} onChange={setSection} tabs={["reply", "motivation", "learn"].map((key) => ({ key, label: DESK_SECTIONS[key], count: countOf(key), dot: desk.check.some((post) => sectionOf(post) === key) }))} />
           {section === "reply" && desk.readyCount > 0 && (
             <section className="card flex items-center gap-4 p-4">
               <p className="min-w-0 flex-1 font-semibold text-ink">{plural(desk.readyCount, "post")} written for you</p>

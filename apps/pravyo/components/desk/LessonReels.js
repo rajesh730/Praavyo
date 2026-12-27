@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, CircleCheck, Lightbulb, Play, Share2 } from "lucide-react";
+import { ChevronDown, ChevronUp, CircleCheck, Play, Share2 } from "lucide-react";
 import FilmScreen from "@/components/desk/FilmScreen";
 import { LESSONS_DONE, newSound, questionsOf } from "@/components/desk/useFilm";
-import EmptyState from "@/components/shared/EmptyState";
-import PageHeader from "@/components/ui/PageHeader";
 import { filmCover } from "@/lib/client/deskFilm";
 import useDeviceList from "@/lib/client/useDeviceList";
 
@@ -28,8 +26,8 @@ function ShareButton({ lesson }) {
   );
 }
 
-/** The lessons, one on a screen: swipe up for the next. After the first tap each plays by itself. `first`: the film to begin with. */
-export default function LessonReels({ lessons, first }) {
+/** The lessons, one on a screen: swipe up for the next. After the first tap each plays by itself. `first`: the film to begin with. `top`: what stands over them. */
+export default function LessonReels({ lessons, first, top }) {
   const [order] = useState(() => [...lessons].sort((a, b) => (b.film === first) - (a.film === first)));
   const [active, setActive] = useState(0);
   const [audio, setAudio] = useState(undefined); // undefined until the first tap, null where there is no sound
@@ -44,11 +42,11 @@ export default function LessonReels({ lessons, first }) {
   }, []);
   const go = (place) => list.current.children[place]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
 
-  if (order.length === 0) return <><PageHeader title="Learn with video" /><div className="card mt-4"><EmptyState icon={Lightbulb} title="No lessons yet" /></div></>;
   return (
+    <div className="mx-auto w-fit lg:relative">
     <div className="lesson-reels">
-      <h1 className="sr-only">Learn with video</h1>
-      <ul ref={list} className="scrollbar-hidden h-full list-none snap-y snap-mandatory overflow-y-auto overscroll-contain p-0">
+      {top}
+      <ul ref={list} className="scrollbar-hidden list-none snap-y snap-mandatory overflow-y-auto overscroll-contain p-0">
         {order.map((lesson, place) => {
           const next = place + 1 < order.length;
           return (
@@ -72,6 +70,7 @@ export default function LessonReels({ lessons, first }) {
           );
         })}
       </ul>
+    </div>
       {order.length > 1 && (
         <div className="absolute -right-16 top-1/2 hidden -translate-y-1/2 gap-3 lg:grid">
           <button type="button" onClick={() => go(active - 1)} disabled={active === 0} aria-label="Previous lesson" className="btn-icon rounded-full bg-surface shadow-pop"><ChevronUp aria-hidden /></button>

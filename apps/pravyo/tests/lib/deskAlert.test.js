@@ -23,6 +23,7 @@ import fs from "fs";
 import { sendAccountPush } from "@pravyo/platform/webPush";
 import { GET } from "@/app/api/cron/desk/route";
 import { alertDeskReaders, deskNotice, markDeskSeen } from "@/lib/desk/deskAlert";
+import { DESK_TIMES } from "@/lib/desk/deskPlan";
 
 const at = (time) => jest.setSystemTime(new Date(time));
 const MORNING = "2026-12-28T02:10:00Z"; // 7:55 in Nepal
@@ -32,7 +33,7 @@ beforeEach(() => {
   at(MORNING);
   jest.clearAllMocks();
   mockSeen = null;
-  mockDesk = { on: true, told: ["a"], alertedAt: new Date("2026-12-27T02:10:00Z"), posts: [{ id: "a", day: "2026-12-27", title: "Curious" }, { id: "b", day: "2026-12-28", title: "Eight giants" }, { id: "c", day: "2026-12-28", title: "A flag" }, { id: "d", day: "2026-12-29", title: "Tomorrow" }] };
+  mockDesk = { on: true, told: ["a"], alertedAt: new Date("2026-12-27T02:10:00Z"), posts: [{ id: "a", day: "2026-12-27", hour: 7, title: "Curious" }, { id: "b", day: "2026-12-27", hour: 18, title: "Eight giants" }, { id: "c", day: "2026-12-28", hour: 7, title: "A flag" }, { id: "d", day: "2026-12-29", hour: 7, title: "Tomorrow" }] };
 });
 afterEach(() => jest.useRealTimers());
 
@@ -46,22 +47,25 @@ it("rings students and schools once for what comes out together, whoever asks fi
   ]);
 });
 
-it("rings again for each thing posted later the same day, and never twice for one", async () => {
+it("rings again at the next time, not before, and never twice for one", async () => {
   await alertDeskReaders();
-  at("2026-12-28T06:00:00Z");
-  mockDesk.posts.push({ id: "lesson-moon", kind: "lesson", day: "2026-12-28", title: "The Moon" });
+  mockDesk.posts.push({ id: "lesson-moon", kind: "lesson", day: "2026-12-28", hour: 13, title: "The Moon" });
+  at("2026-12-28T07:10:00Z"); // 12:55 in Nepal
   await alertDeskReaders();
-  at("2026-12-28T07:00:00Z");
+  expect(rung("STUDENT")).toHaveLength(1);
+  at("2026-12-28T07:15:00Z");
+  await alertDeskReaders();
+  at("2026-12-28T08:00:00Z");
   await alertDeskReaders();
   expect(rung("STUDENT")).toHaveLength(2);
-  expect(rung("STUDENT")[1]).toMatchObject({ title: "New lesson from Praavyo Desk", body: "The Moon", href: "/student/learn" });
+  expect(rung("STUDENT")[1]).toMatchObject({ title: "New lesson from Praavyo Desk", body: "The Moon", href: "/student/school-wall" });
   expect(rung("SCHOOL_ADMIN")[1]).toMatchObject({ body: "The Moon", href: "/school/desk" });
 });
 
-it("tells in the morning what was posted at night", async () => {
+it("tells in the morning what was still untold at night", async () => {
   await alertDeskReaders();
   at("2026-12-28T15:00:00Z");
-  mockDesk.posts.push({ id: "quote-1", kind: "poster", day: "2026-12-28", title: "Climb" });
+  mockDesk.posts.push({ id: "quote-1", kind: "poster", day: "2026-12-28", hour: 18, title: "Climb" });
   await alertDeskReaders();
   expect(rung("STUDENT")).toHaveLength(1);
   at("2026-12-29T02:10:00Z");
@@ -72,6 +76,7 @@ it("tells in the morning what was posted at night", async () => {
 it("knows what was told before each post was kept", async () => {
   delete mockDesk.told;
   mockDesk.alertedDay = "2026-12-28";
+  mockDesk.posts = mockDesk.posts.map(({ hour, ...post }) => post);
   mockDesk.posts.push({ id: "film-kite", kind: "video", day: "2026-12-28", title: "Kite" });
   await alertDeskReaders();
   expect(rung("SCHOOL_ADMIN")).toEqual([expect.objectContaining({ body: "Kite" })]);
@@ -101,12 +106,19 @@ it("stands in both bells as one line until it is read, and goes after a week", a
   expect((await deskNotice("s1")).isRead).toBe(true);
   await markDeskSeen("s1", new Date(0));
   expect((await deskNotice("s1")).isRead).toBe(false);
+  // Then the posts have left the Wall.
+  at("2026-12-30T06:00:00Z");
+  expect(await deskNotice("s1")).toMatchObject({ href: "/student/learn" });
   at("2027-01-04T06:00:00Z");
   expect(await deskNotice("s1")).toBe(null);
   mockDesk = null;
   expect(await deskNotice("s1")).toBe(null);
 });
 
-it("has a daily job in the morning", () => {
-  expect(JSON.parse(fs.readFileSync("vercel.json", "utf8")).crons).toEqual([{ path: "/api/cron/desk", schedule: "0 2 * * *" }]);
+it("has two daily jobs for each time, as the free plan starts one at any minute of its hour", () => {
+  const jobs = JSON.parse(fs.readFileSync("vercel.json", "utf8")).crons;
+  expect(jobs.every(({ path }) => path === "/api/cron/desk")).toBe(true);
+  // Nepal is 5 h 45 min ahead of UTC.
+  const starts = jobs.map(({ schedule }) => Number(schedule.match(/^15 (\d+) \* \* \*$/)[1]) + 5.75);
+  for (const { hour } of DESK_TIMES) expect(starts.filter((from) => from >= hour - 0.25 && from <= hour + 0.75)).toHaveLength(2);
 });

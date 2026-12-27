@@ -3,17 +3,16 @@ import PushSubscription from "@pravyo/db/models/PushSubscription";
 import { sendAccountPush } from "@pravyo/platform/webPush";
 import connectDB from "@/lib/infrastructure/db";
 import { publishRealtimeEvent } from "@/lib/infrastructure/realtimeBus";
-import { addDays, kindOf } from "@/lib/desk/deskPlan";
+import { addDays, isOut, kindOf, momentNow, withHours } from "@/lib/desk/deskPlan";
 import { nepalDay, nepalHour } from "@/lib/shared/nepalTime";
 import { plural } from "@/lib/shared/plural";
 import UserSurfaceSeenState from "@/models/UserSurfaceSeenState";
 
 /**
  * Tells students and schools what Praavyo Desk put out: each thing once, and
- * things that come out together in one alert. Called after every change by
- * Super Admin, by the daily job (vercel.json) for the posts that come out by
- * their date, and by the first student who opens the Wall. What comes out at
- * night is told in the morning.
+ * things that come out together in one alert. Called by the daily jobs
+ * (vercel.json), by the first student who opens the Wall, and after every
+ * change by Super Admin. What is still untold at night is told in the morning.
  */
 
 export const DESK_SEEN = "student.desk";
@@ -22,14 +21,14 @@ const SURFACES = { STUDENT: DESK_SEEN, SCHOOL_ADMIN: "school.desk" };
 const FROM = 7;
 const UNTIL = 20;
 
-const hrefOf = (role, onlyLessons) => (role === "SCHOOL_ADMIN" ? "/school/desk" : onlyLessons ? "/student/learn" : "/student/school-wall");
+const DAY = 86400000;
+/** After a day on the Wall it is in Learn. A school has both on one page. */
+const hrefOf = (role, isOld = false) => (role === "SCHOOL_ADMIN" ? "/school/desk" : isOld ? "/student/learn" : "/student/school-wall");
 
 /** The words of one alert about these posts. */
 function wordsOf(posts) {
-  const onlyLessons = posts.every((post) => kindOf(post) === "lesson");
-  const name = onlyLessons ? "lesson" : "post";
+  const name = posts.every((post) => kindOf(post) === "lesson") ? "lesson" : "post";
   return {
-    onlyLessons,
     title: `${posts.length === 1 ? `New ${name}` : plural(posts.length, `new ${name}`)} from Praavyo Desk`,
     message: posts.map(({ title }) => title).join("\u00a0\u00b7 "),
   };
@@ -51,7 +50,7 @@ async function takeNews(now) {
     if (!desk?.on) return [];
     const told = toldOf(desk);
     // Yesterday's too: it may have come out after the last quiet hour began.
-    const news = desk.posts.filter((post) => post.day && post.day <= today && post.day >= addDays(today, -1) && !told.includes(post.id));
+    const news = withHours(desk.posts).filter((post) => isOut(post, momentNow(now)) && post.day >= addDays(today, -1) && !told.includes(post.id));
     if (!news.length) return [];
     const ids = news.map(({ id }) => id);
     const taken = await Desk.updateOne(
@@ -77,8 +76,8 @@ export async function alertDeskReaders({ reader = null } = {}) {
   // Bells that are open now show it at once.
   publishRealtimeEvent("student-notifications", { reason: "desk" });
   publishRealtimeEvent("school-notifications", { kind: "desk" });
-  const { title, message, onlyLessons } = wordsOf(news);
-  const delivery = (role) => ({ notificationId: `desk-${now.getTime()}`, title, body: message, href: hrefOf(role, onlyLessons), schoolId: null });
+  const { title, message } = wordsOf(news);
+  const delivery = (role) => ({ notificationId: `desk-${now.getTime()}`, title, body: message, href: hrefOf(role), schoolId: null });
   // Students are named one by one, so that those without a school are told too.
   const accountIds = await PushSubscription.find({ accountRole: "STUDENT" }).distinct("account");
   await Promise.all([
@@ -94,10 +93,10 @@ export async function deskNotice(user, role = "STUDENT") {
     UserSurfaceSeenState.findOne({ user, surface: SURFACES[role] }).select("seenAt").lean(),
   ]);
   const at = desk?.on && desk.alertedAt ? new Date(desk.alertedAt) : null;
-  if (!at || at < Date.now() - 7 * 86400000) return null;
+  if (!at || at < Date.now() - 7 * DAY) return null;
   const posts = desk.posts.filter(({ id }) => desk.alertedIds?.includes(id));
   if (!posts.length) return null;
-  const { title, message, onlyLessons } = wordsOf(posts);
+  const { title, message } = wordsOf(posts);
   return {
     id: `desk-${at.getTime()}`,
     title,
@@ -106,7 +105,7 @@ export async function deskNotice(user, role = "STUDENT") {
     storageType: "DESK",
     publishedAt: at,
     event: null,
-    href: hrefOf(role, onlyLessons),
+    href: hrefOf(role, at < Date.now() - DAY),
     isRead: Boolean(seen) && new Date(seen.seenAt) >= at,
   };
 }

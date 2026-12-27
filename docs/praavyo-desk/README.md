@@ -11,7 +11,7 @@ Praavyo's own daily post for students of Grades 7 to 10, under the name **Praavy
 
 In Super Admin the desk has three sections. **Students reply**: posts with Write yours. **Motivation**: quotes as pictures and films, which ask for nothing. **Learn with video**: short lessons with questions; once good, they stay on the student's Learn screen.
 
-Readers see everything of the last week as one row of small cards. A tap opens a card over the whole screen; the next is a swipe away.
+Three posts come out a day: motivation at 7, a lesson at 13 and one that students reply to at 18, Nepal time. If one kind has run out, the kind with the most left takes its place. For 24 hours a post is on the Wall, in one of three cards (Learn with video, Motivation, Students reply); after that it stays in Learn. A tap opens a card over the whole screen; the next post is a swipe away.
 
 Videos are made in `desk-studio` (its README explains how), apart from the app. The app keeps only their code, a few kilobytes, and draws them when someone presses play.
 

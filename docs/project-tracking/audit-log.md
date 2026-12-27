@@ -486,3 +486,12 @@ Status: documentation only; no application change.
 - Same day: the live site's emails were refused by Zoho ("Sender is not allowed to relay emails"), because the sender was not the mailbox it signs in to. `emailService.js` now always sends as that mailbox. Found through the Fault Report.
 - Same day: a sign-in form no longer disappears when someone is already signed in on the device. It shows who that is, with Continue, above the form; signing in as somebody else signs the first one out.
 - Same day: the email shows the sign-in ID with the password, and its "Sign in" button signs in by itself (`/login/email#<key>`, `openEmailedLink`). The link holds a random key, never the ID or password; it ends after 24 hours or when the password changes. Not for blocked accounts or Super Admins.
+
+## T-046 - Three cards, three times a day, then Learn - 2026-12-27
+
+- The owner's plan. The Wall, the home page and the school's Praavyo Desk page show one card for each kind: Learn with video, Motivation, Students reply. A card opens only its own posts, from the first unseen one, and closes after the last. A gold ring means something unseen.
+- Posts follow the finger and the next one slides in (`DeskStories.js`); a "Swipe" hint shows until the first swipe. No sliding on devices set to less motion.
+- One post at 7 (motivation), 13 (lesson) and 18 (students reply), Nepal time: `DESK_TIMES` in `lib/desk/deskPlan.js`. An empty kind is replaced by the one with the most waiting. "Good, post it" takes the next free time. The choice of posts a day is gone.
+- After 24 hours a post leaves the Wall and stays in Learn for good, which has Videos, Motivation and Students reply; Write yours works there too. A shared lesson opens in Learn at once.
+- Each time has two jobs in `vercel.json`, because the free plan starts a job at any minute of its hour; nobody is told twice.
+- Posts now have an `hour` beside their `day`. Those saved without one get theirs when read (`withHours`); live data was not changed.

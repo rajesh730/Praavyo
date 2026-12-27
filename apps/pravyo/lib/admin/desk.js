@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 import Desk from "@pravyo/db/models/Desk";
 import connectDB from "@/lib/infrastructure/db";
-import { DESK_COLUMNS, DESK_LOOKS, MOST_A_DAY, arrangeAll, kindOf, move, wasShown } from "@/lib/desk/deskPlan";
+import { DESK_COLUMNS, DESK_LOOKS, addDays, arrange, isOut, kindOf, momentNow, move, timeName, withHours } from "@/lib/desk/deskPlan";
 import { READY_FILMS, READY_LESSONS } from "@/lib/desk/readyFilms";
 import { READY_POSTS } from "@/lib/desk/readyPosts";
 import { READY_QUOTES } from "@/lib/desk/readyQuotes";
@@ -54,18 +54,17 @@ const MADE = [
 ];
 const notChosen = ({ posts }) => MADE.filter(({ id }) => !posts.some((post) => post.id === id));
 
-const plain = (desk) => ({ on: desk.on, perDay: desk.perDay || 1, posts: desk.toObject().posts, readyAdded: [...desk.readyAdded] });
+const plain = (desk) => ({ on: desk.on, posts: withHours(desk.toObject().posts), readyAdded: [...desk.readyAdded] });
 const notAdded = ({ readyAdded }) => READY_POSTS.filter(({ ready }) => !readyAdded.includes(ready));
 
 function screen(desk) {
-  const today = nepalDay();
-  const { on, perDay, posts } = desk;
+  const now = momentNow();
+  const { on, posts } = desk;
   return {
     on,
-    perDay,
-    today,
-    waiting: posts.filter((post) => !wasShown(post, today)),
-    shown: posts.filter((post) => wasShown(post, today)).reverse(),
+    today: nepalDay(),
+    waiting: posts.filter((post) => !isOut(post, now)),
+    shown: posts.filter((post) => isOut(post, now)).reverse(),
     check: notChosen(desk),
     readyCount: notAdded(desk).length,
   };
@@ -81,15 +80,19 @@ export async function deskForAdmin() {
   return screen(plain(await load()));
 }
 
+/** When a waiting post comes out, in words: "tomorrow afternoon". */
+function comesOut({ day, hour }) {
+  const today = nepalDay();
+  const time = timeName(hour).toLowerCase();
+  if (day === today) return `today, in the ${time}`;
+  if (day === addDays(today, 1)) return `tomorrow, in the ${time}`;
+  return `in ${plural(Math.round((Date.parse(day) - Date.parse(today)) / 86400000), "day")}, in the ${time}`;
+}
+
 const changes = {
   switch: (desk, { on }) => {
     desk.on = on === true;
     return desk.on ? "Praavyo Desk is on" : "Praavyo Desk is off";
-  },
-  pace: (desk, { perDay }) => {
-    if (!Number.isInteger(perDay) || perDay < 1 || perDay > MOST_A_DAY) refuse(`Choose 1 to ${MOST_A_DAY} posts a day`);
-    desk.perDay = perDay;
-    return `${plural(perDay, "post")} a day`;
   },
   addReady: (desk) => {
     const added = notAdded(desk);
@@ -101,10 +104,7 @@ const changes = {
   good: (desk, { id, post }) => {
     const made = notChosen(desk).find((one) => one.id === id) || refuse("This one was chosen already", 409);
     desk.posts.push({ ...made, ...(post && made.kind === "poster" ? cleanPoster(post) : {}) });
-    return ({ posts, on }) => {
-      const { day } = posts.find((one) => one.id === id);
-      return !on ? "Added. It waits until the desk is on" : day === nepalDay() ? "Posted. Students see it today" : "Added to Coming";
-    };
+    return ({ posts, on }) => (on ? `Good. It comes out ${comesOut(posts.find((one) => one.id === id))}` : "Added. It waits until the desk is on");
   },
   save: (desk, { id, post }) => {
     const old = desk.posts.find((one) => one.id === id);
@@ -123,23 +123,21 @@ const changes = {
     return MADE.some((one) => one.id === id) ? "Taken back to To check" : "Deleted";
   },
   move: (desk, { id, to }) => {
-    const kind = kindOf(desk.posts.find((post) => post.id === id));
-    const same = desk.posts.filter((post) => kindOf(post) === kind);
-    desk.posts = [...desk.posts.filter((post) => kindOf(post) !== kind), ...move(same, id, to, nepalDay())];
+    desk.posts = move(desk.posts, id, to, momentNow());
     return "Moved";
   },
 };
 
-/** One change by Super Admin: `action` is a name in `changes`. The days are set again after each. */
+/** One change by Super Admin: `action` is a name in `changes`. The times are set again after each. */
 export async function changeDesk(body) {
   const change = Object.hasOwn(changes, body?.action) ? changes[body.action] : refuse("Unknown change");
   const saved = await load();
   const desk = plain(saved);
   if (body.id && body.action !== "good" && !desk.posts.some(({ id }) => id === body.id)) refuse("This post is no longer there", 404);
   // First as they stand today, so that a move counts from the right place.
-  desk.posts = arrangeAll(desk.posts, nepalDay(), desk.on, desk.perDay);
+  desk.posts = arrange(desk.posts, momentNow(), desk.on);
   const said = change(desk, body);
-  desk.posts = arrangeAll(desk.posts, nepalDay(), desk.on, desk.perDay);
+  desk.posts = arrange(desk.posts, momentNow(), desk.on);
   saved.set(desk);
   try {
     await saved.save();

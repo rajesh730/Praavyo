@@ -15,7 +15,7 @@ Last updated: 2026-12-27. Read this page first. It says what each project is, wh
 | # | Project | Folder | Status | Next step | Pushed to GitHub? |
 | --- | --- | --- | --- | --- | --- |
 | 1 | **Praavyo**, the website and app | `apps/pravyo`, `packages` | Live | See "Parts of Praavyo" below | Yes, after every finished update |
-| 2 | **Praavyo Desk**, the daily posts, motivation and lessons | Words in `docs/praavyo-desk`; screens in `apps/pravyo` | Live. Every post rings students and schools | Owner marks more posters and lessons as good | Yes |
+| 2 | **Praavyo Desk**, the daily posts, motivation and lessons | Words in `docs/praavyo-desk`; screens in `apps/pravyo` | Live. Three posts a day (7, 13 and 18), 24 hours in three cards on the Wall, then in Learn. Each rings students and schools | Owner marks more posters and lessons as good: only few are in line | Yes |
 | 3 | **Desk Studio**, flat films and moving posters made by code | `desk-studio` | Working. 1 film, 3 lessons, 8 moving posters | The 24 older posters could move too, if the owner wants it | Yes |
 | 4 | **3D lessons**, science in Nepali, drawn live by code | `lesson-3d` | Working. 1 lesson | The owner names the next topic | Yes, without drafts and recordings of VoiceStudio |
 | 5 | **Learn like reels**: full screen, swipe up, only a Share button | `apps/pravyo` (`components/desk/LessonReels.js`) | Live | The owner tries it on a phone | Yes |

@@ -1,9 +1,9 @@
-/** Praavyo Desk: one post a day under Praavyo's own name, run by Super Admin. */
+/** Praavyo Desk: three posts a day under Praavyo's own name, a day on the Wall and then in Learn. */
 let mockSaved = null;
 jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@pravyo/db/models/Desk", () => {
   class Desk {
-    constructor(data) { Object.assign(this, { on: false, perDay: 1, posts: [], readyAdded: [] }, data); }
+    constructor(data) { Object.assign(this, { on: false, posts: [], readyAdded: [] }, data); }
     toObject() { return JSON.parse(JSON.stringify(this)); }
     set(data) { Object.assign(this, data); }
     async save() { mockSaved = this.toObject(); }
@@ -29,11 +29,12 @@ import { DeskRow, DeskSwitch } from "@/components/admin/DeskManager";
 import DeskCard from "@/components/desk/DeskCard";
 import DeskFeed from "@/components/desk/DeskFeed";
 import DeskItem from "@/components/desk/DeskItem";
+import DeskLibrary from "@/components/desk/DeskLibrary";
 import LessonQuestion from "@/components/desk/LessonQuestion";
 import LessonReels from "@/components/desk/LessonReels";
 import { changeDesk, deskForAdmin } from "@/lib/admin/desk";
-import { deskIdea, deskLessons, deskPosts } from "@/lib/desk/desk";
-import { DESK_COLUMNS, DESK_LOOKS, addDays, arrange, move, readersSee } from "@/lib/desk/deskPlan";
+import { deskIdea, deskLessons, deskLibrary, deskPosts } from "@/lib/desk/desk";
+import { DESK_COLUMNS, DESK_LOOKS, arrange, library, move, onWall, withHours } from "@/lib/desk/deskPlan";
 import { READY_FILMS, READY_LESSONS } from "@/lib/desk/readyFilms";
 import { READY_POSTS } from "@/lib/desk/readyPosts";
 import { READY_QUOTES } from "@/lib/desk/readyQuotes";
@@ -41,57 +42,81 @@ import { READY_SCENES } from "@/lib/desk/readyScenes";
 import { actions, draw, linkTo, words } from "../helpers/drawnScreen";
 
 const TODAY = "2026-12-30";
-const post = (id, day = "", patch) => ({ id, day, column: "Riddle Time", title: `Title ${id}`, en: `Text ${id}`, ne: "", task: { en: "", ne: "" }, answer: { en: "", ne: "" }, ...patch });
-const days = (posts) => posts.map(({ id, day }) => `${id} ${day}`.trim());
+const NOON = `${TODAY}T12`;
+/** `when`: "2026-12-30T07", or nothing for a post that waits. The first letters of the id say its kind. */
+const post = (id, when = "", patch) => ({ id, kind: { q: "poster", f: "video", l: "lesson" }[id[0]] || "post", day: when.slice(0, 10), hour: when ? Number(when.slice(11)) : null, column: "Riddle Time", title: `Title ${id}`, en: `Text ${id}`, ne: "", task: { en: "", ne: "" }, answer: { en: "", ne: "" }, ...patch });
+const times = (posts) => posts.map(({ id, day, hour }) => (day ? `${id} ${day.slice(5)} ${hour}` : id));
+const ids = (posts) => posts.map(({ id }) => id).join(" ");
 
 beforeEach(() => { mockSaved = null; jest.useFakeTimers({ now: new Date("2026-12-30T06:15:00Z"), doNotFake: ["nextTick", "setImmediate"] }); });
 afterEach(() => jest.useRealTimers());
 
-describe("the days", () => {
-  it("follow one another over the new year, and start today when nothing stands today", () => {
-    expect(days(arrange([post("a"), post("b"), post("c")], TODAY, true))).toEqual(["a 2026-12-30", "b 2026-12-31", "c 2027-01-01"]);
-    expect(days(arrange([post("a", TODAY), post("b")], TODAY, true))).toEqual(["a 2026-12-30", "b 2026-12-31"]);
+describe("the times", () => {
+  it("are three a day, each with its own kind, over the new year", () => {
+    const posts = ["p1", "p2", "q1", "q2", "l1", "l2"].map((id) => post(id));
+    expect(times(arrange(posts, "2026-12-30T19", true))).toEqual(["q1 12-31 7", "l1 12-31 13", "p1 12-31 18", "q2 01-01 7", "l2 01-01 13", "p2 01-01 18"]);
   });
 
-  it("carry up to three posts, and fill today first when more are wanted", () => {
-    const posts = [post("a", TODAY), post("b", "2026-12-31"), post("c", "2027-01-01"), post("d", "2027-01-02")];
-    expect(days(arrange(posts, TODAY, true, 3))).toEqual(["a 2026-12-30", "b 2026-12-30", "c 2026-12-30", "d 2026-12-31"]);
-    expect(days(arrange(arrange(posts, TODAY, true, 3), TODAY, true, 1)).at(-1)).toBe("d 2026-12-31");
+  it("begin with the next one, never with one that has passed", () => {
+    expect(times(arrange([post("q1"), post("p1")], NOON, true))).toEqual(["q1 12-30 13", "p1 12-30 18"]);
+    expect(times(arrange([post("l1")], `${TODAY}T13`, true))).toEqual(["l1 12-30 18"]);
   });
 
-  it("wait while the desk is off, and go on from the day it is on again", () => {
-    const off = arrange([post("a", "2026-12-20"), post("b", "2026-12-31")], TODAY, false);
-    expect(days(off)).toEqual(["a 2026-12-20", "b"]);
-    expect(days(arrange(off, "2027-02-01", true))).toEqual(["a 2026-12-20", "b 2027-02-01"]);
+  it("are never empty while anything waits: the kind with the most left goes instead", () => {
+    const posts = ["p1", "p2", "p3", "q1"].map((id) => post(id));
+    expect(times(arrange(posts, `${TODAY}T01`, true))).toEqual(["q1 12-30 7", "p1 12-30 13", "p2 12-30 18", "p3 12-31 7"]);
   });
 
-  it("move only among the posts still to come", () => {
-    const posts = [post("a", TODAY), post("b", "2026-12-31"), post("c", "2027-01-01"), post("d", "2027-01-02")];
-    const ids = (id, to) => move(posts, id, to, TODAY).map((one) => one.id).join("");
-    expect([ids("d", "next"), ids("c", "up"), ids("b", "down"), ids("b", "up"), ids("d", "down"), ids("a", "down")]).toEqual(["adbc", "acbd", "acbd", "abcd", "abcd", "abcd"]);
+  it("stay as they are for what is out, and wait while the desk is off", () => {
+    const off = arrange([post("p1", "2026-12-20T18"), post("p2", "2026-12-31T18")], NOON, false);
+    expect(times(off)).toEqual(["p1 12-20 18", "p2"]);
+    expect(times(arrange(off, "2027-02-01T08", true))).toEqual(["p1 12-20 18", "p2 02-01 13"]);
+  });
+
+  it("are given to posts saved with only a day, in turn", () => {
+    const old = ["p1", "q1", "p2", "l1", "p3"].map((id) => post(id, "", { day: TODAY, hour: undefined }));
+    expect(times(withHours(old))).toEqual(["p1 12-30 7", "q1 12-30 7", "p2 12-30 13", "l1 12-30 13", "p3 12-30 18"]);
+  });
+
+  it("move only among the waiting posts of one card", () => {
+    const posts = [post("p0", `${TODAY}T07`), post("q1"), ...["p1", "p2", "p3"].map((id) => post(id))];
+    const after = (id, to) => ids(move(posts, id, to, NOON).filter(({ kind }) => kind === "post"));
+    expect([after("p3", "next"), after("p2", "up"), after("p1", "down"), after("p1", "up"), after("p3", "down"), after("p0", "down")])
+      .toEqual(["p0 p3 p1 p2", "p0 p2 p1 p3", "p0 p2 p1 p3", "p0 p1 p2 p3", "p0 p1 p2 p3", "p0 p1 p2 p3"]);
   });
 });
 
 describe("what readers see", () => {
-  const riddle = post("a", "2026-12-29", { answer: { en: "A map", ne: "नक्सा" } });
+  const riddle = post("a", "2026-12-29T18", { answer: { en: "A map", ne: "नक्सा" } });
+  const kept = (desk, now, film) => Object.values(library(desk, now, film)).map(ids);
 
-  it("is the newest first, and an answer only the day after", () => {
-    const desk = { on: true, posts: [riddle, post("b", TODAY)] };
-    expect(readersSee(desk, "2026-12-29")).toMatchObject([{ id: "a", isToday: true, answer: null }]);
-    expect(JSON.stringify(readersSee(desk, "2026-12-29"))).not.toContain("A map");
-    expect(readersSee(desk, TODAY)).toMatchObject([{ id: "b", isToday: true }, { id: "a", isToday: false, answer: { en: "A map" } }]);
+  it("is on the Wall for 24 hours, the oldest first, and after that in Learn for good", () => {
+    const desk = { on: true, posts: [post("q1", `${TODAY}T07`), riddle, post("l1", `${TODAY}T13`, { film: "moon" })] };
+    const see = (now) => [ids(onWall(desk, now)), ...kept(desk, now)];
+    expect(see("2026-12-29T17")).toEqual(["", "", "", ""]);
+    expect(see(NOON)).toEqual(["a q1", "", "", ""]);
+    expect(see(`${TODAY}T17`)).toEqual(["a q1 l1", "", "", ""]);
+    expect(see(`${TODAY}T18`)).toEqual(["q1 l1", "", "", "a"]);
+    expect(see("2027-06-01T07")).toEqual(["", "l1", "q1", "a"]);
+    // A lesson somebody shared opens in Learn at once.
+    expect(kept(desk, `${TODAY}T17`, "moon")).toEqual(["l1", "", ""]);
   });
 
-  it("stays a week, then goes, and is nothing while the desk is off", () => {
-    const posts = [riddle];
-    expect(readersSee({ on: true, posts }, addDays("2026-12-29", 6))).toHaveLength(1);
-    expect(readersSee({ on: true, posts }, addDays("2026-12-29", 7))).toEqual([]);
-    expect(readersSee({ on: false, posts }, "2026-12-29")).toEqual([]);
-    expect(readersSee(null, TODAY)).toEqual([]);
+  it("has an answer only the day after", () => {
+    const desk = { on: true, posts: [riddle] };
+    expect(JSON.stringify(onWall(desk, "2026-12-29T19"))).not.toContain("A map");
+    expect(onWall(desk, "2026-12-29T19")).toMatchObject([{ isToday: true, answer: null }]);
+    expect(onWall(desk, NOON)).toMatchObject([{ isToday: false, answer: { en: "A map" } }]);
+  });
+
+  it("leaves the Wall but not Learn while the desk is off", () => {
+    expect(onWall({ on: false, posts: [riddle] }, NOON)).toEqual([]);
+    expect(kept({ on: false, posts: [riddle] }, NOON)).toEqual(["", "", "a"]);
+    expect([onWall(null, NOON), ...kept(null, NOON)]).toEqual([[], "", "", ""]);
   });
 
   it("has Praavyo Desk's name, and Write yours only for someone who can write", () => {
-    const shown = { ...readersSee({ on: true, posts: [{ ...riddle, ne: "नेपाली पाठ" }] }, TODAY)[0], en: "*Curious* means" };
+    const shown = { ...onWall({ on: true, posts: [{ ...riddle, ne: "नेपाली पाठ" }] }, NOON)[0], en: "*Curious* means" };
     const html = draw(<DeskCard post={shown} writeHref="/go" />);
     expect(words(html)).toBe("Praavyo Desk Riddle Time · Poush 14, 2083 नेपाली Title a Curious means Write yours Answer: A map");
     expect(linkTo(html, "Write yours")).toBe("/go");
@@ -100,10 +125,19 @@ describe("what readers see", () => {
 });
 
 describe("a signed-in student", () => {
-  it("sees it on the School Wall, above the writing, as small cards that open", async () => {
+  it("sees one card for each kind on the Wall, above the writing, with its newest post", async () => {
     const html = draw(await StudentSchoolWallPage());
-    expect(words(html)).toBe("Eight giants A flag the wall");
-    expect(actions(html)).toEqual(["Eight giants", "A flag"]);
+    expect(words(html)).toBe("Students reply A flag New the wall");
+    const posts = ["p1", "q1", "f1", "l1", "p2"].map((id) => post(id, `${TODAY}T07`));
+    expect(words(draw(<DeskFeed posts={posts} student />))).toBe("Learn with video Title l1 New Motivation Title f1 New Students reply Title p2 New");
+    expect(actions(draw(<DeskFeed posts={posts.slice(0, 2)} />))).toHaveLength(2);
+  });
+
+  it("has all that left the Wall in Learn, in three parts", () => {
+    const all = library({ on: true, posts: [post("p1", "2026-12-20T18"), post("q1", "2026-12-20T07"), post("q2", "2026-12-21T07")] }, NOON);
+    const html = draw(<DeskLibrary library={all} reels student />);
+    expect(words(html)).toBe("Motivation 2 Students reply 1 Title q2 New Title q1 New");
+    expect(words(draw(<DeskLibrary library={{ ...all, motivation: [], reply: [] }} reels />))).toBe("Nothing here yet");
   });
 });
 
@@ -112,24 +146,16 @@ describe("Super Admin", () => {
     expect(await deskForAdmin()).toMatchObject({ on: false, waiting: [], shown: [], readyCount: READY_POSTS.length });
     const added = await changeDesk({ action: "addReady" });
     expect(added).toMatchObject({ message: "45 posts added", desk: { on: false, readyCount: 0 } });
-    expect(await deskPosts()).toEqual([]);
     const { desk } = await changeDesk({ action: "switch", on: true });
-    expect([desk.shown.length, desk.waiting.length, desk.waiting.at(-1).day]).toEqual([1, 44, "2027-02-12"]);
-    const now = desk.shown[0].id;
-    expect(await deskPosts()).toMatchObject([{ id: now, title: "Curious" }]);
-    expect(await deskIdea(now)).toMatchObject({ title: "Curious" });
-    expect(await deskIdea(desk.waiting[0].id)).toBe(null);
-    const after = (await changeDesk({ action: "remove", id: now })).desk;
-    expect([after.shown.length, after.waiting.length, after.readyCount]).toEqual([1, 43, 0]);
-  });
-
-  it("chooses how many posts a day", async () => {
-    await changeDesk({ action: "addReady" });
-    await changeDesk({ action: "switch", on: true });
-    const { desk, message } = await changeDesk({ action: "pace", perDay: 3 });
-    expect([message, desk.perDay, desk.shown.length, desk.waiting.length, desk.waiting.at(-1).day]).toEqual(["3 posts a day", 3, 3, 42, "2027-01-13"]);
-    expect(await deskPosts()).toHaveLength(3);
-    for (const perDay of [0, 4, 1.5, "3"]) await expect(changeDesk({ action: "pace", perDay })).rejects.toMatchObject({ status: 400 });
+    expect([desk.shown.length, times(desk.waiting)[0], desk.waiting.at(-1).day]).toEqual([0, "ready-1 12-30 13", "2027-01-14"]);
+    expect([await deskPosts(), await deskIdea("ready-1")]).toEqual([[], null]);
+    jest.setSystemTime(new Date("2026-12-30T07:20:00Z")); // 13:05 in Nepal
+    expect(await deskPosts()).toMatchObject([{ id: "ready-1", title: "Curious" }]);
+    jest.setSystemTime(new Date("2027-01-05T07:20:00Z"));
+    // Still open to write about from Learn.
+    expect(await deskIdea("ready-1")).toMatchObject({ title: "Curious" });
+    const after = (await changeDesk({ action: "remove", id: "ready-1" })).desk;
+    expect([after.shown.some(({ id }) => id === "ready-1"), after.shown.length + after.waiting.length, after.readyCount]).toEqual([false, 44, 0]);
   });
 
   it("writes, changes and moves posts, and refuses an empty or unknown one", async () => {
@@ -146,12 +172,12 @@ describe("Super Admin", () => {
     await expect(changeDesk(null)).rejects.toMatchObject({ status: 400 });
   });
 
-  it("sees whether it is on and how long the posts last", () => {
-    const see = (desk) => words(draw(<DeskSwitch desk={{ perDay: 1, shown: [], waiting: [], ...desk }} />));
-    expect(see({ on: true, waiting: [post("a", "2026-12-31")] })).toMatch(/^On 1 post left, until Poush 16, 2083 Posts a day 1 2 3 Turn off$/);
-    expect(see({ on: false, waiting: [post("a")] })).toBe("Off 1 post left Posts a day 1 2 3 Turn on");
-    expect(see({ on: true })).toBe("On No posts left. Add more to go on. Posts a day 1 2 3 Turn off");
-    expect(words(draw(<DeskRow post={post("a", TODAY)} now options={[]} />))).toContain("Title a Today\u00a0· Riddle Time".replace("\u00a0", " "));
+  it("sees whether it is on, the three times, and how long the posts last", () => {
+    const see = (desk) => words(draw(<DeskSwitch desk={{ shown: [], waiting: [], ...desk }} />));
+    expect(see({ on: true, waiting: [post("a", "2026-12-31T18")] })).toMatch(/^On 1 post left, until Poush 16, 2083 Motivation at 7 .* Turn off$/);
+    expect(see({ on: false, waiting: [post("a")] })).toMatch(/^Off 1 post left Motivation at 7/);
+    expect(see({ on: true })).toContain("No posts left. Add more to go on.");
+    expect(words(draw(<DeskRow post={post("a", `${TODAY}T18`)} now options={[]} />))).toContain("Title a Today, evening · Riddle Time");
   });
 });
 
@@ -166,18 +192,19 @@ describe("posters and videos", () => {
     expect(await deskPosts()).toEqual([]);
   });
 
-  it("go out one a day each, beside the posts, and never ask for writing", async () => {
+  it("take the next free time, and never ask for writing", async () => {
     await changeDesk({ action: "addReady" });
     await changeDesk({ action: "switch", on: true });
-    expect((await good("quote-3")).message).toBe("Posted. Students see it today");
-    expect((await good("quote-1", { en: "My words", ne: "", look: "river" })).message).toBe("Added to Coming");
-    const { desk } = await good("film-kite");
-    expect(desk.waiting.find(({ id }) => id === "quote-1")).toMatchObject({ day: "2026-12-31", en: "My words", look: "river" });
+    expect((await good("quote-3")).message).toBe("Good. It comes out tomorrow, in the morning");
+    expect((await good("quote-1", { en: "My words", ne: "", look: "river" })).message).toBe("Good. It comes out in 2 days, in the morning");
+    const { desk, message } = await good("lesson-moon");
+    expect(message).toBe("Good. It comes out today, in the afternoon");
+    expect(desk.waiting.find(({ id }) => id === "quote-1")).toMatchObject({ day: "2027-01-01", hour: 7, en: "My words", look: "river" });
+    jest.setSystemTime(new Date("2026-12-31T06:15:00Z"));
     const seen = await deskPosts();
-    expect(kinds(seen)).toEqual([`video ${TODAY}`, `poster ${TODAY}`, `post ${TODAY}`]);
+    expect(seen.map(({ kind }) => kind)).toEqual(["lesson", "post", "poster"]);
     expect(await deskIdea("quote-3")).toBe(null);
     expect(seen.filter((one) => actions(draw(<DeskItem post={one} writeHref="/go" />)).includes("Write yours")).map(({ kind }) => kind)).toEqual(["post"]);
-    expect(actions(draw(<DeskFeed posts={seen} student />))).toEqual(seen.map(({ title }) => title));
     await expect(good("quote-3")).rejects.toMatchObject({ status: 409 });
   });
 
@@ -230,15 +257,16 @@ describe("posters and videos", () => {
 describe("lessons", () => {
   const good = (id) => changeDesk({ action: "good", id });
 
-  it("come out as soon as they are good, and stay for ever", async () => {
+  it("come out one by one, and stay for ever", async () => {
     await changeDesk({ action: "switch", on: true });
+    for (const { film } of READY_LESSONS) await good(`lesson-${film}`);
     expect(await deskLessons()).toEqual([]);
-    for (const { film } of READY_LESSONS) expect((await good(`lesson-${film}`)).message).toBe("Posted. Students see it today");
-    expect((await deskPosts()).map(({ kind }) => kind)).toEqual(READY_LESSONS.map(() => "lesson"));
     jest.setSystemTime(new Date("2027-03-01T06:15:00Z"));
     await changeDesk({ action: "switch", on: false });
     expect(await deskPosts()).toEqual([]);
-    expect((await deskLessons()).map(({ film }) => film).sort()).toEqual(READY_LESSONS.map(({ film }) => film).sort());
+    const all = READY_LESSONS.map(({ film }) => film).sort();
+    expect((await deskLessons()).map(({ film }) => film).sort()).toEqual(all);
+    expect((await deskLibrary()).learn.map(({ film }) => film).sort()).toEqual(all);
     await expect(changeDesk({ action: "save", id: "lesson-moon", post: { en: "x" } })).rejects.toMatchObject({ status: 400 });
     expect((await changeDesk({ action: "remove", id: "lesson-moon" })).message).toBe("Taken back to To check");
     expect(await deskLessons()).toHaveLength(READY_LESSONS.length - 1);
@@ -264,7 +292,6 @@ describe("lessons", () => {
     expect(html.match(/films\/([a-z]+)\/cover\.webp/g)[0]).toContain("moon");
     expect(words(html).match(/Share/g)).toHaveLength(lessons.length);
     expect(words(html)).not.toMatch(/Like|Comment|Repost|Download/);
-    expect(words(draw(<LessonReels lessons={[]} />))).toBe("Learn with video No lessons yet");
   });
 
   it("have complete questions in both languages, and none stops the film", () => {

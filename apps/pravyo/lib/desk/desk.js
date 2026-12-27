@@ -1,22 +1,24 @@
 import Desk from "@pravyo/db/models/Desk";
 import connectDB from "@/lib/infrastructure/db";
-import { kindOf, lessonsOf, readersSee } from "@/lib/desk/deskPlan";
-import { nepalDay } from "@/lib/shared/nepalTime";
+import { allOut, kindOf, library, momentNow, onWall } from "@/lib/desk/deskPlan";
 
-/** The Praavyo Desk posts of the last days for readers, newest first. None while the desk is off. */
-export async function deskPosts() {
+const load = async () => {
   await connectDB();
-  return readersSee(await Desk.findById("desk").lean(), nepalDay());
-}
+  return Desk.findById("desk").lean();
+};
 
-/** The lessons on the student's Learn screen. */
-export async function deskLessons() {
-  await connectDB();
-  return lessonsOf(await Desk.findById("desk").lean(), nepalDay());
-}
+/** The Praavyo Desk posts of the last 24 hours, for the Wall and the home page. None while the desk is off. */
+export const deskPosts = async () => onWall(await load(), momentNow());
+
+/** What Learn keeps, by section. `film`: the lesson of a shared link. */
+export const deskLibrary = async (film) => library(await load(), momentNow(), film);
+
+/** Every lesson that has come out, for their public pages. */
+export const deskLessons = async () =>
+  allOut(await load(), momentNow()).filter((post) => kindOf(post) === "lesson").map(({ id, film, column, title, ne }) => ({ id, film, subject: column, title, ne }));
 
 /** The post a student chose to write about, once readers can see it. */
 export async function deskIdea(id) {
-  const post = id ? (await deskPosts()).find((one) => one.id === id && kindOf(one) === "post") : null;
+  const post = id ? allOut(await load(), momentNow()).find((one) => one.id === id && kindOf(one) === "post") : null;
   return post ? { title: post.title, task: post.task } : null;
 }

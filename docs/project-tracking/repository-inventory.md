@@ -11,7 +11,7 @@ This inventory reads directory/file names only. It does not load environment fil
 | Maintained area | File paths |
 | --- | ---: |
 | App API routes | 358 |
-| App components | 352 |
+| App components | 355 |
 | App helpers | 280 |
 | App layouts | 10 |
 | App models and compatibility exports | 43 |
@@ -27,7 +27,7 @@ This inventory reads directory/file names only. It does not load environment fil
 | Scripts and operational tools | 36 |
 | Tests and test support | 307 |
 | Workspace implementations and assets | 213 |
-| **Total** | **2058** |
+| **Total** | **2061** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -400,7 +400,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App components
 
-<details><summary>Show 352 paths</summary>
+<details><summary>Show 355 paths</summary>
 
 - [apps/pravyo/components/admin/AccountManager.js](../../apps/pravyo/components/admin/AccountManager.js)
 - [apps/pravyo/components/admin/AddedTalentRow.js](../../apps/pravyo/components/admin/AddedTalentRow.js)
@@ -477,6 +477,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/components/desk/DeskCard.js](../../apps/pravyo/components/desk/DeskCard.js)
 - [apps/pravyo/components/desk/DeskFeed.js](../../apps/pravyo/components/desk/DeskFeed.js)
 - [apps/pravyo/components/desk/DeskItem.js](../../apps/pravyo/components/desk/DeskItem.js)
+- [apps/pravyo/components/desk/DeskLibrary.js](../../apps/pravyo/components/desk/DeskLibrary.js)
 - [apps/pravyo/components/desk/DeskPicture.js](../../apps/pravyo/components/desk/DeskPicture.js)
 - [apps/pravyo/components/desk/DeskPoster.js](../../apps/pravyo/components/desk/DeskPoster.js)
 - [apps/pravyo/components/desk/DeskScene.js](../../apps/pravyo/components/desk/DeskScene.js)
@@ -487,8 +488,10 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/components/desk/LessonQuestion.js](../../apps/pravyo/components/desk/LessonQuestion.js)
 - [apps/pravyo/components/desk/LessonReels.js](../../apps/pravyo/components/desk/LessonReels.js)
 - [apps/pravyo/components/desk/PosterArt.js](../../apps/pravyo/components/desk/PosterArt.js)
+- [apps/pravyo/components/desk/StoryCard.js](../../apps/pravyo/components/desk/StoryCard.js)
 - [apps/pravyo/components/desk/StudentDesk.js](../../apps/pravyo/components/desk/StudentDesk.js)
 - [apps/pravyo/components/desk/useFilm.js](../../apps/pravyo/components/desk/useFilm.js)
+- [apps/pravyo/components/desk/useStories.js](../../apps/pravyo/components/desk/useStories.js)
 - [apps/pravyo/components/events/EventCard.js](../../apps/pravyo/components/events/EventCard.js)
 - [apps/pravyo/components/events/EventDetailDashboard.js](../../apps/pravyo/components/events/EventDetailDashboard.js)
 - [apps/pravyo/components/events/EventEditorForm.js](../../apps/pravyo/components/events/EventEditorForm.js)
