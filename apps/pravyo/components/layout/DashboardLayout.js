@@ -18,7 +18,7 @@ import OrganizerNotificationCenter from '@/components/organizer/OrganizerNotific
 import TeacherNotificationCenter from '@/components/teacher/TeacherNotificationCenter';
 import { getRoleNavigationLinks, getTabLinks, isNavLinkActive, isOwnScreen } from '@/components/navigation/appNavigation';
 
-const DEVICE_PUSH_ROLES = new Set(['STUDENT', 'TEACHER', 'SCHOOL_ADMIN', 'ORGANIZER']);
+const DEVICE_PUSH_ROLES = new Set(['STUDENT', 'TEACHER', 'SCHOOL_ADMIN', 'ORGANIZER', 'SUPER_ADMIN']);
 
 const NOTIFICATION_CENTERS = {
   SCHOOL_ADMIN: SchoolNotificationCenter,
@@ -122,11 +122,11 @@ export default function DashboardLayout({ children, isPending = false }) {
 
         <main className="min-h-dvh overflow-x-hidden">
           <div className="app-frame">
-            {/* Keeps the device's alerts working (lib/devicePush.js); asks to turn
-                them on, on Home. Not on the pages that show the full card. */}
+            {/* Keeps the device's alerts working (lib/devicePush.js); a popup asks
+                to turn them on after signing in. Not on the pages that show the full card. */}
             {DEVICE_PUSH_ROLES.has(role) && hasAlerts &&
               pathname !== '/student/account' && currentTab !== 'settings' &&
-              !['/teacher/settings', '/organizer/settings'].includes(pathname) && <DevicePushBanner role={role} quiet={pathname !== homeHref || Boolean(currentTab)} />}
+              !['/teacher/settings', '/organizer/settings', '/admin/settings'].includes(pathname) && <DevicePushBanner role={role} />}
             <ScreenTabs links={navLinks} pathname={pathname} currentTab={currentTab} section={searchParams?.get('section')} indicatorsEnabled={hasAlerts} />
             {children}
           </div>

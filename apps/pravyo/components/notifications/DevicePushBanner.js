@@ -1,36 +1,25 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BellRing, BellOff, X } from "lucide-react";
+import { BellRing, BellOff } from "lucide-react";
 import {
   forgetThisDevice,
   isPushSupported,
   loadPushStatus,
   needsHomeScreenInstall,
+  ALERTS_LATER_KEY,
   sendTestNotification,
   subscribeThisDevice,
 } from "@pravyo/ui/devicePush";
+import AlertsPopup, { asksForAlerts } from "@/components/notifications/AlertsPopup";
 import { isTurnedOff, rememberTurnedOff } from "@/lib/client/alertsTurnedOff";
-
-const DISMISS_KEY = "praavyo:device-push-dismissed";
 
 function readDismissed() {
   try {
-    return window.sessionStorage.getItem(DISMISS_KEY) === "1";
+    return window.sessionStorage.getItem(ALERTS_LATER_KEY) === "1";
   } catch {
     return false;
   }
-}
-
-/**
- * Whether the one-line banner shows. `quiet`: a screen other than Home, where
- * this only keeps the device's alerts working.
- */
-export function showsAlertsLine({ phase, message = "", dismissed = false, quiet = false }) {
-  if (quiet) return false;
-  // Once alerts are on it gets out of the way, after saying so.
-  if (phase === "on") return Boolean(message);
-  return ["ask", "blocked", "ios"].includes(phase) && !dismissed;
 }
 
 /**
@@ -38,19 +27,18 @@ export function showsAlertsLine({ phase, message = "", dismissed = false, quiet 
  * 2026-11-22: every notice must ring the device and stay in its tray).
  *
  * - Permission already granted: silently (re)binds this device on every load.
- * - Not asked yet: one small line with "Turn on" (the browser only shows its
- *   prompt after a tap) and a close button (hidden until the browser reopens).
+ * - Not asked yet: a popup on the first screen after signing in. "Not now"
+ *   hides it until the next sign-in, or until Praavyo is opened again.
  * - Blocked: how to allow it again in the browser's site settings.
  * - iPhone Safari: Add to Home Screen first, the only way iOS allows it.
  *
  * - Turned off in Settings: stays off until turned on again there.
- * - `quiet`: keeps the device registered without showing the line.
  *
  * `variant="card"` is the always-visible version for the Notifications section
  * of every role's settings (components/notifications/PermissionsSection.js),
  * with a test button so anyone can check their device really rings.
  */
-export default function DevicePushBanner({ role, variant = "banner", quiet = false, t }) {
+export default function DevicePushBanner({ role, variant = "banner", t }) {
   const [state, setState] = useState({ phase: "loading", message: "", busy: false, reason: "" });
   // Nothing renders until the status loads, so reading storage here cannot
   // make the server and browser markup differ.
@@ -128,7 +116,7 @@ export default function DevicePushBanner({ role, variant = "banner", quiet = fal
 
   const dismiss = () => {
     try {
-      window.sessionStorage.setItem(DISMISS_KEY, "1");
+      window.sessionStorage.setItem(ALERTS_LATER_KEY, "1");
     } catch {
       // Private mode: hidden for this page view only.
     }
@@ -140,28 +128,8 @@ export default function DevicePushBanner({ role, variant = "banner", quiet = fal
   if (phase === "loading" || (phase === "unconfigured" && variant === "banner")) return null;
 
   if (variant === "banner") {
-    if (!showsAlertsLine({ phase, message, dismissed, quiet })) return null;
-    const line = {
-      ask: "Get alerts on this device",
-      blocked: "Alerts are blocked. Allow notifications in your browser.",
-      ios: "For alerts, tap Share, then Add to Home Screen.",
-      on: message,
-    }[phase];
-    const text = t && !(phase === "ask" && message) ? t(`alerts.${phase}`) : phase === "ask" && message ? message : line;
-    return (
-      <div className="mb-4 flex min-h-10 items-center gap-2 rounded-control border border-line bg-surface px-3 py-1 text-sm">
-        {phase === "blocked" ? <BellOff size={16} aria-hidden className="shrink-0 text-muted" /> : <BellRing size={16} aria-hidden className="shrink-0 text-brand" />}
-        <p className="min-w-0 flex-1 text-ink">{text}</p>
-        {phase === "ask" && (
-          <button type="button" onClick={turnOn} disabled={busy} className="btn btn-ghost btn-sm shrink-0 text-brand">
-            {t ? t(busy ? "alerts.wait" : "alerts.turnOn") : busy ? "Turning on…" : "Turn on"}
-          </button>
-        )}
-        <button type="button" onClick={phase === "on" ? () => set({ message: "" }) : dismiss} className="btn-icon btn-ghost btn-sm shrink-0" aria-label={t ? t("common.close") : "Close"}>
-          <X size={16} aria-hidden />
-        </button>
-      </div>
-    );
+    if (!asksForAlerts({ phase, dismissed })) return null;
+    return <AlertsPopup phase={phase} busy={busy} error={message} onAllow={turnOn} onClose={dismiss} t={t} />;
   }
 
   const copy = {

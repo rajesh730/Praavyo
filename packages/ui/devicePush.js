@@ -8,6 +8,16 @@
  * /api/me/push-subscription. Signing out forgets the device on both.
  */
 
+/** Tab storage: "Not now" on the popup that asks for alerts, until sign-out. */
+export const ALERTS_LATER_KEY = "praavyo:device-push-dismissed";
+
+/** On sign-out: whoever signs in next is asked about alerts again. */
+export function askAboutAlertsAgain() {
+  try {
+    window.sessionStorage.removeItem(ALERTS_LATER_KEY);
+  } catch { /* storage blocked: nothing was kept */ }
+}
+
 export function pushApiFor(role) {
   return role === "PARENT" ? "/api/parent/push-subscription" : "/api/me/push-subscription";
 }

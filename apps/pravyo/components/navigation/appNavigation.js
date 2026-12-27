@@ -274,6 +274,7 @@ export const HREF_INDICATOR_KEYS = {
   "/admin/dashboard?tab=approvals": "admin.approvals",
   "/admin/dashboard?tab=events": "admin.events",
   "/admin/feedback": "admin.feedback",
+  "/admin/independent-students": "admin.independentStudents",
   "/admin/talent-organizers": "admin.organizerApplications",
   "/school/dashboard?tab=student-transfers": "school.studentTransfers",
   "/school/dashboard?tab=school-events": "school.schoolEvents",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, School, UserRound } from "lucide-react";
 import { SELF_SIGNUP_GRADES } from "@pravyo/core/independentStudents";
@@ -13,6 +13,7 @@ import PaginationControls from "@/components/shared/PaginationControls";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
 import useAnswer from "@/lib/client/useAnswer";
+import useWorkIndicators from "@/lib/client/useWorkIndicators";
 import { plural } from "@/lib/shared/plural";
 
 // As many as one address answers with (lib/admin/trackingQuery.js).
@@ -98,6 +99,10 @@ export default function IndependentStudentsPanel({ school = "" }) {
   const asked = Object.entries({ ...filters, q: search.trim() }).filter(([, value]) => value);
   const { answer, error, loading } = useAnswer(`/api/admin/independent-students?${new URLSearchParams([...asked, ["page", page], ["summary", 1]])}`, { wait: search ? 300 : 0 });
   const { items = [], pages, total, summary } = answer?.data || {};
+  // The menu's number of new students goes once they are on the screen.
+  const { markSurfaceSeen } = useWorkIndicators();
+  const isLoaded = Boolean(answer);
+  useEffect(() => { if (isLoaded) void markSurfaceSeen("admin.independentStudents"); }, [isLoaded, markSurfaceSeen]);
 
   const choose = (change) => { setFilters((now) => ({ ...now, ...change })); setPage(1); };
   /** The blocked ones: chosen from their number, undone in one line above them. */

@@ -22,6 +22,7 @@ import UserNotification from "@/models/UserNotification";
 import TalentOrganizerApplication from "@pravyo/db/models/TalentOrganizerApplication";
 import { countPendingReviews } from "@/lib/talent/organizerReviews";
 import { waitingPhotosQuery } from "@/lib/students/studentPhotos";
+import { STUDENTS_SEEN } from "@/lib/notifications/adminNotifications";
 
 // School-event workflow stages that are waiting on the admin to act. Everything
 // else (open-and-waiting, rounds running, completed) is not a to-do.
@@ -63,6 +64,9 @@ function buildStudentLookup(session) {
 
 async function getSuperAdminIndicators(session) {
   const indicators = emptyIndicatorMap();
+  // Who joined since the list was last opened; the first time, in the last week.
+  const seen = await UserSurfaceSeenState.findOne({ user: session.user.id, surface: STUDENTS_SEEN }).select("seenAt").lean();
+  const since = seen?.seenAt || new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
   const [
     pendingSchools,
@@ -71,6 +75,7 @@ async function getSuperAdminIndicators(session) {
     pendingOffers,
     unfinishedEvents,
     organizerApplications,
+    newStudents,
   ] = await Promise.all([
     User.countDocuments({ role: "SCHOOL_ADMIN", status: "PENDING" }),
     // Organisation events are decided in Approvals with their other offers.
@@ -87,12 +92,14 @@ async function getSuperAdminIndicators(session) {
       date: { $lt: new Date(Date.now() - 24 * 60 * 60 * 1000) },
     }),
     TalentOrganizerApplication.countDocuments({ status: "PENDING" }),
+    Student.countDocuments({ status: "INDEPENDENT", createdAt: { $gt: since } }),
   ]);
 
   addIndicator(indicators, "admin.organizerApplications", organizerApplications);
   addIndicator(indicators, "admin.approvals", pendingSchools + pendingOffers);
   addIndicator(indicators, "admin.events", pendingEvents + unfinishedEvents);
   addIndicator(indicators, "admin.feedback", newFeedback);
+  addIndicator(indicators, STUDENTS_SEEN, newStudents, { tone: "new" });
 
   return indicators;
 }

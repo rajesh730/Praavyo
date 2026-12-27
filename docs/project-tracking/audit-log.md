@@ -501,3 +501,15 @@ Status: documentation only; no application change.
 ## T-047 - Students without a school may be in Grade 11 or 12 - 2026-12-27
 
 - The owner's decision. The grade list at sign-up, in the student's own details and in Super Admin's filter now goes from Nursery to Grade 12 (`SELF_SIGNUP_GRADES`).
+
+## T-048 - Super Admin is told when somebody registers - 2026-12-27
+
+- A new school and a student who joins without a school now ring every Super Admin device (`lib/notifications/adminNotifications.js`), sent after the answer so a registration never waits or fails for it. An organisation's application already did.
+- The menu shows how many new students joined since the Independent Students list was last opened. Schools and organisations stay counted in Approvals and Talent Organisers until decided.
+- When this was built no Super Admin device had alerts turned on; the owner turns them on per device.
+
+## T-049: a popup asks to allow notifications after signing in (2026-12-27)
+
+- Every role gets it on the first screen after signing in, when alerts are not on for the device (`components/notifications/AlertsPopup.js`). It replaces the one-line banner that showed only on Home. Parents read it in their own language.
+- "Not now" hides it until the next sign-in or until Praavyo is opened again. It never shows when alerts are on, were turned off in Settings, cannot work in the browser, or on a shared family phone.
+- Super Admin was missing from the roles whose devices are registered outside Settings; it is included now.

@@ -15,10 +15,10 @@ const student = (patch) => ({
   schoolName: "Himal Academy", profilePublic: false, blockReason: "", joinedAt: "2026-12-01T09:00:00Z", headline: "", bio: "", lastSignInAt: null, events: [], certificates: [], writingCount: 0, portfolio: [], photos: [], talents: [], activity: [], ...patch,
 });
 
-it("has two tabs, and nothing waiting for a decision", () => {
+it("has two tabs, and shows how many new students joined", () => {
   const link = ADMIN_NAV_LINKS.find(({ name }) => name === "Independent Students");
   expect(link.tabs).toEqual([["Students", "/admin/independent-students"], ["Schools to approach", "/admin/independent-students?tab=schools"]]);
-  expect(linkIndicator(link, () => ({ count: 3 }))).toBeUndefined();
+  expect(linkIndicator(link, (key) => (key === "admin.independentStudents" ? { count: 3 } : undefined))).toEqual({ count: 3 });
 });
 
 describe("the list", () => {

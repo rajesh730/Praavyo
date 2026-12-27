@@ -27,7 +27,6 @@ jest.mock("@/components/parent/ParentAppContext", () => ({
 
 import { ParentBrand } from "@/components/parent/ParentAppShell";
 import { ParentNavRail } from "@/components/parent/ParentBottomNav";
-import { showsAlertsLine } from "@/components/notifications/DevicePushBanner";
 import ParentNoticesPage from "@/app/parent/notices/page";
 import ParentNotificationsPage from "@/app/parent/notifications/page";
 import { TransferSteps } from "@/app/parent/transfer/TransferSteps";
@@ -57,19 +56,6 @@ describe("the bar at the top", () => {
 
   it("has no slogan, on a phone or on a computer", () => {
     expect(words(draw(<ParentNavRail />))).toMatch(/^Praavyo Home/);
-  });
-});
-
-describe("the line that offers alerts", () => {
-  it("shows on Home only, so every other screen starts with its own content", () => {
-    expect(showsAlertsLine({ phase: "ask" })).toBe(true);
-    expect(showsAlertsLine({ phase: "ask", quiet: true })).toBe(false);
-  });
-
-  it("goes away when it is closed or alerts are on, after saying so once", () => {
-    expect(showsAlertsLine({ phase: "blocked", dismissed: true })).toBe(false);
-    expect(showsAlertsLine({ phase: "on" })).toBe(false);
-    expect(showsAlertsLine({ phase: "on", message: "Notifications are on." })).toBe(true);
   });
 });
 

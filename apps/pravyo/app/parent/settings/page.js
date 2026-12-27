@@ -8,6 +8,7 @@ import { useParentApp } from "@/components/parent/ParentAppContext";
 import { LOCALE_LABELS, SUPPORTED_LOCALES } from "@/lib/parents/parentI18n";
 import ParentPushNotifications from "@/components/parent/ParentPushNotifications";
 import { detachCurrentParentPushDevice } from "@/lib/client/parentPushSubscription";
+import { askAboutAlertsAgain } from "@pravyo/ui/devicePush";
 import SettingsTabs from "@/components/navigation/SettingsTabs";
 import Glyph from "@/components/ui/Glyph";
 
@@ -34,6 +35,7 @@ export function ParentSettings() {
   const active = TABS.some(([id]) => id === asked) ? asked : "display";
 
   const signOutSecurely = async () => {
+    askAboutAlertsAgain();
     await detachCurrentParentPushDevice().catch(() => {});
     await signOut({ callbackUrl: "/login" });
   };

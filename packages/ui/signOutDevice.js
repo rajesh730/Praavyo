@@ -1,7 +1,7 @@
 "use client";
 
 import { signOut } from "next-auth/react";
-import { forgetThisDevice } from "./devicePush.js";
+import { askAboutAlertsAgain, forgetThisDevice } from "./devicePush.js";
 
 /** Tab storage of a half-typed student registration (children's details). */
 export const STUDENT_DRAFT_PREFIX = "praavyo:add-student:";
@@ -21,6 +21,7 @@ function forgetDrafts() {
  */
 export async function signOutAndForgetDevice(options = { callbackUrl: "/login" }) {
   forgetDrafts();
+  askAboutAlertsAgain();
   await Promise.race([
     forgetThisDevice().catch(() => undefined),
     new Promise((resolve) => setTimeout(resolve, 2500)),

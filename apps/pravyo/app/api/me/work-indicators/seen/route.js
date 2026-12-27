@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireApiSession } from "@/lib/auth/authz";
 import connectDB from "@/lib/infrastructure/db";
 import { DESK_SEEN } from "@/lib/desk/deskAlert";
+import { STUDENTS_SEEN } from "@/lib/notifications/adminNotifications";
 import UserSurfaceSeenState from "@/models/UserSurfaceSeenState";
 import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
 import { invalidateWorkIndicatorsCache } from "@/lib/notifications/workIndicators";
@@ -10,6 +11,7 @@ import { invalidateWorkIndicatorsCache } from "@/lib/notifications/workIndicator
 const ALSO_SEEN = { "student.schoolWall": [DESK_SEEN] };
 
 const ALLOWED_SURFACES = new Set([
+  STUDENTS_SEEN,
   "school.platformEvents",
   "school.schoolWall",
   "school.eventInvitations",

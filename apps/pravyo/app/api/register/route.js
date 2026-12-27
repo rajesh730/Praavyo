@@ -8,6 +8,8 @@ import SchoolConfig from "@/models/SchoolConfig";
 import { buildGradeLabels, normalizeSchoolLevelConfig } from "@/lib/academics/schoolGrades";
 import { sendSchoolRegistrationReceivedEmail } from "@/lib/infrastructure/emailService";
 import { checkSchoolIemis } from "@/lib/identity/iemisRegistry";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
+import { notifyAdminsOfSchool } from "@/lib/notifications/adminNotifications";
 import { recordActivity } from "@pravyo/db/platformTracking";
 
 function getCurrentNepaliYearApprox() {
@@ -183,6 +185,7 @@ export async function POST(req) {
       details: { email, district: district || "", province: province || "" },
       req,
     });
+    runAfterResponse(() => notifyAdminsOfSchool({ id: newUser._id, schoolName, district }));
 
     return NextResponse.json(
       {

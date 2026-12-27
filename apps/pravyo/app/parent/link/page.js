@@ -4,6 +4,7 @@ import { readJson } from "@/lib/client/readJson";
 import { useState } from "react";
 import { signOut } from "next-auth/react";
 import { detachCurrentParentPushDevice } from "@/lib/client/parentPushSubscription";
+import { askAboutAlertsAgain } from "@pravyo/ui/devicePush";
 import { useParentApp } from "@/components/parent/ParentAppContext";
 import Glyph from "@/components/ui/Glyph";
 
@@ -128,6 +129,7 @@ export default function ParentLinkPage() {
         <button
           type="button"
           onClick={async () => {
+            askAboutAlertsAgain();
             await detachCurrentParentPushDevice().catch(() => {});
             await signOut({ callbackUrl: "/login" });
           }}

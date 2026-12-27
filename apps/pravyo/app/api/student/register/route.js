@@ -2,6 +2,7 @@ import { after } from "next/server";
 import connectDB from "@/lib/infrastructure/db";
 import { errorResponse, internalServerError, successResponse, validationError } from "@/lib/infrastructure/apiResponse";
 import { applyRateLimit } from "@/lib/auth/rateLimit";
+import { notifyAdminsOfStudent } from "@/lib/notifications/adminNotifications";
 import { sendStudentWelcomeEmail } from "@/lib/infrastructure/emailService";
 import { createIndependentStudent, isEmailTaken, isSelfSignupOpen, parseSelfSignup } from "@/lib/students/independentStudents";
 import { recordActivity } from "@pravyo/db/platformTracking";
@@ -52,7 +53,10 @@ export async function POST(request) {
       req: request,
     });
     // Sent after the answer, so a slow mail server never holds up joining.
-    after(() => sendStudentWelcomeEmail(student.email, { name: student.name }));
+    after(() => Promise.all([
+      sendStudentWelcomeEmail(student.email, { name: student.name }),
+      notifyAdminsOfStudent({ id: student._id, name: student.name, grade: student.grade }),
+    ]));
     return successResponse(201, "Your account is ready", { platformStudentId: student.platformStudentId });
   } catch (error) {
     // Two copies of the same form at once: the database keeps the first.

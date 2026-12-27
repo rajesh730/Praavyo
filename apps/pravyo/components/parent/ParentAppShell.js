@@ -81,8 +81,8 @@ export default function ParentAppShell({ children }) {
           {/* Remount child-specific pages immediately, so old data/drafts never
               remain under a newly selected child's name while requests load. */}
           <div key={selectedChildId} className={styles.content}>
-            {/* Keeps this phone's alerts working; asks to turn them on, on Home. */}
-            {pathname !== "/parent/settings" && <DevicePushBanner role="PARENT" t={t} quiet={pathname !== "/parent"} />}
+            {/* Keeps this phone's alerts working; a popup asks to turn them on after signing in. */}
+            {pathname !== "/parent/settings" && <DevicePushBanner role="PARENT" t={t} />}
             {children}
           </div>
         </main>

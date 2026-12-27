@@ -1,0 +1,35 @@
+import { sendAccountPush } from "@pravyo/platform/webPush";
+import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
+
+/**
+ * Rings every Super Admin when somebody joins Praavyo by themselves (owner,
+ * 2026-12-27). An organisation's application is in organizerNotifications.js.
+ * Super Admin has no bell: the menu's numbers keep what the device rang about.
+ * Never throws, so a registration never fails because of its alert.
+ */
+export const STUDENTS_SEEN = "admin.independentStudents";
+
+async function ringAdmins(delivery) {
+  try {
+    publishWorkIndicatorsUpdate("registration");
+    await sendAccountPush({ role: "SUPER_ADMIN" }, { ...delivery, schoolId: null });
+  } catch (error) {
+    console.error("[adminNotifications] alert failed:", error.message);
+  }
+}
+
+export const notifyAdminsOfSchool = ({ id, schoolName, district }) =>
+  ringAdmins({
+    notificationId: `school-registered-${id}`,
+    title: "New school to approve",
+    body: [schoolName, district].filter(Boolean).join(", "),
+    href: "/admin/dashboard?tab=approvals",
+  });
+
+export const notifyAdminsOfStudent = ({ id, name, grade }) =>
+  ringAdmins({
+    notificationId: `student-joined-${id}`,
+    title: "New student joined",
+    body: [name, grade].filter(Boolean).join(", "),
+    href: "/admin/independent-students",
+  });
