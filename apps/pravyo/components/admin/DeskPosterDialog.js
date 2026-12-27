@@ -5,6 +5,7 @@ import Modal from "@/components/shared/Modal";
 import AlertBanner from "@/components/ui/AlertBanner";
 import DeskPoster from "@/components/desk/DeskPoster";
 import { DESK_LOOKS } from "@/lib/desk/deskPlan";
+import { READY_SCENES } from "@/lib/desk/readyScenes";
 
 /** Writes a new poster, or changes one. `saveLabel`: what Save does. `onSave` throws its reason when it could not be saved. */
 export default function DeskPosterDialog({ poster, saveLabel, onClose, onSave }) {
@@ -44,7 +45,7 @@ export default function DeskPosterDialog({ poster, saveLabel, onClose, onSave })
         <div className="space-y-3">
           <label className="block"><span className="label">English</span><textarea rows={3} maxLength={120} required {...one("en")} /></label>
           <label className="block"><span className="label">Nepali <span className="font-normal text-muted">(optional)</span></span><textarea rows={3} maxLength={160} lang="ne" {...one("ne")} /></label>
-          <label className="block"><span className="label">Picture</span><select {...one("look")}>{Object.entries(DESK_LOOKS).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
+          <label className="block"><span className="label">Picture</span><select {...one("look")}>{[["Moving", READY_SCENES], ["Still", DESK_LOOKS]].map(([label, pictures]) => <optgroup key={label} label={label}>{Object.entries(pictures).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</optgroup>)}</select></label>
         </div>
         <DeskPoster post={{ ...form, title: "Poster" }} />
       </form>

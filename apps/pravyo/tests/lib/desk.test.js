@@ -34,6 +34,7 @@ import { DESK_COLUMNS, DESK_LOOKS, addDays, arrange, move, readersSee } from "@/
 import { READY_FILMS } from "@/lib/desk/readyFilms";
 import { READY_POSTS } from "@/lib/desk/readyPosts";
 import { READY_QUOTES } from "@/lib/desk/readyQuotes";
+import { READY_SCENES } from "@/lib/desk/readyScenes";
 import { actions, draw, linkTo, words } from "../helpers/drawnScreen";
 
 const TODAY = "2026-12-30";
@@ -201,6 +202,25 @@ describe("posters and videos", () => {
     // Code, never a video file.
     expect(Math.max(...sizes)).toBeLessThan(100000);
     expect(fs.readdirSync(path.join(place, "films")).sort()).toEqual(READY_FILMS.map(({ film }) => film).sort());
+  });
+
+  it("show a quote's own moving picture, first in the list, with a still until it moves", async () => {
+    const { check } = await deskForAdmin();
+    const names = Object.keys(READY_SCENES);
+    expect(check.slice(0, names.length).map(({ id, look }) => [id, look])).toEqual(names.map((name) => [name, name]));
+    const { desk } = await good("quote-13");
+    expect([...desk.shown, ...desk.waiting].find(({ id }) => id === "quote-13")).toMatchObject({ look: "quote-13" });
+    expect(draw(<DeskFeed posts={[check[0]]} />)).toContain("/desk-films/posters/quote-1/still.webp");
+
+    const place = path.join(process.cwd(), "public/desk-films/posters");
+    expect(fs.readdirSync(place).sort()).toEqual([...names].sort());
+    for (const name of names) {
+      const folder = path.join(place, name);
+      const saved = fs.readFileSync(path.join(folder, "ready.json"), "utf8");
+      const needed = ["ready.json", "scene.js", "still.webp", ...[...saved.matchAll(/"picture":(\d+)/g)].map(([, number]) => `${number}.webp`)];
+      expect(fs.readdirSync(folder).sort()).toEqual(needed.sort());
+      expect(needed.reduce((sum, file) => sum + fs.statSync(path.join(folder, file)).size, 0)).toBeLessThan(250000);
+    }
   });
 });
 

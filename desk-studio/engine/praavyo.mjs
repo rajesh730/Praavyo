@@ -2,7 +2,7 @@
 import { cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { STUDIO } from "./browser.mjs";
+import { OUTPUT, STUDIO } from "./browser.mjs";
 
 const APP = join(STUDIO, "../apps/pravyo");
 const FILMS = join(APP, "public/desk-films");
@@ -24,4 +24,22 @@ export async function putInPraavyo(name, cover) {
   }));
   await writeFile(join(APP, "lib/desk/readyFilms.js"), `// Made by "node desk-studio/make.mjs <film> app". One line for each film in public/desk-films/films.\nexport const READY_FILMS = [\n${list.map((one) => `  ${JSON.stringify(one)},`).join("\n")}\n];\n`);
   return `${name} is in Praavyo. Commit and push to put it on the site.`;
+}
+
+/** Copies posters into Praavyo: the drawing, the pictures the studio worked out for it, and a still. */
+export async function putPostersInPraavyo(made) {
+  if (!existsSync(APP)) throw new Error("Praavyo is not beside this folder");
+  await mkdir(join(FILMS, "engine"), { recursive: true });
+  for (const file of ["motion.js", "land.js", "paint.js"]) await cp(join(STUDIO, "engine", file), join(FILMS, "engine", file));
+  for (const [name, { files }] of made) {
+    const place = join(FILMS, "posters", name);
+    await mkdir(place, { recursive: true });
+    await writeFile(join(place, "scene.js"), (await readFile(join(STUDIO, "posters", `${name}.js`), "utf8")).replaceAll('"../engine/', '"../../engine/'));
+    await cp(join(OUTPUT, `${name}.json`), join(place, "ready.json"));
+    await cp(join(OUTPUT, `${name}.still.webp`), join(place, "still.webp"));
+    for (const [i, file] of files.entries()) await cp(join(OUTPUT, file), join(place, `${i}.webp`));
+  }
+  const scenes = Object.fromEntries(made.map(([name, { title }]) => [name, title]).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true })));
+  await writeFile(join(APP, "lib/desk/readyScenes.js"), `// Made by "node desk-studio/make.mjs posters app". The moving pictures in public/desk-films/posters, each with its name.\nexport const READY_SCENES = ${JSON.stringify(scenes, null, 2)};\n`);
+  return `${made.length} posters are in Praavyo.`;
 }

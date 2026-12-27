@@ -79,3 +79,49 @@ window.check = async (file, name, times, picture) => {
   for (let t = cues.pull - 0.15; t < cues.pull + 0.15; t += 0.002) { const rise = level(t + 0.01) - level(t - 0.01); if (rise > jump[0]) jump = [rise, t + 0.01]; }
   return { wanted: seconds, video: +video.duration.toFixed(3), size: `${video.videoWidth}x${video.videoHeight}`, soundSeconds: +heard.duration.toFixed(3), peakDb: +(20 * Math.log10(peak)).toFixed(1), stringShouldBe: cues.pull, stringHeard: +jump[1].toFixed(3), levels: Array.from({ length: Math.floor(seconds) }, (_, t) => +(20 * Math.log10(level(t + 0.5) + 1e-6)).toFixed(0)) };
 };
+
+/** Everything a poster needs before it can be drawn. `bake` is its slow part, `prepare` its quick one. */
+async function openPoster(name) {
+  const scene = await import(`/posters/${name}.js`);
+  return { scene, baked: (await scene.bake?.()) || {} };
+}
+
+/** A poster at the given seconds, side by side. */
+window.poster = async (name, times, file) => {
+  const { scene, baked } = await openPoster(name);
+  const canvas = new OffscreenCanvas(720, 900);
+  const c = canvas.getContext("2d");
+  const ready = { ...baked, ...scene.prepare?.() };
+  const across = Math.min(times.length, 4);
+  const sheet = new OffscreenCanvas(480 * across, 600 * Math.ceil(times.length / across));
+  const s = sheet.getContext("2d");
+  for (const [i, t] of times.entries()) { scene.draw(c, t, ready); s.drawImage(canvas, (i % across) * 480, Math.floor(i / across) * 600, 480, 600); }
+  await save(file, await sheet.convertToBlob({ type: "image/png" }));
+};
+
+/** Saves what a phone should not have to work out: the slow pictures, and a still. Gives the names of the files. */
+window.bakePoster = async (name) => {
+  const { scene, baked } = await openPoster(name);
+  const files = [];
+  const keep = async (canvas, quality) => {
+    const file = `${name}.${files.length}.webp`;
+    files.push(file);
+    await save(file, await canvas.convertToBlob({ type: "image/webp", quality }));
+    return { picture: files.length - 1 };
+  };
+  const walk = async (value) => {
+    if (value instanceof OffscreenCanvas) return keep(value, 0.78);
+    if (ArrayBuffer.isView(value)) return Array.from(value, (one) => Math.round(one * 10) / 10);
+    if (Array.isArray(value)) { const all = []; for (const one of value) all.push(await walk(one)); return all; }
+    return value;
+  };
+  const ready = {};
+  for (const [key, value] of Object.entries(baked)) ready[key] = await walk(value);
+  await save(`${name}.json`, JSON.stringify(ready));
+  const canvas = new OffscreenCanvas(720, 900);
+  scene.draw(canvas.getContext("2d"), scene.still, { ...baked, ...scene.prepare?.() });
+  const small = new OffscreenCanvas(480, 600);
+  small.getContext("2d").drawImage(canvas, 0, 0, 480, 600);
+  await save(`${name}.still.webp`, await small.convertToBlob({ type: "image/webp", quality: 0.8 }));
+  return { files, title: scene.title };
+};

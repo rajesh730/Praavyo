@@ -2,7 +2,7 @@
 
 export const DESK_COLUMNS = ["Word of the Day", "Science Corner", "Riddle Time", "Know Nepal", "Finish the Story", "Study Smart", "Poem of the Week", "AI and You", "Living Together", "You Can Do It"];
 
-/** The pictures a poster can have (components/desk/PosterArt.js). */
+/** The still pictures a poster can have (components/desk/PosterArt.js). The moving ones are in readyScenes.js. */
 export const DESK_LOOKS = { mountain: "Mountain", road: "Road", kite: "Kite", lamp: "Lamp", stars: "Night sky", river: "River", plant: "Plant", book: "Book", friends: "Friends" };
 
 /** Posts, posters and videos each have their own line of days. Readers see a day's in this order. */

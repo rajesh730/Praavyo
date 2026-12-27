@@ -16,6 +16,8 @@ Needs Node and Microsoft Edge or Google Chrome. Nothing has to be installed. Run
 | `node desk-studio/make.mjs kite stills 1,5.5,12` | The film at those seconds, side by side |
 | `node desk-studio/make.mjs kite picture 15` | One full-size picture |
 | `node desk-studio/make.mjs kite check` | Reads the finished video back: length, sound, pictures |
+| `node desk-studio/make.mjs posters quote-1 0,5,9` | One moving poster at those seconds |
+| `node desk-studio/make.mjs posters app` | Works out every moving poster and copies all of them into Praavyo |
 
 Results go to `desk-studio/output`, which Git ignores. If the browser is somewhere unusual, put its path in `STUDIO_BROWSER`.
 
@@ -27,6 +29,8 @@ Results go to `desk-studio/output`, which Git ignores. If the browser is somewhe
 | `films/<name>/words.json` | The words. Change them here |
 | `films/<name>/film.js` | The picture at any second: `seconds`, `cues`, `draw(c, t, { text, logo, detail })` |
 | `films/<name>/sound.js` | The sound, on the same `cues`: `play(studio, { seconds, cues })` |
+| `posters/quote-<number>.js` | A moving poster that shows what that quote means: `title`, `seconds`, `still`, `bake()` for slow pictures made once here, `prepare()` for quick work on the phone, `draw(c, t, ready)` on 720 x 900. The top third stays calm for the words |
+| `engine/land.js`, `engine/paint.js` | Lit mountains and fields; sky, glow, clouds, mist and people |
 | `engine/motion.js` | Easing, springs, paths and noise |
 | `engine/stage.js` | Runs in the browser: stills, video, check |
 | `engine/sound.js`, `engine/record.js`, `engine/mp4.js` | Make the sound, encode, write the MP4 |
@@ -37,5 +41,7 @@ Results go to `desk-studio/output`, which Git ignores. If the browser is somewhe
 ## Add a film
 
 Copy `films/kite` to a new name and change its three files. A film draws any second by itself, without remembering the one before; use `random` and `noise` from `engine/motion.js`, never `Math.random`, so that every run gives the same video.
+
+For a poster, keep a phone quick: join strokes of one colour into one, stamp small things from one picture, and put anything slow in `bake`.
 
 To take a film out of Praavyo, delete its folder in `apps/pravyo/public/desk-films/films` and its line in `apps/pravyo/lib/desk/readyFilms.js`.

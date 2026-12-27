@@ -5,6 +5,7 @@ import { DESK_COLUMNS, DESK_LOOKS, MOST_A_DAY, arrangeAll, kindOf, move, wasShow
 import { READY_FILMS } from "@/lib/desk/readyFilms";
 import { READY_POSTS } from "@/lib/desk/readyPosts";
 import { READY_QUOTES } from "@/lib/desk/readyQuotes";
+import { READY_SCENES } from "@/lib/desk/readyScenes";
 import { APIError } from "@/lib/infrastructure/apiResponse";
 import { nepalDay } from "@/lib/shared/nepalTime";
 import { plural } from "@/lib/shared/plural";
@@ -34,13 +35,20 @@ const NOTHING_ASKED = { task: { en: "", ne: "" }, answer: { en: "", ne: "" } };
 function cleanPoster(body) {
   const en = text(body?.en, 120, "The English text");
   if (!en) refuse("Write the English text");
-  if (!Object.hasOwn(DESK_LOOKS, body.look)) refuse("Choose a picture");
+  if (![DESK_LOOKS, READY_SCENES].some((pictures) => Object.hasOwn(pictures, body.look))) refuse("Choose a picture");
   return { kind: "poster", column: "Quote", title: en, en, ne: text(body.ne, 160, "The Nepali text"), look: body.look, ...NOTHING_ASKED };
 }
 
+/** A quote with its own moving picture (desk-studio/posters) shows that one. Those come first. */
+const madeQuote = ({ ready, ...quote }) => {
+  const id = `quote-${ready}`;
+  return { ...cleanPoster({ ...quote, look: Object.hasOwn(READY_SCENES, id) ? id : quote.look }), id, day: "" };
+};
+const moves = ({ look }) => Number(Object.hasOwn(READY_SCENES, look));
+
 /** The posters and videos made for the desk. Each waits for Super Admin's yes. */
 const MADE = [
-  ...READY_QUOTES.map(({ ready, ...quote }) => ({ ...cleanPoster(quote), id: `quote-${ready}`, day: "" })),
+  ...READY_QUOTES.map(madeQuote).sort((a, b) => moves(b) - moves(a)),
   ...READY_FILMS.map(({ film, title, ne }) => ({ id: `film-${film}`, kind: "video", film, column: "Video", title, en: title, ne, ...NOTHING_ASKED, day: "" })),
 ];
 const notChosen = ({ posts }) => MADE.filter(({ id }) => !posts.some((post) => post.id === id));

@@ -437,3 +437,9 @@ Status: verified locally with tests and sample data; not committed or deployed.
 - Super Admin > Praavyo Desk has three sections. The 30 quotes wait as drawn posters (`PosterArt.js`, nine pictures) and the films wait as videos; "Good, post it" is needed before anyone sees one. Then one poster and one video go out a day, beside the posts.
 - No video file is stored. `public/desk-films` holds each film as code (about 12 KB sent) and a cover; the reader's device draws it on play (`lib/client/deskFilm.js`, `FilmPlayer.js`) with less detail on a slow one. Download makes the MP4 in Super Admin's own browser.
 - `node desk-studio/make.mjs <film> app` copies a film in. The app never imports `desk-studio`.
+
+## T-040 - Praavyo Desk: moving posters that show what the quote means - 2026-12-27
+
+- Owner: the poster pictures must be more meaningful, realistic and animated, and explain the quote.
+- Quotes 1, 10, 11, 13, 16 and 29 have their own moving scene (`desk-studio/posters`). `node desk-studio/make.mjs posters app` copies code and small pictures to `public/desk-films/posters` and writes `lib/desk/readyScenes.js`. A poster's `look` is either a still picture (`DESK_LOOKS`) or a scene's name. Other quotes keep the still picture for now.
+- `DeskScene.js` shows a still at once and moves only while on the screen; less motion or saved data gives a play button. `lib/client/deskScene.js` draws smaller and calmer on a slow device.
