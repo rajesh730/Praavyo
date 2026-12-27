@@ -381,10 +381,14 @@ export async function sendPortfolioVerificationEmail({ to, issuerName, ownerName
 }
 
 /**
- * "Forgot password": a new password, and a link to choose another one.
- * Changing it is a suggestion only.
+ * "Forgot password": the sign-in ID with a new password, a button that signs in
+ * by itself, and a link to choose another password (a suggestion only).
  */
-export async function sendNewPasswordEmail({ to, name, password, signInLink, changeLink, hours }) {
+export async function sendNewPasswordEmail({ to, name, signInId, password, signInLink, changeLink, hours }) {
+  const day = Number(hours) || 24;
+  const line = (label, value) => `
+          <p style="margin:0 0 4px;color:#666;font-size:13px;">${label}</p>
+          <p style="margin:0 0 12px;font-family:Consolas,Menlo,monospace;font-size:20px;font-weight:bold;word-break:break-all;">${escapeEmailText(value)}</p>`;
   return deliver({
     to,
     subject: 'Your new Praavyo password',
@@ -392,19 +396,23 @@ export async function sendNewPasswordEmail({ to, name, password, signInLink, cha
       'Your new password',
       `
         <p>Hello ${escapeEmailText(name || '')},</p>
-        <p>Here is a new password for your Praavyo account:</p>
-        <p style="text-align:center;font-family:Consolas,Menlo,monospace;font-size:26px;font-weight:bold;letter-spacing:2px;background-color:#f1f5f9;border-radius:6px;padding:16px;">${escapeEmailText(password)}</p>
+        <p>Press the button to sign in. You do not need to type anything.</p>
         <p style="text-align:center;">
-          <a class="button" href="${escapeEmailText(signInLink)}">Sign in</a>
+          <a class="button" href="${escapeEmailText(signInLink)}">Sign in to Praavyo</a>
         </p>
+        <p>To sign in on another device, use:</p>
+        <div style="background-color:#f1f5f9;border-radius:6px;padding:16px 16px 4px;">
+          ${line('Sign-in ID', signInId || to)}
+          ${line('New password', password)}
+        </div>
         <p>
           We suggest that you change it to one that only you know.
           <a href="${escapeEmailText(changeLink)}">Choose my own password</a>
         </p>
         <p style="color:#666;font-size:13px;">
-          Sign in with it within ${Number(hours) || 24} hours. After that first sign-in it stays your password until you change it.
-          Your old password works until then. If you did not ask for this, ignore this email: nothing changes.
-          Do not share this email with anyone.
+          The button works for ${day} hours. Once you sign in, the new password is yours until you change it,
+          and the old one stops working. If you did not ask for this, ignore this email: nothing changes.
+          Do not forward this email: whoever has it can open your account.
         </p>
       `
     ),

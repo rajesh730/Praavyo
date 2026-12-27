@@ -48,6 +48,7 @@ export function maskEmail(email) {
 
 /**
  * The account a reset request is aimed at, with the email to send to, or null.
+ * `signInId` is what they typed: it signs them in, so the email repeats it.
  * `scope` is "student" (IEMIS number, Praavyo ID or email), "teacher" (email
  * or username), "school" or "organizer" (email).
  * A student's confirmed recovery email comes first, then the email they were
@@ -79,7 +80,7 @@ export async function findRecoveryAccount(scope, identifier) {
     const student = active[0] || matches[0];
     const email = student?.recoveryEmailVerifiedAt && student.recoveryEmail ? student.recoveryEmail : student?.email;
     if (!isValidEmail(email)) return null;
-    return { accountType: "STUDENT", id: student._id, email, name: student.name };
+    return { accountType: "STUDENT", id: student._id, email, name: student.name, signInId: value };
   }
 
   if (scope === "teacher") {
@@ -89,14 +90,14 @@ export async function findRecoveryAccount(scope, identifier) {
       isDeleted: { $ne: true },
     }).select("_id name email").lean();
     if (!teacher?.email || !isValidEmail(teacher.email)) return null;
-    return { accountType: "TEACHER", id: teacher._id, email: teacher.email, name: teacher.name };
+    return { accountType: "TEACHER", id: teacher._id, email: teacher.email, name: teacher.name, signInId: value };
   }
 
   if (scope === "school" || scope === "organizer") {
     const user = await User.findOne({ email: value.toLowerCase(), role: scope === "school" ? "SCHOOL_ADMIN" : "ORGANIZER" })
       .select("_id name email schoolName organizationName").lean();
     if (!user || !isValidEmail(user.email)) return null;
-    return { accountType: scope.toUpperCase(), id: user._id, email: user.email, name: user.schoolName || user.organizationName || user.name };
+    return { accountType: scope.toUpperCase(), id: user._id, email: user.email, name: user.schoolName || user.organizationName || user.name, signInId: value };
   }
 
   return null;
@@ -171,3 +172,9 @@ export async function resetPasswordWithToken(token, password) {
 /** Where each kind of account signs in. */
 export const signInHrefOf = (accountType) =>
   ({ STUDENT: "/student/login", TEACHER: "/login?as=teacher", SCHOOL: "/login?as=school", ORGANIZER: "/login?as=organizer" })[accountType] || "/login";
+
+/** The two buttons of the email. Neither holds the password itself. */
+export const emailedLinks = (origin, token) => ({
+  signInLink: `${origin}/login/email#${token}`,
+  changeLink: `${origin}/reset-password/${token}`,
+});

@@ -485,3 +485,4 @@ Status: documentation only; no application change.
 - A student without a confirmed recovery email gets it at their registered email. Super Admin's button for students without a school sends the same email.
 - Same day: the live site's emails were refused by Zoho ("Sender is not allowed to relay emails"), because the sender was not the mailbox it signs in to. `emailService.js` now always sends as that mailbox. Found through the Fault Report.
 - Same day: a sign-in form no longer disappears when someone is already signed in on the device. It shows who that is, with Continue, above the form; signing in as somebody else signs the first one out.
+- Same day: the email shows the sign-in ID with the password, and its "Sign in" button signs in by itself (`/login/email#<key>`, `openEmailedLink`). The link holds a random key, never the ID or password; it ends after 24 hours or when the password changes. Not for blocked accounts or Super Admins.

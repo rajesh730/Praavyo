@@ -4,7 +4,7 @@ jest.mock("@/lib/auth/passwordRecovery", () => ({
   RESET_HOURS: 24,
   findRecoveryAccount: jest.fn(),
   issueNewPassword: jest.fn(async () => ({ password: "kite7river", token: "c".repeat(64) })),
-  signInHrefOf: () => "/student/login",
+  emailedLinks: (origin, token) => ({ signInLink: `${origin}/login/email#${token}`, changeLink: `${origin}/reset-password/${token}` }),
 }));
 jest.mock("@/lib/infrastructure/emailService", () => ({ sendNewPasswordEmail: jest.fn(async () => ({ success: true })) }));
 
@@ -19,7 +19,7 @@ beforeEach(() => jest.clearAllMocks());
 
 describe("forgot password request", () => {
   it("answers the same whether or not an account matched", async () => {
-    findRecoveryAccount.mockResolvedValueOnce({ accountType: "STUDENT", id: "s1", email: "sita@x.org", name: "Sita" });
+    findRecoveryAccount.mockResolvedValueOnce({ accountType: "STUDENT", id: "s1", email: "sita@x.org", name: "Sita", signInId: "1234567890" });
     const found = await (await POST(post({ scope: "student", identifier: "1234567890" }))).json();
     findRecoveryAccount.mockResolvedValueOnce(null);
     const missing = await (await POST(post({ scope: "student", identifier: "0000000000" }))).json();
@@ -27,8 +27,9 @@ describe("forgot password request", () => {
     expect(sendNewPasswordEmail).toHaveBeenCalledTimes(1);
     expect(sendNewPasswordEmail.mock.calls[0][0]).toMatchObject({
       to: "sita@x.org",
+      signInId: "1234567890",
       password: "kite7river",
-      signInLink: expect.stringMatching(/\/student\/login$/),
+      signInLink: expect.stringMatching(/\/login\/email#c{64}$/),
       changeLink: expect.stringMatching(/\/reset-password\/c{64}$/),
     });
   });

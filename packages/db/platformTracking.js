@@ -72,6 +72,7 @@ export function signInMethod(credentials = {}) {
   if (credentials.teacherCard) return "Teacher login card";
   if (credentials.cardToken) return "Guardian login card";
   if (credentials.parentId) return "Parent ID";
+  if (credentials.emailedToken) return "Email button";
   return "Password";
 }
 

@@ -72,7 +72,9 @@ Praavyo keeps identity registration institution-controlled:
 - Students confirm a recovery email in Settings (6-digit code, 15 minutes,
   5 tries). Teachers use the email on their account.
 - `/forgot-password` (students, teachers, schools, organisers) emails a new
-  password, plus a link `/reset-password/<token>` to choose another. Changing it
+  password, plus a link `/reset-password/<token>` to choose another. Its "Sign in"
+  button (`/login/email#<key>`) signs in by itself for 24 hours, until the
+  password is changed. Changing it
   is a suggestion, never forced. The old password works until the new one is
   used at sign-in (`packages/auth/emailedPassword.js`). Both last 24 hours; only
   hashes are stored in `PasswordResetToken` (TTL-cleaned). Never for a Super

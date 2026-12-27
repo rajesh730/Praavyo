@@ -28,7 +28,7 @@ import {
   backfillTeacherMemberships,
   isActiveTeacherMember,
 } from "@pravyo/db/teacherMemberships";
-import { acceptEmailedPassword } from "@pravyo/auth/emailedPassword";
+import { acceptEmailedPassword, openEmailedLink } from "@pravyo/auth/emailedPassword";
 import {
   applyRateLimit,
   checkRateLimit,
@@ -161,6 +161,10 @@ async function studentSessionUser(student, password) {
   if (!isValid) {
     throw new Error("Invalid password");
   }
+  return studentSession(student);
+}
+
+function studentSession(student) {
   return {
     id: student._id.toString(),
     email: student.email || student.username, // Use username if email missing
@@ -174,6 +178,61 @@ async function studentSessionUser(student, password) {
     schoolId: student.school?.toString(),
     calendarPreference: student.calendarPreference || "BS",
     authVersion: student.authVersion || 0,
+  };
+}
+
+/** The session user for a verified school, organiser or Super Admin. */
+function staffSessionUser(user, password) {
+  if (user.status === "PENDING") {
+    throw new Error("Your account is pending approval.");
+  }
+
+  if (user.status === "REJECTED") {
+    throw new Error("Your account has been rejected.");
+  }
+
+  if (user.status === "UNSUBSCRIBED") {
+    throw new Error("Your account is inactive.");
+  }
+
+  if (user.role === "ORGANIZER" && !String(user.phone || "").trim()) {
+    throw new Error("A phone number is required before this organiser account can be used. Contact the Super Admin.");
+  }
+
+  if (user.role === "SCHOOL_ADMIN" && !String(user.schoolPhone || "").trim()) {
+    throw new Error("A school phone number is required before this account can be used. Contact the Super Admin.");
+  }
+
+  if (["STUDENT", "TEACHER"].includes(user.role)) {
+    throw new Error("Your profile is inactive or unavailable.");
+  }
+
+  // Resolve a schoolId for downstream filtering
+  let schoolId = null;
+
+  if (user.role === "SCHOOL_ADMIN") {
+    schoolId = user._id.toString();
+  }
+
+  return {
+    id: user._id.toString(),
+    email: user.email,
+    role: user.role,
+    name:
+      user.role === "SUPER_ADMIN" || user.role === "ORGANIZER"
+        ? user.name || user.organizationName || user.email
+        : user.schoolName || "Admin",
+    schoolName:
+      ["SUPER_ADMIN", "ORGANIZER"].includes(user.role) ? null : user.schoolName || null,
+    organizationName: user.organizationName || null,
+    // Typed the shared starting password, or one Praavyo gave them.
+    mustChangePassword:
+      user.role === "ORGANIZER" &&
+      (Boolean(user.mustChangePassword) || password === STARTING_PASSWORD),
+    status: user.status,
+    schoolId,
+    authVersion: user.authVersion || 0,
+    calendarPreference: user.calendarPreference || "BS",
   };
 }
 
@@ -323,6 +382,15 @@ async function verifyCredentials(credentials) {
     return teacherSessionUser(result.teacher);
   }
 
+  // The "Sign in" button of a "Forgot password" email.
+  if (credentials?.emailedToken) {
+    const { accountType, account } = (await openEmailedLink(credentials.emailedToken)) || {};
+    if (!account) throw new Error("This sign-in button has expired. Sign in with your password, or get a new one.");
+    if (accountType === "STUDENT") return studentSession(account);
+    if (accountType === "TEACHER") return teacherSessionUser(account);
+    return staffSessionUser(account);
+  }
+
   // 1. Try Teacher collection FIRST (Clean Architecture). The account is
   // the person; which schools they may open comes from TeacherMembership.
   const teacher = await Teacher.findOne({
@@ -371,57 +439,7 @@ async function verifyCredentials(credentials) {
       throw new Error("Invalid password");
     }
 
-    if (user.status === "PENDING") {
-      throw new Error("Your account is pending approval.");
-    }
-
-    if (user.status === "REJECTED") {
-      throw new Error("Your account has been rejected.");
-    }
-
-    if (user.status === "UNSUBSCRIBED") {
-      throw new Error("Your account is inactive.");
-    }
-
-    if (user.role === "ORGANIZER" && !String(user.phone || "").trim()) {
-      throw new Error("A phone number is required before this organiser account can be used. Contact the Super Admin.");
-    }
-
-    if (user.role === "SCHOOL_ADMIN" && !String(user.schoolPhone || "").trim()) {
-      throw new Error("A school phone number is required before this account can be used. Contact the Super Admin.");
-    }
-
-    if (["STUDENT", "TEACHER"].includes(user.role)) {
-      throw new Error("Your profile is inactive or unavailable.");
-    }
-
-    // Resolve a schoolId for downstream filtering
-    let schoolId = null;
-
-    if (user.role === "SCHOOL_ADMIN") {
-      schoolId = user._id.toString();
-    }
-
-    return {
-      id: user._id.toString(),
-      email: user.email,
-      role: user.role,
-      name:
-        user.role === "SUPER_ADMIN" || user.role === "ORGANIZER"
-          ? user.name || user.organizationName || user.email
-          : user.schoolName || "Admin",
-      schoolName:
-        ["SUPER_ADMIN", "ORGANIZER"].includes(user.role) ? null : user.schoolName || null,
-      organizationName: user.organizationName || null,
-      // Typed the shared starting password, or one Praavyo gave them.
-      mustChangePassword:
-        user.role === "ORGANIZER" &&
-        (Boolean(user.mustChangePassword) || credentials.password === STARTING_PASSWORD),
-      status: user.status,
-      schoolId,
-      authVersion: user.authVersion || 0,
-      calendarPreference: user.calendarPreference || "BS",
-    };
+    return staffSessionUser(user, credentials.password);
   }
 
   // 3. Try Student collection: IEMIS number first, then the old username.
@@ -447,6 +465,8 @@ export const authOptions = {
         cardToken: { label: "Card token", type: "password" },
         // A scanned Teacher Login Card; see teacherCardToken.js.
         teacherCard: { label: "Teacher card", type: "password" },
+        // The button of a "Forgot password" email; see emailedPassword.js.
+        emailedToken: { label: "Email button", type: "password" },
         language: { label: "Language", type: "text" },
         deviceMode: { label: "Device mode", type: "text" },
       },

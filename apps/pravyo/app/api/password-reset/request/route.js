@@ -1,7 +1,7 @@
 import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import { applyRateLimit } from "@pravyo/auth/rateLimit";
-import { RESET_HOURS, findRecoveryAccount, issueNewPassword, signInHrefOf } from "@/lib/auth/passwordRecovery";
+import { RESET_HOURS, findRecoveryAccount, emailedLinks, issueNewPassword } from "@/lib/auth/passwordRecovery";
 import { sendNewPasswordEmail } from "@/lib/infrastructure/emailService";
 import { printableOrigin, CANONICAL_SITE_URL } from "@/lib/public/siteUrl";
 
@@ -40,9 +40,9 @@ export const POST = defineRoute({ roles: null, errorMessage: "Could not send the
     const sent = await sendNewPasswordEmail({
       to: account.email,
       name: account.name,
+      signInId: account.signInId,
       password,
-      signInLink: `${origin}${signInHrefOf(account.accountType)}`,
-      changeLink: `${origin}/reset-password/${token}`,
+      ...emailedLinks(origin, token),
       hours: RESET_HOURS,
     });
     if (!sent?.success) console.error("[password-reset] email failed:", sent?.error);

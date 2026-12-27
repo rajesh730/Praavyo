@@ -14,7 +14,7 @@ import StudentConnection from "@pravyo/db/models/StudentConnection";
 import { actorFrom, recordActivity } from "@pravyo/db/platformTracking";
 import { APIError } from "@/lib/infrastructure/apiResponse";
 import { applyRateLimit } from "@pravyo/auth/rateLimit";
-import { RESET_HOURS, issueNewPassword, signInHrefOf } from "@/lib/auth/passwordRecovery";
+import { RESET_HOURS, emailedLinks, issueNewPassword } from "@/lib/auth/passwordRecovery";
 import { sendNewPasswordEmail } from "@/lib/infrastructure/emailService";
 import { printableOrigin, CANONICAL_SITE_URL } from "@/lib/public/siteUrl";
 import { ACTIVE_PARTICIPATION_REQUEST_STATUSES } from "@/lib/events/participationPresentation";
@@ -216,9 +216,9 @@ export async function actOnIndependentStudent({ id, body, session, request }) {
     const sent = await sendNewPasswordEmail({
       to: student.email,
       name: student.name,
+      signInId: student.email,
       password,
-      signInLink: `${origin}${signInHrefOf("STUDENT")}`,
-      changeLink: `${origin}/reset-password/${token}`,
+      ...emailedLinks(origin, token),
       hours: RESET_HOURS,
     });
     if (!sent?.success) throw new APIError("The email could not be sent. Try again later.", 502, "EMAIL_FAILED");

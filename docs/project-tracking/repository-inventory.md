@@ -11,11 +11,11 @@ This inventory reads directory/file names only. It does not load environment fil
 | Maintained area | File paths |
 | --- | ---: |
 | App API routes | 358 |
-| App components | 351 |
+| App components | 352 |
 | App helpers | 280 |
 | App layouts | 10 |
 | App models and compatibility exports | 43 |
-| App pages | 160 |
+| App pages | 161 |
 | App route support and styles | 44 |
 | Application configuration and other maintained files | 16 |
 | CI configuration | 2 |
@@ -25,9 +25,9 @@ This inventory reads directory/file names only. It does not load environment fil
 | Public assets | 114 |
 | Repository controls | 8 |
 | Scripts and operational tools | 36 |
-| Tests and test support | 306 |
+| Tests and test support | 307 |
 | Workspace implementations and assets | 213 |
-| **Total** | **2055** |
+| **Total** | **2058** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -400,7 +400,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App components
 
-<details><summary>Show 351 paths</summary>
+<details><summary>Show 352 paths</summary>
 
 - [apps/pravyo/components/admin/AccountManager.js](../../apps/pravyo/components/admin/AccountManager.js)
 - [apps/pravyo/components/admin/AddedTalentRow.js](../../apps/pravyo/components/admin/AddedTalentRow.js)
@@ -435,6 +435,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/components/auth/AuthShell.js](../../apps/pravyo/components/auth/AuthShell.js)
 - [apps/pravyo/components/auth/ChoiceList.js](../../apps/pravyo/components/auth/ChoiceList.js)
 - [apps/pravyo/components/auth/CredentialsModal.js](../../apps/pravyo/components/auth/CredentialsModal.js)
+- [apps/pravyo/components/auth/EmailSignIn.js](../../apps/pravyo/components/auth/EmailSignIn.js)
 - [apps/pravyo/components/auth/ForgotPasswordForm.js](../../apps/pravyo/components/auth/ForgotPasswordForm.js)
 - [apps/pravyo/components/auth/ResetPasswordForm.js](../../apps/pravyo/components/auth/ResetPasswordForm.js)
 - [apps/pravyo/components/auth/SchoolRegistrationForm.js](../../apps/pravyo/components/auth/SchoolRegistrationForm.js)
@@ -1112,8 +1113,9 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App pages
 
-<details><summary>Show 160 paths</summary>
+<details><summary>Show 161 paths</summary>
 
+- [apps/pravyo/app/(auth)/login/email/page.js](../../apps/pravyo/app/%28auth%29/login/email/page.js)
 - [apps/pravyo/app/(auth)/login/page.js](../../apps/pravyo/app/%28auth%29/login/page.js)
 - [apps/pravyo/app/(auth)/register/page.js](../../apps/pravyo/app/%28auth%29/register/page.js)
 - [apps/pravyo/app/(auth)/register/school/page.js](../../apps/pravyo/app/%28auth%29/register/school/page.js)
@@ -1676,7 +1678,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Tests and test support
 
-<details><summary>Show 306 paths</summary>
+<details><summary>Show 307 paths</summary>
 
 - [apps/pravyo/tests/api/academic-year-promote.route.test.js](../../apps/pravyo/tests/api/academic-year-promote.route.test.js)
 - [apps/pravyo/tests/api/added-by-school-emails.route.test.js](../../apps/pravyo/tests/api/added-by-school-emails.route.test.js)
@@ -1799,6 +1801,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/tests/lib/devicePush.test.js](../../apps/pravyo/tests/lib/devicePush.test.js)
 - [apps/pravyo/tests/lib/dialogs.test.js](../../apps/pravyo/tests/lib/dialogs.test.js)
 - [apps/pravyo/tests/lib/emailSender.test.js](../../apps/pravyo/tests/lib/emailSender.test.js)
+- [apps/pravyo/tests/lib/emailSignInButton.test.js](../../apps/pravyo/tests/lib/emailSignInButton.test.js)
 - [apps/pravyo/tests/lib/eventCapacityLock.test.js](../../apps/pravyo/tests/lib/eventCapacityLock.test.js)
 - [apps/pravyo/tests/lib/eventCards.test.js](../../apps/pravyo/tests/lib/eventCards.test.js)
 - [apps/pravyo/tests/lib/eventCatalog.test.js](../../apps/pravyo/tests/lib/eventCatalog.test.js)
