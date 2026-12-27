@@ -261,11 +261,15 @@ html.pdf-root { font-size: 16px !important; transition: none !important; }
   .cas-book-actions { display: none; }
   .cas-book-table tr, .cas-a4 tr { break-inside: avoid; }
   .no-print { display: none !important; }
-  /* One certificate is one full A4 page, whatever the screen it is printed from.
-     CertificateViewport takes the page margin away; 1122px is A4 without the half
-     pixel that would start a second page. Colours print even when the browser's
-     "Background graphics" is off. */
-  .certificate-viewport { width: 794px !important; max-width: none !important; height: 1122px !important; margin: 0 !important; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .certificate-viewport-inner { transform: none !important; }
+  /* One certificate is one page. Many printers keep a strip of the paper free,
+     so the sheet shrinks to the space there really is (100vw x 100vh), and
+     `contain` keeps it in one piece: a page break inside it moved the dates onto
+     the blue band. Colours print even when "Background graphics" is off. */
+  .certificate-viewport { width: 794px !important; max-width: none !important; height: 1122px !important; margin: 0 !important; contain: strict; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .certificate-viewport-inner { left: 50% !important; transform: translateX(-50%) scale(var(--certificate-fit, 1)) !important; transform-origin: top center !important; }
+  /* tan(atan2()) turns two lengths into a plain number for scale(). */
+  @supports (scale: tan(atan2(1vh, 1px))) {
+    .certificate-viewport { width: 100vw !important; height: calc(100vh - 1px) !important; --certificate-fit: min(tan(atan2(100vw, 794px)), tan(atan2(100vh - 1px, 1123px))); }
+  }
   .certificate-print-page + .certificate-print-page { break-before: page; }
 }

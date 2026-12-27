@@ -391,6 +391,26 @@ function CertificateLogoMark({ imageUrl, label, fallbackText }) {
   );
 }
 
+// A QR code of solid squares. The library's own drawing is thin lines, which
+// some printers and PDF readers draw too faintly to scan.
+export function QrSquares({ text }) {
+  const { size, data } = QRCode.create(text, { errorCorrectionLevel: "M" }).modules;
+  let squares = "";
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      if (!data[y * size + x]) continue;
+      const from = x;
+      while (x + 1 < size && data[y * size + x + 1]) x += 1;
+      squares += `M${from} ${y}h${x + 1 - from}v1H${from}z`;
+    }
+  }
+  return (
+    <svg viewBox={`0 0 ${size} ${size}`} shapeRendering="crispEdges" aria-hidden="true" className="h-full w-full">
+      <path d={squares} fill={INK} />
+    </svg>
+  );
+}
+
 function MetaItem({ label, value }) {
   return (
     <div className="px-2 text-center">
@@ -409,7 +429,7 @@ function MetaItem({ label, value }) {
 // Server component: renders one complete A4 certificate. `achievement` must be
 // populated (student, captainStudent, school, event) with `schoolProfile`
 // attached, exactly like app/certificates/[id]/page.js prepares it.
-export default async function CertificateSheet({ achievement }) {
+export default function CertificateSheet({ achievement }) {
   // A performance-program certificate (Dashain Program, …) has no event: it
   // is always a school certificate for one performance.
   const program = achievement.program || null;
@@ -516,18 +536,9 @@ export default async function CertificateSheet({ achievement }) {
       : placementUpper;
 
   // QR straight to the verify page — a printed copy stays self-verifying.
-  let verifyQrSvg = "";
-  if (achievement.certificateCode) {
-    verifyQrSvg = await QRCode.toString(
-      `${SITE_URL}/verify?code=${encodeURIComponent(achievement.certificateCode)}`,
-      {
-        type: "svg",
-        margin: 0,
-        errorCorrectionLevel: "M",
-        color: { dark: INK, light: "#0000" },
-      }
-    );
-  }
+  const verifyUrl = achievement.certificateCode
+    ? `${SITE_URL}/verify?code=${encodeURIComponent(achievement.certificateCode)}`
+    : "";
 
   return (
     <section
@@ -701,12 +712,10 @@ export default async function CertificateSheet({ achievement }) {
 
       {/* verify strip — sits on the solid navy bottom band */}
       <div className="absolute inset-x-0 bottom-0 z-10 flex h-[10%] items-center justify-start gap-3 pl-[11%] pr-[12%]">
-        {verifyQrSvg && (
-          <span
-            aria-hidden="true"
-            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-md bg-white p-1.5 shadow-sm [&>svg]:h-full [&>svg]:w-full"
-            dangerouslySetInnerHTML={{ __html: verifyQrSvg }}
-          />
+        {verifyUrl && (
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-md bg-white p-1.5 shadow-sm">
+            <QrSquares text={verifyUrl} />
+          </span>
         )}
         <div className="text-left text-[10px] font-bold uppercase tracking-[0.14em]">
           <p className="!text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.35)]">

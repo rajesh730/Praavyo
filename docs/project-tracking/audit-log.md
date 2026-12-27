@@ -513,3 +513,10 @@ Status: documentation only; no application change.
 - Every role gets it on the first screen after signing in, when alerts are not on for the device (`components/notifications/AlertsPopup.js`). It replaces the one-line banner that showed only on Home. Parents read it in their own language.
 - "Not now" hides it until the next sign-in or until Praavyo is opened again. It never shows when alerts are on, were turned off in Settings, cannot work in the browser, or on a shared family phone.
 - Super Admin was missing from the roles whose devices are registered outside Settings; it is included now.
+
+## T-050: a certificate always prints on one page (2026-12-27)
+
+- Cause: the sheet was fixed at the full height of A4. A printer that keeps a strip of the paper free (Microsoft Print to PDF, most real printers) pushed the bottom onto a second page and the dates onto the blue band. T-009 was checked only on paper without such a strip.
+- The sheet now shrinks to the space the printer gives and is printed in one piece (`cas.css`), for every certificate and for many at once.
+- The QR code is drawn as solid squares; some programs drew the library's thin lines too faintly to scan.
+- Checked with sample data: computer, phone, a 4.6 mm strip, three at once, inside the dashboard window with real Chrome, and the download. The QR code was read from print and download. Not checked: a real printer, iPhone.
