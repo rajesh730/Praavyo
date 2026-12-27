@@ -9,10 +9,11 @@ import LoadingState from "@/components/ui/LoadingState";
 import { IssueCard } from "@/components/writing/MagazineIssue";
 import useStudentReadingSurface from "@/lib/client/useStudentReadingSurface";
 
-export default function StudentMagazineLibrary() {
+/** `independent`: no school, so the magazines schools show to everyone, and no badge to clear. */
+export default function StudentMagazineLibrary({ independent = false }) {
   const { data, loading, error } = useStudentReadingSurface({
     endpoint: "/api/student/magazine",
-    surface: "student.schoolMagazine",
+    surface: independent ? null : "student.schoolMagazine",
   });
   const issues = useMemo(() => data?.issues || [], [data]);
   const months = useMemo(() => [...new Set(issues.map((issue) => issue.monthLabel).filter(Boolean))], [issues]);

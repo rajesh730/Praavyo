@@ -14,12 +14,16 @@ jest.mock("@/models/MagazineIssue", () => ({
   default: { find: jest.fn(), findOne: jest.fn() },
 }));
 
+jest.mock("@/lib/public/publicWritings", () => ({ ON_THE_WALL: "wall", loadPublicWritings: jest.fn(async () => [{ id: "w1" }]), publicWriting: jest.fn(async () => ({ open: true })) }));
+jest.mock("@/lib/public/publicMagazines", () => ({ loadPublicMagazines: jest.fn(async () => [{ id: "m1" }]) }));
+
 import { getServerSession } from "next-auth";
 import Student from "@/models/Student";
 import MagazineIssue from "@/models/MagazineIssue";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import { GET as getSchoolWall } from "@/app/api/student/school-wall/route";
 import { GET as getMagazine } from "@/app/api/student/magazine/route";
+import { GET as getArticle } from "@/app/api/student/magazine/[id]/route";
 
 function mockStudent() {
   Student.findOne.mockReturnValue({
@@ -43,6 +47,23 @@ describe("student reading surface isolation", () => {
       user: { id: "student-1", role: "STUDENT" },
     });
     mockStudent();
+  });
+
+  it("shows a student without a school only what is public, and no roll number", async () => {
+    Student.findOne.mockReturnValue({ select: () => ({ lean: async () => ({ _id: "student-1", name: "Sita", grade: "Grade 8" }) }) });
+    expect((await (await getSchoolWall()).json()).items).toEqual([{ id: "w1" }]);
+    expect((await (await getMagazine()).json()).issues).toEqual([{ id: "m1" }]);
+    expect(SchoolMagazineArticle.find).not.toHaveBeenCalled();
+
+    MagazineIssue.distinct = jest.fn(async () => ["m1"]);
+    const populate = jest.fn();
+    const none = { populate: (...asked) => { populate(...asked); return none; }, lean: async () => null };
+    SchoolMagazineArticle.findOne = jest.fn(() => none);
+    const id = "65f000000000000000000001";
+    expect((await getArticle(null, { params: Promise.resolve({ id }) })).status).toBe(404);
+    expect(MagazineIssue.distinct).toHaveBeenCalledWith("_id", { status: "PUBLISHED", showOnHome: true });
+    expect(SchoolMagazineArticle.findOne.mock.calls[0][0].$or[0]).toEqual({ $or: [{ open: true }, { isMagazinePublished: true, magazineIssue: { $in: ["m1"] } }] });
+    expect(populate).toHaveBeenCalledWith("authorStudent", "name grade");
   });
 
   it("loads School Wall items only from the student's current school", async () => {

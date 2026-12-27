@@ -42,7 +42,7 @@ export default function MyDetailsCard({ part = "personal" }) {
 
   const change = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
   const edit = () => {
-    setForm({ firstName: details.firstName, lastName: details.lastName, grade: details.grade, parentPhone: details.parentPhone, phone: details.phone, schoolName: details.schoolName });
+    setForm({ firstName: details.firstName, middleName: details.middleName, lastName: details.lastName, grade: details.grade, parentPhone: details.parentPhone, phone: details.phone, schoolName: details.schoolName });
     setError("");
     setEditing(true);
   };

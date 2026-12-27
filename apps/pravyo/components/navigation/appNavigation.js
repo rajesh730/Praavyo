@@ -144,19 +144,18 @@ export const LIFELONG_TEACHER_NAV_LINKS = TEACHER_NAV_LINKS.filter((link) =>
 
 export const STUDENT_NAV_LINKS = [
   {
+    name: "Wall & Magazine", href: "/student/school-wall", icon: FaSchool,
+    tabs: [["Wall", "/student/school-wall"], ["Magazine", "/student/magazine"]],
+  },
+  {
     name: "My Result", href: "/student/learning/cas", icon: FaClipboardCheck,
     // Each result has its own address and keeps the tabs above it.
     tabs: [["Results", "/student/learning/cas"], ["Progress", "/student/learning/progress"]], keepTabs: true,
   },
-  { name: "Home", href: "/student/dashboard", icon: FaHome },
   { name: "Events", href: "/student/events", icon: FaCalendarAlt },
   { name: "Notices", href: "/student/notices", icon: FaBell },
   { name: "My Writing", href: "/student/writing", icon: FaFeatherAlt },
   { name: "My Profile", href: "/student/journey", icon: UserRound },
-  {
-    name: "Wall & Magazine", href: "/student/school-wall", icon: FaSchool,
-    tabs: [["School Wall", "/student/school-wall"], ["Magazine", "/student/magazine"]],
-  },
   { name: "Feedback", href: "/student/feedback", icon: FaCommentDots },
   // Personal info, My school, Security, Notifications.
   { name: "Settings", href: "/student/account", icon: FaCog },
@@ -201,7 +200,7 @@ const NAV_LAYOUT = {
     tabs: [["Approvals"], ["Schools"], ["Platform Events", "Events"], ["Notices"]],
     groups: [
       ["Schools", ["Approvals", "Schools", "Independent Students", "School Spotlight", "Star Students", "Activity & Sign-ins"]],
-      ["Programmes", ["Platform Events", "Talent Organisers", "Notices", "Theme Library"]],
+      ["Programmes", ["Platform Events", "Talent Organisers", "Notices", "Praavyo Desk", "Theme Library"]],
       ["Platform", ["Updates", "Google Search", "Feedback", "Diagnostics", "Settings"]],
     ],
   },
@@ -223,10 +222,10 @@ const NAV_LAYOUT = {
     ],
   },
   STUDENT: {
-    tabs: [["Home"], ["My Result", "Result"], ["My Writing", "Writing"], ["Notices"]],
+    tabs: [["Wall & Magazine", "Wall"], ["My Result", "Result"], ["My Writing", "Writing"], ["Notices"]],
     groups: [
-      ["My work", ["Home", "My Result", "My Writing", "My Profile"]],
-      ["School", ["Notices", "Events", "Wall & Magazine"]],
+      ["My work", ["Wall & Magazine", "My Result", "My Writing", "My Profile"]],
+      ["School", ["Notices", "Events"]],
       ["Help", ["Feedback", "Settings"]],
     ],
   },

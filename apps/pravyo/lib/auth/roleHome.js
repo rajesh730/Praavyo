@@ -2,7 +2,7 @@ const HOME = {
   SUPER_ADMIN: "/admin/dashboard",
   SCHOOL_ADMIN: "/school/dashboard",
   TEACHER: "/teacher/dashboard",
-  STUDENT: "/student/dashboard",
+  STUDENT: "/student/school-wall",
   PARENT: "/parent",
   ORGANIZER: "/organizer/dashboard",
 };

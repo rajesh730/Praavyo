@@ -7,7 +7,7 @@ import { pushUserNotifications } from "@/lib/notifications/devicePush";
 
 // The family follows a transfer in the parent app; the student still gets a
 // note in their own notifications.
-const STUDENT_TRANSFER_HREF = "/student/dashboard";
+const STUDENT_TRANSFER_HREF = "/student/school-wall";
 const PARENT_TRANSFER_HREF = "/parent/transfer";
 const SCHOOL_TRANSFER_HREF = "/school/dashboard?tab=student-transfers";
 

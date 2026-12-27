@@ -3,16 +3,29 @@ import mongoose from "mongoose";
 import { requireApiSession } from "@/lib/auth/authz";
 import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
+import { publicWriting } from "@/lib/public/publicWritings";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
-import "@/models/MagazineIssue";
+import MagazineIssue from "@/models/MagazineIssue";
 import { serializeMagazineIssue } from "@/lib/writing/magazineIssues";
 import { serializeAuthoredEra } from "@/lib/writing/writingProvenance";
-import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
 
 function buildStudentLookup(session) {
   return {
-    ...buildStudentLookupForSession(session),
+    ...buildEventStudentLookupForSession(session),
   };
+}
+
+const ON_SCHOOL_SCREENS = [
+  { isMagazinePublished: true },
+  { status: { $in: ["SUBMITTED", "APPROVED"] }, showOnSchoolWall: { $ne: false } },
+];
+
+/** What this student may read of others: their school's wall and magazine, or without a school what is public. */
+async function readable(student) {
+  if (student.school) return { school: student.school, $or: ON_SCHOOL_SCREENS };
+  const openIssues = await MagazineIssue.distinct("_id", { status: "PUBLISHED", showOnHome: true });
+  return { $or: [await publicWriting(), { isMagazinePublished: true, magazineIssue: { $in: openIssues } }] };
 }
 
 function serializeArticle(article) {
@@ -30,6 +43,7 @@ function serializeArticle(article) {
           id: String(article.authorStudent._id),
           name: article.authorStudent.name,
           grade: article.authorStudent.grade,
+          // Only read for a classmate: a roll number is never shown to another school.
           rollNumber: article.authorStudent.rollNumber,
         }
       : null,
@@ -66,6 +80,7 @@ export async function GET(_request, props) {
       );
     }
 
+    const others = await readable(student);
     // What the student's school shares, or the student's OWN published
     // writing from any school (My Journey lists writing from earlier schools,
     // and signed-in students read it here, not on the public site).
@@ -73,23 +88,14 @@ export async function GET(_request, props) {
       _id: params.id,
       isDeleted: { $ne: true },
       $or: [
-        {
-          school: student.school,
-          $or: [
-            { isMagazinePublished: true },
-            {
-              status: { $in: ["SUBMITTED", "APPROVED"] },
-              showOnSchoolWall: { $ne: false },
-            },
-          ],
-        },
+        others,
         {
           authorStudent: student._id,
           $or: [{ isPublished: true }, { status: "APPROVED" }, { isMagazinePublished: true }],
         },
       ],
     })
-      .populate("authorStudent", "name grade rollNumber")
+      .populate("authorStudent", student.school ? "name grade rollNumber" : "name grade")
       .populate("magazineIssue")
       .lean();
 
@@ -102,17 +108,10 @@ export async function GET(_request, props) {
 
     const relatedArticles = await SchoolMagazineArticle.find({
       _id: { $ne: article._id },
-      school: student.school,
-      $or: [
-        { isMagazinePublished: true },
-        {
-          status: { $in: ["SUBMITTED", "APPROVED"] },
-          showOnSchoolWall: { $ne: false },
-        },
-      ],
+      ...others,
       isDeleted: { $ne: true },
     })
-      .populate("authorStudent", "name grade rollNumber")
+      .populate("authorStudent", student.school ? "name grade rollNumber" : "name grade")
       .populate("magazineIssue")
       .sort({ publishedAt: -1, updatedAt: -1 })
       .limit(3)

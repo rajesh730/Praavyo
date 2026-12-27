@@ -3,6 +3,7 @@
 import { useCallback, useEffect } from "react";
 import StudentEventsManager from "@/components/events/StudentEventsManager";
 import StudentPrograms from "@/components/programs/StudentPrograms";
+import MyTrainings from "@/components/trainings/MyTrainings";
 import PageHeader from "@/components/ui/PageHeader";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
@@ -61,6 +62,8 @@ export default function StudentEventWorkspace({ independent = false }) {
   return (
     <div className="space-y-4 text-ink">
         <PageHeader title="Events" />
+
+        <MyTrainings />
 
         {!independent && <StudentPrograms />}
 

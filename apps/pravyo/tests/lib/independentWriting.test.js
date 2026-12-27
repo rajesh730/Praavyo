@@ -84,7 +84,7 @@ it("shows pictures in public only while the student's profile is public", async 
   expect(Student.exists.mock.calls[0][0]["publicProfile.visibility"]).toBe("PUBLIC");
 });
 
-it("opens writing without a school, but no school screen", () => {
-  expect(isOpenWithoutSchool("/student/writing")).toBe(true);
-  for (const path of ["/student/school-wall", "/student/learning/cas", "/student/writing-other"]) expect(isOpenWithoutSchool(path)).toBe(false);
+it("opens writing and the walls without a school, but no school screen", () => {
+  for (const path of ["/student/writing", "/student/school-wall/w1", "/student/magazine"]) expect(isOpenWithoutSchool(path)).toBe(true);
+  for (const path of ["/student/feedback", "/student/learning/cas", "/student/writing-other"]) expect(isOpenWithoutSchool(path)).toBe(false);
 });

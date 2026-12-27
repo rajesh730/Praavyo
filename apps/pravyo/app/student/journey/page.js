@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth/authOptions";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import AlertBanner from "@/components/ui/AlertBanner";
 import StudentProfileOverview from "@/components/student/StudentProfileOverview";
+import StudentTodo from "@/components/student/StudentTodo";
 
 export const metadata = { title: "My Profile" };
 
@@ -21,6 +22,7 @@ export default async function StudentProfilePage({ searchParams }) {
         {session.user.lifelong && (
           <AlertBanner type="info" className="mb-4" message="Your school years here are complete. Add a recovery email in Settings → Security so you can always sign in." />
         )}
+        {session.user.independent && <div className="mb-5"><StudentTodo /></div>}
         <StudentProfileOverview />
       </div>
     </DashboardLayout>

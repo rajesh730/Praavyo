@@ -34,18 +34,20 @@ export const parentPhoneOf = (student) =>
 /** Name, grade, phones and school name: shared by sign-up and "My details". */
 export function parseStudentDetails(body) {
   const firstName = text(body?.firstName);
+  const middleName = text(body?.middleName);
   const lastName = text(body?.lastName);
   const grade = selfSignupGrade(text(body?.grade));
   const phone = text(body?.phone);
   const parentPhone = text(body?.parentPhone);
   const schoolName = text(body?.schoolName);
   if (!firstName || firstName.length > 60) return { error: "Enter your first name" };
+  if (middleName.length > 60) return { error: "Enter a shorter middle name" };
   if (!lastName || lastName.length > 60) return { error: "Enter your last name" };
   if (!grade) return { error: "Choose your grade from the list" };
-  if (!PHONE.test(parentPhone)) return { error: "Enter your parent's phone number" };
+  if (parentPhone && !PHONE.test(parentPhone)) return { error: "Enter a valid phone number for your parent, or leave it empty" };
   if (phone && !PHONE.test(phone)) return { error: "Enter a valid phone number, or leave it empty" };
   if (schoolName.length > 160) return { error: "Enter a shorter school name" };
-  return { value: { firstName, lastName, name: `${firstName} ${lastName}`, grade, phone, parentPhone, schoolName } };
+  return { value: { firstName, middleName, lastName, name: [firstName, middleName, lastName].filter(Boolean).join(" "), grade, phone, parentPhone, schoolName } };
 }
 
 export function parseSelfSignup(body) {
@@ -92,11 +94,12 @@ export async function createIndependentStudent(value) {
     username: platformStudentId.toLowerCase(),
     password,
     firstName: value.firstName,
+    middleName: value.middleName || undefined,
     lastName: value.lastName,
     name: value.name,
     email: value.email,
     phone: value.phone || undefined,
-    parentContactNumber: value.parentPhone,
+    parentContactNumber: value.parentPhone || undefined,
     grade: value.grade,
     gradeYearStart: currentSchoolYearStart(),
     claimedSchool,
@@ -107,6 +110,7 @@ export async function createIndependentStudent(value) {
 export function serializeStudentDetails(student) {
   return {
     firstName: student.firstName || "",
+    middleName: student.middleName || "",
     lastName: student.lastName || "",
     name: student.name || "",
     email: student.email || "",

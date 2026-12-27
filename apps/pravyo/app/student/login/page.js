@@ -49,7 +49,7 @@ export default function StudentLogin() {
       if (result?.error) {
         setError(result.error);
       } else {
-        window.location.assign("/student/dashboard");
+        window.location.assign("/student/school-wall");
       }
     } catch {
       setError("An unexpected error occurred. Please try again.");

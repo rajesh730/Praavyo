@@ -8,7 +8,7 @@ const DASHBOARD_BY_ROLE = {
     SUPER_ADMIN: '/admin/dashboard',
     SCHOOL_ADMIN: '/school/dashboard',
     TEACHER: '/teacher/dashboard',
-    STUDENT: '/student/dashboard',
+    STUDENT: '/student/school-wall',
     PARENT: '/parent',
     ORGANIZER: '/organizer/dashboard',
 };
@@ -139,8 +139,8 @@ export default withAuth(
         if (inArea(pathname, '/school')) {
             if (token?.role !== 'SCHOOL_ADMIN' && token?.role !== 'TEACHER') {
                 if (token?.role === 'SUPER_ADMIN') return NextResponse.redirect(new URL('/admin/dashboard', req.url));
-                // If Student tries to access school/teacher admin area, redirect to student dashboard
-                if (token?.role === 'STUDENT') return NextResponse.redirect(new URL('/student/dashboard', req.url));
+                // If Student tries to access school/teacher admin area, send them to their own first screen
+                if (token?.role === 'STUDENT') return NextResponse.redirect(new URL('/student/school-wall', req.url));
                 return NextResponse.redirect(new URL('/login', req.url));
             }
             if (token?.role === 'SCHOOL_ADMIN' && token?.status === 'UNSUBSCRIBED' && !inArea(pathname, '/school/suspended')) {

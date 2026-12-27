@@ -11,7 +11,7 @@ import Button from "@/components/ui/Button";
 import Input, { PasswordInput } from "@/components/ui/Input";
 import { EMPTY_DETAILS, NameAndGradeFields, OptionalFields } from "@/components/student/StudentDetailsFields";
 
-/** A student joins Praavyo without a school, then goes straight to Home. */
+/** A student joins Praavyo without a school, then goes straight to the Wall. */
 export default function StudentSignUpForm() {
   const [form, setForm] = useState({ ...EMPTY_DETAILS, email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
@@ -33,7 +33,7 @@ export default function StudentSignUpForm() {
       const payload = await readJson(response);
       if (!response.ok) throw new Error(payload.message || "Your account could not be created. Try again.");
       const result = await signIn("credentials", { email: form.email.trim(), password: form.password, loginScope: "student", redirect: false });
-      window.location.assign(result?.error ? "/student/login" : "/student/dashboard");
+      window.location.assign(result?.error ? "/student/login" : "/student/school-wall");
     } catch (reason) {
       setError(reason.message);
       setBusy(false);

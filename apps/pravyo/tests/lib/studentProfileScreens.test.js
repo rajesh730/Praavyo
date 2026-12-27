@@ -33,9 +33,7 @@ import ConnectSchoolPage from "@/app/student/connect-school/page";
 import MyDetailsCard from "@/components/student/MyDetailsCard";
 import StudentProfileOverview from "@/components/student/StudentProfileOverview";
 import StudentRecords from "@/components/student/StudentRecords";
-import TodayPanel from "@/components/dashboard/TodayPanel";
 import StudentTodo from "@/components/student/StudentTodo";
-import StudentHighlight, { nextEvent } from "@/components/student/StudentHighlight";
 import StudentWritingWorkspace, { writingTab } from "@/components/student/StudentWritingWorkspace";
 import MyPortfolio, { portfolioFields, SharePortfolio } from "@/components/portfolio/MyPortfolio";
 import StudentPublicProfileCard from "@/components/student/StudentPublicProfileCard";
@@ -119,9 +117,6 @@ describe("My Profile", () => {
     const html = draw(<StudentProfileOverview />, profile({ history: none }));
     expect(html).not.toMatch(/Talent Discovery|My schools/);
     expect(html).toContain("Portfolio");
-    const quick = renderToStaticMarkup(<TodayPanel role="STUDENT" hasSchool={false} />);
-    expect(quick).not.toContain("My result");
-    expect(quick).toContain("/student/journey/portfolio");
     await expect(section("talent")).rejects.toThrow("redirect /student/connect-school");
   });
 
@@ -182,7 +177,7 @@ it("writes a school year in the calendar of its dates", () => {
   expect(draw(<StudentRecords kind="schools" />, history)).toMatch(/2025\s· Since April 2025/);
 });
 
-it("lists on Home only what is still to do", () => {
+it("lists only what is still to do", () => {
   const html = draw(<StudentTodo />, { emailConfirmed: true, gradeNeedsConfirmation: true });
   expect(html).toContain("Confirm your grade");
   expect(html).toContain("Add your parent&#x27;s phone number");
@@ -218,28 +213,6 @@ describe("Writing", () => {
   });
 });
 
-describe("Home highlight", () => {
-  const now = new Date("2026-12-23T10:00:00Z").getTime();
-  it("picks the nearest event the student has joined", () => {
-    const events = [
-      { _id: "old", date: "2026-12-01", participationStatus: "ENROLLED" },
-      { _id: "far", date: "2027-02-01", participationStatus: "ENROLLED" },
-      { _id: "near", date: "2027-01-01", participationStatus: "APPROVED" },
-      { _id: "notJoined", date: "2026-12-24", participationStatus: null },
-      { _id: "cancelled", date: "2026-12-24", participationStatus: "ENROLLED", lifecycleStatus: "CANCELLED" },
-    ];
-    expect(nextEvent(events, now)._id).toBe("near");
-    expect(nextEvent([], now)).toBeNull();
-  });
-
-  it("shows nothing when there is nothing to show", () => {
-    expect(draw(<StudentHighlight />, { certificate: null, event: null })).toBe("");
-    const html = draw(<StudentHighlight />, { certificate: { placement: "WINNER", certificateUrl: "/certificates/c1", title: "Spelling Bee" }, isNew: true, event: null });
-    expect(html).toContain("Congratulations!");
-    expect(html).toContain("/student/journey/certificates");
-  });
-});
-
 it("asks only what each kind of portfolio entry needs, and never hides what is filled in", () => {
   expect(portfolioFields({ kind: "SKILL" }).shows("startDate")).toBe(false);
   expect(portfolioFields({ kind: "PROJECT" }).shows("skills")).toBe(true);
@@ -251,7 +224,7 @@ it("keeps School Wall and Magazine under one menu item", () => {
   const item = STUDENT_NAV_LINKS.find((link) => link.name === "Wall & Magazine");
   expect(isNavLinkActive(item, "/student/magazine/issues/1", "")).toBe(true);
   expect(isNavLinkActive(item, "/student/events", "")).toBe(false);
-  expect(STUDENT_NAV_LINKS).toHaveLength(9);
+  expect(STUDENT_NAV_LINKS).toHaveLength(8);
   expect(groupNavLinks("STUDENT", STUDENT_NAV_LINKS).some((group) => group.title === "Other")).toBe(false);
 });
 

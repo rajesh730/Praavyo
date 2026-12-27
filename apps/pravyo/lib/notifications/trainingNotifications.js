@@ -30,7 +30,7 @@ import { isOrganizerTraining, ORGANIZER_FIELDS, trainingHost } from "@/lib/train
  */
 const ACTIVE_SCHOOL_STATUSES = ["APPROVED", "SUBSCRIBED"];
 export const SCHOOL_TRAININGS_HREF = "/school/dashboard?tab=platform-events&section=trainings";
-const STUDENT_HREF = "/student/dashboard";
+const STUDENT_HREF = "/student/events";
 const TEACHER_HREF = "/teacher/dashboard";
 const PARENT_CHILD_HREF = "/parent/child";
 const PARENT_CERTIFICATES_HREF = "/parent/child?tab=certificates";

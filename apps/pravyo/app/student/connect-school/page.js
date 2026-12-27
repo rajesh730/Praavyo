@@ -19,7 +19,7 @@ export default async function ConnectSchoolPage({ searchParams }) {
   // Only a screen from the student's own menu, never an address from the URL.
   const asked = String((await searchParams)?.for || "");
   const screen = STUDENT_NAV_LINKS.find((link) => linkHrefs(link).includes(asked));
-  if (!session.user.independent) redirect(screen?.href || "/student/dashboard");
+  if (!session.user.independent) redirect(screen?.href || "/student/school-wall");
   // The code itself has one place: Settings → My school.
   if (!screen) redirect(settingsTab("school"));
 

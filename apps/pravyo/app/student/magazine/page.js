@@ -24,7 +24,7 @@ export default async function StudentMagazinePage() {
     <DashboardLayout>
       <div className="max-w-7xl mx-auto">
         <h1 className="sr-only">School Magazine</h1>
-        <StudentMagazineLibrary />
+        <StudentMagazineLibrary independent={Boolean(session.user.independent)} />
       </div>
     </DashboardLayout>
   );

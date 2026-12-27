@@ -381,7 +381,19 @@ Status: verified locally with tests and sample data; not committed, deployed or 
 Status: verified locally with tests and sample data; not committed or deployed.
 
 - One post a day by "Praavyo Desk" on the home page and on every student's Home (`components/desk/DeskCard.js`), in English with Nepali one tap away. A riddle's answer comes out the next day. "Write yours" opens a new piece with the title and the task (`/student/writing/new?desk=<id>`); a visitor goes to the student sign-in.
+- Since 2026-12-27 it also stands on top of the student's School Wall.
 - Super Admin > Praavyo Desk (`/admin/dashboard?tab=desk`): on/off, coming and shown posts, add, edit, move, delete. `POST /api/admin/desk` takes one change at a time.
 - One `Desk` document holds the switch and all posts, written only by `lib/admin/desk.js`. Days are Nepal days, set by `lib/desk/deskPlan.js`; reading never writes. While off, posts wait. With no new post, the last one stays three days.
 - `lib/desk/readyPosts.js` is made from `docs/praavyo-desk/posts-*.md` by `node scripts/maintenance/desk-posts.mjs`. Super Admin adds them with one button, each once.
 - Unknown: saving on the live site.
+
+## T-031 - Parent's phone is optional at sign-up - 2026-12-26
+
+- Owner's decision: a student without a school joins with an email; the parent's phone is optional. Joining an event or making the profile public still needs it, and a saved number can be changed but not removed.
+- Same day: an optional middle name at sign-up and in the student's own details, part of the full name. Schools write the full name in one box, so connecting a school clears the separate middle name.
+
+## T-032 - The Wall is the student's first screen - 2026-12-27
+
+- Owner's decision: students have no Home. After sign-in they see Wall & Magazine, with today's Praavyo Desk post on top. It is the first item of the menu and of the phone's bottom bar. `/student/dashboard` only leads there.
+- A student without a school has the same screens, filled with the writing and magazines that everyone may read (the student reading routes, when `student.school` is empty). Roll numbers are left out for them.
+- What Home held: the result is under My Result, trainings are on Events, certificates and (without a school) "Waiting for you" on My Profile. The highlight, star invitation and result cards of Home were removed.

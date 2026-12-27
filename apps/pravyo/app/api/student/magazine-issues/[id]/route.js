@@ -2,16 +2,17 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { requireApiSession } from "@/lib/auth/authz";
 import connectDB from "@/lib/infrastructure/db";
+import { GET as readPublicMagazine } from "@/app/api/public/magazines/[id]/route";
 import Student from "@/models/Student";
 import MagazineIssue from "@/models/MagazineIssue";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import { serializeMagazineIssue } from "@/lib/writing/magazineIssues";
 import { serializeAuthoredEra } from "@/lib/writing/writingProvenance";
-import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
 
 function buildStudentLookup(session) {
   return {
-    ...buildStudentLookupForSession(session),
+    ...buildEventStudentLookupForSession(session),
   };
 }
 
@@ -64,6 +65,8 @@ export async function GET(_request, props) {
         { status: 404 }
       );
     }
+
+    if (!student.school) return readPublicMagazine(_request, props);
 
     const issue = await MagazineIssue.findOne({
       _id: params.id,

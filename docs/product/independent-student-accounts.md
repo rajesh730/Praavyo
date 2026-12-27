@@ -156,8 +156,8 @@ After connecting:
 
 - Private by default. The student makes it public alone; the guardian approval
   first built here was removed (owner, 2026-12-23).
-- A parent's phone is required at sign-up, and before going public or joining
-  an event.
+- A parent's phone is optional at sign-up (owner, 2026-12-26). It is required
+  before going public or joining an event, and once given it is not removed.
 - **Contact parent** on the public page shows that number to signed-in, approved
   organisers and Super Admin only (50 a day each). It is never printed on the
   open page. After a school connects, people contact the school instead.

@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
+import { ON_THE_WALL, loadPublicWritings } from "@/lib/public/publicWritings";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import { requireApiSession } from "@/lib/auth/authz";
 import { serializeAuthoredEra } from "@/lib/writing/writingProvenance";
-import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
 
 function studentLookup(session) {
   return {
-    ...buildStudentLookupForSession(session),
+    ...buildEventStudentLookupForSession(session),
   };
 }
 
@@ -28,6 +29,9 @@ export async function GET() {
         { status: 404 }
       );
     }
+
+    // Without a school: what every school and student shows to everyone.
+    if (!student.school) return NextResponse.json({ items: await loadPublicWritings(ON_THE_WALL, 100) });
 
     const articles = await SchoolMagazineArticle.find({
       school: student.school,

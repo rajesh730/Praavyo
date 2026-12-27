@@ -6,7 +6,6 @@ jest.mock("@/models/User", () => ({ __esModule: true, default: {} }));
 jest.mock("@pravyo/db/platformTracking", () => ({ recordActivity: jest.fn(), actorFrom: jest.fn(() => ({})) }));
 
 import { recordActivity } from "@pravyo/db/platformTracking";
-import StudentStarInvite from "@/components/student/StudentStarInvite";
 import { StarRow } from "@/components/admin/StarStudentsManager";
 import { setHiddenFromStars, starStudentsForAdmin } from "@/lib/admin/starStudents";
 import { chooseStars, loadStarStudents, publicStars } from "@/lib/public/starStudents";
@@ -140,11 +139,4 @@ describe("Super Admin", () => {
     expect(await starStudentsForAdmin()).toEqual({ shown: [], hidden: [{ id: ID, name: "Sita Rai", grade: "Grade 4", schoolName: "Hill" }] });
     expect(words(draw(<StarRow student={{ name: "Sita Rai", label: "New writer", grade: "Grade 4", schoolName: "Hill", title: "Rain" }} button="Hide" />))).toBe("Sita Rai New writer · Grade 4 · Hill Rain Hide");
   });
-});
-
-it("invites each student by the way that works for them", () => {
-  const invite = (props) => draw(<StudentStarInvite {...props} />);
-  expect(words(invite({ independent: false }))).toContain("Your school chooses what everyone can read.");
-  expect(linkTo(invite({ independent: true, profilePublic: false }), "Open my profile")).toBe("/student/journey/manage");
-  expect(linkTo(invite({ independent: true, profilePublic: true }), "Write")).toBe("/student/writing");
 });

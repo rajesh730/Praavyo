@@ -19,6 +19,7 @@ import {
   INDEPENDENT_STUDENT_NAV_LINKS,
   LIFELONG_STUDENT_NAV_LINKS,
   STUDENT_NAV_LINKS,
+  getTabLinks,
 } from "@/components/navigation/appNavigation";
 import { isActiveStudentQuery } from "@/lib/auth/authz";
 import { isTalentProfileDiscoverable } from "@/lib/talent/talentDiscovery";
@@ -89,9 +90,12 @@ describe("what an independent student reaches", () => {
     expect(buildStudentLookupForSession(session).status).toBe("ACTIVE");
   });
 
-  it("hides every screen that needs a school", () => {
+  it("has the Wall first, and hides every screen that needs a school", () => {
     const open = INDEPENDENT_STUDENT_NAV_LINKS.map((link) => link.href);
-    expect(open.sort()).toEqual(["/student/account", "/student/dashboard", "/student/events", "/student/journey", "/student/notices", "/student/writing"]);
+    expect(open[0]).toBe("/student/school-wall");
+    expect(getTabLinks("STUDENT", INDEPENDENT_STUDENT_NAV_LINKS).map(({ tab, name }) => tab || name)).toEqual(["Wall", "Writing", "Notices", "Events"]);
+    expect(getTabLinks("STUDENT", STUDENT_NAV_LINKS).map(({ tab, name }) => tab || name)).toEqual(["Wall", "Result", "Writing", "Notices"]);
+    expect(open.sort()).toEqual(["/student/account", "/student/events", "/student/journey", "/student/notices", "/student/school-wall", "/student/writing"]);
     expect(getRoleNavigationLinks("STUDENT", { independent: true })).toBe(INDEPENDENT_STUDENT_NAV_LINKS);
     expect(getRoleNavigationLinks("STUDENT", { lifelong: true })).toBe(LIFELONG_STUDENT_NAV_LINKS);
     expect(getRoleNavigationLinks("STUDENT", { independent: undefined })).toBe(STUDENT_NAV_LINKS);

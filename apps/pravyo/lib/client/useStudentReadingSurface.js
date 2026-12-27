@@ -6,7 +6,7 @@ import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 
 export default function useStudentReadingSurface({ endpoint, surface }) {
-  const { markSurfaceSeen } = useWorkIndicators();
+  const { markSurfaceSeen } = useWorkIndicators({ enabled: Boolean(surface) });
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");

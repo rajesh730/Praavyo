@@ -20,8 +20,8 @@ export async function GET() {
 }
 
 /**
- * POST: a student joins without a school. Their parent's phone is asked for,
- * because people contact the parent, not the student (owner, 2026-12-23).
+ * POST: a student joins without a school. The email is compulsory; the parent's
+ * phone may wait until they join an event or go public (owner, 2026-12-26).
  * The account reaches only its own records.
  */
 export async function POST(request) {

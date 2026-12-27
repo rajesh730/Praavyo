@@ -6,7 +6,7 @@ import { loadPublicMagazines } from "@/lib/public/publicMagazines";
 import { getPublicOrganisations, takeTurns } from "@/lib/public/publicOrganisations";
 import { getPublicSchools } from "@/lib/public/publicSchools";
 import { publicStars } from "@/lib/public/starStudents";
-import { loadPublicWritings, magazinesFirst, takingTurns } from "@/lib/public/publicWritings";
+import { ON_THE_WALL, loadPublicWritings, magazinesFirst, takingTurns } from "@/lib/public/publicWritings";
 
 const STORIES = 3;
 const FEED = 6;
@@ -15,10 +15,6 @@ const EVENTS = 3;
 const TOP_SCHOOLS = 3;
 const NEW_DAYS = 30;
 const SCHOOLS = 20;
-
-// A student who changed school no longer stands among the news of the old one.
-// Writing without a school is on no school wall, and stands here all the same.
-const ON_THE_WALL = { $and: [{ $or: [{ showOnSchoolWall: true }, { school: null }] }] };
 
 /** The new writing of the first schools stands on top: the reward for their work. */
 function writingsOfTopSchools(schools) {

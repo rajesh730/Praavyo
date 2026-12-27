@@ -1,15 +1,18 @@
 import Input from "@/components/ui/Input";
 import { SELF_SIGNUP_GRADES } from "@pravyo/core/independentStudents";
 
-export const EMPTY_DETAILS = { firstName: "", lastName: "", grade: "", parentPhone: "", phone: "", schoolName: "" };
+export const EMPTY_DETAILS = { firstName: "", middleName: "", lastName: "", grade: "", parentPhone: "", phone: "", schoolName: "" };
 
-/** Name, grade and the parent's phone: the same fields at sign-up and in "My details". */
+/** Name and grade: the same fields at sign-up and in "My details". */
 export function NameAndGradeFields({ form, onChange, disabled }) {
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="First name" name="firstName" value={form.firstName} onChange={onChange} required disabled={disabled} maxLength={60} autoComplete="given-name" />
-        <Input label="Last name" name="lastName" value={form.lastName} onChange={onChange} required disabled={disabled} maxLength={60} autoComplete="family-name" />
+        <Input label="Middle name (optional)" name="middleName" value={form.middleName} onChange={onChange} disabled={disabled} maxLength={60} autoComplete="additional-name" />
+        <div className="sm:col-span-2">
+          <Input label="Last name" name="lastName" value={form.lastName} onChange={onChange} required disabled={disabled} maxLength={60} autoComplete="family-name" />
+        </div>
       </div>
       <div>
         <label htmlFor="grade" className="label">Grade</label>
@@ -18,10 +21,6 @@ export function NameAndGradeFields({ form, onChange, disabled }) {
           {SELF_SIGNUP_GRADES.map((grade) => <option key={grade} value={grade}>{grade}</option>)}
         </select>
       </div>
-      <div>
-        <Input label="Parent's phone number" name="parentPhone" type="tel" value={form.parentPhone} onChange={onChange} required disabled={disabled} maxLength={20} autoComplete="off" aria-describedby="parent-phone-hint" />
-        <p id="parent-phone-hint" className="mt-1 text-xs text-muted">Event organisers call this number, not yours.</p>
-      </div>
     </>
   );
 }
@@ -29,6 +28,10 @@ export function NameAndGradeFields({ form, onChange, disabled }) {
 export function OptionalFields({ form, onChange, disabled }) {
   return (
     <>
+      <div>
+        <Input label="Parent's phone number (optional)" name="parentPhone" type="tel" value={form.parentPhone} onChange={onChange} disabled={disabled} maxLength={20} autoComplete="off" aria-describedby="parent-phone-hint" />
+        <p id="parent-phone-hint" className="mt-1 text-xs text-muted">You need it later to join events or make your profile public.</p>
+      </div>
       <Input label="School name (optional)" name="schoolName" value={form.schoolName} onChange={onChange} disabled={disabled} maxLength={160} autoComplete="organization" />
       <Input label="Your phone number (optional)" name="phone" type="tel" value={form.phone} onChange={onChange} disabled={disabled} maxLength={20} autoComplete="tel" />
     </>

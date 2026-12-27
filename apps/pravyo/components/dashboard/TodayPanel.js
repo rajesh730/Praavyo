@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeftRight, Award, BadgeCheck, Bell, BookOpen, Briefcase, Building2, CalendarDays, CalendarPlus, Camera, CheckCircle2, ChevronRight, ClipboardCheck, Feather, GraduationCap, Inbox, Megaphone, MessageSquareText, Presentation, School, Settings, UserPlus, UserRound, Users } from "lucide-react";
+import { ArrowLeftRight, Award, BadgeCheck, Bell, Building2, CalendarDays, CalendarPlus, Camera, CheckCircle2, ChevronRight, ClipboardCheck, Feather, GraduationCap, Inbox, Megaphone, MessageSquareText, Presentation, School, Settings, UserPlus, UserRound, Users } from "lucide-react";
 import { getRoleNavigationLinks, getTabLinks } from "@/components/navigation/appNavigation";
-import { isOpenWithoutSchool } from "@/lib/navigation/studentAreas";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 
 /** What can be waiting for each role: [indicator, wording, screen, icon]. */
@@ -33,12 +32,6 @@ const WAITING = {
     ["organizer.trainingsReturned", ["training sent back by Praavyo", "trainings sent back by Praavyo"], "/organizer/trainings", Presentation],
     ["organizer.opportunitiesReturned", ["opportunity sent back by Praavyo", "opportunities sent back by Praavyo"], "/organizer/talent-discovery?tab=opportunities", Megaphone],
   ],
-  STUDENT: [
-    ["student.notices", ["new notice", "new notices"], "/student/notices", Bell],
-    ["student.events", ["event for you", "events for you"], "/student/events", CalendarDays],
-    ["student.schoolWall", ["new post on the School Wall", "new posts on the School Wall"], "/student/school-wall", School],
-    ["student.schoolMagazine", ["new magazine", "new magazines"], "/student/magazine", BookOpen],
-  ],
 };
 
 /**
@@ -65,32 +58,21 @@ const SHORTCUTS = {
     ["My profile", "/organizer/profile", Building2],
     ["Settings", "/organizer/settings", Settings],
   ],
-  STUDENT: [
-    ["Events", "/student/events", CalendarDays],
-    ["My profile", "/student/journey", UserRound],
-    ["Certificates", "/student/journey/certificates", Award],
-    ["School Wall", "/student/school-wall", School],
-    ["Portfolio", "/student/journey/portfolio", Briefcase],
-    ["Settings", "/student/account", Settings],
-  ],
 };
 
 /** The four shortcuts of this person's Home, as [label, address, icon]. */
-export function quickLinks(role, hasSchool = true) {
-  const menu = getRoleNavigationLinks(role, { independent: role === "STUDENT" && !hasSchool });
+export function quickLinks(role) {
+  const menu = getRoleNavigationLinks(role);
   const inBar = new Set(getTabLinks(role, menu).map((link) => link.href));
   return (SHORTCUTS[role] || [])
-    .filter(([, href]) => !inBar.has(href) && (hasSchool || isOpenWithoutSchool(href)))
+    .filter(([, href]) => !inBar.has(href))
     .slice(0, 4);
 }
 
-/**
- * The top of a role's home: its shortcuts, then what is waiting.
- * `hasSchool={false}`: a student with no school sees nothing that needs one.
- */
-export default function TodayPanel({ role, hasSchool = true, className = "" }) {
-  const waiting = hasSchool ? WAITING[role] || [] : [];
-  const quick = quickLinks(role, hasSchool);
+/** The top of a role's home: its shortcuts, then what is waiting. A student has no home, but the Wall. */
+export default function TodayPanel({ role, className = "" }) {
+  const waiting = WAITING[role] || [];
+  const quick = quickLinks(role);
   const { getCount, loaded, error, loadIndicators } = useWorkIndicators({ enabled: waiting.length > 0 });
   const rows = waiting.map(([key, words, href, icon]) => ({ key, words, href, Icon: icon, count: getCount(key) })).filter((row) => row.count > 0);
 

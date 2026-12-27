@@ -8,6 +8,10 @@ import "@/models/User";
 
 const FIRST_LINES = 260;
 
+// A student who changed school no longer stands among the news of the old one.
+// Writing without a school is on no school wall, and stands here all the same.
+export const ON_THE_WALL = { $and: [{ $or: [{ showOnSchoolWall: true }, { school: null }] }] };
+
 const APPROVED = { status: "APPROVED", isDeleted: { $ne: true } };
 
 /**

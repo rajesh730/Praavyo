@@ -89,7 +89,7 @@ describe("dashboardLinks — signed-in people never see the public site", () => 
       href: "/school/dashboard?tab=settings&section=admission",
     });
     expect(resolve("/schools/another-school")).toEqual({ action: "navigate", href: "/school/dashboard" });
-    expect(resolve("/schools", "STUDENT")).toEqual({ action: "navigate", href: "/student/dashboard" });
+    expect(resolve("/schools", "STUDENT")).toEqual({ action: "navigate", href: "/student/school-wall" });
   });
 
   it("opens student profiles, writing and magazines inside the role's dashboard", () => {
@@ -111,7 +111,7 @@ describe("dashboardLinks — signed-in people never see the public site", () => 
     expect(resolve("/notices", "STUDENT")).toEqual({ action: "navigate", href: "/student/notices" });
     expect(resolve("/notices", "PARENT")).toEqual({ action: "navigate", href: "/parent/notices" });
     expect(resolve("/search?q=x", "TEACHER")).toEqual({ action: "navigate", href: "/teacher/dashboard" });
-    expect(resolve("/student-voices", "STUDENT")).toEqual({ action: "navigate", href: "/student/dashboard" });
+    expect(resolve("/student-voices", "STUDENT")).toEqual({ action: "navigate", href: "/student/school-wall" });
     expect(resolve("/privacy", "PARENT")).toEqual({ action: "navigate", href: "/parent" });
   });
 

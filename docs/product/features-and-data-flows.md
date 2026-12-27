@@ -380,7 +380,6 @@ uses a subset defined by `STUDENT_QUICK_NAV_LINKS`.
 
 | Feature | User surface | Primary APIs / domain | Main data |
 | --- | --- | --- | --- |
-| Activity overview | `/student/dashboard` | `/api/student/activity-summary` | aggregated events, writing, achievements and notifications |
 | Event discovery and participation | `/student/events`, `/student/events/[id]` | eligible-events, participation status and event participation APIs | `Event`, `ParticipationRequest`, round/result data |
 | Notices and notification center | `/student/notices`, dashboard bell | `/api/student/notifications`, read API | `Notice`, `UserNotification`, read-state fields |
 | Transfer request/status | `/student/transfer` | `/api/student/transfer` | `StudentTransfer` |

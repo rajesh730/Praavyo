@@ -141,7 +141,7 @@ async function inTransaction(work) {
 }
 
 const OFFICIAL_FIELDS = [
-  "firstName", "lastName", "name", "phone", "grade", "section", "rollNumber", "registrationNumber", "iemisNumber",
+  "firstName", "middleName", "lastName", "name", "phone", "grade", "section", "rollNumber", "registrationNumber", "iemisNumber",
   "username", "school", "status", "claimedSchool", "gradeYearStart", "enrollments", "dateOfBirth", "gender", "address",
   "bloodGroup", "guardianRelationship", "parentName", "parentContactNumber", "parentEmail", "parentAlternativeContact",
 ];
@@ -172,6 +172,8 @@ export async function connectAsNewStudent({ student, codeId, schoolId, schoolNam
     row.set({
       ...placement,
       firstName,
+      // The school writes the full name in one box: a middle name is part of `lastName`.
+      middleName: "",
       lastName,
       name: `${firstName} ${lastName}`,
       username,
@@ -328,7 +330,7 @@ async function announce({ studentId, name, schoolId, schoolName, actor, clashEve
       category: "TRANSFER",
       title: `${schoolName || "Your school"} connected your account`,
       message: "You can now see your school's notices, events and results. Your certificates and portfolio are still yours.",
-      href: "/student/dashboard",
+      href: "/student/school-wall",
     }]);
     await pushUserNotifications([alert]);
   } catch (error) {

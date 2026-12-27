@@ -7,6 +7,9 @@ export const CONNECT_SCHOOL_PATH = "/student/connect-school";
 
 const OPEN_WITHOUT_SCHOOL = [
   "/student/dashboard",
+  // Without a school: the writing and magazines that everyone may read.
+  "/student/school-wall",
+  "/student/magazine",
   "/student/events",
   "/student/notices",
   "/student/writing",

@@ -16,8 +16,15 @@ jest.mock("@pravyo/db/models/Desk", () => {
 });
 jest.mock("next-auth/react", () => ({ useSession: () => ({ data: null }) }));
 
+jest.mock("next-auth", () => ({ getServerSession: jest.fn(async () => ({ user: { role: "STUDENT" } })) }));
+jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/components/layout/DashboardLayout", () => ({ __esModule: true, default: ({ children }) => children }));
+jest.mock("@/components/student/SchoolWallFeed", () => ({ __esModule: true, default: () => "the wall" }));
+jest.mock("@/lib/client/useAnswer", () => ({ __esModule: true, default: () => ({ answer: { data: { id: "p1", column: "Know Nepal", title: "Eight giants", en: "Nepal has eight.", ne: "", task: { en: "", ne: "" }, solved: null } } }) }));
+
 import fs from "fs";
 import path from "path";
+import StudentSchoolWallPage from "@/app/student/school-wall/page";
 import { DeskRow, DeskSwitch } from "@/components/admin/DeskManager";
 import DeskCard from "@/components/desk/DeskCard";
 import { changeDesk, deskForAdmin } from "@/lib/admin/desk";
@@ -76,6 +83,14 @@ describe("what readers see", () => {
     expect(words(html)).toBe("Praavyo Desk Riddle Time नेपाली Title b Curious means Write yours Answer to “Title a”: A map");
     expect(linkTo(html, "Write yours")).toBe("/go");
     expect(actions(draw(<DeskCard post={shown} />))).toEqual(["नेपाली"]);
+  });
+});
+
+describe("a signed-in student", () => {
+  it("sees it on the School Wall, above the writing, and can write about it", async () => {
+    const html = draw(await StudentSchoolWallPage());
+    expect(words(html)).toMatch(/^Praavyo Desk Know Nepal Eight giants .*Write yours the wall$/);
+    expect(linkTo(html, "Write yours")).toBe("/student/writing/new?desk=p1");
   });
 });
 

@@ -52,7 +52,7 @@ export async function syncAchievementNotifications({ event, achievements = [] } 
       message: isParticipant
         ? `Your participation certificate for "${eventTitle}" is ready to view, download, and share.`
         : `Congratulations! You earned ${label} in "${eventTitle}". Your verified certificate is ready to view, download, and share.`,
-      href: achievement.certificateUrl || "/student/dashboard",
+      href: achievement.certificateUrl || "/student/journey/certificates",
       metadata: {
         eventId,
         achievementId: String(achievement._id || ""),

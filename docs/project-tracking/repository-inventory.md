@@ -11,7 +11,7 @@ This inventory reads directory/file names only. It does not load environment fil
 | Maintained area | File paths |
 | --- | ---: |
 | App API routes | 355 |
-| App components | 339 |
+| App components | 336 |
 | App helpers | 266 |
 | App layouts | 10 |
 | App models and compatibility exports | 43 |
@@ -27,7 +27,7 @@ This inventory reads directory/file names only. It does not load environment fil
 | Scripts and operational tools | 36 |
 | Tests and test support | 301 |
 | Workspace implementations and assets | 211 |
-| **Total** | **1922** |
+| **Total** | **1919** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -397,7 +397,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App components
 
-<details><summary>Show 339 paths</summary>
+<details><summary>Show 336 paths</summary>
 
 - [apps/pravyo/components/admin/AccountManager.js](../../apps/pravyo/components/admin/AccountManager.js)
 - [apps/pravyo/components/admin/AddedTalentRow.js](../../apps/pravyo/components/admin/AddedTalentRow.js)
@@ -674,7 +674,6 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/components/student/StudentActivityOverview.js](../../apps/pravyo/components/student/StudentActivityOverview.js)
 - [apps/pravyo/components/student/StudentDetailsFields.js](../../apps/pravyo/components/student/StudentDetailsFields.js)
 - [apps/pravyo/components/student/StudentEventWorkspace.js](../../apps/pravyo/components/student/StudentEventWorkspace.js)
-- [apps/pravyo/components/student/StudentHighlight.js](../../apps/pravyo/components/student/StudentHighlight.js)
 - [apps/pravyo/components/student/StudentMagazineArticleReader.js](../../apps/pravyo/components/student/StudentMagazineArticleReader.js)
 - [apps/pravyo/components/student/StudentMagazineIssueReader.js](../../apps/pravyo/components/student/StudentMagazineIssueReader.js)
 - [apps/pravyo/components/student/StudentMagazineLibrary.js](../../apps/pravyo/components/student/StudentMagazineLibrary.js)
@@ -685,9 +684,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/components/student/StudentProfileOverview.js](../../apps/pravyo/components/student/StudentProfileOverview.js)
 - [apps/pravyo/components/student/StudentPublicProfileCard.js](../../apps/pravyo/components/student/StudentPublicProfileCard.js)
 - [apps/pravyo/components/student/StudentRecords.js](../../apps/pravyo/components/student/StudentRecords.js)
-- [apps/pravyo/components/student/StudentResultCard.js](../../apps/pravyo/components/student/StudentResultCard.js)
 - [apps/pravyo/components/student/StudentSignUpForm.js](../../apps/pravyo/components/student/StudentSignUpForm.js)
-- [apps/pravyo/components/student/StudentStarInvite.js](../../apps/pravyo/components/student/StudentStarInvite.js)
 - [apps/pravyo/components/student/StudentTalentDiscoveryCard.js](../../apps/pravyo/components/student/StudentTalentDiscoveryCard.js)
 - [apps/pravyo/components/student/StudentTodo.js](../../apps/pravyo/components/student/StudentTodo.js)
 - [apps/pravyo/components/student/StudentWritingWorkspace.js](../../apps/pravyo/components/student/StudentWritingWorkspace.js)

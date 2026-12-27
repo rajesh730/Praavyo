@@ -1,15 +1,16 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
+import { loadPublicMagazines } from "@/lib/public/publicMagazines";
 import MagazineIssue from "@/models/MagazineIssue";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import { requireApiSession } from "@/lib/auth/authz";
 import { serializeMagazineIssue } from "@/lib/writing/magazineIssues";
-import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
 
 function studentLookup(session) {
   return {
-    ...buildStudentLookupForSession(session),
+    ...buildEventStudentLookupForSession(session),
   };
 }
 
@@ -29,6 +30,8 @@ export async function GET() {
         { status: 404 }
       );
     }
+
+    if (!student.school) return NextResponse.json({ issues: await loadPublicMagazines({}, 60) });
 
     const issues = await MagazineIssue.find({
       school: student.school,
