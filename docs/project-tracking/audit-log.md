@@ -484,3 +484,4 @@ Status: documentation only; no application change.
 - The old password works until the emailed one is used, so nobody can lock another person out (`packages/auth/emailedPassword.js`). It lasts 24 hours, and ends when the password is changed another way.
 - A student without a confirmed recovery email gets it at their registered email. Super Admin's button for students without a school sends the same email.
 - Same day: the live site's emails were refused by Zoho ("Sender is not allowed to relay emails"), because the sender was not the mailbox it signs in to. `emailService.js` now always sends as that mailbox. Found through the Fault Report.
+- Same day: a sign-in form no longer disappears when someone is already signed in on the device. It shows who that is, with Continue, above the form; signing in as somebody else signs the first one out.

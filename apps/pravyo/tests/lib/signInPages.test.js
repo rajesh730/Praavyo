@@ -82,7 +82,11 @@ describe("the student's sign-in", () => {
   it("lets anyone who is already signed in go on to their own pages", () => {
     for (const [role, home] of [["PARENT", "/parent"], ["ORGANIZER", "/organizer/dashboard"], ["TEACHER", "/teacher/dashboard"]]) {
       mockSession = { status: "authenticated", data: { user: { role, name: "Mina" } } };
-      expect(linkTo(draw(<StudentLogin />), "Continue with this account")).toBe(home);
+      // The form stays: a password from an email can still be typed.
+      for (const html of [draw(<StudentLogin />), login({ as: "school" })]) {
+        expect(linkTo(html, "Continue")).toBe(home);
+        expect(html).toMatch(/type="password"/);
+      }
       expect(linkTo(login(), "Continue with this account")).toBe(home);
     }
   });

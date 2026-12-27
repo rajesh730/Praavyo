@@ -54,6 +54,10 @@ describe("organiser sign-in", () => {
     mockEmailed.mockReturnValue({ _id: "r1", passwordHash: bcrypt.hashSync("kite7river", 4), authVersion: 0 });
     User.findOneAndUpdate.mockReturnValue({ select: () => ({ lean: async () => ({ authVersion: 1 }) }) });
     await expect(signIn("kite7river", "forgotten", { mustChangePassword: true })).resolves.toMatchObject({ mustChangePassword: false, authVersion: 1 });
+    expect(bcrypt.compareSync("kite7river", User.findOneAndUpdate.mock.calls[0][1].$set.password)).toBe(true);
+    // From then on the old password is refused.
+    mockEmailed.mockReturnValueOnce(null);
+    await expect(signIn("forgotten", "kite7river")).rejects.toThrow("Invalid password");
     // A Super Admin never gets in this way.
     await expect(signIn("kite7river", "forgotten", { role: "SUPER_ADMIN" })).rejects.toThrow("Invalid password");
   });

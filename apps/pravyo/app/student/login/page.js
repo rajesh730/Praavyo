@@ -5,7 +5,7 @@ import { signIn, useSession } from "next-auth/react";
 import Link from "next/link";
 import { readJson } from "@/lib/client/readJson";
 import useHydrated from "@/lib/client/useHydrated";
-import AlreadySignedIn from "@/components/auth/AlreadySignedIn";
+import { SignedInNow, leaveAccount } from "@/components/auth/AlreadySignedIn";
 import AuthShell from "@/components/auth/AuthShell";
 import Button from "@/components/ui/Button";
 import Input, { PasswordInput } from "@/components/ui/Input";
@@ -37,6 +37,7 @@ export default function StudentLogin() {
     setLoading(true);
 
     try {
+      await leaveAccount(status);
       const result = await signIn("credentials", {
         email: username.trim(),
         password,
@@ -57,8 +58,6 @@ export default function StudentLogin() {
       setLoading(false);
     }
   };
-
-  if (status === "authenticated") return <AlreadySignedIn user={session?.user} />;
 
   return (
     <AuthShell
@@ -84,6 +83,7 @@ export default function StudentLogin() {
         </div>
       }
     >
+      {status === "authenticated" && !loading && <SignedInNow user={session?.user} />}
       {error && (
         <div className="mb-4">
           <AlertBanner type="error" title="Login failed" message={error} />

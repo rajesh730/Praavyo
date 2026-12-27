@@ -7,7 +7,26 @@ import { signOutAndForgetDevice } from "@pravyo/ui/signOutDevice";
 
 const ROLE = { SUPER_ADMIN: "Praavyo admin", SCHOOL_ADMIN: "School", TEACHER: "Teacher", STUDENT: "Student", PARENT: "Parent", ORGANIZER: "Club / organiser" };
 
-/** A sign-in page opened by someone who is signed in on this device. */
+/**
+ * Above a sign-in form, for someone who is signed in on this device. The form
+ * stays, so a password from an email can always be typed.
+ */
+export function SignedInNow({ user = {} }) {
+  return (
+    <div className="mb-4 flex items-center justify-between gap-3 rounded-card bg-surface-2 p-3">
+      <div className="min-w-0 text-sm">
+        <p className="text-muted">Signed in now{ROLE[user.role] ? `: ${ROLE[user.role]}` : ""}</p>
+        <p className="truncate font-semibold text-ink">{user.name || user.email || "Your account"}</p>
+      </div>
+      <ButtonLink size="sm" variant="secondary" href={homeOfRole(user.role)}>Continue</ButtonLink>
+    </div>
+  );
+}
+
+/** Signing in as somebody else: the one before leaves this device first. */
+export const leaveAccount = (status) => (status === "authenticated" ? signOutAndForgetDevice({ redirect: false }) : undefined);
+
+/** /login, before choosing who signs in, opened by someone who is signed in on this device. */
 export default function AlreadySignedIn({ user = {} }) {
   return (
     <AuthShell title="Already signed in">

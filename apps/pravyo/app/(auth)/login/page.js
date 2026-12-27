@@ -5,7 +5,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { signIn, signOut, useSession } from "next-auth/react";
 import Link from "next/link";
-import AlreadySignedIn from "@/components/auth/AlreadySignedIn";
+import AlreadySignedIn, { SignedInNow, leaveAccount } from "@/components/auth/AlreadySignedIn";
 import AuthShell from "@/components/auth/AuthShell";
 import Button from "@/components/ui/Button";
 import Input, { PasswordInput } from "@/components/ui/Input";
@@ -75,6 +75,7 @@ function LoginContent() {
     setLoading(true);
 
     try {
+      await leaveAccount(status);
       const res = await Promise.race([
         signIn("credentials", { ...credentials, redirect: false }),
         new Promise((_, reject) =>
@@ -136,7 +137,7 @@ function LoginContent() {
 
   if (staleSession || alreadyIn) return null;
 
-  if (status === "authenticated") {
+  if (status === "authenticated" && !showStaffForm) {
     return <AlreadySignedIn user={session?.user} />;
   }
 
@@ -200,6 +201,7 @@ function LoginContent() {
         </div>
       }
     >
+      {status === "authenticated" && !loading && <SignedInNow user={session?.user} />}
       {error && (
         <div className="mb-4">
           <AlertBanner type="error" message={error} />
