@@ -38,7 +38,7 @@ import StudentWritingWorkspace, { writingTab } from "@/components/student/Studen
 import MyPortfolio, { portfolioFields, SharePortfolio } from "@/components/portfolio/MyPortfolio";
 import StudentPublicProfileCard from "@/components/student/StudentPublicProfileCard";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
-import { STUDENT_NAV_LINKS, groupNavLinks, isNavLinkActive } from "@/components/navigation/appNavigation";
+import { INDEPENDENT_STUDENT_NAV_LINKS, LIFELONG_STUDENT_NAV_LINKS, STUDENT_NAV_LINKS, groupNavLinks, isNavLinkActive } from "@/components/navigation/appNavigation";
 
 const signIn = (extra = {}) => {
   const session = { user: { id: "u1", role: "STUDENT", name: "Sita Rai", ...extra } };
@@ -224,8 +224,16 @@ it("keeps School Wall and Magazine under one menu item", () => {
   const item = STUDENT_NAV_LINKS.find((link) => link.name === "Wall & Magazine");
   expect(isNavLinkActive(item, "/student/magazine/issues/1", "")).toBe(true);
   expect(isNavLinkActive(item, "/student/events", "")).toBe(false);
-  expect(STUDENT_NAV_LINKS).toHaveLength(8);
+  expect(STUDENT_NAV_LINKS).toHaveLength(9);
   expect(groupNavLinks("STUDENT", STUDENT_NAV_LINKS).some((group) => group.title === "Other")).toBe(false);
+});
+
+it("has Certificates in every student's menu, lit up alone", () => {
+  for (const links of [STUDENT_NAV_LINKS, INDEPENDENT_STUDENT_NAV_LINKS, LIFELONG_STUDENT_NAV_LINKS]) {
+    const lit = (path) => links.filter((link) => isNavLinkActive(link, path, "")).map(({ name }) => name);
+    expect(lit("/student/journey/certificates")).toEqual(["Certificates"]);
+    expect(lit("/student/journey/portfolio")).toEqual(["My Profile"]);
+  }
 });
 
 it("gives a portfolio link only when it would open", () => {

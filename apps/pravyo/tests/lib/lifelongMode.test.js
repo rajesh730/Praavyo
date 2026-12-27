@@ -39,9 +39,9 @@ describe("own-records lookup", () => {
 });
 
 describe("lifelong student navigation", () => {
-  it("shows only journey, results and settings", () => {
+  it("shows only journey, certificates, results and settings", () => {
     expect(LIFELONG_STUDENT_NAV_LINKS.map((link) => link.href).sort()).toEqual(
-      ["/student/account", "/student/journey", "/student/learning/cas"].sort()
+      ["/student/account", "/student/journey", "/student/journey/certificates", "/student/learning/cas"].sort()
     );
     expect(getRoleNavigationLinks("STUDENT", { lifelong: true })).toBe(LIFELONG_STUDENT_NAV_LINKS);
     // Progress of this year is closed to them, so it is no tab beside the results.

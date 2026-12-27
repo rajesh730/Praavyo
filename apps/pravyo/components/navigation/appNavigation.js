@@ -48,6 +48,7 @@ export const ADMIN_NAV_LINKS = [
  * `tabs`: the screens one menu item stands for, as [label, href]. The item
  * opens the first; ScreenTabs draws the row above each of them, and the badge
  * adds them up. `also`: screens opened from an item that have no tab.
+ * `except`: a screen below its address that is a menu item of its own.
  */
 export const SCHOOL_NAV_LINKS = [
   { name: "Home", href: "/school/dashboard", also: ["/school/dashboard?tab=report"], icon: FaHome },
@@ -156,7 +157,8 @@ export const STUDENT_NAV_LINKS = [
   { name: "Events", href: "/student/events", icon: FaCalendarAlt },
   { name: "Notices", href: "/student/notices", icon: FaBell },
   { name: "My Writing", href: "/student/writing", icon: FaFeatherAlt },
-  { name: "My Profile", href: "/student/journey", icon: UserRound },
+  { name: "Certificates", href: "/student/journey/certificates", icon: FaCertificate },
+  { name: "My Profile", href: "/student/journey", except: ["/student/journey/certificates"], icon: UserRound },
   { name: "Feedback", href: "/student/feedback", icon: FaCommentDots },
   // Personal info, My school, Security, Notifications.
   { name: "Settings", href: "/student/account", icon: FaCog },
@@ -181,7 +183,7 @@ export const ORGANIZER_NAV_LINKS = [
 // Praavyo) keeps only their own records. Matches LIFELONG_STUDENT_AREAS in
 // proxy.js.
 export const LIFELONG_STUDENT_NAV_LINKS = STUDENT_NAV_LINKS
-  .filter((link) => ["/student/journey", "/student/learning/cas", "/student/account"].includes(link.href))
+  .filter((link) => ["/student/journey", "/student/journey/certificates", "/student/learning/cas", "/student/account"].includes(link.href))
   .map((link) => ({ ...link, tabs: undefined }));
 
 // A student with no school connected yet: the same menu without the school's
@@ -225,7 +227,7 @@ const NAV_LAYOUT = {
   STUDENT: {
     tabs: [["Wall & Magazine", "Wall"], ["My Result", "Result"], ["My Writing", "Writing"], ["Notices"]],
     groups: [
-      ["My work", ["Wall & Magazine", "My Result", "My Writing", "My Profile"]],
+      ["My work", ["Wall & Magazine", "My Result", "My Writing", "Certificates", "My Profile"]],
       ["School", ["Notices", "Events"]],
       ["Help", ["Feedback", "Settings"]],
     ],
@@ -337,6 +339,7 @@ export function linkIndicator(link, getIndicator) {
  * `?tab=`, or any nested route under a plain (tab-less) address.
  */
 export function isNavLinkActive(link, pathname, currentTab) {
+  if (link.except?.includes(pathname)) return false;
   const current = currentScreen(pathname, currentTab);
   return linkHrefs(link).some((href) => href === current
     // Outside the dashboards `?tab=` is only a part of the same screen.
