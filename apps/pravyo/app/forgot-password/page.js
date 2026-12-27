@@ -3,7 +3,7 @@ import ForgotPasswordForm from "@/components/auth/ForgotPasswordForm";
 
 export const metadata = {
   title: "Forgot password",
-  description: "Get a link to choose a new Praavyo password.",
+  description: "Get a new Praavyo password by email.",
   robots: { index: false, follow: false },
 };
 

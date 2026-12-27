@@ -8,14 +8,21 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import AlertBanner from "@/components/ui/AlertBanner";
 
+// What each signs in with, where they go back to, and who helps when there is no email.
+const PEOPLE = {
+  student: ["Student", "IEMIS number, Praavyo ID or email", "/student/login"],
+  teacher: ["Teacher", "Email or username", "/login?as=teacher"],
+  school: ["School", "Email of the school", "/login?as=school"],
+  organizer: ["Organiser", "Email", "/login?as=organizer"],
+};
+
 /**
- * "Forgot password" for students (IEMIS number, Praavyo ID or email → their
- * confirmed recovery email) and teachers (email or username → the email on their account).
+ * "Forgot password": a new password goes to the email on the account.
  * The answer never says whether an account exists.
  */
 export default function ForgotPasswordForm() {
   const searchParams = useSearchParams();
-  const [scope, setScope] = useState(searchParams.get("as") === "teacher" ? "teacher" : "student");
+  const [scope, setScope] = useState(Object.hasOwn(PEOPLE, searchParams.get("as") || "") ? searchParams.get("as") : "student");
   const [identifier, setIdentifier] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -32,7 +39,7 @@ export default function ForgotPasswordForm() {
         body: JSON.stringify({ scope, identifier }),
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "The link could not be sent. Try again.");
+      if (!response.ok) throw new Error(payload.message || "The password could not be sent. Try again.");
       setSent(payload.message);
     } catch (reason) {
       setError(reason.message);
@@ -41,18 +48,20 @@ export default function ForgotPasswordForm() {
     }
   };
 
-  const isStudent = scope === "student";
+  const [, field, signInHref] = PEOPLE[scope];
+  const hasSchool = scope === "student" || scope === "teacher";
   return (
     <AuthShell
       title="Forgot your password?"
-      description="We email you a link to choose a new one."
+      description="We email you a new one."
       footer={
         <div className="space-y-2 text-center text-sm text-muted">
           <p>
-            No email in your account? Ask your school office for a new password.
+            No email in your account?{" "}
+            {hasSchool ? "Ask your school office for a new password." : <Link href="/contact" className="font-semibold text-brand hover:underline">Contact Praavyo</Link>}
           </p>
           <p>
-            <Link href={isStudent ? "/student/login" : "/login?as=teacher"} className="font-semibold text-brand hover:underline">
+            <Link href={signInHref} className="font-semibold text-brand hover:underline">
               ← Back to sign in
             </Link>
           </p>
@@ -60,7 +69,7 @@ export default function ForgotPasswordForm() {
       }
     >
       <div className="mb-4 grid grid-cols-2 gap-2" role="radiogroup" aria-label="I am a">
-        {[["student", "Student"], ["teacher", "Teacher"]].map(([value, label]) => (
+        {Object.entries(PEOPLE).map(([value, [label]]) => (
           <button
             key={value}
             type="button"
@@ -80,7 +89,7 @@ export default function ForgotPasswordForm() {
         <form onSubmit={submit} className="space-y-4">
           {error && <AlertBanner type="error" title="Could not send" message={error} />}
           <Input
-            label={isStudent ? "IEMIS number, Praavyo ID or email" : "Email or username"}
+            label={field}
             name="identifier"
             value={identifier}
             onChange={(event) => setIdentifier(event.target.value)}
@@ -92,7 +101,7 @@ export default function ForgotPasswordForm() {
             spellCheck={false}
           />
           <Button type="submit" fullWidth disabled={busy}>
-            {busy ? "Sending..." : "Send reset link"}
+            {busy ? "Sending..." : "Send me a new password"}
           </Button>
         </form>
       )}

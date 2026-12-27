@@ -7,14 +7,14 @@ const DIALOG = {
   BLOCK: { title: "Block this student?", confirm: "Block", tone: "danger", message: (s) => `${s.name} will be signed out and cannot sign in. Nothing is deleted, and you can unblock them later.` },
   UNBLOCK: { title: "Unblock this student?", confirm: "Unblock", tone: "info", message: (s) => `${s.name} can sign in again.` },
   SEND_PASSWORD_LINK: {
-    title: "Send a password link?",
-    confirm: "Send link",
+    title: "Send a new password?",
+    confirm: "Send password",
     tone: "warning",
-    message: (s) => `${s.email} will get a link to choose a new password.${s.emailConfirmed ? "" : " The student never confirmed this email, so first check with them that it is right: whoever reads it can open the account."}`,
+    message: (s) => `${s.email} will get a new password. The old one works until they use it.${s.emailConfirmed ? "" : " The student never confirmed this email, so first check with them that it is right: whoever reads it can open the account."}`,
   },
 };
 
-/** Block, unblock, or send a password link. `onDone(message, failed)` after each. */
+/** Block, unblock, or email a new password. `onDone(message, failed)` after each. */
 export default function IndependentStudentActions({ student, onDone }) {
   const [asking, setAsking] = useState("");
   const [reason, setReason] = useState("");
@@ -48,7 +48,7 @@ export default function IndependentStudentActions({ student, onDone }) {
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => ask("UNBLOCK")}>Unblock</button>
         ) : (
           <>
-            {student.email && <button type="button" className="btn btn-secondary btn-sm" onClick={() => ask("SEND_PASSWORD_LINK")}>Send password link</button>}
+            {student.email && <button type="button" className="btn btn-secondary btn-sm" onClick={() => ask("SEND_PASSWORD_LINK")}>Send new password</button>}
             <button type="button" className="btn btn-soft-danger btn-sm" onClick={() => ask("BLOCK")}>Block</button>
           </>
         )}

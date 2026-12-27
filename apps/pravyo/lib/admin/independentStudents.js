@@ -14,8 +14,8 @@ import StudentConnection from "@pravyo/db/models/StudentConnection";
 import { actorFrom, recordActivity } from "@pravyo/db/platformTracking";
 import { APIError } from "@/lib/infrastructure/apiResponse";
 import { applyRateLimit } from "@pravyo/auth/rateLimit";
-import { RESET_LINK_MINUTES, issueResetToken } from "@/lib/auth/passwordRecovery";
-import { sendPasswordResetEmail } from "@/lib/infrastructure/emailService";
+import { RESET_HOURS, issueNewPassword, signInHrefOf } from "@/lib/auth/passwordRecovery";
+import { sendNewPasswordEmail } from "@/lib/infrastructure/emailService";
 import { printableOrigin, CANONICAL_SITE_URL } from "@/lib/public/siteUrl";
 import { ACTIVE_PARTICIPATION_REQUEST_STATUSES } from "@/lib/events/participationPresentation";
 import { selfSignupGrade } from "@pravyo/core/independentStudents";
@@ -210,13 +210,20 @@ export async function actOnIndependentStudent({ id, body, session, request }) {
     if (student.status !== "INDEPENDENT") throw new APIError("Unblock this student first.", 409, "BLOCKED");
     if (!student.email) throw new APIError("This student has no email.", 400, "NO_EMAIL");
     const limit = await applyRateLimit({ key: `admin-reset:${student._id}`, windowMs: 60 * 60 * 1000, max: 3 });
-    if (!limit.ok) throw new APIError("Three links were sent in the last hour. Try again later.", 429, "RATE_LIMITED");
-    const token = await issueResetToken({ accountType: "STUDENT", id: student._id });
+    if (!limit.ok) throw new APIError("Three emails were sent in the last hour. Try again later.", 429, "RATE_LIMITED");
+    const { password, token } = await issueNewPassword({ accountType: "STUDENT", id: student._id });
     const origin = printableOrigin(process.env.NEXTAUTH_URL || CANONICAL_SITE_URL);
-    const sent = await sendPasswordResetEmail({ to: student.email, name: student.name, link: `${origin}/reset-password/${token}`, minutes: RESET_LINK_MINUTES });
+    const sent = await sendNewPasswordEmail({
+      to: student.email,
+      name: student.name,
+      password,
+      signInLink: `${origin}${signInHrefOf("STUDENT")}`,
+      changeLink: `${origin}/reset-password/${token}`,
+      hours: RESET_HOURS,
+    });
     if (!sent?.success) throw new APIError("The email could not be sent. Try again later.", 502, "EMAIL_FAILED");
-    await log("STUDENT_PASSWORD_LINK", `Sent ${student.name} a link to choose a new password`);
-    return `A password link was sent to ${student.email}.`;
+    await log("STUDENT_PASSWORD_LINK", `Emailed ${student.name} a new password`);
+    return `A new password was sent to ${student.email}.`;
   }
   throw new APIError("Choose what to do", 400, "VALIDATION_ERROR");
 }

@@ -25,8 +25,7 @@ export default function ResetPasswordForm({ token }) {
       .then((payload) => {
         if (!live) return;
         setState(payload?.data?.valid ? "valid" : "invalid");
-        if (payload?.data?.accountType === "STUDENT") setSignInHref("/student/login");
-        if (payload?.data?.accountType === "TEACHER") setSignInHref("/login?as=teacher");
+        if (payload?.data?.signInHref) setSignInHref(payload.data.signInHref);
       })
       .catch(() => live && setState("invalid"));
     return () => { live = false; };

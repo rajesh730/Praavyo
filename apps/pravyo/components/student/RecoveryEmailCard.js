@@ -18,7 +18,7 @@ async function call(body) {
 
 /**
  * The student's recovery email: confirmed with a code, then "Forgot password"
- * can send a reset link there. It matters most after they leave the school,
+ * can send a new password there. It matters most after they leave the school,
  * when there is no school office to reset the password.
  */
 export default function RecoveryEmailCard({ suggestedEmail = "" }) {
@@ -56,7 +56,7 @@ export default function RecoveryEmailCard({ suggestedEmail = "" }) {
         <MailCheck className="text-brand-strong" aria-hidden /> Recovery email
       </h2>
       <p className="mt-1 text-sm text-muted">
-        If you forget your password, we send a reset link here. Use an email you will keep after school.
+        If you forget your password, we send a new one here. Use an email you will keep after school.
       </p>
 
       {!state && <p className="mt-3 text-sm text-muted">Loading…</p>}

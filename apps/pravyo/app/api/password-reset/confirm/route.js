@@ -1,7 +1,7 @@
 import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
 import { applyRateLimit } from "@pravyo/auth/rateLimit";
-import { findUsableResetToken, resetPasswordWithToken } from "@/lib/auth/passwordRecovery";
+import { findUsableResetToken, resetPasswordWithToken, signInHrefOf } from "@/lib/auth/passwordRecovery";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +18,7 @@ export const GET = defineRoute({ roles: null, errorMessage: "Could not check the
   const row = await findUsableResetToken(token);
   return successResponse(200, row ? "Link is valid" : "Link expired", {
     valid: Boolean(row),
-    accountType: row?.accountType || null,
+    signInHref: signInHrefOf(row?.accountType),
   });
 });
 
@@ -29,6 +29,6 @@ export const POST = defineRoute({ roles: null, errorMessage: "Could not reset th
   const result = await resetPasswordWithToken(body.token, body.password);
   if (!result.ok) throw new APIError(result.error, result.status, "RESET_FAILED");
   return successResponse(200, "Your password is changed. Sign in with the new one.", {
-    signInHref: result.accountType === "STUDENT" ? "/student/login" : "/login?as=teacher",
+    signInHref: signInHrefOf(result.accountType),
   });
 });

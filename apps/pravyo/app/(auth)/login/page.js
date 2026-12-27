@@ -171,9 +171,14 @@ function LoginContent() {
               </Link>
             </p>
           ) : as === "organizer" ? (
+            <>
+            <p>
+              <Link href="/forgot-password?as=organizer" className="font-semibold text-brand hover:underline">Forgot your password?</Link>
+            </p>
             <p>
               No account yet? <Link href="/organizer/apply" className="font-semibold text-brand hover:underline">Apply as an organiser</Link>
             </p>
+            </>
           ) : (
             <>
               <p>
@@ -183,8 +188,7 @@ function LoginContent() {
                 </Link>
               </p>
               <p>
-                Forgot your password?{" "}
-                <Link href="/contact" className="font-semibold text-brand hover:underline">Contact Praavyo</Link>
+                <Link href="/forgot-password?as=school" className="font-semibold text-brand hover:underline">Forgot your password?</Link>
               </p>
             </>
           )}

@@ -28,6 +28,7 @@ import {
   backfillTeacherMemberships,
   isActiveTeacherMember,
 } from "@pravyo/db/teacherMemberships";
+import { acceptEmailedPassword } from "@pravyo/auth/emailedPassword";
 import {
   applyRateLimit,
   checkRateLimit,
@@ -156,7 +157,7 @@ async function findStudentForLogin(identifier) {
 
 /** The session user for a verified student. */
 async function studentSessionUser(student, password) {
-  const isValid = await bcrypt.compare(password, student.password);
+  const isValid = (await bcrypt.compare(password, student.password)) || (await acceptEmailedPassword("STUDENT", student, password));
   if (!isValid) {
     throw new Error("Invalid password");
   }
@@ -348,7 +349,7 @@ async function verifyCredentials(credentials) {
       }
     }
 
-    if (!isValid) {
+    if (!isValid && !(await acceptEmailedPassword("TEACHER", teacher, credentials.password))) {
       throw new Error("Invalid password");
     }
 
@@ -364,7 +365,9 @@ async function verifyCredentials(credentials) {
       user.password,
     );
 
-    if (!isValid) {
+    // Never by email for a Super Admin.
+    const emailed = { SCHOOL_ADMIN: "SCHOOL", ORGANIZER: "ORGANIZER" }[user.role];
+    if (!isValid && !(emailed && (await acceptEmailedPassword(emailed, user, credentials.password)))) {
       throw new Error("Invalid password");
     }
 

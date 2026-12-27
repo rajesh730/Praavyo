@@ -1,6 +1,9 @@
-jest.mock("@/models/Student", () => ({ __esModule: true, default: { find: jest.fn(), updateOne: jest.fn() } }));
+jest.mock("@/models/Student", () => ({ __esModule: true, default: { find: jest.fn(), findById: jest.fn(), findOneAndUpdate: jest.fn() } }));
 jest.mock("@/models/Teacher", () => ({ __esModule: true, default: { findOne: jest.fn(), findOneAndUpdate: jest.fn() } }));
-jest.mock("@/models/User", () => ({ __esModule: true, default: { updateOne: jest.fn() } }));
+jest.mock("@/models/User", () => ({ __esModule: true, default: { findOne: jest.fn(), findOneAndUpdate: jest.fn(), updateOne: jest.fn() } }));
+jest.mock("@pravyo/db/models/Student", () => jest.requireMock("@/models/Student"));
+jest.mock("@pravyo/db/models/Teacher", () => jest.requireMock("@/models/Teacher"));
+jest.mock("@pravyo/db/models/User", () => jest.requireMock("@/models/User"));
 jest.mock("@pravyo/db/models/PasswordResetToken", () => ({
   __esModule: true,
   default: { findOne: jest.fn(), updateOne: jest.fn(), updateMany: jest.fn(), create: jest.fn() },
@@ -13,11 +16,13 @@ import Teacher from "@/models/Teacher";
 import User from "@/models/User";
 import PasswordResetToken from "@pravyo/db/models/PasswordResetToken";
 import { findSignInStudentsByIemis } from "@pravyo/db/iemis";
+import bcrypt from "bcryptjs";
+import { acceptEmailedPassword } from "@pravyo/auth/emailedPassword";
 import {
   createRecoveryCode,
   findRecoveryAccount,
   hashSecret,
-  issueResetToken,
+  issueNewPassword,
   maskEmail,
   newPasswordProblem,
   resetPasswordWithToken,
@@ -50,9 +55,21 @@ describe("finding the account to recover", () => {
 
     findSignInStudentsByIemis.mockResolvedValueOnce([{ _id: "s1", status: "ACTIVE", recoveryEmail: "sita@x.org", recoveryEmailVerifiedAt: null }]);
     expect(await findRecoveryAccount("student", "1234567890")).toBeNull();
+
+    // Else the email they were registered with.
+    findSignInStudentsByIemis.mockResolvedValueOnce([{ _id: "s1", status: "ACTIVE", email: "home@x.org", recoveryEmail: "sita@x.org", recoveryEmailVerifiedAt: null }]);
+    expect(await findRecoveryAccount("student", "1234567890")).toMatchObject({ email: "home@x.org" });
   });
 
-  it("finds a student with no school by Praavyo ID or email, only with a confirmed email", async () => {
+  it("finds schools and organisers by email, never a Super Admin", async () => {
+    User.findOne.mockReturnValue(chain({ _id: "u1", email: "office@x.org", schoolName: "Hill School" }));
+    expect(await findRecoveryAccount("school", "Office@X.org")).toMatchObject({ accountType: "SCHOOL", email: "office@x.org", name: "Hill School" });
+    await findRecoveryAccount("organizer", "eca@x.org");
+    expect(User.findOne.mock.calls.map(([filter]) => filter.role)).toEqual(["SCHOOL_ADMIN", "ORGANIZER"]);
+    expect(await findRecoveryAccount("admin", "boss@x.org")).toBeNull();
+  });
+
+  it("finds a student with no school by Praavyo ID or email, only with an email", async () => {
     const found = (rows) => ({ select: () => ({ limit: () => ({ lean: async () => rows }) }) });
     findSignInStudentsByIemis.mockResolvedValue([]);
     Student.find.mockReturnValue(found([{ _id: "s9", status: "INDEPENDENT", name: "Sita", recoveryEmail: "sita@x.org", recoveryEmailVerifiedAt: new Date() }]));
@@ -78,21 +95,27 @@ describe("finding the account to recover", () => {
 });
 
 describe("reset links", () => {
-  it("stores only the hash and retires older links", async () => {
-    const token = await issueResetToken({ accountType: "STUDENT", id: "s1" });
+  it("stores only hashes and retires older ones", async () => {
+    Student.findById.mockReturnValue(chain({ authVersion: 3 }));
+    const { password, token } = await issueNewPassword({ accountType: "STUDENT", id: "s1" });
     expect(token).toMatch(/^[a-f0-9]{64}$/);
     expect(PasswordResetToken.updateMany).toHaveBeenCalledWith({ accountType: "STUDENT", account: "s1", usedAt: null }, expect.anything());
     expect(PasswordResetToken.create).toHaveBeenCalledWith(expect.objectContaining({ tokenHash: hashSecret(token) }));
-    expect(JSON.stringify(PasswordResetToken.create.mock.calls[0][0])).not.toContain(token);
+    const saved = PasswordResetToken.create.mock.calls[0][0];
+    expect(saved.authVersion).toBe(3);
+    expect(password).toMatch(/^[a-z2-9]{10}$/);
+    expect(await bcrypt.compare(password, saved.passwordHash)).toBe(true);
+    expect(JSON.stringify(saved)).not.toContain(token);
+    expect(JSON.stringify(saved)).not.toContain(password);
   });
 
   it("sets a student's password once, and refuses a second use", async () => {
     PasswordResetToken.findOne.mockResolvedValue({ _id: "r1", accountType: "STUDENT", account: "s1", usedAt: null, expiresAt: new Date(Date.now() + 60000) });
     PasswordResetToken.updateOne.mockResolvedValueOnce({ modifiedCount: 1 }).mockResolvedValueOnce({ modifiedCount: 0 });
-    Student.updateOne.mockResolvedValue({ matchedCount: 1 });
+    Student.findOneAndUpdate.mockReturnValue(chain({ authVersion: 1 }));
 
     expect(await resetPasswordWithToken(TOKEN, "a-new-password")).toMatchObject({ ok: true });
-    expect(Student.updateOne.mock.calls[0][1].$set.password).toMatch(/^\$2[aby]\$/);
+    expect(Student.findOneAndUpdate.mock.calls[0][1].$set.password).toMatch(/^\$2[aby]\$/);
     expect(await resetPasswordWithToken(TOKEN, "a-new-password")).toMatchObject({ status: 410 });
   });
 
@@ -110,5 +133,28 @@ describe("reset links", () => {
   it("ignores malformed tokens without touching the database", async () => {
     expect(await resetPasswordWithToken("not-a-token", "a-new-password")).toMatchObject({ status: 410 });
     expect(PasswordResetToken.findOne).not.toHaveBeenCalled();
+  });
+});
+
+describe("signing in with the emailed password", () => {
+  const emailed = () => PasswordResetToken.findOne.mockReturnValue({ sort: () => chain({ _id: "r1", passwordHash: hash, authVersion: 2 }) });
+  let hash;
+  beforeAll(async () => { hash = await bcrypt.hash("kite7river", 4); });
+
+  it("makes it the password, and asks nobody to change it", async () => {
+    emailed();
+    User.findOneAndUpdate.mockReturnValue(chain({ authVersion: 3 }));
+    const account = { _id: "o1", authVersion: 2, mustChangePassword: true };
+    expect(await acceptEmailedPassword("ORGANIZER", account, " kite7river ")).toBe(true);
+    expect(account).toMatchObject({ authVersion: 3, mustChangePassword: false });
+    expect(User.findOneAndUpdate.mock.calls[0][1].$set).toEqual({ password: hash, mustChangePassword: false });
+    expect(PasswordResetToken.findOne.mock.calls[0][0]).toMatchObject({ accountType: "ORGANIZER", account: "o1", usedAt: null, expiresAt: { $gt: expect.any(Date) } });
+  });
+
+  it("refuses a wrong one, and one sent before the password was changed", async () => {
+    emailed();
+    expect(await acceptEmailedPassword("STUDENT", { _id: "s1", authVersion: 2 }, "something-else")).toBe(false);
+    expect(await acceptEmailedPassword("STUDENT", { _id: "s1", authVersion: 3 }, "kite7river")).toBe(false);
+    expect(Student.findOneAndUpdate).not.toHaveBeenCalled();
   });
 });

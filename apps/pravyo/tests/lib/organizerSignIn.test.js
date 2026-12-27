@@ -1,6 +1,11 @@
 // A misplaced import once stopped every organiser with their own password from signing in.
 jest.mock("@pravyo/db", () => ({ __esModule: true, default: jest.fn() }));
-jest.mock("@pravyo/db/models/User", () => ({ __esModule: true, default: { findOne: jest.fn() } }));
+jest.mock("@pravyo/db/models/User", () => ({ __esModule: true, default: { findOne: jest.fn(), findOneAndUpdate: jest.fn() } }));
+const mockEmailed = jest.fn(() => null);
+jest.mock("@pravyo/db/models/PasswordResetToken", () => ({
+  __esModule: true,
+  default: { findOne: () => ({ sort: () => ({ select: () => ({ lean: async () => mockEmailed() }) }) }), updateOne: jest.fn() },
+}));
 jest.mock("@pravyo/db/models/Teacher", () => ({ __esModule: true, default: { findOne: jest.fn(async () => null) } }));
 jest.mock("@pravyo/db/models/Student", () => ({ __esModule: true, default: { findOne: jest.fn() } }));
 jest.mock("@pravyo/db/models/Parent", () => ({ __esModule: true, default: {} }));
@@ -43,5 +48,13 @@ describe("organiser sign-in", () => {
 
   it("still refuses a wrong password", async () => {
     await expect(signIn("wrong", "their-own-pass")).rejects.toThrow("Invalid password");
+  });
+
+  it("lets in with the password from a Forgot password email, without asking to change it", async () => {
+    mockEmailed.mockReturnValue({ _id: "r1", passwordHash: bcrypt.hashSync("kite7river", 4), authVersion: 0 });
+    User.findOneAndUpdate.mockReturnValue({ select: () => ({ lean: async () => ({ authVersion: 1 }) }) });
+    await expect(signIn("kite7river", "forgotten", { mustChangePassword: true })).resolves.toMatchObject({ mustChangePassword: false, authVersion: 1 });
+    // A Super Admin never gets in this way.
+    await expect(signIn("kite7river", "forgotten", { role: "SUPER_ADMIN" })).rejects.toThrow("Invalid password");
   });
 });

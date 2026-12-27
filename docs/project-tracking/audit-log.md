@@ -476,3 +476,10 @@ Status: documentation only; no application change.
 - A shared link opens `/learn/<lesson>`, without signing in; only lessons that are out. Signed-in students go to that lesson in their own Learn screen.
 - First 3D lesson, "A journey through your heart", from `lesson-3d` (`tools/app.mjs` copies it). Drawn live; under 1.5 MB in all; no video file, so Super Admin has no Download for it. It waits in "To check".
 - Its voice is Google's free Nepali one (CC BY-SA 4.0, `voice-credit.txt`), because VoiceStudio's own voice is non-commercial. "धड्किन्छ" became "चल्छ": no free voice says it clearly.
+
+## T-045 - Forgot password emails a new password - 2026-12-27
+
+- The owner asked for the password itself by email, with a suggestion to change it, never forced. Saved passwords are hashes, so a new one is made.
+- Students, teachers, schools and organisers (`/forgot-password?as=...`, linked from each sign-in form). Not Super Admins; parents use their card.
+- The old password works until the emailed one is used, so nobody can lock another person out (`packages/auth/emailedPassword.js`). It lasts 24 hours, and ends when the password is changed another way.
+- A student without a confirmed recovery email gets it at their registered email. Super Admin's button for students without a school sends the same email.

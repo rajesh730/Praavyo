@@ -42,6 +42,7 @@ Last updated: 2026-12-27. Read this page first. It says what each project is, wh
 | Star Students | Part 1 live | Parts 2 and 3 |
 | School order by points | Live | - |
 | Google Search screen and page checks | Live | Look once a week |
+| Forgot password: a new one by email | Live for students, teachers, schools and organisers | The owner tries it with one account |
 | Welcome emails | Live for new accounts | One school needs a corrected email address |
 | Alerts on devices | Live | Each person must turn alerts on once |
 | Fault Report | Live | Look at it now and then; paste "Copy report" in the chat |

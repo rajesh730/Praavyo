@@ -64,6 +64,7 @@ describe("choosing who registers", () => {
 
   it("is where Register leads, and each form has the way back to it", () => {
     expect(linkTo(login(), "Register")).toBe("/register");
+    for (const as of ["teacher", "school", "organizer"]) expect(linkTo(login({ as }), "Forgot your password?")).toBe(`/forgot-password?as=${as}`);
     expect(linkTo(login({ as: "school" }), "Register your school")).toBe("/register/school");
     expect(linkTo(draw(<ContactPage />), "Register your school")).toBe("/register/school");
     for (const form of [<SchoolRegistrationForm key="s" />, <StudentSignUpForm key="t" />, <OrganizerApplyPage key="o" />]) expect(draw(form)).toContain('href="/register"');
@@ -159,6 +160,6 @@ it("writes what is typed in normal letters, also inside a bold label", () => {
 
 it("tells everyone the way to a new password that works today", () => {
   const html = draw(<ContactPage />);
-  expect(linkTo(html, "Forgot password")).toBe("/forgot-password");
+  expect(linkTo(html, "Get a new password")).toBe("/forgot-password");
   expect(words(html)).not.toMatch(/Students should contact their school\. School admins|Whether you are/);
 });

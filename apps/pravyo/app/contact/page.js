@@ -42,11 +42,11 @@ export default function ContactPage() {
       <InfoSection title="Already using Praavyo?">
         <ul>
           <li>
-            <strong>Schools:</strong> send your question from Feedback, after signing in. Forgot your password? Email us.
+            <strong>Schools:</strong> send your question from Feedback, after signing in.
           </li>
           <li>
-            <strong>Students and teachers without a password:</strong>{" "}
-            <Link href="/forgot-password" className="font-semibold text-brand-strong hover:underline">Forgot password</Link>, or ask your school office.
+            <strong>Forgot your password?</strong>{" "}
+            <Link href="/forgot-password" className="font-semibold text-brand-strong hover:underline">Get a new password</Link> by email. Students and teachers can also ask their school office.
           </li>
           <li>
             <strong>Parents:</strong> ask your child&apos;s school first. It also gives you a new Parent Card.

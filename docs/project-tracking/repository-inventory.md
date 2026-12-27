@@ -26,8 +26,8 @@ This inventory reads directory/file names only. It does not load environment fil
 | Repository controls | 8 |
 | Scripts and operational tools | 36 |
 | Tests and test support | 305 |
-| Workspace implementations and assets | 212 |
-| **Total** | **2053** |
+| Workspace implementations and assets | 213 |
+| **Total** | **2054** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -1988,10 +1988,11 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Workspace implementations and assets
 
-<details><summary>Show 212 paths</summary>
+<details><summary>Show 213 paths</summary>
 
 - [packages/auth/README.md](../../packages/auth/README.md)
 - [packages/auth/authOptions.js](../../packages/auth/authOptions.js)
+- [packages/auth/emailedPassword.js](../../packages/auth/emailedPassword.js)
 - [packages/auth/package.json](../../packages/auth/package.json)
 - [packages/auth/parentAccess.js](../../packages/auth/parentAccess.js)
 - [packages/auth/parentCredentials.js](../../packages/auth/parentCredentials.js)

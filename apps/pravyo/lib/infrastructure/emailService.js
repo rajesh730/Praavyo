@@ -378,23 +378,30 @@ export async function sendPortfolioVerificationEmail({ to, issuerName, ownerName
 }
 
 /**
- * "Forgot password": the one-time link to choose a new password.
+ * "Forgot password": a new password, and a link to choose another one.
+ * Changing it is a suggestion only.
  */
-export async function sendPasswordResetEmail({ to, name, link, minutes }) {
+export async function sendNewPasswordEmail({ to, name, password, signInLink, changeLink, hours }) {
   return deliver({
     to,
-    subject: 'Reset your Praavyo password',
+    subject: 'Your new Praavyo password',
     html: wrapEmailBody(
-      'Reset your password',
+      'Your new password',
       `
         <p>Hello ${escapeEmailText(name || '')},</p>
-        <p>Someone asked to reset the password of your Praavyo account. If it was you, choose a new password:</p>
+        <p>Here is a new password for your Praavyo account:</p>
+        <p style="text-align:center;font-family:Consolas,Menlo,monospace;font-size:26px;font-weight:bold;letter-spacing:2px;background-color:#f1f5f9;border-radius:6px;padding:16px;">${escapeEmailText(password)}</p>
         <p style="text-align:center;">
-          <a class="button" href="${escapeEmailText(link)}">Choose a new password</a>
+          <a class="button" href="${escapeEmailText(signInLink)}">Sign in</a>
+        </p>
+        <p>
+          We suggest that you change it to one that only you know.
+          <a href="${escapeEmailText(changeLink)}">Choose my own password</a>
         </p>
         <p style="color:#666;font-size:13px;">
-          The link works once, for ${Number(minutes) || 30} minutes. If you did not ask for this, ignore this email:
-          your password stays the same.
+          Sign in with it within ${Number(hours) || 24} hours. After that first sign-in it stays your password until you change it.
+          Your old password works until then. If you did not ask for this, ignore this email: nothing changes.
+          Do not share this email with anyone.
         </p>
       `
     ),

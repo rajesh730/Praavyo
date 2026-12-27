@@ -1,15 +1,16 @@
 jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@pravyo/auth/rateLimit", () => ({ applyRateLimit: jest.fn(async () => ({ ok: true })) }));
 jest.mock("@/lib/auth/passwordRecovery", () => ({
-  RESET_LINK_MINUTES: 30,
+  RESET_HOURS: 24,
   findRecoveryAccount: jest.fn(),
-  issueResetToken: jest.fn(async () => "c".repeat(64)),
+  issueNewPassword: jest.fn(async () => ({ password: "kite7river", token: "c".repeat(64) })),
+  signInHrefOf: () => "/student/login",
 }));
-jest.mock("@/lib/infrastructure/emailService", () => ({ sendPasswordResetEmail: jest.fn(async () => ({ success: true })) }));
+jest.mock("@/lib/infrastructure/emailService", () => ({ sendNewPasswordEmail: jest.fn(async () => ({ success: true })) }));
 
 import { applyRateLimit } from "@pravyo/auth/rateLimit";
 import { findRecoveryAccount } from "@/lib/auth/passwordRecovery";
-import { sendPasswordResetEmail } from "@/lib/infrastructure/emailService";
+import { sendNewPasswordEmail } from "@/lib/infrastructure/emailService";
 import { POST } from "@/app/api/password-reset/request/route";
 
 const post = (body) => new Request("http://localhost/api/password-reset/request", { method: "POST", body: JSON.stringify(body) });
@@ -23,8 +24,13 @@ describe("forgot password request", () => {
     findRecoveryAccount.mockResolvedValueOnce(null);
     const missing = await (await POST(post({ scope: "student", identifier: "0000000000" }))).json();
     expect(found.message).toBe(missing.message);
-    expect(sendPasswordResetEmail).toHaveBeenCalledTimes(1);
-    expect(sendPasswordResetEmail.mock.calls[0][0].link).toMatch(/\/reset-password\/c{64}$/);
+    expect(sendNewPasswordEmail).toHaveBeenCalledTimes(1);
+    expect(sendNewPasswordEmail.mock.calls[0][0]).toMatchObject({
+      to: "sita@x.org",
+      password: "kite7river",
+      signInLink: expect.stringMatching(/\/student\/login$/),
+      changeLink: expect.stringMatching(/\/reset-password\/c{64}$/),
+    });
   });
 
   it("throttles repeated requests", async () => {

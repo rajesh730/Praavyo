@@ -4,7 +4,7 @@ jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
 jest.mock("next-auth/react", () => ({ useSession: () => ({ data: null }) }));
 jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
 jest.mock("@/lib/infrastructure/db", () => jest.fn());
-jest.mock("@/lib/infrastructure/emailService", () => ({ sendPasswordResetEmail: jest.fn() }));
+jest.mock("@/lib/infrastructure/emailService", () => ({ sendNewPasswordEmail: jest.fn() }));
 jest.mock("@/models/Student", () => ({ __esModule: true, default: { findOne: jest.fn() } }));
 jest.mock("@/models/ParticipationRequest", () => ({ __esModule: true, default: { find: jest.fn() } }));
 jest.mock("@/models/SchoolMagazineArticle", () => ({ __esModule: true, default: { countDocuments: jest.fn(async () => 2), find: jest.fn() } }));

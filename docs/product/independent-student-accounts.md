@@ -172,7 +172,7 @@ After connecting:
 ### 6. Super Admin
 
 - A list of independent students (`/admin/independent-students`): block with a
-  reason, unblock, send a password link. A blocked student (`BLOCKED`) cannot
+  reason, unblock, email a new password. A blocked student (`BLOCKED`) cannot
   sign in, be connected or be seen in public; nothing is deleted.
 - One page per student: details, photos, public writing, events, certificates,
   the portfolio of a public profile, and recent activity. What the student

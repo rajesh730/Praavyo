@@ -2,13 +2,14 @@ jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
 jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
 jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@pravyo/db/platformTracking", () => ({ recordActivity: jest.fn(), actorFrom: () => ({}) }));
-jest.mock("@/lib/infrastructure/emailService", () => ({ sendPasswordResetEmail: jest.fn(async () => ({ success: true })) }));
+jest.mock("@/lib/infrastructure/emailService", () => ({ sendNewPasswordEmail: jest.fn(async () => ({ success: true })) }));
 jest.mock("@pravyo/db/models/PasswordResetToken", () => ({ __esModule: true, default: { updateMany: jest.fn(), create: jest.fn() } }));
-jest.mock("@/models/Student", () => ({ __esModule: true, default: { findOne: jest.fn(), updateOne: jest.fn(async () => ({ modifiedCount: 1 })) } }));
+jest.mock("@/models/Student", () => ({ __esModule: true, default: { findOne: jest.fn(), findById: () => ({ select: () => ({ lean: async () => ({ authVersion: 1 }) }) }), updateOne: jest.fn(async () => ({ modifiedCount: 1 })) } }));
+jest.mock("@pravyo/db/models/Student", () => jest.requireMock("@/models/Student"));
 
 import { getServerSession } from "next-auth";
 import Student from "@/models/Student";
-import { sendPasswordResetEmail } from "@/lib/infrastructure/emailService";
+import { sendNewPasswordEmail } from "@/lib/infrastructure/emailService";
 import { GET } from "@/app/api/admin/independent-students/route";
 import { POST } from "@/app/api/admin/independent-students/[id]/route";
 
@@ -46,7 +47,7 @@ it("reaches independent students only", async () => {
 
 it("sends a password link, but not to a blocked student", async () => {
   expect((await act({ action: "SEND_PASSWORD_LINK" })).status).toBe(200);
-  expect(sendPasswordResetEmail.mock.calls[0][0].to).toBe("sita@example.com");
+  expect(sendNewPasswordEmail.mock.calls[0][0].to).toBe("sita@example.com");
   found({ _id: ID, name: "Sita Rai", email: "sita@example.com", status: "BLOCKED" });
   expect((await act({ action: "SEND_PASSWORD_LINK" })).status).toBe(409);
   expect((await act({ action: "DELETE" })).status).toBe(400);

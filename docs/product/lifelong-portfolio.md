@@ -71,8 +71,13 @@ Praavyo keeps identity registration institution-controlled:
 
 - Students confirm a recovery email in Settings (6-digit code, 15 minutes,
   5 tries). Teachers use the email on their account.
-- `/forgot-password` → emailed link `/reset-password/<token>`: one use,
-  30 minutes, hash stored in `PasswordResetToken` (TTL-cleaned). The request
+- `/forgot-password` (students, teachers, schools, organisers) emails a new
+  password, plus a link `/reset-password/<token>` to choose another. Changing it
+  is a suggestion, never forced. The old password works until the new one is
+  used at sign-in (`packages/auth/emailedPassword.js`). Both last 24 hours; only
+  hashes are stored in `PasswordResetToken` (TTL-cleaned). Never for a Super
+  Admin. Without a confirmed recovery email, a student's registered email is
+  used. The request
   always gives the same answer, so it cannot reveal who has an account.
 - Links are built from `NEXTAUTH_URL` (`printableOrigin`), never from the
   request's Host header.
