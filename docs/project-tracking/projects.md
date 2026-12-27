@@ -8,14 +8,14 @@ Last updated: 2026-12-27. Read this page first. It says what each project is, wh
 
 | Project | Where it stands | Next step |
 | --- | --- | --- |
-| **3D lesson 1: A journey through your heart** | In Praavyo since 2026-12-27, with a new Nepali voice that Praavyo may use. It waits in "To check": students do not see it yet | The owner listens in Super Admin, Praavyo Desk, Learn with video, and presses "Good, post it" |
+| **3D lesson 1: A journey through your heart** | In Praavyo since 2026-12-27, with a new Nepali voice that Praavyo may use. Posted 2026-12-27: it is in Learn | A new topic from the owner |
 
 ## The projects
 
 | # | Project | Folder | Status | Next step | Pushed to GitHub? |
 | --- | --- | --- | --- | --- | --- |
 | 1 | **Praavyo**, the website and app | `apps/pravyo`, `packages` | Live | See "Parts of Praavyo" below | Yes, after every finished update |
-| 2 | **Praavyo Desk**, the daily posts, motivation and lessons | Words in `docs/praavyo-desk`; screens in `apps/pravyo` | Live. Three posts a day (7, 13 and 18), 24 hours in three cards on the Wall, then in Learn. Each rings students and schools | Owner marks more posters and lessons as good: only few are in line | Yes |
+| 2 | **Praavyo Desk**, the daily posts, motivation and lessons | Words in `docs/praavyo-desk`; screens in `apps/pravyo` | Live. Three posts a day (7, 13 and 18), 24 hours in three cards on the Wall, then in Learn. Each rings students and schools | All 45 posts, 33 motivation and 4 lessons are in Learn since 2026-12-27; the Wall has posts in line until 2027-01-22. New things are made from 2026-12-28 on | Yes |
 | 3 | **Desk Studio**, flat films and moving posters made by code | `desk-studio` | Working. 1 film, 3 lessons, 8 moving posters | The 24 older posters could move too, if the owner wants it | Yes |
 | 4 | **3D lessons**, science in Nepali, drawn live by code | `lesson-3d` | Working. 1 lesson | The owner names the next topic | Yes, without drafts and recordings of VoiceStudio |
 | 5 | **Learn like reels**: full screen, swipe up, only a Share button | `apps/pravyo` (`components/desk/LessonReels.js`) | Live | The owner tries it on a phone | Yes |
