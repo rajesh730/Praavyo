@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
+import { reportCrash } from "@/lib/client/reportCrash";
 
 // Catches errors thrown in the root layout itself, which the route-level
 // app/error.js cannot handle. Must render its own <html>/<body>.
 export default function GlobalError({ error, reset }) {
   useEffect(() => {
     console.error("Root error boundary caught an error:", error);
+    reportCrash(error);
   }, [error]);
 
   return (

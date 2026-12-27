@@ -397,3 +397,16 @@ Status: verified locally with tests and sample data; not committed or deployed.
 - Owner's decision: students have no Home. After sign-in they see Wall & Magazine, with today's Praavyo Desk post on top. It is the first item of the menu and of the phone's bottom bar. `/student/dashboard` only leads there.
 - A student without a school has the same screens, filled with the writing and magazines that everyone may read (the student reading routes, when `student.school` is empty). Roll numbers are left out for them.
 - What Home held: the result is under My Result, trainings are on Events, certificates and (without a school) "Waiting for you" on My Profile. The highlight, star invitation and result cards of Home were removed.
+
+## T-033 - Every new account gets a welcome email - 2026-12-27
+
+- A student who joins without a school gets one straight after joining (sent after the answer, so a slow mail server never holds up sign-up). An organisation gets one when Praavyo approves it, in place of the plain approval message; the starting password is still not in it. Schools keep theirs, unchanged.
+- One design in `lib/infrastructure/welcomeEmailPage.js`; the words are in `schoolWelcomeEmail.js` and `memberWelcomeEmail.js`. English first; the link at the top opens the Nepali one at `/welcome?mail=student|organisation&lang=ne`.
+- Accounts that existed before get nothing. One account gets one welcome, ever: a school keeps `welcomeEmailedAt`, so blocking and opening it again sends nothing.
+
+## T-034 - Fault Report - 2026-12-27
+
+- Super Admin, Platform, Fault Report (`/admin/faults`): emails that did not leave, screens that crashed and errors on the server, in plain words. The same fault is one line with a count. "Copy report" copies the open ones; a fault marked as fixed opens again by itself if it returns.
+- Collected by itself: `instrumentation.js` starts `lib/faults/faultLog.js`, which hears every `console.error("...", error)` of the routes and every error none of them caught; `app/error.js` reports crashed screens to `/api/faults`; `emailService.js` reports failed emails.
+- Personal data is taken out (`lib/faults/faultText.js`), except the address of a failed email, which is needed to correct it. Faults are written only by the live site and removed 90 days after they last happened.
+- Not seen: an email the mail server accepted and later returned. That message comes to info@praavyo.com.

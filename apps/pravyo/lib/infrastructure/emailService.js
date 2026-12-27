@@ -1,5 +1,6 @@
 import { Resend } from 'resend';
 import nodemailer from 'nodemailer';
+import { organisationWelcomeEmail, studentWelcomeEmail } from './memberWelcomeEmail.js';
 import { schoolReceivedEmail, schoolWelcomeEmail } from './schoolWelcomeEmail.js';
 
 // Two transports are supported, tried in this order:
@@ -70,7 +71,7 @@ function getFromAddress() {
  * Deliver one email through whichever transport is configured.
  * Resolves `{ success, messageId }` or `{ success, error }` — never throws.
  */
-async function deliver({ to, subject, html, text }) {
+async function attempt({ to, subject, html, text }) {
   const from = getFromAddress();
 
   try {
@@ -98,6 +99,14 @@ async function deliver({ to, subject, html, text }) {
     console.error('Email sending error:', error.message);
     return { success: false, error: error.message };
   }
+}
+
+/** Every email leaves through here; one that does not is listed in the Fault Report. */
+async function deliver(email) {
+  const result = await attempt(email);
+  // Set by lib/faults/faultLog.js, not imported: test-email.mjs runs this file without the app.
+  if (!result.success) await globalThis.praavyoEmailFailed?.(result.error, email.to);
+  return result;
 }
 
 const SITE_URL =
@@ -413,27 +422,24 @@ export async function sendRecoveryCodeEmail({ to, name, code, minutes }) {
   });
 }
 
+/** Welcome email of a student who joined without a school. */
+export async function sendStudentWelcomeEmail(email, { name, language } = {}) {
+  return deliver({ to: email, ...studentWelcomeEmail({ name, language, siteUrl: SITE_URL }) });
+}
+
 /**
  * Praavyo's answer to an organisation that applied to join. The starting
  * password is not in the email: Praavyo gives it to them directly.
  */
 export async function sendOrganizerDecisionEmail({ to, name, organizationName, approved, reason = '' }) {
+  if (approved) return deliver({ to, ...organisationWelcomeEmail({ organizationName, name, siteUrl: SITE_URL }) });
   const organisation = escapeEmailText(organizationName || 'Your organisation');
   return deliver({
     to,
-    subject: approved ? 'Your organisation can now use Praavyo' : 'About your application to Praavyo',
+    subject: 'About your application to Praavyo',
     html: wrapEmailBody(
-      approved ? 'Welcome to Praavyo' : 'Your application',
-      approved
-        ? `
-        <p>Hello ${escapeEmailText(name || '')},</p>
-        <p><strong>${organisation}</strong> is approved. Sign in with this email address.</p>
-        <p>Praavyo will give you a starting password. You choose your own the first time you sign in.</p>
-        <p style="text-align:center;">
-          <a class="button" href="${SITE_URL}/login?as=organizer">Sign in</a>
-        </p>
+      'Your application',
       `
-        : `
         <p>Hello ${escapeEmailText(name || '')},</p>
         <p>We could not approve <strong>${organisation}</strong> this time.</p>
         <p>Reason: ${escapeEmailText(reason)}</p>

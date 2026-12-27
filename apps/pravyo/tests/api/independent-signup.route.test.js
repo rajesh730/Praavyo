@@ -2,6 +2,8 @@
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
 jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
 jest.mock("@/lib/infrastructure/db", () => jest.fn());
+jest.mock("next/server", () => ({ ...jest.requireActual("next/server"), after: (task) => task() }));
+jest.mock("@/lib/infrastructure/emailService", () => ({ sendStudentWelcomeEmail: jest.fn(async () => ({ success: false })) }));
 jest.mock("@/lib/auth/rateLimit", () => ({ applyRateLimit: jest.fn(async () => ({ ok: true })) }));
 jest.mock("@pravyo/db/platformTracking", () => ({ recordActivity: jest.fn() }));
 jest.mock("@/models/PlatformSetting", () => ({ __esModule: true, default: { findOne: jest.fn() } }));
@@ -19,6 +21,7 @@ import Student from "@/models/Student";
 import Teacher from "@/models/Teacher";
 import User from "@/models/User";
 import { applyRateLimit } from "@/lib/auth/rateLimit";
+import { sendStudentWelcomeEmail } from "@/lib/infrastructure/emailService";
 import { GET, POST } from "@/app/api/student/register/route";
 import { PATCH as saveDetails } from "@/app/api/student/my-details/route";
 import {
@@ -66,6 +69,14 @@ describe("grades and school years", () => {
 });
 
 describe("sign-up", () => {
+  it("welcomes a new student by email, once, and joins them even if it fails", async () => {
+    expect((await POST(send(form()))).status).toBe(201);
+    expect(sendStudentWelcomeEmail.mock.calls).toEqual([["sita@example.com", { name: "Sita Rai" }]]);
+    Student.exists.mockResolvedValue({ _id: "other" });
+    expect((await POST(send(form()))).status).toBe(409);
+    expect(sendStudentWelcomeEmail).toHaveBeenCalledTimes(1);
+  });
+
   it("is closed unless Praavyo opens it", async () => {
     setOpen(null);
     expect((await (await GET()).json()).data.open).toBe(false);

@@ -4,10 +4,12 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { TriangleAlert as FaExclamationTriangle, House as FaHome, RotateCw as FaRedo } from "lucide-react";
 import Button from "@/components/ui/Button";
+import { reportCrash } from "@/lib/client/reportCrash";
 
 export default function GlobalError({ error, reset }) {
   useEffect(() => {
     console.error("App error boundary caught an error:", error);
+    reportCrash(error);
   }, [error]);
 
   return (

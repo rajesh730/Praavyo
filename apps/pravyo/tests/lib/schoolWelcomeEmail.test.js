@@ -1,12 +1,13 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { GET } from "@/app/welcome/route";
+import { organisationWelcomeEmail, studentWelcomeEmail } from "@/lib/infrastructure/memberWelcomeEmail";
 import { schoolReceivedEmail, schoolWelcomeEmail } from "@/lib/infrastructure/schoolWelcomeEmail";
 import { EMPTY_REGISTRATION, registrationPayload } from "@/lib/schools/schoolRegistration";
 
 const about = { schoolName: " Hill  School ", principalName: "Sita Rai", siteUrl: "https://www.praavyo.com" };
 const mail = (extra) => schoolWelcomeEmail({ ...about, language: "en", ...extra });
-const every = ["ne", "en"].flatMap((language) => [schoolWelcomeEmail({ ...about, language }), schoolReceivedEmail({ ...about, language })]);
+const every = ["ne", "en"].flatMap((language) => [schoolWelcomeEmail({ ...about, language }), schoolReceivedEmail({ ...about, language }), studentWelcomeEmail({ ...about, name: "Sita Rai", language }), organisationWelcomeEmail({ ...about, organizationName: "Hill School", name: "Sita Rai", language })]);
 
 it("welcomes the school by name, with its sign-in link, also without pictures", () => {
   const { subject, html, text } = mail();
@@ -32,6 +33,24 @@ it("writes in English unless the school chose Nepali", () => {
   expect(mail({ language: "ne", principalName: "" }).text).toContain("आदरणीय Hill School परिवार,");
   expect(EMPTY_REGISTRATION.emailLanguage).toBe("en");
   expect(registrationPayload({ ...EMPTY_REGISTRATION, emailLanguage: "ne" }).emailLanguage).toBe("ne");
+});
+
+it("welcomes a student and an organisation in their own words", () => {
+  const { siteUrl } = about;
+  const student = studentWelcomeEmail({ name: "Sita Rai", siteUrl });
+  expect(student.subject).toBe("Welcome to Praavyo, Sita Rai");
+  expect(student.text).toContain("https://www.praavyo.com/student/login");
+  expect(student.text).not.toMatch(/your teachers|your school registered/i);
+  const organisation = organisationWelcomeEmail({ organizationName: "Hill Music", name: "", siteUrl });
+  expect(organisation.subject).toBe("Welcome to Praavyo, Hill Music");
+  expect(organisation.text).toContain("Dear Hill Music team,");
+  expect(organisation.text).toContain("https://www.praavyo.com/login?as=organizer");
+  expect(organisation.text).toContain("Praavyo gives you a starting password");
+});
+
+it("never sends out a web address as a student's name", () => {
+  for (const name of ["win.example.com", "http://x", "a@b"]) expect(studentWelcomeEmail({ name, siteUrl: about.siteUrl }).subject).toBe("Welcome to Praavyo, Student");
+  expect(studentWelcomeEmail({ name: "Md. Rahman", siteUrl: about.siteUrl }).subject).toBe("Welcome to Praavyo, Md. Rahman");
 });
 
 it("leaves nothing unfilled in any email", () => {

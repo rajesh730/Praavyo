@@ -106,6 +106,8 @@ const UserSchema = new mongoose.Schema(
       default: "BS",
     },
     // The language Praavyo emails a school in. Not set means English.
+    // When the school got its one welcome email.
+    welcomeEmailedAt: { type: Date },
     emailLanguage: {
       type: String,
       enum: ["ne", "en"],

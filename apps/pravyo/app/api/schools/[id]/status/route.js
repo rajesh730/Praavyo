@@ -42,6 +42,12 @@ function statusAction(from, to) {
     return 'SCHOOL_STATUS_CHANGED';
 }
 
+/** True for the first caller only, so two clicks at once still send one welcome. */
+async function claimWelcome(id) {
+    const { modifiedCount } = await User.updateOne({ _id: id, welcomeEmailedAt: null }, { $set: { welcomeEmailedAt: new Date() } });
+    return modifiedCount === 1;
+}
+
 export async function PUT(req, { params }) {
     try {
         const { session, error: authError } = await requireApiSession();
@@ -86,13 +92,14 @@ export async function PUT(req, { params }) {
             { new: true, select: '-password' }
         );
 
-        // Welcome email only when the school newly gains access; failures are
-        // logged inside sendSchoolApprovalEmail and never block the update.
+        // One welcome per school, ever: when its registration is approved, not
+        // when an account is opened again. A failed email never blocks the update.
         const hadAccess = ['APPROVED', 'SUBSCRIBED'].includes(previous.status);
         const hasAccess = ['APPROVED', 'SUBSCRIBED'].includes(status);
-        if (!hadAccess && hasAccess && previous.email) {
+        if (['PENDING', 'REJECTED'].includes(previous.status) && hasAccess && previous.email && (await claimWelcome(id))) {
             // Awaited: on Vercel, work left running after the answer may never finish.
-            await sendSchoolApprovalEmail(previous.email, { schoolName: previous.schoolName, principalName: previous.principalName, language: previous.emailLanguage });
+            const sent = await sendSchoolApprovalEmail(previous.email, { schoolName: previous.schoolName, principalName: previous.principalName, language: previous.emailLanguage });
+            if (!sent?.success) await User.updateOne({ _id: id }, { $unset: { welcomeEmailedAt: 1 } });
         }
         if (!hadAccess && hasAccess) {
             await giveDefaultCurriculum(id, session.user.id);
