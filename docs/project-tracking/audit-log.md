@@ -468,3 +468,11 @@ Status: documentation only; no application change.
 
 - The owner asked to keep track of every project inside the documents. New [projects.md](projects.md): status, folder, next step, what may be pushed, and what waits for the owner. Linked from both README files.
 - The 3D lesson (`lesson-3d`) is recorded there but stays out of Git until the owner likes the first film. `video tools` and VoiceStudio are never pushed.
+
+## T-044 - Learn like reels, and the first 3D lesson - 2026-12-27
+
+- `/student/learn` shows one lesson on a screen (`LessonReels.js`): swipe up for the next, arrows on a computer, only a Share button. After the first tap each lesson plays by itself.
+- Every lesson asks its questions only after the film, as the owner asked. `FilmScreen.js` is the one player for the reels and the full-screen film.
+- A shared link opens `/learn/<lesson>`, without signing in; only lessons that are out. Signed-in students go to that lesson in their own Learn screen.
+- First 3D lesson, "A journey through your heart", from `lesson-3d` (`tools/app.mjs` copies it). Drawn live; under 1.5 MB in all; no video file, so Super Admin has no Download for it. It waits in "To check".
+- Its voice is Google's free Nepali one (CC BY-SA 4.0, `voice-credit.txt`), because VoiceStudio's own voice is non-commercial. "धड्किन्छ" became "चल्छ": no free voice says it clearly.

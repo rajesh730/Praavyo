@@ -1,6 +1,7 @@
 import connectDB from "@/lib/infrastructure/db";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
+import { deskLessons } from "@/lib/desk/desk";
 import { getPublicOrganisations } from "@/lib/public/publicOrganisations";
 import { getPublicEventsHubData } from "@/lib/public/publicEventsHub";
 import { getPublicTrainings } from "@/lib/trainings/publicTrainings";
@@ -102,6 +103,12 @@ export default async function sitemap() {
     priority: 0.6,
   }));
 
+  const lessonRoutes = (await deskLessons()).map(({ film }) => ({
+    url: `${siteUrl}/learn/${film}`,
+    changeFrequency: "monthly",
+    priority: 0.6,
+  }));
+
   return [
     ...staticRoutes,
     ...otherStaticRoutes,
@@ -111,5 +118,6 @@ export default async function sitemap() {
     ...portfolioRoutes,
     ...organisationRoutes,
     ...trainingRoutes,
+    ...lessonRoutes,
   ];
 }

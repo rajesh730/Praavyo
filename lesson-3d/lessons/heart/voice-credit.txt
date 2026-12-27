@@ -1,0 +1,5 @@
+Nepali voice: made with the Piper voice "ne_NP-google-medium", speaker 1
+https://huggingface.co/rhasspy/piper-voices/tree/main/ne/ne_NP/google/medium
+It was trained on "High quality TTS data for Nepali" by Google, https://www.openslr.org/43/
+Licence: Creative Commons Attribution-ShareAlike 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+The recordings in "voice" are shared under the same licence. Changed: cut, made equally loud and saved as m4a.

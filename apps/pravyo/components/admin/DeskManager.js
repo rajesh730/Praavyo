@@ -16,7 +16,7 @@ import Modal from "@/components/shared/Modal";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
 import PageHeader from "@/components/ui/PageHeader";
-import { downloadFilm } from "@/lib/client/deskFilm";
+import { downloadFilm, isIn3d } from "@/lib/client/deskFilm";
 import { sendJson } from "@/lib/client/sendJson";
 import { MOST_A_DAY, kindOf } from "@/lib/desk/deskPlan";
 import { plural } from "@/lib/shared/plural";
@@ -85,6 +85,7 @@ const SECTIONS = {
   learn: { label: "Learn with video", kinds: ["lesson"] },
 };
 const isFilm = (post) => Boolean(post.film);
+const canDownload = (post) => isFilm(post) && !isIn3d(post.film);
 
 /** Praavyo Desk: what students reply to, motivation, and lessons. Everything but a post goes out only after "Good, post it". */
 export default function DeskManager() {
@@ -147,7 +148,7 @@ export default function DeskManager() {
     const at = line.findIndex(({ id }) => id === post.id);
     const moving = (label, icon, to) => ({ label, icon, disabled: busy, onSelect: () => change({ action: "move", id: post.id, to }) });
     return [
-      isFilm(post) ? { label: making ? `Making the video, ${making}` : "Download video", icon: Download, disabled: Boolean(making), onSelect: () => download(post) } : { label: "Edit", icon: Pencil, onSelect: () => setEditing(post) },
+      isFilm(post) ? canDownload(post) && { label: making ? `Making the video, ${making}` : "Download video", icon: Download, disabled: Boolean(making), onSelect: () => download(post) } : { label: "Edit", icon: Pencil, onSelect: () => setEditing(post) },
       at > 0 && moving("Show next", ChevronsUp, "next"),
       at > 0 && moving("Move up", ArrowUp, "up"),
       at >= 0 && at < line.length - 1 && moving("Move down", ArrowDown, "down"),
@@ -186,7 +187,7 @@ export default function DeskManager() {
                     <button type="button" disabled={busy} onClick={() => change({ action: "good", id: post.id })} className="btn btn-primary flex-1">Good, post it</button>
                     {post.kind === "poster"
                       ? <button type="button" onClick={() => setEditing({ ...post, unchecked: true })} className="btn btn-secondary">Edit</button>
-                      : <button type="button" disabled={Boolean(making)} onClick={() => download(post)} className="btn btn-secondary"><Download aria-hidden /> {making || "Download"}</button>}
+                      : canDownload(post) && <button type="button" disabled={Boolean(making)} onClick={() => download(post)} className="btn btn-secondary"><Download aria-hidden /> {making || "Download"}</button>}
                   </div>
                 </li>
               )}

@@ -1,11 +1,16 @@
 // The studio's one command. See README.md.
 import { existsSync, readdirSync } from "node:fs";
-import { putInPraavyo, putPostersInPraavyo } from "./engine/praavyo.mjs";
+import { putInPraavyo, putPostersInPraavyo, writeList } from "./engine/praavyo.mjs";
 import { join } from "node:path";
 import { OUTPUT, STUDIO, runInBrowser } from "./engine/browser.mjs";
 
 const [name, what = "video", list] = process.argv.slice(2);
 
+if (name === "list") {
+  // node desk-studio/make.mjs list   writes the app's list of films again
+  await writeList();
+  process.exit();
+}
 if (name === "posters") {
   // node desk-studio/make.mjs posters app            all of them into Praavyo
   // node desk-studio/make.mjs posters quote-1 0,5,9  one, at those seconds

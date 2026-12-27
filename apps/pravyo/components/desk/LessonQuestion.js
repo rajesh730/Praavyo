@@ -10,14 +10,14 @@ const Both = ({ text, small = "text-sm" }) => (
   </span>
 );
 
-/** A question in the middle of a lesson. After an answer it says why, and the film goes on. */
-export default function LessonQuestion({ question, onAnswer, onGo }) {
+/** A question after a lesson. After an answer it says why. `next`: what the button then says. */
+export default function LessonQuestion({ question, next, onAnswer, onGo }) {
   const [chosen, setChosen] = useState(null);
   const box = useRef(null);
   const go = useRef(null);
   const answered = chosen !== null;
   const right = chosen === question.right;
-  useEffect(() => { (answered ? go : box).current?.focus(); }, [answered]);
+  useEffect(() => { (answered ? go : box).current?.focus({ preventScroll: true }); }, [answered]);
 
   const lookOf = (index) => {
     if (!answered) return "border-line bg-surface hover:border-brand";
@@ -25,7 +25,7 @@ export default function LessonQuestion({ question, onAnswer, onGo }) {
     return index === chosen ? "border-danger bg-danger-soft" : "border-line bg-surface opacity-60";
   };
   return (
-    <section ref={box} tabIndex={-1} aria-label="Question" className="absolute inset-x-0 bottom-0 max-h-[85%] overflow-y-auto overscroll-contain rounded-t-card bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink shadow-pop outline-none">
+    <section ref={box} tabIndex={-1} aria-label="Question" className="absolute inset-x-0 bottom-0 z-10 max-h-[85%] overflow-y-auto overscroll-contain rounded-t-card bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink shadow-pop outline-none">
       <p className="flex text-lg leading-snug"><Both text={question.ask} small="text-base" /></p>
       <ul className="m-0 mt-3 grid list-none gap-2 p-0">
         {question.choices.map((choice, index) => (
@@ -44,7 +44,7 @@ export default function LessonQuestion({ question, onAnswer, onGo }) {
           <p className="flex text-sm"><Both text={question.why} /></p>
         </div>
       )}
-      {answered && <button ref={go} type="button" onClick={onGo} className="btn btn-primary mt-3 w-full">Go on</button>}
+      {answered && <button ref={go} type="button" onClick={onGo} className="btn btn-primary mt-3 w-full">{next}</button>}
     </section>
   );
 }

@@ -13,8 +13,8 @@
       { "from": 35.5, "en": "It still stands there today, about 51 metres high.", "ne": "यो आज पनि त्यहीँ उभिएको छ, करिब ५१ मिटर अग्लो।" }
     ],
     "questions": [
-      { "at": 12.6, "ask": { "en": "How old was Arniko when he led them?", "ne": "नेतृत्व गर्दा अरनिको कति वर्षका थिए?" }, "choices": [{ "en": "About 50", "ne": "करिब ५०" }, { "en": "About 35", "ne": "करिब ३५" }, { "en": "About 17", "ne": "करिब १७" }], "right": 2, "why": { "en": "He was a teenager. Some books say 16, others 17.", "ne": "उनी किशोर थिए। कुनै किताबले १६, कुनैले १७ वर्ष भन्छन्।" } },
-      { "at": 27.2, "ask": { "en": "What did he build in Beijing?", "ne": "उनले बेइजिङमा के बनाए?" }, "choices": [{ "en": "The Great Wall", "ne": "चीनको ठूलो पर्खाल" }, { "en": "A white stupa", "ne": "सेतो स्तूप" }, { "en": "A stone bridge", "ne": "ढुङ्गाको पुल" }], "right": 1, "why": { "en": "Watch it grow, from the base to the golden top.", "ne": "फेददेखि सुनौलो टुप्पोसम्म बन्दै गरेको हेर।" } }
+      { "ask": { "en": "How old was Arniko when he led the artists?", "ne": "कलाकारको नेतृत्व गर्दा अरनिको कति वर्षका थिए?" }, "choices": [{ "en": "About 50", "ne": "करिब ५०" }, { "en": "About 35", "ne": "करिब ३५" }, { "en": "About 17", "ne": "करिब १७" }], "right": 2, "why": { "en": "He was a teenager. Some books say 16, others 17.", "ne": "उनी किशोर थिए। कुनै किताबले १६, कुनैले १७ वर्ष भन्छन्।" } },
+      { "ask": { "en": "What did he build in Beijing?", "ne": "उनले बेइजिङमा के बनाए?" }, "choices": [{ "en": "The Great Wall", "ne": "चीनको ठूलो पर्खाल" }, { "en": "A white stupa", "ne": "सेतो स्तूप" }, { "en": "A stone bridge", "ne": "ढुङ्गाको पुल" }], "right": 1, "why": { "en": "He built the White Stupa. It still stands in Beijing.", "ne": "उनले श्वेत स्तूप बनाए। यो आज पनि बेइजिङमा छ।" } }
     ]
   }
 }

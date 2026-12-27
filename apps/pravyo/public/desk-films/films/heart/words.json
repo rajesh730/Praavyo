@@ -1,0 +1,122 @@
+{
+  "title": {
+    "en": "A journey through your heart",
+    "ne": "मुटुको यात्रा"
+  },
+  "subject": "Science",
+  "says": [
+    {
+      "id": "fist",
+      "ne": "तिम्रो मुटु तिम्रो मुट्ठी जत्रै हुन्छ। तर यो एक दिनमा झन्डै एक लाख पटक चल्छ!",
+      "en": "Your heart is about as big as your fist. Yet it beats about one hundred thousand times a day!"
+    },
+    {
+      "id": "drop",
+      "ne": "आऊ, रगतको एक थोपासँगै यात्रा गरौँ।",
+      "en": "Come, let us travel with a drop of blood."
+    },
+    {
+      "id": "right",
+      "ne": "शरीर घुमेर आएको रगतमा अक्सिजन थोरै हुन्छ। यो मुटुको दायाँ भागमा पस्छ।",
+      "en": "Blood that has been around the body has little oxygen. It enters the right side of the heart."
+    },
+    {
+      "id": "lungs",
+      "ne": "मुटु खुम्चिन्छ, र रगत फोक्सोमा पुग्छ। त्यहाँ रगतले अक्सिजन लिन्छ।",
+      "en": "The heart squeezes, and the blood reaches the lungs. There it takes in oxygen."
+    },
+    {
+      "id": "left",
+      "ne": "अब चम्किलो रातो रगत मुटुको बायाँ भागमा फर्किन्छ।",
+      "en": "Now the bright red blood comes back to the left side of the heart."
+    },
+    {
+      "id": "body",
+      "ne": "बायाँ भाग सबैभन्दा बलियो हुन्छ। यसले रगतलाई शरीरभरि पठाउँछ।",
+      "en": "The left side is the strongest. It sends the blood to the whole body."
+    },
+    {
+      "id": "again",
+      "ne": "यो पूरा यात्रा झन्डै एक मिनेटमा सकिन्छ। अनि फेरि सुरु हुन्छ!",
+      "en": "The whole journey takes about one minute. Then it starts again!"
+    }
+  ],
+  "questions": [
+    {
+      "ne": "फोक्सोमा रगतले के लिन्छ?",
+      "en": "What does blood take in at the lungs?",
+      "answers": [
+        {
+          "ne": "पानी",
+          "en": "Water"
+        },
+        {
+          "ne": "अक्सिजन",
+          "en": "Oxygen",
+          "right": true
+        },
+        {
+          "ne": "खाना",
+          "en": "Food"
+        }
+      ],
+      "why": {
+        "en": "At the lungs, blood takes in oxygen. Then it carries it to the whole body.",
+        "ne": "फोक्सोमा रगतले अक्सिजन लिन्छ। त्यसपछि शरीरभरि पुर्‍याउँछ।"
+      }
+    },
+    {
+      "ne": "मुटुको कुन भागले रगत शरीरभरि पठाउँछ?",
+      "en": "Which side of the heart sends blood to the whole body?",
+      "answers": [
+        {
+          "ne": "दायाँ",
+          "en": "The right"
+        },
+        {
+          "ne": "बायाँ",
+          "en": "The left",
+          "right": true
+        }
+      ],
+      "why": {
+        "en": "The left side is the strongest, because it sends blood the farthest.",
+        "ne": "बायाँ भाग सबैभन्दा बलियो हुन्छ, किनकि यसले रगत सबैभन्दा टाढा पठाउँछ।"
+      }
+    }
+  ],
+  "labels": {
+    "fist": {
+      "ne": "मुट्ठी",
+      "en": "Fist"
+    },
+    "heart": {
+      "ne": "मुटु",
+      "en": "Heart"
+    },
+    "right": {
+      "ne": "दायाँ भाग",
+      "en": "Right side"
+    },
+    "left": {
+      "ne": "बायाँ भाग",
+      "en": "Left side"
+    },
+    "lungs": {
+      "ne": "फोक्सो",
+      "en": "Lungs"
+    },
+    "oxygen": {
+      "ne": "अक्सिजन",
+      "en": "Oxygen"
+    },
+    "count": {
+      "ne": "एक दिनमा # पटक",
+      "en": "# times a day"
+    },
+    "end": {
+      "ne": "अब दुई प्रश्न!",
+      "en": "Now two questions!"
+    }
+  }
+}

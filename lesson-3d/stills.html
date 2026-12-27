@@ -1,0 +1,52 @@
+<!doctype html><canvas id="c"></canvas><script type="module">
+import { timesOf } from "./engine/kit.js";
+import { pack, unpack } from "./engine/blob.js";
+window.shapes = async (name) => {
+  const { shapes } = await import(`./lessons/${name}/film.js`);
+  const file = pack(shapes());
+  await fetch("/save/shapes.bin", { method: "POST", body: file });
+  return `${Math.round(file.byteLength / 1024)} KB`;
+};
+window.cover = async (name) => {
+  const { open } = await import(`./lessons/${name}/film.js`);
+  const get = async (file, kind) => (await fetch(`./lessons/${name}/${file}`))[kind]();
+  const times = timesOf(await get("words.json", "json"), await get("lengths.json", "json"));
+  const canvas = document.getElementById("c");
+  const film = open(canvas, times, unpack(await get("shapes.bin", "arrayBuffer")));
+  film.size(540, 960, 1);
+  film.draw(times.lines[0].from + 1.6);
+  const small = new OffscreenCanvas(540, 960);
+  small.getContext("2d").drawImage(canvas, 0, 0);
+  await fetch(`/save/${name}-cover.webp`, { method: "POST", body: await small.convertToBlob({ type: "image/webp", quality: 0.8 }) });
+};
+window.stills = async (name, seconds, wide = 360) => {
+  const { open } = await import(`./lessons/${name}/film.js`);
+  const words = await (await fetch(`./lessons/${name}/words.json`)).json();
+  const lengths = await fetch(`./lessons/${name}/lengths.json`).then((a) => a.json()).catch(() => words.says.map(({ ne }) => ne.length / 13.5));
+  const times = timesOf(words, lengths);
+  const canvas = document.getElementById("c");
+  const began = performance.now();
+  const film = open(canvas, times, unpack(await (await fetch(`./lessons/${name}/shapes.bin`)).arrayBuffer()));
+  const ready = performance.now() - began;
+  const high = Math.round(wide * 16 / 9);
+  film.size(wide, high, 1);
+  const list = seconds.length ? seconds : times.lines.flatMap(({ from, to }) => [from + (to - from) * 0.3, from + (to - from) * 0.85]);
+  const cols = Math.min(7, list.length);
+  const sheet = new OffscreenCanvas(wide * cols, high * Math.ceil(list.length / cols));
+  const c = sheet.getContext("2d");
+  c.font = "14px sans-serif";
+  list.forEach((t, i) => {
+    const labels = film.draw(t);
+    const x = (i % cols) * wide; const y = Math.floor(i / cols) * high;
+    c.drawImage(canvas, x, y);
+    c.fillStyle = "#fff"; c.fillText(t.toFixed(1), x + 6, y + 18);
+    labels.filter((l) => l.show > 0.2).forEach((l) => c.fillText(l.id, x + l.x * wide - 14, y + l.y * high));
+  });
+  await fetch(`/save/${name}-stills.png`, { method: "POST", body: await sheet.convertToBlob() });
+  const from = performance.now();
+  for (let i = 0; i < 20; i += 1) { film.draw(5 + i * 1.7); }
+  const gl = canvas.getContext("webgl2"); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  return { ready: Math.round(ready), each: Math.round((performance.now() - from) / 20 * 10) / 10, seconds: times.seconds, gpu: info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL) };
+};
+</script>

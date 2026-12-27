@@ -1,0 +1,26 @@
+<!doctype html><script type="module">
+// Works out a lesson's whole sound, measures it, and saves it as output/<name>-sound.wav.
+import { timesOf } from "./engine/kit.js";
+import { playSound } from "./engine/sound.js";
+window.listen = async (name) => {
+  const get = async (file, kind) => (await fetch(`./lessons/${name}/${file}`))[kind]();
+  const words = await get("words.json", "json");
+  const lengths = await get("lengths.json", "json");
+  const times = timesOf(words, lengths);
+  const rate = 44100;
+  const context = new OfflineAudioContext(1, Math.ceil((times.seconds + 0.5) * rate), rate);
+  const voices = await Promise.all(words.says.map(async ({ id }) => context.decodeAudioData(await get(`voice/${id}.m4a`, "arrayBuffer"))));
+  playSound(context, { times, voices });
+  const data = (await context.startRendering()).getChannelData(0);
+  const level = (a, b) => { let sum = 0; const from = Math.floor(a * rate); const to = Math.floor(b * rate); for (let i = from; i < to; i += 1) sum += data[i] ** 2; return Math.round(200 * Math.log10(Math.sqrt(sum / (to - from)) + 1e-9)) / 10; };
+  const wav = new DataView(new ArrayBuffer(44 + data.length * 2));
+  [..."RIFF"].forEach((x, i) => wav.setUint8(i, x.charCodeAt(0))); wav.setUint32(4, 36 + data.length * 2, true);
+  [..."WAVEfmt "].forEach((x, i) => wav.setUint8(8 + i, x.charCodeAt(0))); wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
+  wav.setUint32(24, rate, true); wav.setUint32(28, rate * 2, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true);
+  [..."data"].forEach((x, i) => wav.setUint8(36 + i, x.charCodeAt(0))); wav.setUint32(40, data.length * 2, true);
+  data.forEach((x, i) => wav.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true));
+  await fetch(`/save/${name}-sound.wav`, { method: "POST", body: wav.buffer });
+  return { seconds: Math.round(times.seconds * 10) / 10, peak: Math.round(200 * Math.log10(data.reduce((m, x) => Math.max(m, Math.abs(x)), 0))) / 10,
+    lines: times.lines.map(({ id, from, to }, i) => `${id} ${from.toFixed(1)}-${to.toFixed(1)} s, decoded ${voices[i].duration.toFixed(2)} s, ${level(from, to)} dB`), betweenLines: level(times.lines[0].to + 0.05, times.lines[1].from - 0.05), end: level(times.seconds - 2, times.seconds - 0.2) };
+};
+</script>

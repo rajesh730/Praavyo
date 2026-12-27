@@ -8,7 +8,7 @@ import { draw } from "../helpers/drawnScreen";
 it("no page inherits the address of the home page", () => {
   const code = fs.readFileSync("app/layout.js", "utf8").replace(/^\s*\/\/.*$/gm, "");
   expect(code).not.toMatch(/canonical|url: siteUrl/);
-  for (const page of ["page.js", "schools/page.js", "schools/[id]/page.js", "events/page.js", "events/[id]/page.js", "winners/page.js", "student-voices/page.js", "trainings/page.js", "organisations/page.js"]) {
+  for (const page of ["page.js", "schools/page.js", "schools/[id]/page.js", "events/page.js", "events/[id]/page.js", "winners/page.js", "student-voices/page.js", "trainings/page.js", "organisations/page.js", "learn/[lesson]/page.js"]) {
     expect([page, fs.readFileSync(`app/${page}`, "utf8").includes("canonical")]).toEqual([page, true]);
   }
 });

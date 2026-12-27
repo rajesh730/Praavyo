@@ -1,0 +1,32 @@
+@font-face { font-family: Mukta; font-weight: 500; src: url(./assets/Mukta-devanagari-500.woff2); unicode-range: U+0900-097F, U+200C-200D, U+25CC; }
+@font-face { font-family: Mukta; font-weight: 700; src: url(./assets/Mukta-devanagari-700.woff2); unicode-range: U+0900-097F, U+200C-200D, U+25CC; }
+@font-face { font-family: Mukta; font-weight: 500; src: url(./assets/Mukta-latin-500.woff2); unicode-range: U+0000-00FF, U+2000-200B, U+2010-206F; }
+@font-face { font-family: Mukta; font-weight: 700; src: url(./assets/Mukta-latin-700.woff2); unicode-range: U+0000-00FF, U+2000-200B, U+2010-206F; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: #0b0710; }
+body { display: grid; place-items: center; overflow: hidden; font: 500 16px/1.4 Mukta, sans-serif; color: #fff; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+button:focus-visible { outline: 3px solid #ffb43a; outline-offset: 2px; }
+[hidden] { display: none !important; }
+#film { position: relative; height: 100dvh; width: min(100vw, 100dvh * 9 / 16); overflow: hidden; container-type: size; user-select: none; -webkit-user-select: none; }
+#picture { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+header { position: absolute; z-index: 3; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: max(16px, env(safe-area-inset-top)) 16px 28px; background: linear-gradient(#0b0710b0, transparent); pointer-events: none; }
+header b { display: block; font-size: 20px; line-height: 1.25; }
+header span { font-size: 14px; opacity: .8; }
+#language { pointer-events: auto; min-height: 44px; padding: 0 16px; border-radius: 99px; background: #ffffff26; }
+#touch { position: absolute; z-index: 2; inset: 0; width: 100%; display: grid; place-items: center; }
+#touch svg { box-sizing: content-box; padding: 20px; border-radius: 50%; background: #140a18b8; transition: opacity .2s; }
+.playing #touch svg, .asking #touch svg { opacity: 0; }
+#words { position: absolute; inset: 0; pointer-events: none; }
+#line { position: absolute; z-index: 3; inset: auto 0 0; height: 4px; background: #ffffff2e; }
+#line i { display: block; height: 100%; background: #ffb43a; transform-origin: left; transform: scaleX(0); }
+#ask { position: absolute; z-index: 4; inset: auto 12px max(16px, env(safe-area-inset-bottom)); padding: 20px; border-radius: 20px; background: #fff; color: #16203a; animation: rise .35s cubic-bezier(.2, .8, .3, 1); }
+#ask small { font-size: 14px; color: #5a6478; }
+#ask h2 { font-size: 21px; line-height: 1.35; margin: 2px 0 14px; }
+#ask button { display: block; width: 100%; min-height: 50px; margin-top: 8px; padding: 8px 16px; border-radius: 12px; background: #eef1f7; text-align: left; font-size: 18px; }
+#ask button.right { background: #d8f3df; color: #0c5a28; font-weight: 700; }
+#ask button.wrong { background: #fde3e1; color: #8f1d17; }
+#ask button.next { background: #16305f; color: #fff; text-align: center; font-weight: 700; margin-top: 14px; }
+#ask p { margin-top: 12px; font-weight: 700; }
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #ask { animation: none; } }

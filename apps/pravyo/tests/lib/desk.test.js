@@ -30,7 +30,7 @@ import DeskCard from "@/components/desk/DeskCard";
 import DeskFeed from "@/components/desk/DeskFeed";
 import DeskItem from "@/components/desk/DeskItem";
 import LessonQuestion from "@/components/desk/LessonQuestion";
-import LessonShelf from "@/components/desk/LessonShelf";
+import LessonReels from "@/components/desk/LessonReels";
 import { changeDesk, deskForAdmin } from "@/lib/admin/desk";
 import { deskIdea, deskLessons, deskPosts } from "@/lib/desk/desk";
 import { DESK_COLUMNS, DESK_LOOKS, addDays, arrange, move, readersSee } from "@/lib/desk/deskPlan";
@@ -200,7 +200,8 @@ describe("posters and videos", () => {
   it("are all complete: every quote has a picture, every film its few files", () => {
     expect(READY_QUOTES.filter(({ look, en, ne }) => !Object.hasOwn(DESK_LOOKS, look) || !en || !ne)).toEqual([]);
     const place = path.join(process.cwd(), "public/desk-films");
-    const sizes = ["engine/motion.js", "engine/sound.js", "engine/record.js", "engine/mp4.js", "engine/lesson.js", "engine/music.js", ...[...READY_FILMS, ...READY_LESSONS].flatMap(({ film }) => ["film.js", "sound.js", "words.json", "cover.webp"].map((file) => `films/${film}/${file}`))].map((file) => fs.statSync(path.join(place, file)).size);
+    const drawn = [...READY_FILMS, ...READY_LESSONS].filter(({ in3d }) => !in3d);
+    const sizes = ["engine/motion.js", "engine/sound.js", "engine/record.js", "engine/mp4.js", "engine/lesson.js", "engine/music.js", ...drawn.flatMap(({ film }) => ["film.js", "sound.js", "words.json", "cover.webp"].map((file) => `films/${film}/${file}`))].map((file) => fs.statSync(path.join(place, file)).size);
     // Code, never a video file.
     expect(Math.max(...sizes)).toBeLessThan(100000);
     expect(fs.readdirSync(path.join(place, "films")).sort()).toEqual([...READY_FILMS, ...READY_LESSONS].map(({ film }) => film).sort());
@@ -243,22 +244,37 @@ describe("lessons", () => {
     expect(await deskLessons()).toHaveLength(READY_LESSONS.length - 1);
   });
 
-  it("stand on the Learn screen by subject", () => {
-    const lessons = READY_LESSONS.map(({ film, subject, title, ne }) => ({ id: film, film, subject, title, ne }));
-    expect(words(draw(<LessonShelf lessons={lessons} />))).toMatch(/^Learn with video All 3 History 1 Maths 1 Science 1 /);
-    expect(words(draw(<LessonShelf lessons={[]} />))).toBe("Learn with video No lessons yet");
+  it("in 3D have their code, shapes and one small voice for every line, never a video", () => {
+    const place = path.join(process.cwd(), "public/desk-films");
+    for (const file of ["play.js", "three.js", "blob.js", "kit.js", "sound.js", "three-LICENSE.txt"]) expect(fs.existsSync(path.join(place, "engine3d", file))).toBe(true);
+    const in3d = READY_LESSONS.filter((lesson) => lesson.in3d);
+    expect(in3d.length).toBeGreaterThan(0);
+    for (const { film } of in3d) {
+      const folder = path.join(place, "films", film);
+      const { says } = JSON.parse(fs.readFileSync(path.join(folder, "words.json"), "utf8"));
+      const files = [...["cover.webp", "film.js", "lengths.json", "shapes.bin", "voice-credit.txt", "words.json"], ...says.map(({ id }) => `voice/${id}.m4a`)];
+      expect(fs.readdirSync(folder, { recursive: true }).map((file) => String(file).replaceAll("\\", "/")).filter((file) => file !== "voice").sort()).toEqual([...files].sort());
+      expect(files.reduce((sum, file) => sum + fs.statSync(path.join(folder, file)).size, 0)).toBeLessThan(1500000);
+    }
   });
 
-  it("have complete questions in both languages, in the order of the film", () => {
+  it("stand one on a screen, with only a Share button, the shared one first", () => {
+    const lessons = READY_LESSONS.map(({ film, subject, title, ne }) => ({ id: film, film, subject, title, ne }));
+    const html = draw(<LessonReels lessons={lessons} first="moon" />);
+    expect(html.match(/films\/([a-z]+)\/cover\.webp/g)[0]).toContain("moon");
+    expect(words(html).match(/Share/g)).toHaveLength(lessons.length);
+    expect(words(html)).not.toMatch(/Like|Comment|Repost|Download/);
+    expect(words(draw(<LessonReels lessons={[]} />))).toBe("Learn with video No lessons yet");
+  });
+
+  it("have complete questions in both languages, and none stops the film", () => {
     expect([...new Set(READY_LESSONS.map(({ subject }) => subject))].sort()).toEqual(["History", "Maths", "Science"]);
     for (const { film, questions } of READY_LESSONS) {
       const place = path.join(process.cwd(), "public/desk-films/films", film);
-      const seconds = Number(/export const seconds = (\d+)/.exec(fs.readFileSync(path.join(place, "film.js"), "utf8"))[1]);
-      const { says } = JSON.parse(fs.readFileSync(path.join(place, "words.json"), "utf8")).lesson;
-      const times = questions.map(({ at }) => at);
+      const saved = JSON.parse(fs.readFileSync(path.join(place, "words.json"), "utf8"));
+      const { says } = saved.lesson || saved;
       expect(questions.length).toBeGreaterThan(1);
-      expect(times).toEqual([...times].sort((a, b) => a - b));
-      expect(times.at(-1)).toBeLessThan(seconds);
+      expect(questions.filter((question) => "at" in question)).toEqual([]);
       const texts = [...says, ...questions.flatMap(({ ask, choices, why }) => [ask, ...choices, why])];
       expect(texts.filter(({ en, ne }) => !en || !/[\u0900-\u097f]/.test(ne))).toEqual([]);
       expect(questions.filter(({ choices, right }) => !choices[right])).toEqual([]);

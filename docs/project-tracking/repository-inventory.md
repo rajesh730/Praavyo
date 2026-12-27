@@ -11,23 +11,23 @@ This inventory reads directory/file names only. It does not load environment fil
 | Maintained area | File paths |
 | --- | ---: |
 | App API routes | 358 |
-| App components | 350 |
+| App components | 351 |
 | App helpers | 280 |
 | App layouts | 10 |
 | App models and compatibility exports | 43 |
-| App pages | 159 |
+| App pages | 160 |
 | App route support and styles | 44 |
 | Application configuration and other maintained files | 16 |
 | CI configuration | 2 |
 | Curriculum and seed data | 30 |
 | Documentation and business references | 77 |
 | Load testing | 7 |
-| Public assets | 95 |
+| Public assets | 114 |
 | Repository controls | 8 |
 | Scripts and operational tools | 36 |
 | Tests and test support | 305 |
 | Workspace implementations and assets | 212 |
-| **Total** | **2032** |
+| **Total** | **2053** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -400,7 +400,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App components
 
-<details><summary>Show 350 paths</summary>
+<details><summary>Show 351 paths</summary>
 
 - [apps/pravyo/components/admin/AccountManager.js](../../apps/pravyo/components/admin/AccountManager.js)
 - [apps/pravyo/components/admin/AddedTalentRow.js](../../apps/pravyo/components/admin/AddedTalentRow.js)
@@ -482,8 +482,9 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/components/desk/DeskStories.js](../../apps/pravyo/components/desk/DeskStories.js)
 - [apps/pravyo/components/desk/DeskVideo.js](../../apps/pravyo/components/desk/DeskVideo.js)
 - [apps/pravyo/components/desk/FilmPlayer.js](../../apps/pravyo/components/desk/FilmPlayer.js)
+- [apps/pravyo/components/desk/FilmScreen.js](../../apps/pravyo/components/desk/FilmScreen.js)
 - [apps/pravyo/components/desk/LessonQuestion.js](../../apps/pravyo/components/desk/LessonQuestion.js)
-- [apps/pravyo/components/desk/LessonShelf.js](../../apps/pravyo/components/desk/LessonShelf.js)
+- [apps/pravyo/components/desk/LessonReels.js](../../apps/pravyo/components/desk/LessonReels.js)
 - [apps/pravyo/components/desk/PosterArt.js](../../apps/pravyo/components/desk/PosterArt.js)
 - [apps/pravyo/components/desk/StudentDesk.js](../../apps/pravyo/components/desk/StudentDesk.js)
 - [apps/pravyo/components/desk/useFilm.js](../../apps/pravyo/components/desk/useFilm.js)
@@ -1111,7 +1112,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App pages
 
-<details><summary>Show 159 paths</summary>
+<details><summary>Show 160 paths</summary>
 
 - [apps/pravyo/app/(auth)/login/page.js](../../apps/pravyo/app/%28auth%29/login/page.js)
 - [apps/pravyo/app/(auth)/register/page.js](../../apps/pravyo/app/%28auth%29/register/page.js)
@@ -1137,6 +1138,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/app/events/page.js](../../apps/pravyo/app/events/page.js)
 - [apps/pravyo/app/forgot-password/page.js](../../apps/pravyo/app/forgot-password/page.js)
 - [apps/pravyo/app/install/page.js](../../apps/pravyo/app/install/page.js)
+- [apps/pravyo/app/learn/\[lesson\]/page.js](../../apps/pravyo/app/learn/%5Blesson%5D/page.js)
 - [apps/pravyo/app/magazines/\[id\]/articles/\[articleId\]/page.js](../../apps/pravyo/app/magazines/%5Bid%5D/articles/%5BarticleId%5D/page.js)
 - [apps/pravyo/app/magazines/\[id\]/page.js](../../apps/pravyo/app/magazines/%5Bid%5D/page.js)
 - [apps/pravyo/app/notices/page.js](../../apps/pravyo/app/notices/page.js)
@@ -1495,7 +1497,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Public assets
 
-<details><summary>Show 95 paths</summary>
+<details><summary>Show 114 paths</summary>
 
 - [apps/pravyo/public/app-icon-192.png](../../apps/pravyo/public/app-icon-192.png)
 - [apps/pravyo/public/app-icon-512.png](../../apps/pravyo/public/app-icon-512.png)
@@ -1519,10 +1521,29 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/public/desk-films/engine/paint.js](../../apps/pravyo/public/desk-films/engine/paint.js)
 - [apps/pravyo/public/desk-films/engine/record.js](../../apps/pravyo/public/desk-films/engine/record.js)
 - [apps/pravyo/public/desk-films/engine/sound.js](../../apps/pravyo/public/desk-films/engine/sound.js)
+- [apps/pravyo/public/desk-films/engine3d/blob.js](../../apps/pravyo/public/desk-films/engine3d/blob.js)
+- [apps/pravyo/public/desk-films/engine3d/kit.js](../../apps/pravyo/public/desk-films/engine3d/kit.js)
+- [apps/pravyo/public/desk-films/engine3d/play.js](../../apps/pravyo/public/desk-films/engine3d/play.js)
+- [apps/pravyo/public/desk-films/engine3d/sound.js](../../apps/pravyo/public/desk-films/engine3d/sound.js)
+- [apps/pravyo/public/desk-films/engine3d/three-LICENSE.txt](../../apps/pravyo/public/desk-films/engine3d/three-LICENSE.txt)
+- [apps/pravyo/public/desk-films/engine3d/three.js](../../apps/pravyo/public/desk-films/engine3d/three.js)
 - [apps/pravyo/public/desk-films/films/arniko/cover.webp](../../apps/pravyo/public/desk-films/films/arniko/cover.webp)
 - [apps/pravyo/public/desk-films/films/arniko/film.js](../../apps/pravyo/public/desk-films/films/arniko/film.js)
 - [apps/pravyo/public/desk-films/films/arniko/sound.js](../../apps/pravyo/public/desk-films/films/arniko/sound.js)
 - [apps/pravyo/public/desk-films/films/arniko/words.json](../../apps/pravyo/public/desk-films/films/arniko/words.json)
+- [apps/pravyo/public/desk-films/films/heart/cover.webp](../../apps/pravyo/public/desk-films/films/heart/cover.webp)
+- [apps/pravyo/public/desk-films/films/heart/film.js](../../apps/pravyo/public/desk-films/films/heart/film.js)
+- [apps/pravyo/public/desk-films/films/heart/lengths.json](../../apps/pravyo/public/desk-films/films/heart/lengths.json)
+- [apps/pravyo/public/desk-films/films/heart/shapes.bin](../../apps/pravyo/public/desk-films/films/heart/shapes.bin)
+- [apps/pravyo/public/desk-films/films/heart/voice-credit.txt](../../apps/pravyo/public/desk-films/films/heart/voice-credit.txt)
+- [apps/pravyo/public/desk-films/films/heart/voice/again.m4a](../../apps/pravyo/public/desk-films/films/heart/voice/again.m4a)
+- [apps/pravyo/public/desk-films/films/heart/voice/body.m4a](../../apps/pravyo/public/desk-films/films/heart/voice/body.m4a)
+- [apps/pravyo/public/desk-films/films/heart/voice/drop.m4a](../../apps/pravyo/public/desk-films/films/heart/voice/drop.m4a)
+- [apps/pravyo/public/desk-films/films/heart/voice/fist.m4a](../../apps/pravyo/public/desk-films/films/heart/voice/fist.m4a)
+- [apps/pravyo/public/desk-films/films/heart/voice/left.m4a](../../apps/pravyo/public/desk-films/films/heart/voice/left.m4a)
+- [apps/pravyo/public/desk-films/films/heart/voice/lungs.m4a](../../apps/pravyo/public/desk-films/films/heart/voice/lungs.m4a)
+- [apps/pravyo/public/desk-films/films/heart/voice/right.m4a](../../apps/pravyo/public/desk-films/films/heart/voice/right.m4a)
+- [apps/pravyo/public/desk-films/films/heart/words.json](../../apps/pravyo/public/desk-films/films/heart/words.json)
 - [apps/pravyo/public/desk-films/films/kite/cover.webp](../../apps/pravyo/public/desk-films/films/kite/cover.webp)
 - [apps/pravyo/public/desk-films/films/kite/film.js](../../apps/pravyo/public/desk-films/films/kite/film.js)
 - [apps/pravyo/public/desk-films/films/kite/sound.js](../../apps/pravyo/public/desk-films/films/kite/sound.js)

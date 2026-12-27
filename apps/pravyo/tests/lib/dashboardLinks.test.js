@@ -111,6 +111,7 @@ describe("dashboardLinks — signed-in people never see the public site", () => 
     expect(resolve("/notices", "STUDENT")).toEqual({ action: "navigate", href: "/student/notices" });
     expect(resolve("/notices", "PARENT")).toEqual({ action: "navigate", href: "/parent/notices" });
     expect(resolve("/search?q=x", "TEACHER")).toEqual({ action: "navigate", href: "/teacher/dashboard" });
+    expect(resolve("/learn/moon", "STUDENT")).toEqual({ action: "navigate", href: "/student/learn?lesson=moon" });
     expect(resolve("/student-voices", "STUDENT")).toEqual({ action: "navigate", href: "/student/school-wall" });
     expect(resolve("/privacy", "PARENT")).toEqual({ action: "navigate", href: "/parent" });
   });

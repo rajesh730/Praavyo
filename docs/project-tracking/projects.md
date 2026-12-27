@@ -8,7 +8,7 @@ Last updated: 2026-12-27. Read this page first. It says what each project is, wh
 
 | Project | Where it stands | Next step |
 | --- | --- | --- |
-| **3D lesson 1: A journey through your heart** | Draft ready since 2026-12-27: 35 seconds, Nepali voice, 2 questions at the end, under 1 MB in all. Only on the owner's computer | The owner watches it (double-click `WATCH THE FILM` in `lesson-3d`) and says what to change |
+| **3D lesson 1: A journey through your heart** | In Praavyo since 2026-12-27, with a new Nepali voice that Praavyo may use. It waits in "To check": students do not see it yet | The owner listens in Super Admin, Praavyo Desk, Learn with video, and presses "Good, post it" |
 
 ## The projects
 
@@ -17,15 +17,15 @@ Last updated: 2026-12-27. Read this page first. It says what each project is, wh
 | 1 | **Praavyo**, the website and app | `apps/pravyo`, `packages` | Live | See "Parts of Praavyo" below | Yes, after every finished update |
 | 2 | **Praavyo Desk**, the daily posts, motivation and lessons | Words in `docs/praavyo-desk`; screens in `apps/pravyo` | Live. Every post rings students and schools | Owner marks more posters and lessons as good | Yes |
 | 3 | **Desk Studio**, flat films and moving posters made by code | `desk-studio` | Working. 1 film, 3 lessons, 8 moving posters | The 24 older posters could move too, if the owner wants it | Yes |
-| 4 | **3D lessons**, science in Nepali, drawn live by code | `lesson-3d` | Waiting: first draft ready | See "Working on now" | **No**, not before the owner likes the first film |
-| 5 | **Learn like reels**: full screen, swipe up, only a Share button | Will be in `apps/pravyo` | Later | Starts after the owner likes the first 3D film | Not built yet |
+| 4 | **3D lessons**, science in Nepali, drawn live by code | `lesson-3d` | Working. 1 lesson | The owner names the next topic | Yes, without drafts and recordings of VoiceStudio |
+| 5 | **Learn like reels**: full screen, swipe up, only a Share button | `apps/pravyo` (`components/desk/LessonReels.js`) | Live | The owner tries it on a phone | Yes |
 | 6 | **Video tools**, the owner's Blender studio | `video tools` | Looked at only | Use it when a lesson needs it | **Never** |
 | 7 | **VoiceStudio**, the owner's voice program | Outside this folder, on the Desktop | Made the draft voice of the first 3D lesson | Only use it, never change it | **Never** |
 
 ## Rules for each project, so that nothing gets mixed up
 
-- **3D lessons:** no video file is stored; the phone draws the film. Questions come only at the end. The VoiceStudio voice is for drafts, because its licence is non-commercial: before students see a lesson, it needs the owner's own recording or a voice that allows it.
-- **Reels screen:** no likes, comments or reposts. The three lessons that exist move into it and also ask their questions only at the end.
+- **3D lessons:** no video file is stored; the phone draws the film. Questions come only at the end. VoiceStudio's own voice is for drafts, because its licence is non-commercial; students hear Google's free Nepali voice, credited in `voice-credit.txt`, or later the owner's own recording.
+- **Reels screen:** no likes, comments or reposts. Every lesson asks its questions only at the end. A shared link opens `/learn/<lesson>` without signing in.
 - **Praavyo Desk:** always posts under its own name, motivates, and never pretends to be a student. Only what the owner marks as good is shown.
 - **Desk Studio and 3D lessons** stay apart from the app: neither imports the other.
 - **Emails, live data and hosting settings** are changed only after the owner says yes.
@@ -35,7 +35,7 @@ Last updated: 2026-12-27. Read this page first. It says what each project is, wh
 | Part | Status | What is left |
 | --- | --- | --- |
 | Results: CAS (Grades 1 to 5) and Internal Exam | Live; phases 1 and 2 built | The owner adds the Grade 5 outcomes. Local subject waits for a yes |
-| Student area: Wall first, Learn, Writing, Certificates | Live | Reels screen (project 5) |
+| Student area: Wall first, Learn like reels, Writing, Certificates | Live | - |
 | School, teacher and parent areas | Live | Remaining steps of the [experience plan](../product/experience-plan.md) |
 | Students without a school | Live | - |
 | Organisations and their public pages | Live | Promote and contact buttons, if wanted |
@@ -48,9 +48,9 @@ Last updated: 2026-12-27. Read this page first. It says what each project is, wh
 
 ## Waiting for the owner
 
-1. Watch the 3D heart film and say what to change.
+1. Listen to the new voice of the 3D heart film, have a teacher check the lesson, then press "Good, post it".
 2. Turn on alerts on one student phone and one school device, and test a post.
-3. Watch the three lessons in Praavyo Desk, have a teacher check them, then press "Good, post it".
+3. Do the same for the Maths and Moon lessons.
 4. Get the correct email address of the school whose saved one does not work.
 5. Send the contest message to the schools, after adding the last date.
 6. Decide whether the public test training should be deleted.

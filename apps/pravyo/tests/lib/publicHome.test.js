@@ -17,7 +17,7 @@ jest.mock("next/cache", () => ({ unstable_cache: (load) => load }));
 jest.mock("next/navigation", () => ({ notFound: () => { throw new Error("404"); } }));
 jest.mock("@/lib/public/publicSchools", () => ({ getPublicSchools: jest.fn(async () => []) }));
 jest.mock("@/lib/trainings/publicTrainings", () => ({ getPublicTrainings: jest.fn(async () => [{ id: "t1" }]) }));
-jest.mock("@/lib/desk/desk", () => ({ deskPosts: jest.fn(async () => []) }));
+jest.mock("@/lib/desk/desk", () => ({ deskPosts: jest.fn(async () => []), deskLessons: jest.fn(async () => [{ film: "moon" }]) }));
 jest.mock("@/lib/public/starStudents", () => ({ publicStars: jest.fn() }));
 
 import fs from "fs";
@@ -311,10 +311,11 @@ describe("what the public site gives away", () => {
     expect(urls.filter((url) => url.includes("/students/"))).toEqual([expect.stringMatching(/\/students\/a2$/)]);
   });
 
-  it("tells a search engine only of the events that the Events page shows, and of every training", async () => {
+  it("tells a search engine only of the events that the Events page shows, of every training and of every lesson that is out", async () => {
     Event.find.mockClear();
     const urls = (await sitemap()).map(({ url }) => url);
     expect(Event.find.mock.calls[0][0]).toMatchObject({ eventScope: "PLATFORM", visibility: "PUBLIC", status: "APPROVED" });
     expect(urls).toContainEqual(expect.stringMatching(/\/trainings\/t1$/));
+    expect(urls).toContainEqual(expect.stringMatching(/\/learn\/moon$/));
   });
 });

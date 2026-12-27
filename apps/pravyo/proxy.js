@@ -237,6 +237,7 @@ export const config = {
         '/search',
         '/student-voices',
         '/organisations/:path*',
+        '/learn/:path*',
         '/admin/:path*',
         '/school/:path*',
         '/teacher/:path*',

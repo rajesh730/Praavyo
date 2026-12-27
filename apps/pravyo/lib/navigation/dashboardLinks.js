@@ -45,6 +45,7 @@ export const PUBLIC_PAGE_PREFIXES = [
   "/search",
   "/student-voices",
   "/organisations",
+  "/learn",
 ];
 
 function startsWithSegment(path, prefix) {
@@ -160,6 +161,8 @@ export function dashboardHrefForPublicPath(path, { role, userId, hash = "" } = {
   switch (section) {
     case "events":
       return id ? eventHrefForRole(decodeURIComponent(id), role) : ROLE_EVENTS[role];
+    case "learn":
+      return role === "STUDENT" && id ? `/student/learn?lesson=${encodeURIComponent(decodeURIComponent(id))}` : home;
     case "winners":
       return ROLE_EVENTS[role];
     case "trainings":

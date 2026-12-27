@@ -17,14 +17,23 @@ export async function putInPraavyo(name, cover) {
   for (const file of ENGINE) await cp(join(STUDIO, "engine", file), join(FILMS, "engine", file));
   for (const file of ["film.js", "sound.js", "words.json"]) await cp(join(STUDIO, "films", name, file), join(place, file));
   await cp(cover, join(place, "cover.webp"));
+  await writeList();
+  return `${name} is in Praavyo. Commit and push to put it on the site.`;
+}
 
+/** The list of films the app reads: those made here, and the 3D lessons made in lesson-3d. */
+export async function writeList() {
   const list = await Promise.all((await readdir(join(FILMS, "films"))).sort().map(async (film) => {
-    const { big, small, lesson } = JSON.parse(await readFile(join(FILMS, "films", film, "words.json"), "utf8"));
+    const words = JSON.parse(await readFile(join(FILMS, "films", film, "words.json"), "utf8"));
+    if (words.says) {
+      const questions = words.questions.map(({ en, ne, answers, why }) => ({ ask: { en, ne }, choices: answers.map((one) => ({ en: one.en, ne: one.ne })), right: answers.findIndex(({ right }) => right), why }));
+      return { film, title: words.title.en, ne: words.title.ne, in3d: true, subject: words.subject, questions };
+    }
+    const { big, small, lesson } = words;
     return { film, title: big.join(" "), ne: small.join(" "), ...(lesson && { subject: lesson.subject, questions: lesson.questions }) };
   }));
   const lines = (films) => films.map((one) => `  ${JSON.stringify(one)},`).join("\n");
-  await writeFile(join(APP, "lib/desk/readyFilms.js"), `// Made by "node desk-studio/make.mjs <film> app". One line for each film in public/desk-films/films.\n\n/** Quotes as films. */\nexport const READY_FILMS = [\n${lines(list.filter(({ subject }) => !subject))}\n];\n\n/** Lessons. The film stops \`at\` that second for each question. \`right\`: the place of the right choice. */\nexport const READY_LESSONS = [\n${lines(list.filter(({ subject }) => subject))}\n];\n`);
-  return `${name} is in Praavyo. Commit and push to put it on the site.`;
+  await writeFile(join(APP, "lib/desk/readyFilms.js"), `// Made by "node desk-studio/make.mjs <film> app". One line for each film in public/desk-films/films.\n\n/** Quotes as films. */\nexport const READY_FILMS = [\n${lines(list.filter(({ subject }) => !subject))}\n];\n\n/** Lessons. The questions come after the film. \`right\`: the place of the right choice. \`in3d\`: made in lesson-3d. */\nexport const READY_LESSONS = [\n${lines(list.filter(({ subject }) => subject))}\n];\n`);
 }
 
 /** Copies posters into Praavyo: the drawing, the pictures the studio worked out for it, and a still. */
