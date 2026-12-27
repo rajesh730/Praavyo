@@ -8,7 +8,7 @@ Last updated: 2026-12-27. Read this page first. It says what each project is, wh
 
 | Project | Where it stands | Next step |
 | --- | --- | --- |
-| **3D lesson 1: A journey through your heart** | Being made. The 3D film and the player are ready; the Nepali voice is being spoken | Fit the film to the voice, check it, show it to the owner |
+| **3D lesson 1: A journey through your heart** | Draft ready since 2026-12-27: 35 seconds, Nepali voice, 2 questions at the end, under 1 MB in all. Only on the owner's computer | The owner watches it (double-click `WATCH THE FILM` in `lesson-3d`) and says what to change |
 
 ## The projects
 
@@ -17,10 +17,10 @@ Last updated: 2026-12-27. Read this page first. It says what each project is, wh
 | 1 | **Praavyo**, the website and app | `apps/pravyo`, `packages` | Live | See "Parts of Praavyo" below | Yes, after every finished update |
 | 2 | **Praavyo Desk**, the daily posts, motivation and lessons | Words in `docs/praavyo-desk`; screens in `apps/pravyo` | Live. Every post rings students and schools | Owner marks more posters and lessons as good | Yes |
 | 3 | **Desk Studio**, flat films and moving posters made by code | `desk-studio` | Working. 1 film, 3 lessons, 8 moving posters | The 24 older posters could move too, if the owner wants it | Yes |
-| 4 | **3D lessons**, science in Nepali, drawn live by code | `lesson-3d` | Being made | See "Working on now" | **No**, not before the owner likes the first film |
+| 4 | **3D lessons**, science in Nepali, drawn live by code | `lesson-3d` | Waiting: first draft ready | See "Working on now" | **No**, not before the owner likes the first film |
 | 5 | **Learn like reels**: full screen, swipe up, only a Share button | Will be in `apps/pravyo` | Later | Starts after the owner likes the first 3D film | Not built yet |
 | 6 | **Video tools**, the owner's Blender studio | `video tools` | Looked at only | Use it when a lesson needs it | **Never** |
-| 7 | **VoiceStudio**, the owner's voice program | Outside this folder, on the Desktop | In use for the draft voice of the 3D lesson | Only use it, never change it | **Never** |
+| 7 | **VoiceStudio**, the owner's voice program | Outside this folder, on the Desktop | Made the draft voice of the first 3D lesson | Only use it, never change it | **Never** |
 
 ## Rules for each project, so that nothing gets mixed up
 
@@ -48,11 +48,12 @@ Last updated: 2026-12-27. Read this page first. It says what each project is, wh
 
 ## Waiting for the owner
 
-1. Turn on alerts on one student phone and one school device, and test a post.
-2. Watch the three lessons in Praavyo Desk, have a teacher check them, then press "Good, post it".
-3. Get the correct email address of the school whose saved one does not work.
-4. Send the contest message to the schools, after adding the last date.
-5. Decide whether the public test training should be deleted.
+1. Watch the 3D heart film and say what to change.
+2. Turn on alerts on one student phone and one school device, and test a post.
+3. Watch the three lessons in Praavyo Desk, have a teacher check them, then press "Good, post it".
+4. Get the correct email address of the school whose saved one does not work.
+5. Send the contest message to the schools, after adding the last date.
+6. Decide whether the public test training should be deleted.
 
 ## Later
 
