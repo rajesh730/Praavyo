@@ -1,6 +1,6 @@
 import Desk from "@pravyo/db/models/Desk";
 import connectDB from "@/lib/infrastructure/db";
-import { allOut, kindOf, library, momentNow, onWall } from "@/lib/desk/deskPlan";
+import { allOpen, kindOf, library, momentNow, onWall } from "@/lib/desk/deskPlan";
 
 const load = async () => {
   await connectDB();
@@ -13,12 +13,12 @@ export const deskPosts = async () => onWall(await load(), momentNow());
 /** What Learn keeps, by section. `film`: the lesson of a shared link. */
 export const deskLibrary = async (film) => library(await load(), momentNow(), film);
 
-/** Every lesson that has come out, for their public pages. */
+/** Every lesson readers may open, for their public pages. */
 export const deskLessons = async () =>
-  allOut(await load(), momentNow()).filter((post) => kindOf(post) === "lesson").map(({ id, film, column, title, ne }) => ({ id, film, subject: column, title, ne }));
+  allOpen(await load(), momentNow()).filter((post) => kindOf(post) === "lesson").map(({ id, film, column, title, ne }) => ({ id, film, subject: column, title, ne }));
 
 /** The post a student chose to write about, once readers can see it. */
 export async function deskIdea(id) {
-  const post = id ? allOut(await load(), momentNow()).find((one) => one.id === id && kindOf(one) === "post") : null;
+  const post = id ? allOpen(await load(), momentNow()).find((one) => one.id === id && kindOf(one) === "post") : null;
   return post ? { title: post.title, task: post.task } : null;
 }

@@ -495,3 +495,4 @@ Status: documentation only; no application change.
 - After 24 hours a post leaves the Wall and stays in Learn for good, which has Videos, Motivation and Students reply; Write yours works there too. A shared lesson opens in Learn at once.
 - Each time has two jobs in `vercel.json`, because the free plan starts a job at any minute of its hour; nobody is told twice.
 - Posts now have an `hour` beside their `day`. Those saved without one get theirs when read (`withHours`); live data was not changed.
+- Same day, the owner asked to fill Learn with everything made so far. A post marked `early` is in Learn at once and still takes its turn on the Wall. All posts, quotes, films and lessons of that day are marked so, on the owner's word "post everything we have"; nobody was alerted for it. New things follow the normal rule.

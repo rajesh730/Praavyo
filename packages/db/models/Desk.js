@@ -19,6 +19,8 @@ const PostSchema = new mongoose.Schema(
     // When it comes out: its day in Nepal, "2026-12-26", and the hour there. Empty while the desk is off and the post still waits.
     day: { type: String, default: "" },
     hour: { type: Number, default: null },
+    // In Learn already, before its turn on the Wall.
+    early: { type: Boolean, default: false },
   },
   { _id: false, id: false }
 );

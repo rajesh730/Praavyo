@@ -78,20 +78,29 @@ export function move(posts, id, to, now) {
 }
 
 /** A post as readers get it. An answer comes out only on a later day than its question. */
-const forReaders = (now) => ({ id, kind, look, film, column, title, day, en, ne, task, answer }) => ({
-  id, kind: kind || "post", look: look || "", film: film || "", column, title, day, isToday: day === dayOf(now), en, ne: ne || "", task: { en: task?.en || "", ne: task?.ne || "" },
-  answer: day < dayOf(now) && answer?.en ? { en: answer.en, ne: answer.ne || answer.en } : null,
-});
+const forReaders = (now) => (post) => {
+  const { id, kind, look, film, column, title, en, ne, task, answer } = post;
+  // One that is in Learn before its turn has no date yet.
+  const day = isOut(post, now) ? post.day : "";
+  return {
+    id, kind: kind || "post", look: look || "", film: film || "", column, title, day, isToday: day === dayOf(now), en, ne: ne || "", task: { en: task?.en || "", ne: task?.ne || "" },
+    answer: day && day < dayOf(now) && answer?.en ? { en: answer.en, ne: answer.ne || answer.en } : null,
+  };
+};
 
-/** Everything that has come out, newest first, also while the desk is off. */
-export const allOut = (desk, now) => withHours(desk?.posts || []).filter((post) => isOut(post, now)).sort(byTime).reverse().map(forReaders(now));
+/** Everything readers may open, also while the desk is off: what has come out, newest first, and then what is in Learn early. */
+export function allOpen(desk, now) {
+  const posts = withHours(desk?.posts || []);
+  return [...posts.filter((post) => isOut(post, now)).sort(byTime).reverse(), ...posts.filter((post) => post.early && !isOut(post, now))].map(forReaders(now));
+}
 
 /** What is on the Wall: the last 24 hours, the oldest first, as a story is read. */
 export const onWall = (desk, now) => (desk?.on ? withHours(desk.posts).filter((post) => isOnWall(post, now)).sort(byTime).map(forReaders(now)) : []);
 
-/** What Learn keeps, by section, newest first: all that has left the Wall. `film`: a shared lesson, there at once. */
+/** What Learn keeps, by section: all that has left the Wall, and what was put there early. `film`: a shared lesson, there at once. */
 export function library(desk, now, film = "") {
-  const wall = new Set(onWall(desk, now).filter((post) => !film || post.film !== film).map(({ id }) => id));
-  const kept = allOut(desk, now).filter(({ id }) => !wall.has(id));
+  const early = new Set((desk?.posts || []).filter((post) => post.early).map(({ id }) => id));
+  const wall = new Set(onWall(desk, now).filter((post) => !early.has(post.id) && (!film || post.film !== film)).map(({ id }) => id));
+  const kept = allOpen(desk, now).filter(({ id }) => !wall.has(id));
   return Object.fromEntries(Object.keys(DESK_SECTIONS).map((section) => [section, kept.filter((post) => sectionOf(post) === section)]));
 }

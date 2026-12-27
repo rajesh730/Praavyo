@@ -102,6 +102,14 @@ describe("what readers see", () => {
     expect(kept(desk, `${TODAY}T17`, "moon")).toEqual(["l1", "", ""]);
   });
 
+  it("can be in Learn before its turn on the Wall, without a date or an answer", () => {
+    const riddles = { on: true, posts: [riddle, { ...riddle, id: "b", early: true, day: "2027-01-02" }, { ...riddle, id: "c", early: true, day: "" }] };
+    expect(kept(riddles, NOON)).toEqual(["", "", "b c"]);
+    expect(library(riddles, NOON).reply).toMatchObject([{ day: "", answer: null }, { day: "", answer: null }]);
+    expect(ids(onWall(riddles, "2027-01-02T19"))).toBe("b");
+    expect(kept(riddles, "2027-01-02T19")).toEqual(["", "", "b a c"]);
+  });
+
   it("has an answer only the day after", () => {
     const desk = { on: true, posts: [riddle] };
     expect(JSON.stringify(onWall(desk, "2026-12-29T19"))).not.toContain("A map");
