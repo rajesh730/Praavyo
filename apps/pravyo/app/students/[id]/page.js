@@ -34,6 +34,7 @@ import ContactParentButton from "@/components/public/ContactParentButton";
 import { ArrowRight as FaArrowRight, BadgeCheck as FaCertificate, CircleCheck as FaCheckCircle, GraduationCap as FaGraduationCap, Medal as FaMedal, Trophy as FaTrophy } from "lucide-react";
 import { academicYearDisplayLabel } from "@pravyo/core/nepaliDate";
 import { serializeStudentPublicProfile } from "@/lib/portfolio/studentPublicProfile";
+import { forReaders, hidePhones } from "@/lib/writing/hidePhones";
 import { portfolioKindLabel } from "@/lib/portfolio/portfolioKinds";
 import { attachCertificates } from "@/lib/portfolio/portfolioCertificates";
 
@@ -157,21 +158,25 @@ async function getPortfolioData(id) {
     return null;
   }
 
+  // The student's own words, without phone numbers.
+  publicProfile.headline = hidePhones(publicProfile.headline);
+  publicProfile.bio = hidePhones(publicProfile.bio);
+
   // A certificate already among the achievements is not shown twice; what the
   // student wrote about it is shown there.
   const listed = new Map(achievements.map((row) => [String(row._id), row]));
   const portfolio = (await attachCertificates(portfolioRaw)).filter((entry) => {
     const shown = entry.certificateInfo && listed.get(entry.certificateInfo.id);
-    if (shown) shown.note = entry.description || "";
+    if (shown) shown.note = hidePhones(entry.description);
     return !shown;
   }).map((entry) => ({
     id: String(entry._id),
     kind: entry.kind || "OTHER",
     customKind: entry.customKind || "",
     certificateUrl: entry.certificateInfo?.publicUrl || "",
-    title: entry.title || "",
+    title: hidePhones(entry.title),
     organisation: entry.organisation || "",
-    description: entry.description || "",
+    description: hidePhones(entry.description),
     skills: Array.isArray(entry.skills) ? entry.skills : [],
     startDate: entry.startDate || null,
     endDate: entry.endDate || null,
@@ -226,7 +231,7 @@ async function getPortfolioData(id) {
     portfolio,
     achievements,
     writings: writingsRaw.map((writing) => ({
-      ...writing,
+      ...forReaders(writing),
       coverImage: serializeWritingImage(writing.coverImage),
     })),
     journey,

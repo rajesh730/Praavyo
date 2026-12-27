@@ -4,6 +4,7 @@ import connectDB from "@/lib/infrastructure/db";
 import { publicWriting } from "@/lib/public/publicWritings";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import { stripWritingMarkup } from "@/components/writing/WritingContent";
+import { hidePhones } from "@/lib/writing/hidePhones";
 import "@/models/Student";
 import "@/models/User";
 
@@ -30,10 +31,10 @@ async function getCardData(id) {
   if (!article) return null;
 
   return {
-    title: article.title || "Student Writing",
+    title: hidePhones(article.title) || "Student Writing",
     author: article.authorStudent?.name || "A student",
     school: article.school?.schoolName || "Praavyo",
-    excerpt: stripWritingMarkup(article.content || "").replace(/\s+/g, " ").trim(),
+    excerpt: stripWritingMarkup(hidePhones(article.content)).replace(/\s+/g, " ").trim(),
   };
 }
 

@@ -4,6 +4,7 @@ import Student from "@/models/Student";
 import { ON_THE_WALL, loadPublicWritings } from "@/lib/public/publicWritings";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import { requireApiSession } from "@/lib/auth/authz";
+import { forReaders } from "@/lib/writing/hidePhones";
 import { serializeAuthoredEra } from "@/lib/writing/writingProvenance";
 import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
 
@@ -45,7 +46,7 @@ export async function GET() {
       .lean();
 
     return NextResponse.json({
-      items: articles.map((article) => ({
+      items: articles.map(forReaders).map((article) => ({
         id: String(article._id),
         title: article.title,
         content: article.content,

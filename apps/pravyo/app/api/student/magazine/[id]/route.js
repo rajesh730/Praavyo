@@ -7,6 +7,7 @@ import { publicWriting } from "@/lib/public/publicWritings";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import MagazineIssue from "@/models/MagazineIssue";
 import { serializeMagazineIssue } from "@/lib/writing/magazineIssues";
+import { forReaders } from "@/lib/writing/hidePhones";
 import { serializeAuthoredEra } from "@/lib/writing/writingProvenance";
 import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
 
@@ -28,7 +29,8 @@ async function readable(student) {
   return { $or: [await publicWriting(), { isMagazinePublished: true, magazineIssue: { $in: openIssues } }] };
 }
 
-function serializeArticle(article) {
+function serializeArticle(written) {
+  const article = forReaders(written);
   return {
     id: String(article._id),
     title: article.title,

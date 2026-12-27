@@ -526,3 +526,9 @@ Status: documentation only; no application change.
 - The parent's phone is optional everywhere for students without a school: joining an event, a public profile, and it can be taken out again. Email stays compulsory. Organisers without a number are pointed to info@praavyo.com.
 - New or changed public writing by these students rings Super Admin and stays "To read" (`checkedAt`) until it is opened. It is counted beside Independent Students, with a button to list only those students and a mark on each piece. It still appears at once; there is no approval step.
 - Checked with sample data at phone size. Not checked: a real alert, signed-in accounts.
+
+## T-052: phone numbers in a student's words are hidden (2026-12-27)
+
+- Owner: writing keeps appearing at once with an alert, and numbers stay private.
+- A phone number typed into writing, a headline, "About me" or a portfolio entry shows as "[number hidden]" on public pages and the students' Wall (`lib/writing/hidePhones.js`): Nepali mobiles and landlines, English and Nepali digits. The student and Super Admin still see the words as written.
+- Not covered: numbers in pictures or written as words, and magazines, which a school edits before publishing.

@@ -1,3 +1,4 @@
+import { hidePhones } from "@/lib/writing/hidePhones";
 import { publicStudentHref } from "@/lib/public/publicStudent";
 import { publicWriting } from "@/lib/public/publicWritings";
 import { addDays, lastSpans } from "@/lib/shared/periods";
@@ -119,7 +120,7 @@ export async function loadStarStudents(now = new Date()) {
 }
 
 /** Only what the home page shows of a star. */
-const forVisitors = ({ id, title, name, grade, schoolName, profileHref, photoUrl }) => ({ id, title, name, grade, schoolName, profileHref, photoUrl });
+const forVisitors = ({ id, title, name, grade, schoolName, profileHref, photoUrl }) => ({ id, title: hidePhones(title), name, grade, schoolName, profileHref, photoUrl });
 
 export async function publicStars() {
   const { winner, newWriters, latest } = await loadStarStudents();

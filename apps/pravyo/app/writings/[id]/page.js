@@ -16,6 +16,7 @@ import { pageDescription, pageTitle } from "@/lib/public/pageDescription";
 import { publicStudentHref } from "@/lib/public/publicStudent";
 import { loadPublicWritings, publicWriting } from "@/lib/public/publicWritings";
 import { writingData } from "@/lib/public/structuredData";
+import { forReaders } from "@/lib/writing/hidePhones";
 import { getAuthoredSchoolName } from "@/lib/writing/writingProvenance";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
@@ -32,11 +33,12 @@ export async function generateStaticParams() {
 const getWriting = cache(async (id) => {
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
   await connectDB();
-  const article = await SchoolMagazineArticle.findOne({ ...(await publicWriting()), _id: id })
+  const written = await SchoolMagazineArticle.findOne({ ...(await publicWriting()), _id: id })
     .populate({ path: "authorStudent", select: "name grade school status isDeleted publicProfile.visibility", populate: { path: "school", select: "schoolName" } })
     .populate("school", "schoolName")
     .lean();
-  if (!article) return null;
+  if (!written) return null;
+  const article = forReaders(written);
 
   const { authorStudent: writer, school } = article;
   const [profile, ofSchool] = await Promise.all([
@@ -51,7 +53,7 @@ const getWriting = cache(async (id) => {
       title: article.title,
       content: article.content,
       coverImage: serializeWritingImage(article.coverImage),
-      tags: (article.tags || []).map(String),
+      tags: article.tags,
       publishedAt: new Date(article.publishedAt || article.updatedAt).toISOString(),
       authorGrade: article.authorGrade || "",
       authorStudent: writer ? { name: writer.name, grade: writer.grade } : null,

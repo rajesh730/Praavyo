@@ -1,6 +1,7 @@
 import { diversifyBySchool } from "@/lib/schools/schoolDiversifiedFeed";
 import { stripWritingMarkup } from "@/lib/writing/writingMarkup";
 import { getAuthoredSchoolName } from "@/lib/writing/writingProvenance";
+import { forReaders } from "@/lib/writing/hidePhones";
 import { PUBLIC_STUDENT } from "@/lib/public/publicStudent";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import Student from "@/models/Student";
@@ -30,13 +31,14 @@ export async function publicWriting() {
 }
 
 /** What a card shows of a piece of writing and no more, so a list of them stays light. */
-function writingForCard(article) {
+function writingForCard(written) {
+  const article = forReaders(written);
   return {
     id: String(article._id),
     title: article.title,
     content: stripWritingMarkup(article.content).replace(/\s+/g, " ").trim().slice(0, FIRST_LINES),
     coverImage: article.coverImage?.url ? { url: String(article.coverImage.url), altText: String(article.coverImage.altText || "") } : null,
-    tags: (article.tags || []).map(String),
+    tags: article.tags,
     publishedAt: new Date(article.publishedAt || article.updatedAt || 0).toISOString(),
     authorGrade: article.authorGrade || "",
     authorStudent: { name: article.authorStudent?.name || "Student", grade: article.authorStudent?.grade || "" },

@@ -12,7 +12,7 @@ This inventory reads directory/file names only. It does not load environment fil
 | --- | ---: |
 | App API routes | 358 |
 | App components | 358 |
-| App helpers | 282 |
+| App helpers | 283 |
 | App layouts | 10 |
 | App models and compatibility exports | 43 |
 | App pages | 161 |
@@ -25,9 +25,9 @@ This inventory reads directory/file names only. It does not load environment fil
 | Public assets | 114 |
 | Repository controls | 8 |
 | Scripts and operational tools | 36 |
-| Tests and test support | 309 |
+| Tests and test support | 310 |
 | Workspace implementations and assets | 213 |
-| **Total** | **2068** |
+| **Total** | **2070** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -765,7 +765,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App helpers
 
-<details><summary>Show 282 paths</summary>
+<details><summary>Show 283 paths</summary>
 
 - [apps/pravyo/lib/academics/academicYear.js](../../apps/pravyo/lib/academics/academicYear.js)
 - [apps/pravyo/lib/academics/gradeRange.js](../../apps/pravyo/lib/academics/gradeRange.js)
@@ -1039,6 +1039,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/lib/trainings/trainings.js](../../apps/pravyo/lib/trainings/trainings.js)
 - [apps/pravyo/lib/visits/recordVisit.js](../../apps/pravyo/lib/visits/recordVisit.js)
 - [apps/pravyo/lib/writing/freeWritingDesk.js](../../apps/pravyo/lib/writing/freeWritingDesk.js)
+- [apps/pravyo/lib/writing/hidePhones.js](../../apps/pravyo/lib/writing/hidePhones.js)
 - [apps/pravyo/lib/writing/independentWriting.js](../../apps/pravyo/lib/writing/independentWriting.js)
 - [apps/pravyo/lib/writing/magazineIssues.js](../../apps/pravyo/lib/writing/magazineIssues.js)
 - [apps/pravyo/lib/writing/studentWritings.js](../../apps/pravyo/lib/writing/studentWritings.js)
@@ -1686,7 +1687,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Tests and test support
 
-<details><summary>Show 309 paths</summary>
+<details><summary>Show 310 paths</summary>
 
 - [apps/pravyo/tests/api/academic-year-promote.route.test.js](../../apps/pravyo/tests/api/academic-year-promote.route.test.js)
 - [apps/pravyo/tests/api/added-by-school-emails.route.test.js](../../apps/pravyo/tests/api/added-by-school-emails.route.test.js)
@@ -1834,6 +1835,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/tests/lib/guardianLinking.test.js](../../apps/pravyo/tests/lib/guardianLinking.test.js)
 - [apps/pravyo/tests/lib/guardianRoster.test.js](../../apps/pravyo/tests/lib/guardianRoster.test.js)
 - [apps/pravyo/tests/lib/guardianScreens.test.js](../../apps/pravyo/tests/lib/guardianScreens.test.js)
+- [apps/pravyo/tests/lib/hidePhones.test.js](../../apps/pravyo/tests/lib/hidePhones.test.js)
 - [apps/pravyo/tests/lib/iemisRegistry.test.js](../../apps/pravyo/tests/lib/iemisRegistry.test.js)
 - [apps/pravyo/tests/lib/independentBell.test.js](../../apps/pravyo/tests/lib/independentBell.test.js)
 - [apps/pravyo/tests/lib/independentEntry.test.js](../../apps/pravyo/tests/lib/independentEntry.test.js)
