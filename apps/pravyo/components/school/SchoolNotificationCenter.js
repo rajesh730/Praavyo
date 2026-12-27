@@ -21,6 +21,8 @@ export default function SchoolNotificationCenter() {
           ? `Magazine update: ${notification.title}`
           : notification.noticeType === "EVENT"
           ? `New event notice: ${notification.title}`
+          : notification.noticeType === "DESK"
+          ? notification.title
           : `New platform notice: ${notification.title}`
       }
     />

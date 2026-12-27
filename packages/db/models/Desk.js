@@ -31,9 +31,12 @@ const DeskSchema = new mongoose.Schema(
     posts: [PostSchema],
     // The numbers of lib/desk/readyPosts.js that were added once, so a deleted one does not come back.
     readyAdded: [Number],
-    // The last Nepal day students were told about, and when (lib/desk/deskAlert.js).
-    alertedDay: { type: String, default: "" },
+    // Written by lib/desk/deskAlert.js: every post readers were told about, those of the latest alert, and when it went out.
+    told: { type: [String], default: undefined },
+    alertedIds: { type: [String], default: undefined },
     alertedAt: { type: Date, default: null },
+    // Until 2026-12-27: the last day told about. Read only while `told` is missing.
+    alertedDay: { type: String, default: "" },
   },
   { timestamps: true, optimisticConcurrency: true }
 );

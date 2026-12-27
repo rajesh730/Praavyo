@@ -5,6 +5,7 @@ import Event from "@/models/Event";
 import ParticipationRequest from "@/models/ParticipationRequest";
 import UserNotification from "@/models/UserNotification";
 import UserSurfaceSeenState from "@/models/UserSurfaceSeenState";
+import { deskNotice } from "@/lib/desk/deskAlert";
 import { ensureSchoolTrainingNotices } from "@/lib/notifications/trainingNotifications";
 
 export function getSchoolIds(session) {
@@ -138,7 +139,7 @@ export async function getSchoolNotificationPayload(session, limit = 20) {
     console.error("[schoolNotifications] training backfill failed:", error.message)
   );
 
-  const [unreadAfter, eventIds, platformNotices, userNotifications] = await Promise.all([
+  const [unreadAfter, eventIds, platformNotices, userNotifications, fromDesk] = await Promise.all([
     getNotificationUnreadBaseline(session),
     getSchoolRelevantEventIds(schoolIds),
     Notice.find({
@@ -162,6 +163,7 @@ export async function getSchoolNotificationPayload(session, limit = 20) {
       .sort({ publishedAt: -1, createdAt: -1 })
       .limit(Math.max(limit, 50))
       .lean(),
+    deskNotice(session.user.id, "SCHOOL_ADMIN"),
   ]);
 
   const eventNotices = await EventNotice.find({
@@ -178,6 +180,7 @@ export async function getSchoolNotificationPayload(session, limit = 20) {
     .lean();
 
   const notifications = [
+    ...(fromDesk ? [fromDesk] : []),
     ...userNotifications.map((notification) => ({
       id: String(notification._id),
       noticeType: notification.category || "MAGAZINE",

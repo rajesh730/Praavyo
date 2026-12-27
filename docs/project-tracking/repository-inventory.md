@@ -15,7 +15,7 @@ This inventory reads directory/file names only. It does not load environment fil
 | App helpers | 280 |
 | App layouts | 10 |
 | App models and compatibility exports | 43 |
-| App pages | 158 |
+| App pages | 159 |
 | App route support and styles | 44 |
 | Application configuration and other maintained files | 16 |
 | CI configuration | 2 |
@@ -27,7 +27,7 @@ This inventory reads directory/file names only. It does not load environment fil
 | Scripts and operational tools | 36 |
 | Tests and test support | 305 |
 | Workspace implementations and assets | 212 |
-| **Total** | **2030** |
+| **Total** | **2031** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -1111,7 +1111,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App pages
 
-<details><summary>Show 158 paths</summary>
+<details><summary>Show 159 paths</summary>
 
 - [apps/pravyo/app/(auth)/login/page.js](../../apps/pravyo/app/%28auth%29/login/page.js)
 - [apps/pravyo/app/(auth)/register/page.js](../../apps/pravyo/app/%28auth%29/register/page.js)
@@ -1193,6 +1193,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/app/school/cas/student-result/page.js](../../apps/pravyo/app/school/cas/student-result/page.js)
 - [apps/pravyo/app/school/certificates/page.js](../../apps/pravyo/app/school/certificates/page.js)
 - [apps/pravyo/app/school/dashboard/page.js](../../apps/pravyo/app/school/dashboard/page.js)
+- [apps/pravyo/app/school/desk/page.js](../../apps/pravyo/app/school/desk/page.js)
 - [apps/pravyo/app/school/events/\[id\]/manage/page.js](../../apps/pravyo/app/school/events/%5Bid%5D/manage/page.js)
 - [apps/pravyo/app/school/exams/page.js](../../apps/pravyo/app/school/exams/page.js)
 - [apps/pravyo/app/school/guardians/card/page.js](../../apps/pravyo/app/school/guardians/card/page.js)

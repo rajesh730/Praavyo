@@ -454,3 +454,10 @@ Status: verified locally with tests and sample data; not committed or deployed.
 - The kite film is a quote, so it stands under Motivation; its saved record was not changed.
 - First three: right triangle (Maths), the Moon's shape (Science), Arniko (History). Sources for Arniko differ on his age (16 or 17), and the lesson says so.
 - Checked in a browser at 360 px and on a computer with a temporary page: swipe, taps, Back, Close, a lesson to its end. Not checked: a real phone, and signed in as a student or Super Admin.
+
+## T-042 - Every desk post rings students and schools - 2026-12-27
+
+- Before: one alert a day, to students only, so whatever Super Admin posted after the morning alert rang nobody.
+- Now each post, poster, film and lesson is told once (`told` in packages/db/models/Desk.js, `lib/desk/deskAlert.js`); what comes out together is one alert. Quiet from 20:00 to 7:00 in Nepal; the morning job tells the rest.
+- Schools get the bell line, the device alert and `/school/desk`, where the week's posts open.
+- Tested with stand-ins only: no real alert was sent from development, which uses the live data.

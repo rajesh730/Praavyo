@@ -3,79 +3,110 @@ import PushSubscription from "@pravyo/db/models/PushSubscription";
 import { sendAccountPush } from "@pravyo/platform/webPush";
 import connectDB from "@/lib/infrastructure/db";
 import { publishRealtimeEvent } from "@/lib/infrastructure/realtimeBus";
-import { addDays } from "@/lib/desk/deskPlan";
+import { addDays, kindOf } from "@/lib/desk/deskPlan";
 import { nepalDay, nepalHour } from "@/lib/shared/nepalTime";
+import { plural } from "@/lib/shared/plural";
 import UserSurfaceSeenState from "@/models/UserSurfaceSeenState";
 
 /**
- * Tells students about the day's Praavyo Desk posts: once a day, however many
- * posts there are. The posts come out by their date, so three things call
- * this: the daily job (vercel.json), the first student who opens the Wall, and
- * Super Admin turning the desk on. The first one tells everybody.
+ * Tells students and schools what Praavyo Desk put out: each thing once, and
+ * things that come out together in one alert. Called after every change by
+ * Super Admin, by the daily job (vercel.json) for the posts that come out by
+ * their date, and by the first student who opens the Wall. What comes out at
+ * night is told in the morning.
  */
 
 export const DESK_SEEN = "student.desk";
-const HREF = "/student/school-wall";
+const SURFACES = { STUDENT: DESK_SEEN, SCHOOL_ADMIN: "school.desk" };
 // Phones ring only between these hours in Nepal.
 const FROM = 7;
 const UNTIL = 20;
 
-/** The words of a day's alert, or null when no post stands on that day. */
-function alertOf(desk, day) {
-  const posts = desk?.on && day ? desk.posts.filter((post) => post.day === day) : [];
-  if (!posts.length) return null;
+const hrefOf = (role, onlyLessons) => (role === "SCHOOL_ADMIN" ? "/school/desk" : onlyLessons ? "/student/learn" : "/student/school-wall");
+
+/** The words of one alert about these posts. */
+function wordsOf(posts) {
+  const onlyLessons = posts.every((post) => kindOf(post) === "lesson");
+  const name = onlyLessons ? "lesson" : "post";
   return {
-    id: `desk-${day}`,
-    title: posts.length === 1 ? "New post from Praavyo Desk" : `${posts.length} new posts from Praavyo Desk`,
+    onlyLessons,
+    title: `${posts.length === 1 ? `New ${name}` : plural(posts.length, `new ${name}`)} from Praavyo Desk`,
     message: posts.map(({ title }) => title).join("\u00a0\u00b7 "),
   };
 }
 
-export const markDeskSeen = (user, seenAt = new Date()) =>
-  UserSurfaceSeenState.updateOne({ user, surface: DESK_SEEN }, { $set: { role: "STUDENT", seenAt } }, { upsert: true });
+/** What was told already. Before 2026-12-27 only the day was kept, and a poster or film added later that day rang nobody. */
+const toldOf = ({ told, alertedDay, posts }) =>
+  told || posts.filter((post) => post.day && (post.day < alertedDay || (post.day === alertedDay && kindOf(post) === "post"))).map(({ id }) => id);
 
-/** Tells every student about today's posts, unless it was done. `reader`: a student who is looking at them now. */
-export async function alertStudents({ reader = null } = {}) {
-  await connectDB();
-  const now = new Date();
+export const markDeskSeen = (user, seenAt = new Date(), role = "STUDENT") =>
+  UserSurfaceSeenState.updateOne({ user, surface: SURFACES[role] }, { $set: { role, seenAt } }, { upsert: true });
+
+/** Takes what nobody was told about yet, so that no other caller tells it too. */
+async function takeNews(now) {
   const today = nepalDay(now);
+  // Another caller can be first: then look again, as something may be left.
+  for (let turn = 0; turn < 4; turn += 1) {
+    const desk = await Desk.findById("desk").select("on posts told alertedDay alertedAt").lean();
+    if (!desk?.on) return [];
+    const told = toldOf(desk);
+    // Yesterday's too: it may have come out after the last quiet hour began.
+    const news = desk.posts.filter((post) => post.day && post.day <= today && post.day >= addDays(today, -1) && !told.includes(post.id));
+    if (!news.length) return [];
+    const ids = news.map(({ id }) => id);
+    const taken = await Desk.updateOne(
+      { _id: "desk", on: true, alertedAt: desk.alertedAt || null },
+      { $set: { told: [...told, ...ids], alertedIds: ids, alertedAt: now } },
+      { timestamps: false }
+    );
+    if (taken.modifiedCount) return news;
+  }
+  return [];
+}
+
+/** Tells every student and school about what is new, if anything is. `reader`: a student who is looking at it now. */
+export async function alertDeskReaders({ reader = null } = {}) {
+  const now = new Date();
   const hour = nepalHour(now);
-  if (hour < FROM || hour >= UNTIL) return { sent: 0 };
-  // Only one caller gets the desk back, so nobody is told twice.
-  const desk = await Desk.findOneAndUpdate(
-    { _id: "desk", on: true, "posts.day": today, alertedDay: { $ne: today } },
-    { $set: { alertedDay: today, alertedAt: now } },
-    { new: true, timestamps: false }
-  ).lean();
-  const alert = alertOf(desk, today);
-  if (!alert) return { sent: 0 };
+  if (hour < FROM || hour >= UNTIL) return;
+  await connectDB();
+  const news = await takeNews(now);
+  if (!news.length) return;
 
   if (reader) await markDeskSeen(reader);
   // Bells that are open now show it at once.
   publishRealtimeEvent("student-notifications", { reason: "desk" });
-  // Named one by one, so that students without a school are told too.
+  publishRealtimeEvent("school-notifications", { kind: "desk" });
+  const { title, message, onlyLessons } = wordsOf(news);
+  const delivery = (role) => ({ notificationId: `desk-${now.getTime()}`, title, body: message, href: hrefOf(role, onlyLessons), schoolId: null });
+  // Students are named one by one, so that those without a school are told too.
   const accountIds = await PushSubscription.find({ accountRole: "STUDENT" }).distinct("account");
-  return sendAccountPush(
-    { role: "STUDENT", accountIds, excludeIds: reader ? [reader] : [] },
-    { notificationId: alert.id, title: alert.title, body: alert.message, href: HREF, schoolId: null }
-  );
+  await Promise.all([
+    sendAccountPush({ role: "STUDENT", accountIds, excludeIds: reader ? [reader] : [] }, delivery("STUDENT")),
+    sendAccountPush({ role: "SCHOOL_ADMIN" }, delivery("SCHOOL_ADMIN")),
+  ]);
 }
 
-/** The latest alert as one line of a student's bell. A new day takes its place. */
-export async function deskNotice(user) {
+/** The latest alert as one line of a student's or a school's bell. The next one takes its place. */
+export async function deskNotice(user, role = "STUDENT") {
   const [desk, seen] = await Promise.all([
-    Desk.findById("desk").select("on alertedDay alertedAt posts.day posts.title").lean(),
-    UserSurfaceSeenState.findOne({ user, surface: DESK_SEEN }).select("seenAt").lean(),
+    Desk.findById("desk").select("on alertedIds alertedAt posts.id posts.kind posts.title").lean(),
+    UserSurfaceSeenState.findOne({ user, surface: SURFACES[role] }).select("seenAt").lean(),
   ]);
-  const alert = desk?.alertedDay > addDays(nepalDay(), -7) ? alertOf(desk, desk.alertedDay) : null;
-  if (!alert) return null;
+  const at = desk?.on && desk.alertedAt ? new Date(desk.alertedAt) : null;
+  if (!at || at < Date.now() - 7 * 86400000) return null;
+  const posts = desk.posts.filter(({ id }) => desk.alertedIds?.includes(id));
+  if (!posts.length) return null;
+  const { title, message, onlyLessons } = wordsOf(posts);
   return {
-    ...alert,
+    id: `desk-${at.getTime()}`,
+    title,
+    message,
     noticeType: "DESK",
     storageType: "DESK",
-    publishedAt: desk.alertedAt,
+    publishedAt: at,
     event: null,
-    href: HREF,
-    isRead: Boolean(seen) && new Date(seen.seenAt) >= new Date(desk.alertedAt),
+    href: hrefOf(role, onlyLessons),
+    isRead: Boolean(seen) && new Date(seen.seenAt) >= at,
   };
 }

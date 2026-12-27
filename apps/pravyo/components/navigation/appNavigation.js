@@ -63,7 +63,7 @@ export const SCHOOL_NAV_LINKS = [
   { name: "Exams", href: "/school/exams", icon: FaClipboardCheck },
   // Every notice in one place: to students, teachers and/or parents (grades
   // or chosen families), event notices, and notices received from Praavyo.
-  { name: "Notices", href: "/school/dashboard?tab=notices", also: ["/school/notices"], icon: FaBell },
+  { name: "Notices", href: "/school/dashboard?tab=notices", also: ["/school/notices", "/school/desk"], icon: FaBell },
   // What people write to the school: parents, visitors on its public page
   // (not signed in), and feedback from students, parents and teachers.
   {

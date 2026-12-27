@@ -4,6 +4,7 @@ import connectDB from "@/lib/infrastructure/db";
 import Notice from "@/models/Notice";
 import EventNotice from "@/models/EventNotice";
 import UserNotification from "@/models/UserNotification";
+import { markDeskSeen } from "@/lib/desk/deskAlert";
 import { getSchoolNotificationPayload } from "@/lib/notifications/schoolNotifications";
 import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
 
@@ -96,6 +97,10 @@ export async function POST(request) {
     const userNotificationIds = allowedNotifications
       .filter((item) => item.storageType === "USER_NOTIFICATION")
       .map((item) => item.id);
+
+    if (allowedNotifications.some((item) => item.noticeType === "DESK")) {
+      await markDeskSeen(session.user.id, action === "read" ? new Date() : new Date(0), "SCHOOL_ADMIN");
+    }
 
     const [platformResult, eventResult, userNotificationResult] = await Promise.all([
       platformNoticeIds.length > 0

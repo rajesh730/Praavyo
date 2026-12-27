@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { changeDesk, deskForAdmin } from "@/lib/admin/desk";
-import { alertStudents } from "@/lib/desk/deskAlert";
+import { alertDeskReaders } from "@/lib/desk/deskAlert";
 import { successResponse } from "@/lib/infrastructure/apiResponse";
 import { defineRoute } from "@/lib/infrastructure/routeHandler";
 
@@ -17,6 +17,7 @@ export const POST = defineRoute({ roles: ["SUPER_ADMIN"], errorMessage: "Could n
   const body = await request.json().catch(() => null);
   const { message, desk } = await changeDesk(body);
   revalidatePath("/");
-  if (["switch", "pace", "good"].includes(body.action)) after(() => alertStudents());
+  // Rings only if something new came out.
+  after(() => alertDeskReaders());
   return successResponse(200, message, desk);
 });
