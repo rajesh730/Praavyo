@@ -53,12 +53,15 @@ function getSmtpTransport() {
   return smtpTransport;
 }
 
-// Both transports police the sender: Zoho rejects a From that isn't the
-// authenticated mailbox or a verified alias, and Resend rejects one whose domain
-// isn't verified on the account. So default to SMTP_USER rather than inventing a
-// sender, and keep MAIL_FROM on a domain the active transport actually owns.
+// Both transports police the sender: Zoho refuses a From that isn't the mailbox
+// it signed in to ("Sender is not allowed to relay emails"), and Resend one whose
+// domain isn't verified. So a mailbox always sends as itself, whatever MAIL_FROM
+// says; an old MAIL_FROM on the host once stopped every email. MAIL_FROM is for
+// ZeptoMail (its user is not an address) and Resend.
 function getFromAddress() {
+  const mailbox = getSmtpTransport() && process.env.SMTP_USER.includes('@') ? process.env.SMTP_USER.trim() : '';
   const address =
+    mailbox ||
     process.env.MAIL_FROM ||
     process.env.SMTP_USER ||
     process.env.RESEND_FROM_EMAIL ||
