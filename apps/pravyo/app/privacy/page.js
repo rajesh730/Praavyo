@@ -99,7 +99,7 @@ export default function PrivacyPolicyPage() {
           student&apos;s information.
         </p>
         <p>
-          A student up to Grade 10 may also join without a school, for
+          A student up to Grade 12 may also join without a school, for
           learning. Their details are used only for learning, events,
           certificates and their portfolio. Their profile starts private, and
           the student decides if it is public. A public profile also

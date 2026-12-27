@@ -566,7 +566,7 @@ export default function SuperAdminSettingsManager() {
                   updateSection("governance", "independentStudentSignup", value)
                 }
                 label="Let students join without a school"
-                description="Students up to Grade 10 can create their own account."
+                description="Students up to Grade 12 can create their own account."
               />
               <ToggleField
                 checked={config.defaults.allowFeedbackForm}

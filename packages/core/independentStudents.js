@@ -4,13 +4,11 @@
  *
  * Pure: no database, no React. The browser and the server share these rules.
  */
-import { GRADE_CATALOG, gradeRank } from "./gradeLevels.js";
+import { GRADE_CATALOG } from "./gradeLevels.js";
 import { bsParts } from "./nepaliDate.js";
 
-/** Owner, 2026-12-22: up to Grade 10 for now; higher levels come later. */
-export const SELF_SIGNUP_MAX_GRADE = 10;
-
-export const SELF_SIGNUP_GRADES = GRADE_CATALOG.filter((grade) => gradeRank(grade) <= SELF_SIGNUP_MAX_GRADE);
+/** Every grade, Nursery to Grade 12 (owner, 2026-12-27). */
+export const SELF_SIGNUP_GRADES = GRADE_CATALOG;
 
 /** The grade exactly as listed, or "" when it is not one a student may pick. */
 export function selfSignupGrade(value) {

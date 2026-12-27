@@ -7,7 +7,7 @@ Settings → "Let students join without a school").
 
 ## What we are building
 
-Any student up to Grade 10 can create a Praavyo account alone, without a
+Any student up to Grade 12 can create a Praavyo account alone, without a
 school. They join events, earn certificates and build a portfolio. If their
 school later uses Praavyo, it connects to that same account.
 
@@ -20,7 +20,7 @@ students from one school give Praavyo a reason to approach that school.
 
 Decided by the owner:
 
-- Up to Grade 10 now. Grade 11 and above is future work.
+- Up to Grade 12 (2026-12-27; before that up to Grade 10).
 - Sign-up collects first name, last name, email, grade and password. Phone and
   school name are optional.
 - No parent details or parent approval at sign-up. The owner confirmed on
@@ -54,7 +54,7 @@ Every other detail below is a proposal and can be changed.
 
 - New public page, `/student/register`, linked from student sign-in. It first
   asks: "Did your school already give you a login?" to avoid duplicates.
-- Grade is a list ending at Grade 10. School can be picked from Praavyo schools
+- Grade is a list ending at Grade 12. School can be picked from Praavyo schools
   or typed. Either way it shows as **Added by student**.
 - The student chooses their own password. The shared starting password is never
   used here.
@@ -94,7 +94,7 @@ Independent students → the student shows public writing and can delete it; the
 student is told.
 
 At the start of each school year the student is asked to update their grade.
-After Grade 10 they keep the account and portfolio.
+After Grade 12 they keep the account and portfolio.
 
 ### 3. Events and certificates
 

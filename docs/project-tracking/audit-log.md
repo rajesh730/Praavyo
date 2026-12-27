@@ -497,3 +497,7 @@ Status: documentation only; no application change.
 - Posts now have an `hour` beside their `day`. Those saved without one get theirs when read (`withHours`); live data was not changed.
 - Same day, the owner asked to fill Learn with everything made so far. A post marked `early` is in Learn at once and still takes its turn on the Wall. All posts, quotes, films and lessons of that day are marked so, on the owner's word "post everything we have"; nobody was alerted for it. New things follow the normal rule.
 - Same day, the owner did not want tabs in Learn: "everything should come under one by one on scroll". `DeskReels.js` mixes a lesson, motivation and one to reply to in turn, one on a screen. What the device has not shown yet comes first. The school's page shows the older posts as one grid (`DeskShelf.js`).
+
+## T-047 - Students without a school may be in Grade 11 or 12 - 2026-12-27
+
+- The owner's decision. The grade list at sign-up, in the student's own details and in Super Admin's filter now goes from Nursery to Grade 12 (`SELF_SIGNUP_GRADES`).

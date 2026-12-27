@@ -51,10 +51,10 @@ beforeEach(() => {
 });
 
 describe("grades and school years", () => {
-  it("offers Nursery to Grade 10 only", () => {
+  it("offers every grade, Nursery to Grade 12", () => {
     expect(SELF_SIGNUP_GRADES[0]).toBe("Nursery");
-    expect(SELF_SIGNUP_GRADES.at(-1)).toBe("Grade 10");
-    expect(SELF_SIGNUP_GRADES).toHaveLength(13);
+    expect(SELF_SIGNUP_GRADES.at(-1)).toBe("Grade 12");
+    expect(SELF_SIGNUP_GRADES).toHaveLength(15);
   });
 
   it("asks for the grade again when a new school year begins in Baisakh", () => {
@@ -69,6 +69,14 @@ describe("grades and school years", () => {
 });
 
 describe("sign-up", () => {
+  it("takes Grade 11 and 12, and nothing above", async () => {
+    for (const grade of ["Grade 11", "Grade 12"]) {
+      expect((await POST(send(form({ grade })))).status).toBe(201);
+      expect(Student.create.mock.calls.at(-1)[0].grade).toBe(grade);
+    }
+    expect((await POST(send(form({ grade: "Grade 13" })))).status).toBe(400);
+  });
+
   it("welcomes a new student by email, once, and joins them even if it fails", async () => {
     expect((await POST(send(form()))).status).toBe(201);
     expect(sendStudentWelcomeEmail.mock.calls).toEqual([["sita@example.com", { name: "Sita Rai" }]]);
@@ -120,7 +128,7 @@ describe("sign-up", () => {
     ["no last name", { lastName: "" }],
     ["a bad email", { email: "sita" }],
     ["no grade", { grade: "" }],
-    ["Grade 11", { grade: "Grade 11" }],
+    ["a grade above 12", { grade: "Grade 13" }],
     ["a bachelor's year", { grade: "Bachelor Year 1" }],
     ["a short password", { password: "short" }],
     ["the shared starting password", { password: "password@123" }],
