@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Award, BookOpenText, CalendarDays, Feather, Sparkles } from "lucide-react";
 import { ACTIVITIES } from "@/lib/points/points";
+import { plural } from "@/lib/shared/plural";
 
 const ICONS = { words: BookOpenText, writing: Feather, events: CalendarDays, prizes: Award, portfolio: Sparkles };
 
@@ -17,7 +18,7 @@ export default function PointsList({ parts, own = false }) {
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-control bg-brand-soft text-brand-strong"><Icon aria-hidden size={20} /></span>
             <span className="min-w-0 flex-1">
               <span className="block font-semibold text-ink">{own ? how : name}</span>
-              <span className="block text-sm text-muted">{own ? `${each} points each${count > 0 ? `, ${count} done` : ""}` : count}</span>
+              <span className="block text-sm text-muted">{own ? `${plural(each, "point")} each${count > 0 ? `, ${count} done` : ""}` : count}</span>
             </span>
             <span className="shrink-0 text-lg font-semibold tabular-nums text-ink">{points}</span>
           </>

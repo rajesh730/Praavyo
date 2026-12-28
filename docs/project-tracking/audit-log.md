@@ -565,3 +565,11 @@ Known: the word CERTIFICATE prints small on every other certificate (`cas.css`);
 ## T-056 - Khoj asks only for the word and its meaning - 2026-12-28
 
 Owner: "Who told you?" and "District" were unnecessary. Both are gone from the form, the posts, the numbers on top and the admin list. The one word saved before keeps them in the database, unseen. Full tests, lint, structure check and production build passed.
+
+## T-057 - One point for writing and for an old word, with congratulations - 2026-12-28
+
+Owner: points should not be easy. A published piece of writing and a saved old word now give 1 point each (they gave 20 and 10). Events and trainings (30), prizes (50 more), verified portfolio items (20) and the 100 points for the profile picture are unchanged. Points are counted from the records, so every total changed at once; a picture a student already has stays.
+
+The student is congratulated for each point in the bell and on their devices (`lib/notifications/pointNotifications.js`): when a student without a school posts publicly, when the school or class teacher publishes a piece, and when a Khoj word is saved. Once per piece and per word; editing, hiding or saving again rings nobody. Drafts and pieces waiting for the school say nothing.
+
+Checks: full tests, lint, structure check, production build. No migration.

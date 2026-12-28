@@ -13,6 +13,7 @@ import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
 import { sendJson } from "@/lib/client/sendJson";
 import { POINTS } from "@/lib/khoj/khoj";
+import { plural } from "@/lib/shared/plural";
 
 /** The camp: the form and one's own numbers for a student (`student`), and everyone's words for all. */
 export default function KhojFeed({ student = false, startMine = false, children }) {
@@ -44,7 +45,7 @@ export default function KhojFeed({ student = false, startMine = false, children 
   }, [load, mine]);
 
   const onSaved = async ({ words, reached }) => {
-    success(reached ? `${words} words! You are now ${reached}.` : `Saved. +${POINTS} points`);
+    success(reached ? `${words} words! You are now ${reached}.` : `Saved. +${plural(POINTS, "point")}`);
     setSaved(true);
     await load(1, mine);
   };
@@ -60,7 +61,7 @@ export default function KhojFeed({ student = false, startMine = false, children 
     if (await askConfirm({ title: "Report this word?", message: "Praavyo will look at it. Nobody is told who reported it.", confirmLabel: "Report" })) await act(() => sendJson("POST", "/api/khoj/report", { id: row.id }));
   };
   const remove = async (row) => {
-    if (await askConfirm({ title: "Delete your word?", message: `“${row.word}” and its ${POINTS} points go away.`, confirmLabel: "Delete" })) await act(() => sendJson("DELETE", "/api/khoj", { id: row.id }));
+    if (await askConfirm({ title: "Delete your word?", message: `“${row.word}” goes away, and ${plural(POINTS, "point")} with it.`, confirmLabel: "Delete" })) await act(() => sendJson("DELETE", "/api/khoj", { id: row.id }));
   };
 
   if (!data) return error ? <AlertBanner type="error" message={error} /> : <LoadingState title="Loading Khoj" message="" />;

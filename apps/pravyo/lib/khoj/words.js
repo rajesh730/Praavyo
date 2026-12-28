@@ -6,6 +6,7 @@ import { PHOTO_POINTS } from "@/lib/points/points";
 import { notifyAdminsOfKhojReport, notifyAdminsOfKhojWord } from "@/lib/notifications/adminNotifications";
 import { upsertNotifications } from "@/lib/notifications/trainingNotifications";
 import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { plural } from "@/lib/shared/plural";
 import KhojCamp from "@/models/KhojCamp";
 import KhojMember from "@/models/KhojMember";
 import KhojWord from "@/models/KhojWord";
@@ -189,7 +190,7 @@ export async function tellStudents() {
   return (await upsertNotifications(students.map(({ _id, school }) => ({
     targetRole: "STUDENT", recipientStudent: _id, ...(school && { school }), category: "GENERAL", priority: "INFO",
     title: "Praavyo Khoj has started!",
-    message: `Ask your grandparents for an old word and save it for Nepal. Every word gives you ${POINTS} points, and ${PHOTO_POINTS} points open your profile picture. ${RULE}`,
+    message: `Ask your grandparents for an old word and save it for Nepal. Every word gives you ${plural(POINTS, "point")}, and ${PHOTO_POINTS} points open your profile picture. ${RULE}`,
     href: STUDENT_KHOJ_PATH, entityId: CAMP, dedupeKey: `khoj:${CAMP}:started:${_id}`, metadata: { kind: "khoj" },
   })))).length;
 }

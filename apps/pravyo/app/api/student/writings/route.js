@@ -18,6 +18,7 @@ import { normalizeWritingTags } from "@/lib/writing/writingTags";
 import { WAITING_FOR_SCHOOL } from "@/lib/writing/studentWritings";
 import { independentStatus, publicWritingMessage } from "@/lib/writing/independentWriting";
 import { notifyAdminsOfWriting } from "@/lib/notifications/adminNotifications";
+import { congratulateWriting } from "@/lib/notifications/pointNotifications";
 import { APIError } from "@/lib/infrastructure/apiResponse";
 
 function buildStudentLookup(session) {
@@ -311,7 +312,7 @@ export async function POST(request) {
     });
 
     if (!school && requestedStatus === "SUBMITTED") {
-      runAfterResponse(() => notifyAdminsOfWriting({ article, student }));
+      runAfterResponse(() => Promise.all([notifyAdminsOfWriting({ article, student }), congratulateWriting(article._id)]));
     }
     if (school && requestedStatus === "SUBMITTED") {
       runAfterResponse(() => notifySchoolMagazineSubmitted({

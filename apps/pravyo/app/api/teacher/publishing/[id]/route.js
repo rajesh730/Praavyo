@@ -15,6 +15,8 @@ import {
 import { getTeacherMagazineSchool } from "@/lib/writing/teacherMagazineDesk";
 import { notifySchoolWallShown } from "@/lib/notifications/schoolWallNotifications";
 import { notifyWritingMilestone } from "@/lib/notifications/writingMilestoneNotifications";
+import { congratulateWriting } from "@/lib/notifications/pointNotifications";
+import { givesPoint } from "@/lib/points/points";
 
 export const dynamic = "force-dynamic";
 
@@ -122,6 +124,8 @@ export const PATCH = defineRoute({ roles: ["TEACHER"], errorMessage: "Failed to 
   } else if (action === "PUBLISH_HOMEPAGE") {
     runAfterResponse(() => notifyWritingMilestone({ articleId: article._id, schoolId: school, milestone: "ON_GLOBAL_WALL", actor: teacherActor }));
   }
+
+  if (givesPoint(after) && !givesPoint(before)) runAfterResponse(() => congratulateWriting(article._id));
 
   return NextResponse.json({
     message: wallAction.message,

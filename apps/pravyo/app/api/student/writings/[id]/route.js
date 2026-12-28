@@ -23,6 +23,8 @@ import {
 import { normalizeWritingTags } from "@/lib/writing/writingTags";
 import { changeOwnWriting, isIndependentWriting } from "@/lib/writing/independentWriting";
 import { notifyAdminsOfWriting } from "@/lib/notifications/adminNotifications";
+import { congratulateWriting } from "@/lib/notifications/pointNotifications";
+import { givesPoint } from "@/lib/points/points";
 import { APIError } from "@/lib/infrastructure/apiResponse";
 
 export async function PATCH(request, props) {
@@ -68,6 +70,10 @@ export async function PATCH(request, props) {
 
     const body = await request.json();
     const action = String(body.action || "").toUpperCase();
+    const hadPoint = givesPoint(article);
+    const congratulateIfNew = () => {
+      if (givesPoint(article) && !hadPoint) runAfterResponse(() => congratulateWriting(article._id));
+    };
 
     // Written without a school. Checked before the "left that school" rule
     // below: no school is not an earlier school.
@@ -76,6 +82,7 @@ export async function PATCH(request, props) {
       publishWorkIndicatorsUpdate("student-writing-updated", { studentId: String(student._id), status: article.status });
       // Once a school has connected the student, Super Admin has no page for them.
       if (article.status === "APPROVED" && !student.school) runAfterResponse(() => notifyAdminsOfWriting({ article, student }));
+      congratulateIfNew();
       return NextResponse.json(outcome);
     }
 
@@ -93,6 +100,7 @@ export async function PATCH(request, props) {
           { status: outcome.status }
         );
       }
+      congratulateIfNew();
       return NextResponse.json({ message: outcome.message, article: outcome.article });
     }
 

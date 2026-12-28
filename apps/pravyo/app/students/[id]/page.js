@@ -469,7 +469,7 @@ export default async function StudentPortfolioPage({ params }) {
 
         {points.total > 0 && (
           <section className="card p-5">
-            <h2 className="text-lg font-semibold text-ink"><span className="text-3xl tabular-nums">{points.total}</span> points</h2>
+            <h2 className="text-lg font-semibold text-ink"><span className="text-3xl tabular-nums">{points.total}</span> {points.total === 1 ? "point" : "points"}</h2>
             <div className="mt-2"><PointsList parts={points.parts} /></div>
           </section>
         )}

@@ -3,6 +3,7 @@ import { requireApiSession } from "@/lib/auth/authz";
 import { applyRateLimit } from "@/lib/auth/rateLimit";
 import { APIError, successResponse } from "@/lib/infrastructure/apiResponse";
 import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { congratulateWord } from "@/lib/notifications/pointNotifications";
 import { addWord, alertPraavyo, deleteOwnWord, khojFeed, khojStudent } from "@/lib/khoj/words";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ export const POST = defineRoute({ roles: ["STUDENT"], errorMessage: "Could not s
   const rate = await applyRateLimit({ key: `khoj:${session.user.id}`, windowMs: 60 * 1000, max: 10 });
   if (!rate.ok) throw new APIError("That was very fast. Please wait a minute.", 429, "RATE_LIMITED");
   const saved = await addWord(session, await body(request));
-  after(() => alertPraavyo(saved));
+  after(() => Promise.all([alertPraavyo(saved), congratulateWord(saved.word.id)]));
   return successResponse(201, "Saved", { words: saved.words, reached: saved.reached });
 });
 

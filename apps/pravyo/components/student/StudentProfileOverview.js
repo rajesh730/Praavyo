@@ -97,7 +97,7 @@ export default function StudentProfileOverview() {
       {points && (
         <Link href={`${PROFILE_PATH}/points`} className="card block space-y-3 p-4 transition-colors hover:border-brand-line hover:bg-surface-2">
           <span className="flex items-center justify-between">
-            <span><strong className="text-3xl tabular-nums text-ink">{points.total}</strong> <span className="text-muted">points</span></span>
+            <span><strong className="text-3xl tabular-nums text-ink">{points.total}</strong> <span className="text-muted">{points.total === 1 ? "point" : "points"}</span></span>
             <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand-strong">Earn more <ChevronRight aria-hidden size={16} /></span>
           </span>
           {photo?.lock && !photo.url && !photo.request && <PhotoLock lock={photo.lock} />}

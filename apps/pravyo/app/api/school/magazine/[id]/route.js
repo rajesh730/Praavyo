@@ -7,6 +7,8 @@ import { recordLifecycleAudit } from "@/lib/shared/lifecycle";
 import { validateWritingEdit } from "@/lib/writing/freeWritingDesk";
 import { notifySchoolWallShown } from "@/lib/notifications/schoolWallNotifications";
 import { notifyWritingMilestone } from "@/lib/notifications/writingMilestoneNotifications";
+import { congratulateWriting } from "@/lib/notifications/pointNotifications";
+import { givesPoint } from "@/lib/points/points";
 import MagazineIssue from "@/models/MagazineIssue";
 import {
   getCurrentMagazineIssue,
@@ -323,6 +325,8 @@ export async function PATCH(request, props) {
     } else if (["PUBLISH", "PUBLISH_HOMEPAGE", "PUBLISH_GLOBAL_WALL"].includes(action)) {
       runAfterResponse(() => notifyWritingMilestone({ articleId: article._id, schoolId: session.user.id, milestone: "ON_GLOBAL_WALL", actor: schoolActor }));
     }
+
+    if (givesPoint(after) && !givesPoint(before)) runAfterResponse(() => congratulateWriting(article._id));
 
     const messageByAction = {
       PUBLISH: "Writing shown on the global wall",

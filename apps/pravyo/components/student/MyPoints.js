@@ -23,7 +23,7 @@ export default function MyPoints({ lifelong = false }) {
   return (
     <div className="space-y-4">
       <section className="card space-y-4 p-5">
-        <p><strong className="text-4xl tabular-nums text-ink">{data.total}</strong> <span className="text-muted">points</span></p>
+        <p><strong className="text-4xl tabular-nums text-ink">{data.total}</strong> <span className="text-muted">{data.total === 1 ? "point" : "points"}</span></p>
         {!lifelong && data.total < PHOTO_POINTS && <PhotoLock lock={{ points: data.total, need: PHOTO_POINTS }} />}
       </section>
       <section className="card overflow-hidden"><PointsList parts={data.parts} own /></section>

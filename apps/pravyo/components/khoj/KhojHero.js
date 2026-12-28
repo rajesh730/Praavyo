@@ -15,7 +15,7 @@ export default function KhojHero({ totals, me }) {
       <p className="mt-1 max-w-md">Nepal&apos;s old words are disappearing. Ask your grandparents, and save one here.</p>
       {me ? (
         <div className="mt-4 max-w-md">
-          <p className="font-semibold">{plural(me.words, "word")} saved, {me.points} points{me.level && `, ${me.level}`}</p>
+          <p className="font-semibold">{plural(me.words, "word")} saved, {plural(me.points, "point")}{me.level && `, ${me.level}`}</p>
           {next && <div className={styles.bar}><span style={{ width: `${Math.max(4, ((me.words - from) / (next.words - from)) * 100)}%` }} /></div>}
           <p className="text-sm">{next ? `${plural(next.words - me.words, "more word")} to become ${next.name}` : `You reached the highest level: ${LEVELS.at(-1).name}`}</p>
         </div>

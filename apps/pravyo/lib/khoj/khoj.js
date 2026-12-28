@@ -9,7 +9,7 @@ import { hidePhones } from "../writing/hidePhones.js";
 export const CAMP = "old-words";
 export const KHOJ_PATH = "/khoj";
 export const STUDENT_KHOJ_PATH = "/student/khoj";
-export const POINTS = 10;
+export const POINTS = 1;
 
 export const LEVELS = [
   { words: 10, name: "Explorer" },

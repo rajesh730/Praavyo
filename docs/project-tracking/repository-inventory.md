@@ -12,7 +12,7 @@ This inventory reads directory/file names only. It does not load environment fil
 | --- | ---: |
 | App API routes | 365 |
 | App components | 378 |
-| App helpers | 294 |
+| App helpers | 295 |
 | App layouts | 10 |
 | App models and compatibility exports | 47 |
 | App pages | 168 |
@@ -25,9 +25,9 @@ This inventory reads directory/file names only. It does not load environment fil
 | Public assets | 114 |
 | Repository controls | 8 |
 | Scripts and operational tools | 36 |
-| Tests and test support | 315 |
+| Tests and test support | 316 |
 | Workspace implementations and assets | 213 |
-| **Total** | **2125** |
+| **Total** | **2127** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -792,7 +792,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App helpers
 
-<details><summary>Show 294 paths</summary>
+<details><summary>Show 295 paths</summary>
 
 - [apps/pravyo/lib/academics/academicYear.js](../../apps/pravyo/lib/academics/academicYear.js)
 - [apps/pravyo/lib/academics/gradeRange.js](../../apps/pravyo/lib/academics/gradeRange.js)
@@ -966,6 +966,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/lib/notifications/organizerInbox.js](../../apps/pravyo/lib/notifications/organizerInbox.js)
 - [apps/pravyo/lib/notifications/organizerNotifications.js](../../apps/pravyo/lib/notifications/organizerNotifications.js)
 - [apps/pravyo/lib/notifications/parentNotifications.js](../../apps/pravyo/lib/notifications/parentNotifications.js)
+- [apps/pravyo/lib/notifications/pointNotifications.js](../../apps/pravyo/lib/notifications/pointNotifications.js)
 - [apps/pravyo/lib/notifications/schoolNotifications.js](../../apps/pravyo/lib/notifications/schoolNotifications.js)
 - [apps/pravyo/lib/notifications/schoolWallNotifications.js](../../apps/pravyo/lib/notifications/schoolWallNotifications.js)
 - [apps/pravyo/lib/notifications/service.js](../../apps/pravyo/lib/notifications/service.js)
@@ -1737,7 +1738,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Tests and test support
 
-<details><summary>Show 315 paths</summary>
+<details><summary>Show 316 paths</summary>
 
 - [apps/pravyo/tests/api/academic-year-promote.route.test.js](../../apps/pravyo/tests/api/academic-year-promote.route.test.js)
 - [apps/pravyo/tests/api/added-by-school-emails.route.test.js](../../apps/pravyo/tests/api/added-by-school-emails.route.test.js)
@@ -1945,6 +1946,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/tests/lib/passwordRecovery.test.js](../../apps/pravyo/tests/lib/passwordRecovery.test.js)
 - [apps/pravyo/tests/lib/phoneLayout.test.js](../../apps/pravyo/tests/lib/phoneLayout.test.js)
 - [apps/pravyo/tests/lib/platformUpdate.test.js](../../apps/pravyo/tests/lib/platformUpdate.test.js)
+- [apps/pravyo/tests/lib/pointNotifications.test.js](../../apps/pravyo/tests/lib/pointNotifications.test.js)
 - [apps/pravyo/tests/lib/points.test.js](../../apps/pravyo/tests/lib/points.test.js)
 - [apps/pravyo/tests/lib/portfolio.test.js](../../apps/pravyo/tests/lib/portfolio.test.js)
 - [apps/pravyo/tests/lib/promotionCorrection.test.js](../../apps/pravyo/tests/lib/promotionCorrection.test.js)
