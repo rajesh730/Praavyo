@@ -2,6 +2,7 @@ import Link from "next/link";
 import connectDB from "@/lib/infrastructure/db";
 import Achievement from "@/models/Achievement";
 import { getActiveCertificateFilter } from "@/lib/events/certificates";
+import { findCertificate as findKhojCertificate } from "@/lib/khoj/words";
 import { formatPlacementLabel } from "@/lib/events/results";
 import { findRetiredCertificateCode } from "@/lib/events/certificateRevocation";
 import PublicSiteNav from "@/components/public/PublicSiteNav";
@@ -26,6 +27,15 @@ async function verifyCode(rawCode) {
   if (!code) return { state: "EMPTY" };
 
   await connectDB();
+
+  const khoj = await findKhojCertificate(code);
+  if (khoj) {
+    return {
+      state: "VALID",
+      code,
+      certificate: { recipient: khoj.name, placement: khoj.level, isTeam: false, event: `Praavyo Khoj: ${khoj.words} old words of Nepal`, school: "", issuedAt: khoj.issuedAt, certificateUrl: `/khoj/certificate/${code}` },
+    };
+  }
 
   const achievement = await Achievement.findOne({
     certificateCode: code,

@@ -436,6 +436,8 @@ export default function CertificateSheet({ achievement }) {
   // A training certificate: whoever trained at the school (Praavyo, or an
   // organisation) leads it, with the school's logo beside it.
   const training = achievement.training || null;
+  // Praavyo Khoj: a level reached by saving old words (lib/khoj/words.js).
+  const khoj = achievement.khoj || null;
   const isTeacherRecipient = String(achievement.recipientType || "").toUpperCase() === "TEACHER";
   const ownershipType = training
     ? training.ownerType === "ORGANIZER" ? "ORGANIZER_EVENT" : "PLATFORM_EVENT"
@@ -529,6 +531,8 @@ export default function CertificateSheet({ achievement }) {
 
   const badgeLabel = training
     ? "Participant"
+    : khoj
+    ? khoj.level
     : program
     ? "Performer"
     : isParticipantCertificate
@@ -566,7 +570,7 @@ export default function CertificateSheet({ achievement }) {
 
           <div className="mt-1">
             <h1
-              className={`${displaySerif.className} text-[3.6rem] font-bold tracking-[0.16em] text-[#16345f]`}
+              className={`${displaySerif.className} text-[3.6rem] font-bold tracking-[0.16em] text-[#16345f] ${khoj ? "text-[3.6rem]! leading-tight! font-bold! tracking-[0.16em]!" : ""}`}
             >
               CERTIFICATE
             </h1>
@@ -623,7 +627,13 @@ export default function CertificateSheet({ achievement }) {
           <p
             className={`${bodySerif.className} mx-auto mt-4 max-w-lg text-[15px] leading-7 text-[#344054]`}
           >
-            {training ? (
+            {khoj ? (
+              <>
+                for saving <span className="font-semibold text-[#10142f]">{khoj.words} old words of Nepal</span>{" "}
+                in <span className="font-semibold text-[#9c6b0a]">‘Praavyo Khoj’</span>, in recognition of careful
+                research and of keeping the language of our grandparents alive.
+              </>
+            ) : training ? (
               <>
                 for successfully participating in the training{" "}
                 <span className="font-semibold text-[#9c6b0a]">‘{eventTitle}’</span>
@@ -675,13 +685,15 @@ export default function CertificateSheet({ achievement }) {
           {/* details row */}
           <div className="grid w-full max-w-xl grid-cols-4 divide-x divide-[#e3cf96] border-t border-[#e3cf96] pt-4">
             <MetaItem
-              label={training ? "Training Date" : program ? "Program Date" : "Event Date"}
-              value={<AppDate value={training ? achievement.awardedAt : program?.date || achievement.event?.date} />}
+              label={khoj ? "Words Saved" : training ? "Training Date" : program ? "Program Date" : "Event Date"}
+              value={khoj ? String(khoj.words) : <AppDate value={training ? achievement.awardedAt : program?.date || achievement.event?.date} />}
             />
             <MetaItem
-              label={training ? "Duration" : program ? "Performance" : "Position"}
+              label={khoj ? "Level" : training ? "Duration" : program ? "Performance" : "Position"}
               value={
-                training
+                khoj
+                  ? khoj.level
+                  : training
                   ? training.duration || "Training"
                   : program
                   ? achievement.performanceType === "GROUP"

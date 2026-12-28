@@ -542,3 +542,15 @@ Data: one document in `freetraininglists`. It holds the registered students, the
 Checks: full test suite, lint, structure check and production build before pushing; pictures at 360 px and on a computer with a pretend clock. Emails go only to domains that accept mail, because most stored parent addresses are placeholders.
 
 Left: class hour and link, the two later notices (each after the owner's yes), attendance and certificates.
+
+## T-054 - Praavyo Khoj, student points and the locked picture - 2026-12-28
+
+Outcome: a camp without an end date where any student saves old words with their meanings. A word is public at once, Super Admin is alerted to each one and removes bad ones afterwards. Three removed words pause a student for 3 hours, every three more for a day. Levels at 10, 50 and 100 words; the last two give a certificate that `/verify` knows. Khoj has Learn's place in the phone menu; Learn with video is under More.
+
+Points: one total from old words (10), published writing (20), events and trainings (30), prizes (50 more) and verified portfolio items (20). The same for every student; counted from the records, never stored; shown on My Profile, `/student/journey/points` and the public profile. A profile picture opens at 100 points, checked on the server too. A picture a student has stays. Students who left school are not locked. The school still approves pictures of its own students; Praavyo does not approve those of students without a school (owner's choice).
+
+Data: collections `khojwords`, `khojmembers`, `khojcamps`. No migration.
+
+Checks: full test suite, lint, structure check, production build; the camp from start to certificate with pretend students in a private database; pictures at 360 px. Not checked: a real phone alert.
+
+Known: the word CERTIFICATE prints small on every other certificate (`cas.css`); only the Khoj one is corrected, until the owner decides about issued ones.

@@ -11,6 +11,7 @@ import { deleteMediaAssets } from "@/lib/media/mediaCleanup";
 import { pushUserNotifications } from "@/lib/notifications/devicePush";
 import { publishRealtimeEvent } from "@/lib/infrastructure/realtimeBus";
 import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
+import { lockMessage, photoLock } from "@/lib/students/photoLock";
 import { buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity";
 
 /**
@@ -50,7 +51,8 @@ async function ownStudent(session) {
 }
 
 export async function getOwnPhoto(session) {
-  return serializeOwnPhoto(await ownStudent(session));
+  const student = await ownStudent(session);
+  return { ...serializeOwnPhoto(student), lock: await photoLock(student) };
 }
 
 const removeFiles = async (student, ids) => {
@@ -62,6 +64,8 @@ const removeFiles = async (student, ids) => {
 export async function sendOwnPhoto(session, assetId) {
   if (!mongoose.isValidObjectId(assetId)) throw new APIError("Choose a photo first.", 400, "VALIDATION_ERROR");
   const student = await ownStudent(session);
+  const lock = await photoLock(student);
+  if (lock) throw new APIError(lockMessage(lock), 403, "PHOTO_LOCKED");
   const asset = await MediaAsset.exists({ _id: assetId, ownerStudent: student._id, purpose: "PROFILE_PHOTO", status: "READY" });
   if (!asset || assetIdIn(student.photoUrl) === String(assetId)) throw new APIError("Choose the photo again.", 400, "VALIDATION_ERROR");
   if (NO_APPROVAL.includes(student.status)) {
@@ -83,7 +87,7 @@ export async function removeOwnPhoto(session) {
   await Student.updateOne({ _id: student._id }, { $set: { photoUrl: "" }, $unset: { photoRequest: 1 } });
   await removeFiles(student, [assetIdIn(student.photoUrl), student.photoRequest?.asset]);
   publishWorkIndicatorsUpdate("student-photo-removed", { studentId: String(student._id) });
-  return serializeOwnPhoto(null);
+  return { ...serializeOwnPhoto(null), lock: await photoLock(student) };
 }
 
 // ---------------------------------------------------------------- approval

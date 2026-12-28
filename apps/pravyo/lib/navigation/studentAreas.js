@@ -11,6 +11,7 @@ const OPEN_WITHOUT_SCHOOL = [
   "/student/school-wall",
   "/student/magazine",
   "/student/learn",
+  "/student/khoj",
   "/student/events",
   "/student/notices",
   "/student/writing",

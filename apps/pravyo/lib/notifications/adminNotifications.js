@@ -42,3 +42,15 @@ export const notifyAdminsOfWriting = ({ article, student }) =>
     body: [student.name, article.title].filter(Boolean).join(": "),
     href: `/admin/independent-students/${student._id}`,
   });
+
+/** Praavyo Khoj: a word is public at once, so Praavyo reads each one after it is posted (owner, 2026-12-28). */
+export const notifyAdminsOfKhojWord = ({ id, name, grade, word, meaning }) =>
+  ringAdmins({
+    notificationId: `khoj-${id}`,
+    title: `New word: ${word}`,
+    body: `${[name, grade].filter(Boolean).join(", ")}: ${meaning}`,
+    href: "/admin/khoj",
+  });
+
+export const notifyAdminsOfKhojReport = ({ id, word }) =>
+  ringAdmins({ notificationId: `khoj-report-${id}`, title: "A student reported a word", body: word, href: "/admin/khoj?view=reported" });

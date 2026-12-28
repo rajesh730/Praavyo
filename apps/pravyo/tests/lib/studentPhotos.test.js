@@ -1,5 +1,6 @@
 function mockModel(extra) { return { __esModule: true, default: extra }; }
 jest.mock("@/models/Student", () => mockModel({ findOne: jest.fn(), exists: jest.fn(), updateOne: jest.fn(), findOneAndUpdate: jest.fn() }));
+jest.mock("@/lib/points/studentPoints", () => ({ studentPoints: jest.fn(async () => ({ total: 100 })) }));
 jest.mock("@/models/MediaAsset", () => mockModel({ exists: jest.fn() }));
 jest.mock("@/models/ParentStudentLink", () => mockModel({ exists: jest.fn() }));
 jest.mock("@/models/SchoolConfig", () => mockModel({ findOne: jest.fn() }));
@@ -11,12 +12,13 @@ jest.mock("@/lib/notifications/devicePush", () => ({ pushUserNotifications: jest
 jest.mock("@/lib/notifications/workIndicatorRealtime", () => ({ publishWorkIndicatorsUpdate: jest.fn() }));
 
 import Student from "@/models/Student";
+import { studentPoints } from "@/lib/points/studentPoints";
 import MediaAsset from "@/models/MediaAsset";
 import ParentStudentLink from "@/models/ParentStudentLink";
 import SchoolConfig from "@/models/SchoolConfig";
 import UserNotification from "@/models/UserNotification";
 import { deleteMediaAssets } from "@/lib/media/mediaCleanup";
-import { canSeePhoto, decidePhotos, isPublicPhoto, removeOwnPhoto, sendOwnPhoto, waitingPhotosQuery } from "@/lib/students/studentPhotos";
+import { canSeePhoto, decidePhotos, getOwnPhoto, isPublicPhoto, removeOwnPhoto, sendOwnPhoto, waitingPhotosQuery } from "@/lib/students/studentPhotos";
 
 const OLD = "64b000000000000000000001";
 const NEW = "64b000000000000000000002";
@@ -44,6 +46,21 @@ describe("the student", () => {
     expect(Student.updateOne.mock.calls[0][1]).toEqual({ $set: { photoUrl: url(NEW) }, $unset: { photoRequest: 1 } });
     // The old picture goes; the one now shown stays, also when it was waiting before.
     expect(deleteMediaAssets.mock.calls[0][0]._id).toEqual({ $in: [OLD] });
+  });
+
+  it.each(["ACTIVE", "INDEPENDENT"])("needs 100 points first (%s), and one who left school does not", async (status) => {
+    MediaAsset.exists.mockResolvedValue({ _id: NEW });
+    studentPoints.mockResolvedValueOnce({ total: 90 }).mockResolvedValueOnce({ total: 90 });
+    Student.findOne.mockReturnValue(chain({ _id: KID, status, photoUrl: url(OLD) }));
+    // The picture they already have stays.
+    expect(await getOwnPhoto(as("STUDENT"))).toMatchObject({ url: url(OLD), lock: { points: 90, need: 100 } });
+    await expect(sendOwnPhoto(as("STUDENT"), NEW)).rejects.toMatchObject({ status: 403, message: "Reach 100 points to upload your picture. You have 90." });
+    expect(Student.updateOne).not.toHaveBeenCalled();
+    expect((await getOwnPhoto(as("STUDENT"))).lock).toBeNull();
+    Student.findOne.mockReturnValue(chain({ _id: KID, status: "GRADUATED" }));
+    studentPoints.mockClear();
+    expect((await getOwnPhoto(as("STUDENT"))).lock).toBeNull();
+    expect(studentPoints).not.toHaveBeenCalled();
   });
 
   it("cannot send a picture that is not their own profile photo", async () => {

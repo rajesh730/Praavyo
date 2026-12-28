@@ -1,4 +1,4 @@
-import { Bell as FaBell, BookOpen as FaBookOpen, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, Star, MessageSquareText as FaCommentDots, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, ChartColumn, Globe, House as FaHome, Newspaper, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, Inbox as FaInbox, Lightbulb, UserRound, Search as FaSearch, TriangleAlert } from "lucide-react";
+import { Bell as FaBell, BookOpen as FaBookOpen, BookOpenText, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, Star, MessageSquareText as FaCommentDots, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, ChartColumn, Globe, House as FaHome, Newspaper, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, Inbox as FaInbox, Lightbulb, UserRound, Search as FaSearch, TriangleAlert } from "lucide-react";
 import { isOpenWithoutSchool } from "../../lib/navigation/studentAreas.js";
 
 export const PUBLIC_NAV_LINKS = [
@@ -37,7 +37,7 @@ export const ADMIN_NAV_LINKS = [
   { name: "Notices", href: "/admin/dashboard?tab=notices", icon: FaBullhorn },
   { name: "School Spotlight", href: "/admin/dashboard?tab=spotlight", icon: FaBullseye },
   { name: "Star Students", href: "/admin/dashboard?tab=stars", icon: Star },
-  { name: "Praavyo Desk", href: "/admin/dashboard?tab=desk", icon: Newspaper },
+  { name: "Praavyo Desk", href: "/admin/dashboard?tab=desk", icon: Newspaper, tabs: [["Posts", "/admin/dashboard?tab=desk"], ["Khoj camp", "/admin/khoj"]] },
   { name: "Theme Library", href: "/admin/theme-library", icon: FaBookOpen },
   { name: "Fault Report", href: "/admin/faults", icon: TriangleAlert },
   { name: "Diagnostics", href: "/admin/diagnostics", icon: FaHeartbeat },
@@ -150,6 +150,8 @@ export const STUDENT_NAV_LINKS = [
     name: "Wall & Magazine", href: "/student/school-wall", icon: FaSchool,
     tabs: [["Wall", "/student/school-wall"], ["Magazine", "/student/magazine"]],
   },
+  // Old words of Nepal, saved by students. In the tab bar since 2026-12-28 (owner), in Learn's place.
+  { name: "Praavyo Khoj", href: "/student/khoj", icon: BookOpenText },
   // Praavyo Desk's lessons: short films that ask questions.
   { name: "Learn with video", href: "/student/learn", icon: Lightbulb },
   {
@@ -206,7 +208,7 @@ const NAV_LAYOUT = {
     tabs: [["Approvals"], ["Schools"], ["Platform Events", "Events"], ["Notices"]],
     groups: [
       ["Schools", ["Approvals", "Schools", "Independent Students", "School Spotlight", "Star Students", "Activity & Sign-ins"]],
-      ["Programmes", ["Platform Events", "Talent Organisers", "Notices", "Praavyo Desk", "Theme Library"]],
+      ["Programmes", ["Platform Events", "Free Training", "Talent Organisers", "Notices", "Praavyo Desk", "Theme Library"]],
       ["Platform", ["Updates", "Google Search", "Feedback", "Fault Report", "Diagnostics", "Settings"]],
     ],
   },
@@ -228,9 +230,9 @@ const NAV_LAYOUT = {
     ],
   },
   STUDENT: {
-    tabs: [["Wall & Magazine", "Wall"], ["Learn with video", "Learn"], ["My Writing", "Writing"], ["Notices"]],
+    tabs: [["Wall & Magazine", "Wall"], ["Praavyo Khoj", "Khoj"], ["My Writing", "Writing"], ["Notices"]],
     groups: [
-      ["My work", ["Wall & Magazine", "Learn with video", "My Result", "My Writing", "Certificates", "My Profile"]],
+      ["My work", ["Wall & Magazine", "Praavyo Khoj", "Learn with video", "My Result", "My Writing", "Certificates", "My Profile"]],
       ["School", ["Notices", "Events"]],
       ["Help", ["Feedback", "Settings"]],
     ],

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import DeskFeed from "@/components/desk/DeskFeed";
 import FreeTrainingNotice from "@/components/freeTraining/FreeTrainingNotice";
+import KhojWallCard from "@/components/khoj/KhojWallCard";
 import HomeScrollMemory from "@/components/public/HomeScrollMemory";
 import HomepageHeroCarousel from "@/components/public/HomepageHeroCarousel";
 import { EventRow } from "@/components/public/PublicEventsHub";
@@ -12,6 +13,7 @@ import StructuredData from "@/components/public/StructuredData";
 import EmptyState from "@/components/shared/EmptyState";
 import { IssueCard } from "@/components/writing/MagazineIssue";
 import WritingCard from "@/components/writing/WritingCard";
+import { khojCard } from "@/lib/khoj/words";
 import { getPublicHome } from "@/lib/public/publicHome";
 import { siteData } from "@/lib/public/structuredData";
 
@@ -39,6 +41,7 @@ function Part({ title, href, className, children }) {
 
 export default async function Home() {
   const { stories, feed, events, schools, stars, organisations, desk } = await getPublicHome();
+  const camp = await khojCard().catch(() => null);
   const beside = events.length > 0 || hasStars(stars);
   return (
     <PublicPage active="home" beside={<OrganisationsCard {...organisations} />}>
@@ -46,6 +49,7 @@ export default async function Home() {
       <HomeScrollMemory />
       <h1 className="sr-only">Praavyo: student writing, events and schools</h1>
       <FreeTrainingNotice />
+      <KhojWallCard camp={camp} className="mb-3" />
       {/* A phone reads one column: the schools, Praavyo Desk, Star Students, the featured writing, the events, all
           writing. On a computer the events and Star Students stand beside the writing, which scrolls in
           its own column; without them there is one column in the middle. */}

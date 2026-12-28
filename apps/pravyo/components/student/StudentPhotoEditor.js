@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useSession } from "next-auth/react";
 import ImageUploadField from "@/components/media/ImageUploadField";
 import PersonPhoto from "@/components/profile/PersonPhoto";
+import PhotoLock from "@/components/student/PhotoLock";
+import { PROFILE_PATH } from "@/lib/students/studentScreens";
 import { readJson } from "@/lib/client/readJson";
 import { askConfirm } from "@pravyo/ui/dialogs";
 
@@ -54,15 +57,16 @@ export default function StudentPhotoEditor() {
         <h2>Photo</h2>
         {request?.status === "PENDING" && <p className="text-sm text-muted">{noApproval ? "Only you see this photo. Choose it again to put it on your profile." : "Waiting for your school to approve. Only you see this photo until then."}</p>}
         {request?.status === "RETURNED" && <p className="text-sm text-danger">Please choose another photo: {request.reason}</p>}
-        {photo && (
+        {photo?.lock && <><PhotoLock lock={photo.lock} /><Link href={`${PROFILE_PATH}/points`} className="btn btn-primary btn-sm">See how to earn points</Link></>}
+        {photo && (hasPhoto || !photo.lock) && (
           <div className="flex flex-wrap items-start justify-center gap-2 sm:justify-start">
-            <ImageUploadField
+            {!photo.lock && <ImageUploadField
               purpose="PROFILE_PHOTO"
               label={hasPhoto ? "Change photo" : "Add a photo"}
               maxEdge={640}
               buttonClassName="btn btn-secondary btn-sm inline-flex items-center gap-2"
               onChange={(asset) => asset && send({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ assetId: asset.id }) })}
-            />
+            />}
             {hasPhoto && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={remove}>Remove</button>}
           </div>
         )}

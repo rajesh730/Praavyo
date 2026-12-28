@@ -1,5 +1,7 @@
 function mockRows(rows) { const q = {}; for (const m of ["select", "populate", "sort", "limit"]) q[m] = () => q; q.lean = async () => rows; return q; }
 function mockModel() { return { __esModule: true, default: { find: jest.fn(() => mockRows([])), findOne: jest.fn() } }; }
+jest.mock("@/lib/khoj/words", () => ({ khojCard: jest.fn(async () => null), khojFeed: jest.fn(async () => ({ me: { words: 0, level: "" }, list: [] })) }));
+jest.mock("@/lib/points/studentPoints", () => ({ studentPoints: jest.fn(async () => ({ total: 0, parts: [] })) }));
 jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/Student", () => mockModel());
 jest.mock("@/models/User", () => mockModel());

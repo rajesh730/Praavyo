@@ -93,9 +93,9 @@ describe("what an independent student reaches", () => {
   it("has the Wall first, and hides every screen that needs a school", () => {
     const open = INDEPENDENT_STUDENT_NAV_LINKS.map((link) => link.href);
     expect(open[0]).toBe("/student/school-wall");
-    expect(getTabLinks("STUDENT", INDEPENDENT_STUDENT_NAV_LINKS).map(({ tab, name }) => tab || name)).toEqual(["Wall", "Learn", "Writing", "Notices"]);
-    expect(getTabLinks("STUDENT", STUDENT_NAV_LINKS).map(({ tab, name }) => tab || name)).toEqual(["Wall", "Learn", "Writing", "Notices"]);
-    expect(open.sort()).toEqual(["/student/account", "/student/events", "/student/journey", "/student/journey/certificates", "/student/learn", "/student/notices", "/student/school-wall", "/student/writing"]);
+    expect(getTabLinks("STUDENT", INDEPENDENT_STUDENT_NAV_LINKS).map(({ tab, name }) => tab || name)).toEqual(["Wall", "Khoj", "Writing", "Notices"]);
+    expect(getTabLinks("STUDENT", STUDENT_NAV_LINKS).map(({ tab, name }) => tab || name)).toEqual(["Wall", "Khoj", "Writing", "Notices"]);
+    expect(open.sort()).toEqual(["/student/account", "/student/events", "/student/journey", "/student/journey/certificates", "/student/khoj", "/student/learn", "/student/notices", "/student/school-wall", "/student/writing"]);
     expect(getRoleNavigationLinks("STUDENT", { independent: true })).toBe(INDEPENDENT_STUDENT_NAV_LINKS);
     expect(getRoleNavigationLinks("STUDENT", { lifelong: true })).toBe(LIFELONG_STUDENT_NAV_LINKS);
     expect(getRoleNavigationLinks("STUDENT", { independent: undefined })).toBe(STUDENT_NAV_LINKS);

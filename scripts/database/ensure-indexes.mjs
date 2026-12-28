@@ -9,6 +9,7 @@ import EventNotice from "../../apps/pravyo/models/EventNotice.js";
 import EventRound from "../../apps/pravyo/models/EventRound.js";
 import EventSchoolInvitation from "../../apps/pravyo/models/EventSchoolInvitation.js";
 import FAQ from "../../apps/pravyo/models/FAQ.js";
+import KhojWord from "../../apps/pravyo/models/KhojWord.js";
 import MagazineIssue from "../../apps/pravyo/models/MagazineIssue.js";
 import Notice from "../../apps/pravyo/models/Notice.js";
 import Parent from "../../apps/pravyo/models/Parent.js";
@@ -41,6 +42,7 @@ const models = [
   EventRound,
   EventSchoolInvitation,
   FAQ,
+  KhojWord,
   MagazineIssue,
   Notice,
   // Parent IDs must be unique across every school: the unique `parentId`

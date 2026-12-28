@@ -35,11 +35,13 @@ Last updated: 2026-12-28. Read this page first. It says what each project is, wh
 | Part | Status | What is left |
 | --- | --- | --- |
 | Results: CAS (Grades 1 to 5) and Internal Exam | Live; phases 1 and 2 built | The owner adds the Grade 5 outcomes. Local subject waits for a yes |
-| Student area: Wall first, Learn like reels, Writing, Certificates | Live | - |
+| Student area: Wall first, Khoj, Writing; Learn like reels is under More | Live | - |
 | School, teacher and parent areas | Live | Remaining steps of the [experience plan](../product/experience-plan.md) |
 | Students without a school | Live | - |
 | Organisations and their public pages | Live | Promote and contact buttons, if wanted |
 | Free UI/UX training: pop-up, countdown, `/free-training` (dates in `lib/freeTraining/training.js`) | Live from 2026-12-28. Registration opens Friday 2027-01-01 at 10:00, class Monday 2027-01-04 | Class hour and link from the owner; "It's open" and "one hour before" notices, each after a yes; attendance and certificates |
+| Praavyo Khoj: students save old words of Nepal (`lib/khoj`), controlled in Praavyo Desk > Khoj camp | Live from 2026-12-28, open until Praavyo stops it | Watch the first words; later a second camp, "My village 40 years ago" |
+| Student points: one total from five activities (`lib/points/points.js`); 100 points open the profile picture | Live from 2026-12-28 | The owner may change the points of each activity |
 | Star Students | Part 1 live | Parts 2 and 3 |
 | School order by points | Live | - |
 | Google Search screen and page checks | Live | Look once a week |

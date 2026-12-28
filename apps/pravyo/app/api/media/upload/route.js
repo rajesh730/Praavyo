@@ -1,3 +1,4 @@
+import { lockMessage, photoLock } from "@/lib/students/photoLock";
 import { randomUUID } from "node:crypto";
 import { requireApiSession } from "@/lib/auth/authz";
 import connectDB from "@/lib/infrastructure/db";
@@ -124,9 +125,11 @@ export async function POST(request) {
       // the profile photo are the student's own, also after leaving school.
       const lookup = portfolioUpload || purpose === "PROFILE_PHOTO" ? buildOwnRecordsLookupForSession : buildEventStudentLookupForSession;
       const student = await Student.findOne(lookup(session))
-        .select("_id school")
+        .select("_id school status")
         .lean();
       if (!student) return errorResponse(404, "Student profile not found.");
+      const lock = purpose === "PROFILE_PHOTO" ? await photoLock(student) : null;
+      if (lock) return errorResponse(403, lockMessage(lock), "PHOTO_LOCKED");
       school = student.school || null;
       ownerStudent = student._id;
     } else if (portfolioUpload && session.user.role === "TEACHER") {

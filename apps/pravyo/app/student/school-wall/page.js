@@ -3,7 +3,9 @@ import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth/authOptions";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import StudentDesk from "@/components/desk/StudentDesk";
+import KhojWallCard from "@/components/khoj/KhojWallCard";
 import SchoolWallFeed from "@/components/student/SchoolWallFeed";
+import { khojCard } from "@/lib/khoj/words";
 
 export const metadata = {
   title: "School Wall",
@@ -25,6 +27,7 @@ export default async function StudentSchoolWallPage() {
     <DashboardLayout>
       <div className="max-w-7xl mx-auto">
         <StudentDesk className="mb-3" canWrite={!session.user.lifelong} />
+        {!session.user.lifelong && <KhojWallCard camp={await khojCard().catch(() => null)} student className="mb-3" />}
         <SchoolWallFeed surface={session.user.independent ? null : undefined} />
       </div>
     </DashboardLayout>

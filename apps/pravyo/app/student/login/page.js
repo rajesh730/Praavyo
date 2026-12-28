@@ -5,6 +5,7 @@ import { signIn, useSession } from "next-auth/react";
 import Link from "next/link";
 import { readJson } from "@/lib/client/readJson";
 import { FREE_TRAINING_PATH } from "@/lib/freeTraining/training";
+import { STUDENT_KHOJ_PATH } from "@/lib/khoj/khoj";
 import useHydrated from "@/lib/client/useHydrated";
 import { SignedInNow, leaveAccount } from "@/components/auth/AlreadySignedIn";
 import AuthShell from "@/components/auth/AuthShell";
@@ -51,9 +52,9 @@ export default function StudentLogin() {
       if (result?.error) {
         setError(result.error);
       } else {
-        // From the free training back to it; any other address is ignored.
+        // Back to where they came from; any other address is ignored.
         const next = new URLSearchParams(window.location.search).get("next");
-        window.location.assign(next === "free-training" ? FREE_TRAINING_PATH : "/student/school-wall");
+        window.location.assign({ "free-training": FREE_TRAINING_PATH, khoj: STUDENT_KHOJ_PATH }[next] || "/student/school-wall");
       }
     } catch {
       setError("An unexpected error occurred. Please try again.");

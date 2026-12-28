@@ -34,6 +34,9 @@ import ContactParentButton from "@/components/public/ContactParentButton";
 import { ArrowRight as FaArrowRight, BadgeCheck as FaCertificate, CircleCheck as FaCheckCircle, GraduationCap as FaGraduationCap, Medal as FaMedal, Trophy as FaTrophy } from "lucide-react";
 import { academicYearDisplayLabel } from "@pravyo/core/nepaliDate";
 import { serializeStudentPublicProfile } from "@/lib/portfolio/studentPublicProfile";
+import { khojFeed } from "@/lib/khoj/words";
+import { studentPoints } from "@/lib/points/studentPoints";
+import PointsList from "@/components/student/PointsList";
 import { forReaders, hidePhones } from "@/lib/writing/hidePhones";
 import { portfolioKindLabel } from "@/lib/portfolio/portfolioKinds";
 import { attachCertificates } from "@/lib/portfolio/portfolioCertificates";
@@ -225,10 +228,14 @@ async function getPortfolioData(id) {
     );
   const schoolsCount = enrollmentSchoolIds.length || (schoolObjectId ? 1 : 0);
 
+  const [khoj, points] = await Promise.all([khojFeed({ studentId: student._id, mine: true }), studentPoints(student._id)]);
+
   return {
     student,
     publicProfile,
     portfolio,
+    points,
+    khoj: { ...khoj.me, latest: khoj.list.slice(0, 12).map(({ word, meaning }) => ({ word, meaning })) },
     achievements,
     writings: writingsRaw.map((writing) => ({
       ...forReaders(writing),
@@ -413,7 +420,7 @@ export default async function StudentPortfolioPage({ params }) {
 
   if (!data) notFound();
 
-  const { student, publicProfile, achievements, writings, portfolio, journey, stats } = data;
+  const { student, publicProfile, khoj, points, achievements, writings, portfolio, journey, stats } = data;
   const hasJourney = Array.isArray(journey) && journey.length > 0;
   const writingGroups = groupWritingsBySchool(writings, journey);
   const name = student.name || "Student";
@@ -460,12 +467,29 @@ export default async function StudentPortfolioPage({ params }) {
           </div>
         </section>
 
+        {points.total > 0 && (
+          <section className="card p-5">
+            <h2 className="text-lg font-semibold text-ink"><span className="text-3xl tabular-nums">{points.total}</span> points</h2>
+            <div className="mt-2"><PointsList parts={points.parts} /></div>
+          </section>
+        )}
+
         {achievements.length > 0 && (
           <section className="card p-5">
             <h2 className="text-lg font-semibold text-ink">Achievements</h2>
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               {bestFirst(achievements).map((achievement) => <AchievementRow key={String(achievement._id)} achievement={achievement} />)}
             </div>
+          </section>
+        )}
+
+        {khoj.words > 0 && (
+          <section className="card p-5">
+            <h2 className="text-lg font-semibold text-ink">Saved {khoj.words} old {khoj.words === 1 ? "word" : "words"} of Nepal</h2>
+            <p className="mt-1 text-sm text-muted">Praavyo Khoj{khoj.level && `, ${khoj.level}`}</p>
+            <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+              {khoj.latest.map(({ word, meaning }) => <div key={word} className="min-w-0 [overflow-wrap:anywhere]"><dt className="font-semibold text-ink">{word}</dt><dd className="m-0 text-sm text-body">{meaning}</dd></div>)}
+            </dl>
           </section>
         )}
 

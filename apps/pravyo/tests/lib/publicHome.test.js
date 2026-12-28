@@ -1,6 +1,7 @@
 // The home page, Student Voices and one public piece of writing, as a visitor sees them.
 function mockRows(rows) { const q = {}; for (const m of ["select", "populate", "sort", "limit"]) q[m] = () => q; q.lean = async () => rows; return q; }
 function mockModel() { return { __esModule: true, default: { find: jest.fn(() => mockRows([])), findOne: jest.fn(() => mockRows(null)), distinct: jest.fn(async () => []) } }; }
+jest.mock("@/lib/khoj/words", () => ({ khojCard: jest.fn(async () => null), khojFeed: jest.fn(async () => ({ me: { words: 0, level: "" }, list: [] })) }));
 jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/Event", () => mockModel());
 jest.mock("@/models/MagazineIssue", () => mockModel());

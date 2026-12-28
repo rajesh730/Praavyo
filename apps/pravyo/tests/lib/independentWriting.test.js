@@ -96,6 +96,6 @@ it("shows pictures in public only while the student's profile is public", async 
 });
 
 it("opens writing and the walls without a school, but no school screen", () => {
-  for (const path of ["/student/writing", "/student/school-wall/w1", "/student/magazine"]) expect(isOpenWithoutSchool(path)).toBe(true);
+  for (const path of ["/student/writing", "/student/school-wall/w1", "/student/magazine", "/student/khoj"]) expect(isOpenWithoutSchool(path)).toBe(true);
   for (const path of ["/student/feedback", "/student/learning/cas", "/student/writing-other"]) expect(isOpenWithoutSchool(path)).toBe(false);
 });

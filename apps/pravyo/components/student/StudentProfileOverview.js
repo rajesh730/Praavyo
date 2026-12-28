@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { Award, Feather, Globe2, LockKeyhole, Pencil, School, Share2, Sparkles, Target, Trophy } from "lucide-react";
+import { Award, BookOpenText, ChevronRight, Feather, Globe2, LockKeyhole, Pencil, School, Share2, Sparkles, Target, Trophy } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import ProfileBoxes from "@/components/profile/ProfileBoxes";
 import ProfileHeader from "@/components/profile/ProfileHeader";
+import PhotoLock from "@/components/student/PhotoLock";
 import { readJson } from "@/lib/client/readJson";
+import { STUDENT_KHOJ_PATH } from "@/lib/khoj/khoj";
 import { formatPlacement } from "@/lib/shared/displayFormat";
 import { PROFILE_PATH, PROFILE_SECTIONS } from "@/lib/students/studentScreens";
 import { showMessage } from "@pravyo/ui/dialogs";
@@ -34,13 +36,15 @@ export default function StudentProfileOverview() {
       load("/api/student/public-profile"),
       load("/api/student/photo"),
       load("/api/portfolio"),
+      load("/api/khoj?mine=1"),
+      load("/api/student/points"),
     ])
-      .then(([history, profile, photo, portfolio]) => live && setData({ history, profile: profile.publicProfile, photo: photo.photo, entries: portfolio.entries }))
+      .then(([history, profile, photo, portfolio, khoj, points]) => live && setData({ history, profile: profile.publicProfile, photo: photo.photo, entries: portfolio.entries, khoj, points }))
       .catch((reason) => live && setError(reason.message));
     return () => { live = false; };
   }, []);
 
-  const { history, profile, photo, entries = [] } = data || {};
+  const { history, profile, photo, entries = [], khoj, points } = data || {};
   const isPublic = profile?.visibility === "PUBLIC";
 
   const share = async () => {
@@ -90,10 +94,23 @@ export default function StudentProfileOverview() {
         )}
       />
 
+      {points && (
+        <Link href={`${PROFILE_PATH}/points`} className="card block space-y-3 p-4 transition-colors hover:border-brand-line hover:bg-surface-2">
+          <span className="flex items-center justify-between">
+            <span><strong className="text-3xl tabular-nums text-ink">{points.total}</strong> <span className="text-muted">points</span></span>
+            <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand-strong">Earn more <ChevronRight aria-hidden size={16} /></span>
+          </span>
+          {photo?.lock && !photo.url && !photo.request && <PhotoLock lock={photo.lock} />}
+        </Link>
+      )}
+
       {!error && (
         <ProfileBoxes
           loading={!data}
-          boxes={boxes.map(([id, icon, count, latest, empty]) => ({ href: `${PROFILE_PATH}/${id}`, icon, title: PROFILE_SECTIONS[id], count, text: latest || empty }))}
+          boxes={[
+            ...boxes.map(([id, icon, count, latest, empty]) => ({ href: `${PROFILE_PATH}/${id}`, icon, title: PROFILE_SECTIONS[id], count, text: latest || empty })),
+            ...(khoj?.me && (khoj.on || khoj.me.words > 0) ? [{ href: `${STUDENT_KHOJ_PATH}?tab=mine`, icon: BookOpenText, title: "My Khoj", count: khoj.me.words, text: [khoj.me.level, khoj.list[0]?.word].filter(Boolean).join(": ") || "Save an old word of Nepal" }] : []),
+          ]}
         />
       )}
     </div>

@@ -1,5 +1,6 @@
 /** Praavyo Desk: three posts a day under Praavyo's own name, a day on the Wall and then in Learn. */
 let mockSaved = null;
+jest.mock("@/lib/khoj/words", () => ({ khojCard: jest.fn(async () => null), khojFeed: jest.fn(async () => ({ me: { words: 0, level: "" }, list: [] })) }));
 jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@pravyo/db/models/Desk", () => {
   class Desk {
