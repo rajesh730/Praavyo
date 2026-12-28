@@ -3,6 +3,7 @@ import connectDB from "@/lib/infrastructure/db";
 import { errorResponse, internalServerError, successResponse, validationError } from "@/lib/infrastructure/apiResponse";
 import { applyRateLimit } from "@/lib/auth/rateLimit";
 import { notifyAdminsOfStudent } from "@/lib/notifications/adminNotifications";
+import { emailTraining } from "@/lib/freeTraining/emailTraining";
 import { sendStudentWelcomeEmail } from "@/lib/infrastructure/emailService";
 import { createIndependentStudent, isEmailTaken, isSelfSignupOpen, parseSelfSignup } from "@/lib/students/independentStudents";
 import { recordActivity } from "@pravyo/db/platformTracking";
@@ -54,7 +55,7 @@ export async function POST(request) {
     });
     // Sent after the answer, so a slow mail server never holds up joining.
     after(() => Promise.all([
-      sendStudentWelcomeEmail(student.email, { name: student.name }),
+      sendStudentWelcomeEmail(student.email, { name: student.name }).then(() => emailTraining([{ email: student.email }])),
       notifyAdminsOfStudent({ id: student._id, name: student.name, grade: student.grade }),
     ]));
     return successResponse(201, "Your account is ready", { platformStudentId: student.platformStudentId });

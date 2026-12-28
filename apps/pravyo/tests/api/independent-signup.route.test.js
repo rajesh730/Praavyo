@@ -1,6 +1,7 @@
 // Joining Praavyo without a school. Design: docs/product/independent-student-accounts.md
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
 jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/freeTraining/emailTraining", () => ({ emailTraining: jest.fn(async () => ({})) }));
 jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("next/server", () => ({ ...jest.requireActual("next/server"), after: (task) => task() }));
 jest.mock("@/lib/infrastructure/emailService", () => ({ sendStudentWelcomeEmail: jest.fn(async () => ({ success: false })) }));
@@ -23,6 +24,7 @@ import Teacher from "@/models/Teacher";
 import User from "@/models/User";
 import { applyRateLimit } from "@/lib/auth/rateLimit";
 import { notifyAdminsOfStudent } from "@/lib/notifications/adminNotifications";
+import { emailTraining } from "@/lib/freeTraining/emailTraining";
 import { sendStudentWelcomeEmail } from "@/lib/infrastructure/emailService";
 import { GET, POST } from "@/app/api/student/register/route";
 import { PATCH as saveDetails } from "@/app/api/student/my-details/route";
@@ -82,6 +84,8 @@ describe("sign-up", () => {
   it("welcomes a new student by email, once, and joins them even if it fails", async () => {
     expect((await POST(send(form()))).status).toBe(201);
     expect(sendStudentWelcomeEmail.mock.calls).toEqual([["sita@example.com", { name: "Sita Rai" }]]);
+    await Promise.resolve();
+    expect(emailTraining.mock.calls).toEqual([[[{ email: "sita@example.com" }]]]);
     expect(notifyAdminsOfStudent.mock.calls).toEqual([[{ id: "s1", name: "Sita Rai", grade: "Grade 8" }]]);
     Student.exists.mockResolvedValue({ _id: "other" });
     expect((await POST(send(form()))).status).toBe(409);

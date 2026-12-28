@@ -21,6 +21,7 @@ import CasReport from '@pravyo/db/models/cas/CasReport';
 import InternalExam from '@pravyo/db/models/cas/InternalExam';
 import InternalExamMark from '@pravyo/db/models/cas/InternalExamMark';
 import { publishWorkIndicatorsUpdate } from '@/lib/notifications/workIndicatorRealtime';
+import { emailTraining } from '@/lib/freeTraining/emailTraining';
 import { sendSchoolApprovalEmail } from '@/lib/infrastructure/emailService';
 import { provisionDefaultCurriculum } from '@pravyo/cas/lib/curriculum/casLibraryService';
 import { recordActivity, actorFrom } from '@pravyo/db/platformTracking';
@@ -100,6 +101,7 @@ export async function PUT(req, { params }) {
             // Awaited: on Vercel, work left running after the answer may never finish.
             const sent = await sendSchoolApprovalEmail(previous.email, { schoolName: previous.schoolName, principalName: previous.principalName, language: previous.emailLanguage });
             if (!sent?.success) await User.updateOne({ _id: id }, { $unset: { welcomeEmailedAt: 1 } });
+            await emailTraining([{ email: previous.email, language: previous.emailLanguage }]);
         }
         if (!hadAccess && hasAccess) {
             await giveDefaultCurriculum(id, session.user.id);

@@ -33,6 +33,7 @@ export const ADMIN_NAV_LINKS = [
   },
   { name: "Talent Organisers", href: "/admin/talent-organizers", icon: FaSearch },
   { name: "Platform Events", href: "/admin/dashboard?tab=events", icon: FaCalendarAlt },
+  { name: "Free Training", href: "/admin/free-training", icon: FaCalendarAlt },
   { name: "Notices", href: "/admin/dashboard?tab=notices", icon: FaBullhorn },
   { name: "School Spotlight", href: "/admin/dashboard?tab=spotlight", icon: FaBullseye },
   { name: "Star Students", href: "/admin/dashboard?tab=stars", icon: Star },

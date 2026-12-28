@@ -17,6 +17,7 @@ import {
   makeEnrollmentEntry,
 } from "../../../../lib/students/studentEnrollment.js";
 import { DEFAULT_STUDENT_PASSWORD } from "@/lib/auth/passwordGenerator";
+import { emailTraining } from "@/lib/freeTraining/emailTraining";
 import { sendAddedBySchoolEmails } from "@/lib/infrastructure/emailService";
 import { checkStudentPlacement } from "@/lib/students/studentPlacement";
 
@@ -152,7 +153,10 @@ export async function POST(req) {
     });
 
     await newStudent.save();
-    after(() => sendAddedBySchoolEmails("STUDENT", [{ email: newStudent.email, name: newStudent.name }]));
+    after(async () => {
+      await sendAddedBySchoolEmails("STUDENT", [{ email: newStudent.email, name: newStudent.name }]);
+      await emailTraining([{ email: newStudent.email }, { email: newStudent.parentEmail, language: "ne" }]);
+    });
 
     if (academicYear?._id) {
       await AcademicYear.updateOne(

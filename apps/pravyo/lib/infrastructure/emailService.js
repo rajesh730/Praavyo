@@ -1,6 +1,7 @@
 import { Resend } from 'resend';
 import nodemailer from 'nodemailer';
 import { organisationWelcomeEmail, studentWelcomeEmail, teacherWelcomeEmail } from './memberWelcomeEmail.js';
+import { freeTrainingEmail } from '../freeTraining/trainingEmail.js';
 import { schoolReceivedEmail, schoolWelcomeEmail } from './schoolWelcomeEmail.js';
 
 // Two transports are supported, tried in this order:
@@ -438,6 +439,11 @@ export async function sendRecoveryCodeEmail({ to, name, code, minutes }) {
       `
     ),
   });
+}
+
+/** The free training (lib/freeTraining/emailTraining.js decides who gets it). */
+export async function sendFreeTrainingEmail(email, { language, phase } = {}) {
+  return deliver({ to: email, ...freeTrainingEmail({ language, phase, siteUrl: SITE_URL }) });
 }
 
 /** Welcome email of a student who joined without a school. */

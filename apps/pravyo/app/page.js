@@ -1,5 +1,6 @@
 import Link from "next/link";
 import DeskFeed from "@/components/desk/DeskFeed";
+import FreeTrainingNotice from "@/components/freeTraining/FreeTrainingNotice";
 import HomeScrollMemory from "@/components/public/HomeScrollMemory";
 import HomepageHeroCarousel from "@/components/public/HomepageHeroCarousel";
 import { EventRow } from "@/components/public/PublicEventsHub";
@@ -44,6 +45,7 @@ export default async function Home() {
       <StructuredData data={siteData()} />
       <HomeScrollMemory />
       <h1 className="sr-only">Praavyo: student writing, events and schools</h1>
+      <FreeTrainingNotice />
       {/* A phone reads one column: the schools, Praavyo Desk, Star Students, the featured writing, the events, all
           writing. On a computer the events and Star Students stand beside the writing, which scrolls in
           its own column; without them there is one column in the middle. */}

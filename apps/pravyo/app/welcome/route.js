@@ -1,4 +1,6 @@
+import { freeTrainingEmail } from "@/lib/freeTraining/trainingEmail";
 import { organisationWelcomeEmail, studentWelcomeEmail, teacherWelcomeEmail } from "@/lib/infrastructure/memberWelcomeEmail";
+import { phaseAt } from "@/lib/freeTraining/training";
 import { schoolReceivedEmail, schoolWelcomeEmail } from "@/lib/infrastructure/schoolWelcomeEmail";
 
 const EMAILS = new Map([
@@ -8,6 +10,7 @@ const EMAILS = new Map([
   ["school-student", (email) => studentWelcomeEmail({ ...email, bySchool: true })],
   ["teacher", teacherWelcomeEmail],
   ["organisation", organisationWelcomeEmail],
+  ["training", (email) => freeTrainingEmail({ ...email, phase: phaseAt(Date.now()) })],
 ]);
 
 /** A welcome email in the other language, opened from the link at its top. It names nobody. */

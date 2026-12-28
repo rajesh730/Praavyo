@@ -2,6 +2,7 @@
 jest.mock("next/server", () => ({ ...jest.requireActual("next/server"), after: (work) => work() }));
 jest.mock("next-auth", () => ({ getServerSession: jest.fn(async () => ({ user: { id: "school-a", role: "SCHOOL_ADMIN", status: "APPROVED" } })) }));
 jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
+jest.mock("@/lib/freeTraining/emailTraining", () => ({ emailTraining: jest.fn(async () => ({})) }));
 jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("bcryptjs", () => ({ __esModule: true, default: { hash: async () => "hashed" }, hash: async () => "hashed" }));
 jest.mock("@/models/Teacher", () => ({ __esModule: true, default: {
@@ -21,6 +22,7 @@ process.env.SMTP_USER = "info@test";
 process.env.SMTP_PASSWORD = "x";
 
 const { sendAddedBySchoolEmails } = require("@/lib/infrastructure/emailService");
+const { emailTraining } = require("@/lib/freeTraining/emailTraining");
 const { POST: addTeacher } = require("@/app/api/teachers/register/route");
 const { POST: addTeachers } = require("@/app/api/teachers/bulk-register/route");
 
@@ -34,6 +36,8 @@ it("welcomes a new teacher once, without the password", async () => {
   expect((await send(addTeacher, { name: "Sita Rai", email: "sita@x.com", password: "secret-password" })).status).toBe(201);
   await settle();
   expect(sent()).toEqual(["sita@x.com | Welcome to Praavyo, Sita Rai"]);
+  // The free training is a second email, after the welcome.
+  expect(emailTraining.mock.calls).toEqual([[[{ name: "Sita Rai", email: "sita@x.com" }]]]);
   expect(JSON.stringify(mockSend.mock.calls)).not.toContain("secret-password");
 });
 

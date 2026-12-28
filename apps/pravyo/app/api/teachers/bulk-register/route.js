@@ -1,5 +1,6 @@
 import { after, NextResponse } from "next/server";
 import connectDB from "@/lib/infrastructure/db";
+import { emailTraining } from "@/lib/freeTraining/emailTraining";
 import { sendAddedBySchoolEmails } from "@/lib/infrastructure/emailService";
 import Teacher from "@/models/Teacher";
 import TeacherMembership from "@pravyo/db/models/TeacherMembership";
@@ -116,7 +117,10 @@ export async function POST(req) {
       }
     }
 
-    after(() => sendAddedBySchoolEmails("TEACHER", toWelcome));
+    after(async () => {
+      await sendAddedBySchoolEmails("TEACHER", toWelcome);
+      await emailTraining(toWelcome);
+    });
     return NextResponse.json(
       {
         message: "Bulk registration completed",

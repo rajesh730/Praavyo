@@ -21,6 +21,7 @@ import {
 import bcrypt from "bcryptjs";
 import { DEFAULT_STUDENT_PASSWORD } from "../../../../lib/auth/passwordGenerator.js";
 import { linkGuardianFromStudentRecord } from "../../../../lib/parents/guardianLinking.js";
+import { emailTraining } from "@/lib/freeTraining/emailTraining";
 import { sendAddedBySchoolEmails } from "@/lib/infrastructure/emailService";
 import { checkStudentIemis } from "@/lib/identity/iemisRegistry";
 import { OFF_ROSTER_STATUSES } from "@pravyo/db/studentStatus";
@@ -177,7 +178,7 @@ export async function POST(req) {
         });
 
         await newStudent.save();
-        toWelcome.push({ email: newStudent.email, name: newStudent.name });
+        toWelcome.push({ email: newStudent.email, name: newStudent.name, parentEmail: newStudent.parentEmail });
         reservedRegistrations.add(normalizedRegistrationNumber);
         reservedIemis.add(normalizedIemisNumber);
 
@@ -212,7 +213,10 @@ export async function POST(req) {
       );
     }
 
-    after(() => sendAddedBySchoolEmails("STUDENT", toWelcome));
+    after(async () => {
+      await sendAddedBySchoolEmails("STUDENT", toWelcome);
+      await emailTraining(toWelcome.flatMap(({ email, parentEmail }) => [{ email }, { email: parentEmail, language: "ne" }]));
+    });
     return successResponse(200, "Bulk registration completed", results);
 
   } catch (error) {

@@ -52,7 +52,7 @@ const isDuplicate = (error) =>
   error?.code === 11000 || (Array.isArray(error?.writeErrors) && error.writeErrors.every((row) => (row.code ?? row.err?.code) === 11000));
 
 /** Upsert each doc by its dedupeKey; returns the docs that were newly created. */
-async function upsertNotifications(docs) {
+export async function upsertNotifications(docs) {
   if (!docs.length) return [];
   const operations = docs.map((doc) => ({
     updateOne: {

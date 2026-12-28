@@ -3,6 +3,7 @@
 import Sidebar from './Sidebar';
 import { useSession } from 'next-auth/react';
 import { signOutAndForgetDevice } from '@pravyo/ui/signOutDevice';
+import FreeTrainingNotice from '@/components/freeTraining/FreeTrainingNotice';
 import DevicePushBanner from '@/components/notifications/DevicePushBanner';
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -19,6 +20,8 @@ import TeacherNotificationCenter from '@/components/teacher/TeacherNotificationC
 import { getRoleNavigationLinks, getTabLinks, isNavLinkActive, isOwnScreen } from '@/components/navigation/appNavigation';
 
 const DEVICE_PUSH_ROLES = new Set(['STUDENT', 'TEACHER', 'SCHOOL_ADMIN', 'ORGANIZER', 'SUPER_ADMIN']);
+
+const FREE_TRAINING_ROLES = new Set(['STUDENT', 'TEACHER', 'SCHOOL_ADMIN']);
 
 const NOTIFICATION_CENTERS = {
   SCHOOL_ADMIN: SchoolNotificationCenter,
@@ -128,6 +131,7 @@ export default function DashboardLayout({ children, isPending = false }) {
               pathname !== '/student/account' && currentTab !== 'settings' &&
               !['/teacher/settings', '/organizer/settings', '/admin/settings'].includes(pathname) && <DevicePushBanner role={role} />}
             <ScreenTabs links={navLinks} pathname={pathname} currentTab={currentTab} section={searchParams?.get('section')} indicatorsEnabled={hasAlerts} />
+            {FREE_TRAINING_ROLES.has(role) && hasAlerts && tabLinks[0] && isOwnScreen(tabLinks[0], pathname, currentTab) && <FreeTrainingNotice />}
             {children}
           </div>
         </main>

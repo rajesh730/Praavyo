@@ -532,3 +532,13 @@ Status: documentation only; no application change.
 - Owner: writing keeps appearing at once with an alert, and numbers stay private.
 - A phone number typed into writing, a headline, "About me" or a portfolio entry shows as "[number hidden]" on public pages and the students' Wall (`lib/writing/hidePhones.js`): Nepali mobiles and landlines, English and Nepali digits. The student and Super Admin still see the words as written.
 - Not covered: numbers in pictures or written as words, and magazines, which a school edits before publishing.
+
+## T-053 - Free UI/UX training - 2026-12-28
+
+Outcome: a pop-up once a day, a countdown strip and the page `/free-training`; students register themselves (30 seats in order of registering, then a waiting list); Super Admin list with the class link; a "get ready" notice in every bell; an email of its own, also to each new person who joins, until registration closes.
+
+Data: one document in `freetraininglists`. It holds the registered students, the class link, and hashes of the addresses already written to. No migration.
+
+Checks: full test suite, lint, structure check and production build before pushing; pictures at 360 px and on a computer with a pretend clock. Emails go only to domains that accept mail, because most stored parent addresses are placeholders.
+
+Left: class hour and link, the two later notices (each after the owner's yes), attendance and certificates.
