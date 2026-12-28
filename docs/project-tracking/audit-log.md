@@ -554,3 +554,10 @@ Data: collections `khojwords`, `khojmembers`, `khojcamps`. No migration.
 Checks: full test suite, lint, structure check, production build; the camp from start to certificate with pretend students in a private database; pictures at 360 px. Not checked: a real phone alert.
 
 Known: the word CERTIFICATE prints small on every other certificate (`cas.css`); only the Khoj one is corrected, until the owner decides about issued ones.
+
+## T-055 - Who has the app, and a pop-up that offers it - 2026-12-28
+
+- Updates shows "Devices with the app", and of each kind of person how many use it beside everyone who came since 2026-12-28. A device counts when the app is installed or Praavyo is opened from it (`SiteVisit.app`). No names. Not visible: the app being removed, and anything before that day.
+- Signed-in people without the app get a pop-up on their first screen, once a Nepal day: an install button where the browser offers one, the steps on an iPhone, with "I have added it" to stop it. In Nepali for parents who chose it. It never comes in the same opening as the free training pop-up (`lib/client/popupTurn.js`).
+- The iPhone version of the notifications pop-up was removed; the app's pop-up says the same.
+- Checks: full tests, lint, structure check, production build; the pop-up and the count tried with pretend accounts and a pretend install question. Not checked: a real phone.

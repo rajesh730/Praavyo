@@ -16,7 +16,7 @@ import { PERIODS, spanName } from "@/lib/shared/periods";
  * `alone` are not a part of it, so they get no bar beside the others.
  */
 const GROUPS = [
-  [["visitors", "Visitors (devices)"], ["visitorsSignedIn", "Signed in"], ["visitorsSignedOut", "Not signed in"], ["onPhone", "Phone or tablet"], ["onComputer", "Computer"], ["pages", "Pages opened", "alone"]],
+  [["visitors", "Visitors (devices)"], ["visitorsSignedIn", "Signed in"], ["visitorsSignedOut", "Not signed in"], ["onPhone", "Phone or tablet"], ["onComputer", "Computer"], ["onApp", "With the app", "alone"], ["pages", "Pages opened", "alone"]],
   [["registered", "New registrations"], ["newSchools", "Schools"], ["newSchoolStudents", "Students added by a school"], ["newAloneStudents", "Students who joined alone"], ["newTeachers", "Teachers"], ["newParents", "Parents, first sign-in"], ["newOrganisers", "Organisers"]],
   [["signedInPeople", "People who signed in"], ["signIns", "Sign-ins", "alone"], ["failedSignIns", "Failed sign-ins", "alone"]],
   [["used", "People who used Praavyo"], ["usedStudents", "Students"], ["usedTeachers", "Teachers"], ["usedParents", "Parents"], ["usedSchoolAdmins", "School admins"], ["usedOrganisers", "Organisers"], ["schoolsActive", "Schools active", "alone"]],
@@ -40,6 +40,20 @@ function Online({ online, at, calendar, loading, onRefresh }) {
       </div>
       <p className="text-sm text-body">{number(online.signedIn)} signed in&nbsp;· {number(online.signedOut)} not signed in</p>
       <FactList className="mt-3 max-sm:grid-cols-2" facts={ONLINE.map(([name, key]) => [name, number(online[key])])} />
+    </section>
+  );
+}
+
+const SINCE = (day, calendar) => formatDate(new Date(`${day}T12:00:00+05:45`), calendar);
+
+/** Who has the app, of everyone who signed in since it is counted. */
+function AppUsers({ app, calendar }) {
+  return (
+    <section className="card p-4" aria-labelledby="have-app">
+      <h2 id="have-app" className="text-sm font-semibold text-muted">Devices with the app</h2>
+      <p className="text-3xl font-bold text-ink">{number(app.devices)}</p>
+      <p className="text-sm text-body">Counted since {SINCE(app.since, calendar)}, when it is installed or opened</p>
+      <FactList className="mt-3" facts={ONLINE.filter(([, key]) => app.people[key]).map(([name, key]) => [name, `${number(app.people[key].app)} of ${number(app.people[key].all)}`])} />
     </section>
   );
 }
@@ -110,6 +124,7 @@ export function UpdateNumbers({ kind, data, calendar, loading = false, onRefresh
   return (
     <div className="space-y-4" aria-busy={loading}>
       <Online online={data.online} at={data.at} calendar={calendar} loading={loading} onRefresh={onRefresh} />
+      <AppUsers app={data.app} calendar={calendar} />
       <Attention quietSchools={data.quietSchools} failures={data.failures} />
       <section className="card space-y-4 p-4" aria-label={PERIODS[kind].each}>
         <select aria-label="What to show" className="w-64 max-sm:w-full" value={measure} onChange={(event) => setMeasure(event.target.value)}>
@@ -124,7 +139,7 @@ export function UpdateNumbers({ kind, data, calendar, loading = false, onRefresh
         beforeTitle={place === last ? PERIODS[kind].before : spanName(kind, before, calendar)}
       />
       {(!visitsSince || visitsSince > spans[0].start) && (
-        <p className="text-center text-xs text-muted">{visitsSince ? `Visits are counted since ${formatDate(new Date(`${visitsSince}T12:00:00+05:45`), calendar)}` : "No visits counted yet"}</p>
+        <p className="text-center text-xs text-muted">{visitsSince ? `Visits are counted since ${SINCE(visitsSince, calendar)}` : "No visits counted yet"}</p>
       )}
     </div>
   );

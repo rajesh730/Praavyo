@@ -33,6 +33,7 @@ export function visitOf({ body, token, userAgent }) {
     account: signedIn ? String(signedIn.id) : null,
     role: signedIn?.role || "",
     school: school ? String(school) : null,
+    app: body.app === true,
     phone: /Android|iPhone|iPad|Mobile/i.test(userAgent),
     pages: Math.min(Math.max(Math.trunc(Number(body.pages)) || 0, 0), MOST_PAGES),
   };
@@ -40,11 +41,11 @@ export function visitOf({ body, token, userAgent }) {
 
 const objectId = (value) => (value ? new mongoose.Types.ObjectId(value) : null);
 
-export async function recordVisit({ visitor, account, school, role, phone, pages }, now = new Date()) {
+export async function recordVisit({ visitor, account, school, role, phone, app = false, pages }, now = new Date()) {
   await ensureIndexes();
   const save = () => SiteVisit.updateOne(
     { day: nepalDay(now), visitor, account: objectId(account), school: objectId(school) },
-    { $set: { role, phone, lastSeenAt: now }, $inc: { pages } },
+    { $set: { role, phone, lastSeenAt: now }, $max: { app }, $inc: { pages } },
     { upsert: true }
   );
   try {

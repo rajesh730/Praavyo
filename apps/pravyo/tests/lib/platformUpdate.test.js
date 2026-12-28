@@ -40,9 +40,15 @@ describe("the signal of an open screen", () => {
     expect((await signal()).status).toBe(204);
     const [[filter, change, options]] = stored();
     expect(filter).toEqual({ day: nepalDay(), visitor: VISITOR, account: null, school: null });
-    expect(change).toEqual({ $set: { role: "", phone: true, lastSeenAt: expect.any(Date) }, $inc: { pages: 2 } });
+    expect(change).toEqual({ $set: { role: "", phone: true, lastSeenAt: expect.any(Date) }, $max: { app: false }, $inc: { pages: 2 } });
     expect(options).toEqual({ upsert: true });
     expect(JSON.stringify(stored())).not.toContain("103.1.2.3");
+  });
+
+  it("knows whether it came from the installed app, which stays true for the day", async () => {
+    await signal({ visitor: VISITOR, pages: 1, app: true });
+    await signal({ visitor: VISITOR, pages: 1, app: "yes" });
+    expect(stored().map(([, change]) => change.$max)).toEqual([{ app: true }, { app: false }]);
   });
 
   it("knows the account, its type and its school when someone is signed in", async () => {
@@ -178,6 +184,7 @@ describe("the screen", () => {
   const data = {
     at: "2026-12-26T09:00:00Z",
     online: { total: 12, signedIn: 9, signedOut: 3, STUDENT: 5, TEACHER: 2, PARENT: 1, SCHOOL_ADMIN: 1, ORGANIZER: 0, schools: 2 },
+    app: { since: "2026-12-28", devices: 14, people: { STUDENT: { all: 40, app: 9 }, TEACHER: { all: 5, app: 2 }, PARENT: { all: 0, app: 0 }, SCHOOL_ADMIN: { all: 4, app: 1 }, ORGANIZER: { all: 0, app: 0 } } },
     spans: [span("2026-12-24"), span("2026-12-25", { visitors: 40, visitorsSignedIn: 30, visitorsSignedOut: 10 }), span("2026-12-26", { visitors: 1234, visitorsSignedIn: 1000, visitorsSignedOut: 234 })],
     visitsSince: "2026-12-25", quietSchools: 2, failures: null,
   };
@@ -187,6 +194,7 @@ describe("the screen", () => {
     const said = text();
     expect(said).toContain("9 signed in · 3 not signed in Students 5 Teachers 2");
     expect(said).toContain("Today Grey: yesterday Visitors (devices) 1,234 yesterday: 40 Signed in 1,000 yesterday: 30 Not signed in 234 yesterday: 10");
+    expect(said).toContain("Devices with the app 14 Counted since Dec 28, 2026, when it is installed or opened Students 9 of 40 Teachers 2 of 5");
     expect(said).toContain("Busiest: Dec 26, 2026");
     expect(said).toContain("2 schools have not used Praavyo for 7 days.");
     expect(said).toContain("Visits are counted since Dec 25, 2026");

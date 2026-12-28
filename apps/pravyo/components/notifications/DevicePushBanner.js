@@ -30,7 +30,8 @@ function readDismissed() {
  * - Not asked yet: a popup on the first screen after signing in. "Not now"
  *   hides it until the next sign-in, or until Praavyo is opened again.
  * - Blocked: how to allow it again in the browser's site settings.
- * - iPhone Safari: Add to Home Screen first, the only way iOS allows it.
+ * - iPhone Safari: Add to Home Screen first, the only way iOS allows it. The
+ *   popup about the app says how (components/pwa/InstallPopup.js).
  *
  * - Turned off in Settings: stays off until turned on again there.
  *

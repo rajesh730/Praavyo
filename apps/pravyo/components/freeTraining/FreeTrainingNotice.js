@@ -8,6 +8,7 @@ import Modal from "@/components/shared/Modal";
 import TrainingCountdown from "@/components/freeTraining/TrainingCountdown";
 import TrainingPoster from "@/components/freeTraining/TrainingPoster";
 import useNow from "@/components/freeTraining/useNow";
+import { takePopupTurn } from "@/lib/client/popupTurn";
 import { countdownTarget, digits, phaseAt, timeLeft, trainingPath, trainingWords } from "@/lib/freeTraining/training";
 import styles from "./FreeTraining.module.css";
 
@@ -40,7 +41,7 @@ export default function FreeTrainingNotice({ language = "en" }) {
     const mark = seenMark(Date.now(), phase);
     if (readSeen() === mark) return undefined;
     const timer = window.setInterval(() => {
-      if (document.querySelector(".modal-overlay")) return;
+      if (!takePopupTurn()) return;
       window.clearInterval(timer);
       rememberSeen(mark);
       setIsOpen(true);

@@ -40,12 +40,28 @@ function subscribe(listener) {
   return () => listeners.delete(listener);
 }
 
+/** Whether this is the installed app, not a page in a browser. */
+export const isInstalledApp = () => window.matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches || Boolean(window.navigator.standalone);
+
 /** "prompt" (browser can install), "ios" (show the hint) or "" (hide). */
 function readMode() {
-  const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-  if (installed || standalone) return '';
+  if (installed || isInstalledApp()) return '';
   if (deferredPrompt) return 'prompt';
   return /iPad|iPhone|iPod/.test(window.navigator.userAgent) ? 'ios' : '';
+}
+
+/** Opens the browser's own install question. It can be used once, whatever the person chose. */
+async function askBrowser() {
+  const prompt = deferredPrompt;
+  if (!prompt) return;
+  prompt.prompt();
+  await prompt.userChoice.catch(() => null);
+  deferredPrompt = null;
+  emit();
+}
+
+export function useInstallApp() {
+  return { mode: useSyncExternalStore(subscribe, readMode, () => ''), install: askBrowser };
 }
 
 /** Mount once, early, so the install event is never missed. Renders nothing. */
@@ -55,7 +71,7 @@ export function InstallPromptCapture() {
 
 /** `buttonClassName` draws a normal button in a page, which has the iPhone steps written beside it. */
 export default function InstallAppButton({ className = '', buttonClassName = '' }) {
-  const mode = useSyncExternalStore(subscribe, readMode, () => '');
+  const { mode } = useInstallApp();
   const [showHint, setShowHint] = useState(false);
   const wrapRef = useRef(null);
 
@@ -75,13 +91,7 @@ export default function InstallAppButton({ className = '', buttonClassName = '' 
       setShowHint((open) => !open);
       return;
     }
-    const prompt = deferredPrompt;
-    if (!prompt) return;
-    prompt.prompt();
-    await prompt.userChoice.catch(() => null);
-    // A prompt can only be used once, whatever the person chose.
-    deferredPrompt = null;
-    emit();
+    await askBrowser();
   }
 
   if (buttonClassName) {

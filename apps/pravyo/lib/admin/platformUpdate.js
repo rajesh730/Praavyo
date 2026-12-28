@@ -19,6 +19,8 @@ import { PERIODS, lastSpans } from "@/lib/shared/periods";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ONLINE_MS = 5 * 60 * 1000;
 const QUIET_DAYS = 7;
+/** Before this day nobody noted who opened Praavyo from the installed app. */
+const APP_SINCE = "2026-12-28";
 const PEOPLE = ["STUDENT", "TEACHER", "PARENT", "SCHOOL_ADMIN", "ORGANIZER"];
 const sum = (numbers) => numbers.reduce((total, number) => total + number, 0);
 
@@ -50,6 +52,24 @@ export function unusualFailures(days) {
   if (before.length < 3) return null;
   const usual = Math.round(sum(before) / before.length);
   return today >= 10 && today > usual * 3 ? { today, usual } : null;
+}
+
+/**
+ * Who has the app: devices that installed it or opened Praavyo from it, and the
+ * people on them beside everyone who came since then. Taking the app off a
+ * phone cannot be seen.
+ */
+async function appUsers() {
+  const [devices, people] = await Promise.all([
+    SiteVisit.distinct("visitor", { app: true }),
+    SiteVisit.aggregate([
+      { $match: { day: { $gte: APP_SINCE }, account: { $ne: null } } },
+      { $group: { _id: { role: "$role", account: "$account" }, app: { $max: { $cond: ["$app", 1, 0] } } } },
+      { $group: { _id: "$_id.role", all: { $sum: 1 }, app: { $sum: "$app" } } },
+    ]),
+  ]);
+  const of = (role) => people.find(({ _id }) => _id === role) || { all: 0, app: 0 };
+  return { since: APP_SINCE, devices: devices.length, people: Object.fromEntries(PEOPLE.map((role) => [role, { all: of(role).all, app: of(role).app }])) };
 }
 
 /** How many records in each span: a function of its start, and of `by` when given. */
@@ -96,7 +116,7 @@ export async function platformUpdate(kind, calendar, now = new Date()) {
 
   const [
     users, students, teachers, parents, signIns, signedInPeople, writing, joined, results, certificates, notices, eventNotices,
-    devices, usedRows, activeSchools, openRows, firstVisit, firstSignIn, firstActivity, schools, ...schoolsSeen
+    devices, usedRows, activeSchools, openRows, firstVisit, firstSignIn, firstActivity, schools, app, ...schoolsSeen
   ] = await Promise.all([
     perSpan(User, "createdAt", spans, { role: { $in: ["SCHOOL_ADMIN", "ORGANIZER"] } }, "$role"),
     perSpan(Student, "createdAt", spans, kept, howJoined),
@@ -124,10 +144,11 @@ export async function platformUpdate(kind, calendar, now = new Date()) {
           _id: { span: visitSpan, visitor: "$visitor" },
           signedIn: { $max: { $cond: [{ $ifNull: ["$account", false] }, 1, 0] } },
           phone: { $max: { $cond: ["$phone", 1, 0] } },
+          app: { $max: { $cond: ["$app", 1, 0] } },
           pages: { $sum: "$pages" },
         },
       },
-      { $group: { _id: "$_id.span", visitors: { $sum: 1 }, signedIn: { $sum: "$signedIn" }, phone: { $sum: "$phone" }, pages: { $sum: "$pages" } } },
+      { $group: { _id: "$_id.span", visitors: { $sum: 1 }, signedIn: { $sum: "$signedIn" }, phone: { $sum: "$phone" }, app: { $sum: "$app" }, pages: { $sum: "$pages" } } },
     ]),
     SiteVisit.aggregate([
       { $match: { ...visitDays, account: { $ne: null } } },
@@ -140,6 +161,7 @@ export async function platformUpdate(kind, calendar, now = new Date()) {
     SignInEvent.findOne({}).sort({ createdAt: 1 }).select("createdAt").lean(),
     PlatformActivity.findOne({}).sort({ createdAt: 1 }).select("createdAt").lean(),
     User.find({ role: "SCHOOL_ADMIN", status: { $in: ["APPROVED", "SUBSCRIBED"] }, createdAt: { $lt: weekAgo } }).select("_id").lean(),
+    appUsers(),
     SiteVisit.distinct("school", { lastSeenAt: { $gte: weekAgo } }),
     SignInEvent.distinct("school", { success: true, createdAt: { $gte: weekAgo } }),
     PlatformActivity.distinct("school", { "actor.role": { $ne: "SUPER_ADMIN" }, createdAt: { $gte: weekAgo } }),
@@ -156,7 +178,7 @@ export async function platformUpdate(kind, calendar, now = new Date()) {
 
   const numbers = spans.map((span) => {
     const { start } = span;
-    const device = devices.find((row) => row._id === start) || { visitors: 0, signedIn: 0, phone: 0, pages: 0 };
+    const device = devices.find((row) => row._id === start) || { visitors: 0, signedIn: 0, phone: 0, app: 0, pages: 0 };
     const used = Object.fromEntries(PEOPLE.map((role) => [role, usedRows.find(({ _id }) => _id.span === start && _id.role === role)?.n || 0]));
     const visit = (value) => (start < visitsKept ? null : from(visitsSince, span, value));
     const registered = {
@@ -174,6 +196,7 @@ export async function platformUpdate(kind, calendar, now = new Date()) {
       visitorsSignedOut: visit(device.visitors - device.signedIn),
       onPhone: visit(device.phone),
       onComputer: visit(device.visitors - device.phone),
+      onApp: from(APP_SINCE, span, visit(device.app)),
       pages: visit(device.pages),
       registered: sum(Object.values(registered)),
       ...registered,
@@ -202,6 +225,7 @@ export async function platformUpdate(kind, calendar, now = new Date()) {
   return {
     at: now,
     online: onlineFrom(openRows),
+    app,
     spans: numbers,
     visitsSince,
     quietSchools: weekKnown ? schools.filter(({ _id }) => !seen.has(String(_id))).length : null,

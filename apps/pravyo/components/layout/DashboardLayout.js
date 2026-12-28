@@ -4,6 +4,7 @@ import Sidebar from './Sidebar';
 import { useSession } from 'next-auth/react';
 import { signOutAndForgetDevice } from '@pravyo/ui/signOutDevice';
 import FreeTrainingNotice from '@/components/freeTraining/FreeTrainingNotice';
+import InstallPopup from '@/components/pwa/InstallPopup';
 import DevicePushBanner from '@/components/notifications/DevicePushBanner';
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -132,6 +133,7 @@ export default function DashboardLayout({ children, isPending = false }) {
               !['/teacher/settings', '/organizer/settings', '/admin/settings'].includes(pathname) && <DevicePushBanner role={role} />}
             <ScreenTabs links={navLinks} pathname={pathname} currentTab={currentTab} section={searchParams?.get('section')} indicatorsEnabled={hasAlerts} />
             {FREE_TRAINING_ROLES.has(role) && hasAlerts && tabLinks[0] && isOwnScreen(tabLinks[0], pathname, currentTab) && <FreeTrainingNotice />}
+            {tabLinks[0] && isOwnScreen(tabLinks[0], pathname, currentTab) && <InstallPopup />}
             {children}
           </div>
         </main>

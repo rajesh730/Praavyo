@@ -6,15 +6,14 @@ const WORDS = {
   "alerts.popupTitle": "Turn on notifications",
   "alerts.popupAsk": "So this device rings when there is something new for you.",
   "alerts.popupBlocked": "They are blocked on this device. Open your browser's site settings for Praavyo, set Notifications to Allow, then open Praavyo again.",
-  "alerts.popupIos": "On an iPhone or iPad, tap Share, then Add to Home Screen. Open Praavyo from there and sign in.",
   "alerts.allow": "Allow notifications",
   "alerts.notNow": "Not now",
   "alerts.wait": "Please wait…",
 };
 
-const TEXT = { ask: "alerts.popupAsk", blocked: "alerts.popupBlocked", ios: "alerts.popupIos" };
+const TEXT = { ask: "alerts.popupAsk", blocked: "alerts.popupBlocked" };
 
-/** Whether the popup opens: alerts can ring here but do not yet. */
+/** Whether the popup opens: alerts can ring here but do not yet. An iPhone needs the app first (components/pwa/InstallPopup.js). */
 export function asksForAlerts({ phase, dismissed = false }) {
   return phase in TEXT && !dismissed;
 }

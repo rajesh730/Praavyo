@@ -12,6 +12,7 @@ import { ParentNotificationProvider } from "./ParentNotificationContext";
 import styles from "./ParentDesign.module.css";
 import InstallAppButton from "@pravyo/ui/installApp";
 import FreeTrainingNotice from "@/components/freeTraining/FreeTrainingNotice";
+import InstallPopup from "@/components/pwa/InstallPopup";
 import DevicePushBanner from "@/components/notifications/DevicePushBanner";
 
 /** Whose page this is. Home and the child switcher name the child themselves. */
@@ -85,6 +86,7 @@ export default function ParentAppShell({ children }) {
             {/* Keeps this phone's alerts working; a popup asks to turn them on after signing in. */}
             {pathname !== "/parent/settings" && <DevicePushBanner role="PARENT" t={t} />}
             {pathname === "/parent" && <FreeTrainingNotice language={t.locale} />}
+            {pathname === "/parent" && <InstallPopup language={t.locale} />}
             {children}
           </div>
         </main>

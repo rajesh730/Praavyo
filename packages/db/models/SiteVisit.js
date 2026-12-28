@@ -21,6 +21,8 @@ const SiteVisitSchema = new mongoose.Schema({
   // The school a school admin, teacher or student was working in.
   school: { type: id, ref: "User", default: null },
   phone: { type: Boolean, default: false },
+  // Opened from the installed app at least once that day, or installed on it.
+  app: { type: Boolean, default: false },
   pages: { type: Number, default: 0 },
   lastSeenAt: { type: Date, required: true },
 });
