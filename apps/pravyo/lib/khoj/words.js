@@ -3,7 +3,6 @@ import connectDB from "@/lib/infrastructure/db";
 import { APIError } from "@/lib/infrastructure/apiResponse";
 import { afterRemoval, CAMP, checkWord, LEVELS, levelOf, nepalMoment, POINTS, REASONS, RULE, STUDENT_KHOJ_PATH } from "@/lib/khoj/khoj";
 import { PHOTO_POINTS } from "@/lib/points/points";
-import { NEPAL_DISTRICTS } from "@/lib/location/nepalLocations";
 import { notifyAdminsOfKhojReport, notifyAdminsOfKhojWord } from "@/lib/notifications/adminNotifications";
 import { upsertNotifications } from "@/lib/notifications/trainingNotifications";
 import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
@@ -15,7 +14,6 @@ import "@/models/User";
 
 export const PAGE = 20;
 const SHOWN = { camp: CAMP, removedAt: null };
-const districtNames = NEPAL_DISTRICTS.map((district) => district.name || district);
 const firstNameOf = (student) => (!student || student.isDeleted ? "A student" : student.firstName || String(student.name || "").split(" ")[0] || "A student");
 
 export async function khojStudent(session) {
@@ -30,10 +28,9 @@ async function needStudent(session) {
 
 /** The student's own numbers: counted from the words, so a removed word takes its points with it. */
 export async function myKhoj(studentId) {
-  const [count, member, latest] = await Promise.all([
+  const [count, member] = await Promise.all([
     KhojWord.countDocuments({ ...SHOWN, student: studentId }),
     KhojMember.findById(studentId).lean(),
-    KhojWord.findOne({ camp: CAMP, student: studentId }).sort({ createdAt: -1 }).select("district").lean(),
   ]);
   const paused = member?.pausedUntil && new Date(member.pausedUntil) > new Date() ? nepalMoment(new Date(member.pausedUntil)) : "";
   return {
@@ -41,20 +38,18 @@ export async function myKhoj(studentId) {
     points: count * POINTS,
     level: levelOf(count)?.name || "",
     pausedUntil: paused,
-    district: latest?.district || "",
     certificates: (member?.certificates || []).filter(({ words }) => count >= words).map(({ words, code }) => ({ words, code })),
   };
 }
 
-/** The feed, newest first. Readers get a first name, grade and district, nothing more. */
+/** The feed, newest first. Readers get a first name and grade, nothing more. */
 export async function khojFeed({ page = 1, studentId = null, mine = false } = {}) {
   const filter = mine ? { ...SHOWN, student: studentId } : SHOWN;
-  const [camp, rows, words, students, districts, me] = await Promise.all([
+  const [camp, rows, words, students, me] = await Promise.all([
     KhojCamp.findById(CAMP).lean(),
     KhojWord.find(filter).sort({ createdAt: -1 }).skip((page - 1) * PAGE).limit(PAGE + 1).populate("student", "firstName name grade isDeleted").lean(),
     KhojWord.countDocuments(SHOWN),
     KhojWord.distinct("student", SHOWN),
-    KhojWord.distinct("district", SHOWN),
     studentId ? myKhoj(studentId) : null,
   ]);
   const list = rows.slice(0, PAGE);
@@ -63,15 +58,13 @@ export async function khojFeed({ page = 1, studentId = null, mine = false } = {}
   return {
     on: Boolean(camp?.on),
     started: Boolean(camp?.startedAt),
-    totals: { words, students: students.length, districts: districts.length },
+    totals: { words, students: students.length },
     me,
     more: rows.length > PAGE,
     list: list.map((row) => ({
       id: row._id,
       word: row.word,
       meaning: row.meaning,
-      toldBy: row.toldBy,
-      district: row.district,
       name: firstNameOf(row.student),
       grade: row.student?.isDeleted ? "" : row.student?.grade || "",
       at: row.createdAt,
@@ -96,7 +89,7 @@ export async function addWord(session, input, now = Date.now()) {
   if (member?.pausedUntil && new Date(member.pausedUntil).getTime() > now) {
     throw new APIError(`You can post again at ${nepalMoment(new Date(member.pausedUntil), now)}. Your saved words and points are safe.`, 403, "PAUSED");
   }
-  const { value, error } = checkWord(input, districtNames);
+  const { value, error } = checkWord(input);
   if (error) throw new APIError(error, 400, "BAD_WORD");
   const _id = `${CAMP}:${student._id}:${value.key}`;
   try {
@@ -176,7 +169,7 @@ export async function adminKhoj({ view = "new", page = 1 } = {}) {
     paused: paused.map(({ _id, pausedUntil }) => ({ id: String(_id), name: names.get(String(_id)) || "Student", until: nepalMoment(new Date(pausedUntil)) })),
     more: rows.length > PAGE,
     list: rows.slice(0, PAGE).map((row) => ({
-      id: row._id, word: row.word, meaning: row.meaning, toldBy: row.toldBy, district: row.district, at: row.createdAt,
+      id: row._id, word: row.word, meaning: row.meaning, at: row.createdAt,
       name: row.student?.name || "Student", grade: row.student?.grade || "", school: row.student?.school?.schoolName || "",
       reports: row.reports?.length || 0, reason: row.removedReason,
     })),

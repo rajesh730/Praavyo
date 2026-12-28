@@ -27,7 +27,7 @@ const chain = (value) => { const one = { select: () => one, sort: () => one, ski
 const NOW = new Date("2027-01-10T14:00:00+05:45").getTime();
 const HOUR = 3600000;
 const session = { user: { id: "s1", email: "s@x.com" } };
-const typed = { word: " ढिकी ", meaning: "A wooden tool for pounding rice", toldBy: "Grandmother", district: "Lamjung" };
+const typed = { word: " ढिकी ", meaning: "A wooden tool for pounding rice" };
 beforeEach(() => {
   jest.clearAllMocks();
   KhojCamp.findById.mockReturnValue(chain({ on: true, startedAt: new Date() }));
@@ -40,13 +40,12 @@ beforeEach(() => {
 describe("what may be posted", () => {
   const check = (change) => checkWord({ ...typed, ...change }, ["Lamjung"]);
   it("takes a real word in Nepali or English letters", () => {
-    expect(check()).toEqual({ value: { word: "ढिकी", meaning: typed.meaning, toldBy: "Grandmother", district: "Lamjung", key: "ढिकी" } });
+    expect(check()).toEqual({ value: { word: "ढिकी", meaning: typed.meaning, key: "ढिकी" } });
     expect(check({ word: "Dhiki!" }).value.key).toBe("dhiki");
     expect(keyOf("  JANTO ")).toBe(keyOf("janto"));
   });
   it.each([
     [{ word: "123" }, "Write the word"], [{ word: "क".repeat(41) }, "too long"], [{ meaning: "a" }, "what it means"],
-    [{ toldBy: "Bot" }, "who told"], [{ district: "Paris" }, "district"],
     [{ meaning: "call me 9841234567" }, "Phone"], [{ meaning: "फोन ९८४१२३४५६७" }, "Phone"],
     [{ meaning: "see www.x.com" }, "Links"], [{ meaning: "mail a@b.co" }, "Links"], [{ word: "Muji" }, "respectful"], [{ meaning: "यो मुजी हो" }, "respectful"],
   ])("refuses %j", (change, reason) => expect(check(change).error).toContain(reason));
@@ -141,21 +140,21 @@ it("gives a certificate only while the words behind it stand", async () => {
   expect(await findCertificate("EGT-2026-BE3C57")).toBeNull();
 });
 
-it("shows readers a first name, grade and district, nothing more", async () => {
-  KhojWord.find.mockReturnValue(chain([{ _id: "w", key: "ढिकी", word: "ढिकी", meaning: "tool", toldBy: "Grandmother", district: "Lamjung", createdAt: new Date(NOW), reports: ["s9"], student: { _id: "s1", name: "Sita Rai", firstName: "Sita", grade: "Grade 8" } }]));
+it("shows readers a first name and grade, nothing more", async () => {
+  KhojWord.find.mockReturnValue(chain([{ _id: "w", key: "ढिकी", word: "ढिकी", meaning: "tool", createdAt: new Date(NOW), reports: ["s9"], student: { _id: "s1", name: "Sita Rai", firstName: "Sita", grade: "Grade 8" } }]));
   KhojWord.distinct.mockResolvedValue(["x"]);
   KhojWord.aggregate.mockResolvedValue([{ _id: "ढिकी", count: 5 }]);
   const { list: [row], me } = await khojFeed();
   expect(me).toBeNull();
-  expect(Object.keys(row).sort()).toEqual(["at", "district", "grade", "id", "isMine", "knownBy", "meaning", "name", "toldBy", "word"]);
+  expect(Object.keys(row).sort()).toEqual(["at", "grade", "id", "isMine", "knownBy", "meaning", "name", "word"]);
   expect(JSON.stringify({ ...row, id: "" })).not.toContain("Rai");
   const html = draw(<WordCard row={row} />);
-  expect(words(html)).toContain("Told by: grandmother");
+  expect(words(html)).not.toMatch(/Told by|undefined/);
   expect(words(html)).toContain("5 students saved this word");
 });
 
 it("shows how far a student is, and the way in only while it is open", () => {
-  expect(words(draw(<KhojHero totals={{ words: 86, students: 12, districts: 4 }} me={{ words: 34, points: 340, level: "Explorer" }} />))).toContain("34 words saved, 340 points, Explorer 16 more words to become Researcher");
+  expect(words(draw(<KhojHero totals={{ words: 86, students: 12 }} me={{ words: 34, points: 340, level: "Explorer" }} />))).toContain("34 words saved, 340 points, Explorer 16 more words to become Researcher");
   expect(draw(<KhojWallCard camp={null} />)).toBe("");
   expect(draw(<KhojWallCard camp={{ words: 86, latest: "ढिकी" }} student />)).toContain('href="/student/khoj"');
   expect(linkTo(draw(<KhojWallCard camp={{ words: 0, latest: "" }} />), "क ख ज्ञ Praavyo Khoj : save an old word Be the first to save one")).toBe("/khoj");

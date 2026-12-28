@@ -19,7 +19,6 @@ export const LEVELS = [
 export const levelOf = (count) => LEVELS.findLast(({ words }) => count >= words) || null;
 export const nextLevel = (count) => LEVELS.find(({ words }) => count < words) || null;
 
-export const TOLD_BY = ["Grandmother", "Grandfather", "Mother", "Father", "Another elder", "Teacher", "I knew it"];
 export const REASONS = ["It is not a real word", "It is not respectful", "The meaning is wrong", "It has personal details"];
 export const RULE = "Post real words, with respect. 3 removed posts = a 3-hour pause.";
 
@@ -36,21 +35,18 @@ const BAD = new Set([
 const isBad = (text) => (text.toLowerCase().match(/[\p{L}\p{M}]+/gu) || []).some((part) => BAD.has(part));
 
 /** What a student typed: { value } to save, or { error } in words they understand. */
-export function checkWord(input, districts) {
+export function checkWord(input) {
   const word = tidy(input?.word);
   const meaning = tidy(input?.meaning);
-  const { toldBy, district } = input || {};
   if (!/\p{L}/u.test(word)) return { error: "Write the word." };
   if (word.length > 40) return { error: "The word is too long. Write one word or a short saying." };
   if (meaning.length < 3) return { error: "Write what it means." };
   if (meaning.length > 300) return { error: "Make the meaning shorter: 300 letters at most." };
-  if (!TOLD_BY.includes(toldBy)) return { error: "Choose who told you." };
-  if (!districts.includes(district)) return { error: "Choose your district." };
   const both = `${word} ${meaning}`;
   if (hidePhones(both) !== both) return { error: "Phone numbers are not allowed here." };
   if (LINK.test(both)) return { error: "Links and email addresses are not allowed here." };
   if (isBad(both)) return { error: "Please use respectful words." };
-  return { value: { word, meaning, toldBy, district, key: keyOf(word) } };
+  return { value: { word, meaning, key: keyOf(word) } };
 }
 
 const HOUR = 3600000;

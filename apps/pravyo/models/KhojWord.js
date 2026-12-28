@@ -9,8 +9,6 @@ const KhojWordSchema = new mongoose.Schema(
     key: { type: String, required: true },
     word: { type: String, required: true, maxlength: 40 },
     meaning: { type: String, required: true, maxlength: 300 },
-    toldBy: { type: String, required: true },
-    district: { type: String, required: true },
     removedAt: { type: Date, default: null },
     removedReason: { type: String, default: "" },
     // Students who said something is wrong with it.

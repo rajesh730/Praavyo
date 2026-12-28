@@ -16,7 +16,7 @@ export default function WordCard({ row, isNew = false, onReport, onDelete }) {
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-soft font-bold text-brand-strong" aria-hidden="true">{row.name.slice(0, 1).toUpperCase()}</span>
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-ink [overflow-wrap:anywhere]">{row.name}</p>
-          <p className="text-sm text-muted">{[row.grade, row.district].filter(Boolean).join(", ")}{"\u00a0· "}<AppDate value={row.at} /></p>
+          <p className="text-sm text-muted">{row.grade && <>{row.grade}{"\u00a0· "}</>}<AppDate value={row.at} /></p>
         </div>
         {options.length > 0 && <OptionsMenu label={`Options for ${row.word}`} title={row.word} options={options} />}
       </div>
@@ -24,10 +24,7 @@ export default function WordCard({ row, isNew = false, onReport, onDelete }) {
         <p>{row.word}</p>
         <p className="mt-1 text-body [overflow-wrap:anywhere]">{row.meaning}</p>
       </div>
-      <p className="mt-3 text-sm text-muted">
-        {row.toldBy === "I knew it" ? "Knew it already" : `Told by: ${row.toldBy.toLowerCase()}`}
-        {row.knownBy > 1 && <>{"\u00a0· "}{plural(row.knownBy, "student")} saved this word</>}
-      </p>
+      {row.knownBy > 1 && <p className="mt-3 text-sm text-muted">{plural(row.knownBy, "student")} saved this word</p>}
     </li>
   );
 }

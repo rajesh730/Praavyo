@@ -72,7 +72,7 @@ export default function KhojFeed({ student = false, startMine = false, children 
       {!data.on && <AlertBanner type="info" message={data.started ? "The camp is closed now. Every saved word stays here." : "The camp has not started yet."} />}
       {me?.pausedUntil && data.on && <AlertBanner type="warning" message={`You can post again at ${me.pausedUntil}. Your saved words and points are safe.`} />}
       {me && data.on && !me.pausedUntil && (writing
-        ? <WordForm district={me.district} onSaved={onSaved} />
+        ? <WordForm onSaved={onSaved} />
         : <button type="button" onClick={() => setWriting(true)} className="btn btn-primary w-full"><Plus aria-hidden /> Save a word</button>)}
       {children}
       {me && (

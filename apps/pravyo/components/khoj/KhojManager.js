@@ -93,7 +93,7 @@ export default function KhojManager({ startView = "new" }) {
               <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 <p className="text-lg font-bold text-ink">{row.word}</p>
                 <p className="text-body">{row.meaning}</p>
-                <p className="mt-1 text-sm text-muted">{[row.name, row.grade, row.school || "No school yet", row.district].filter(Boolean).join(", ")}{"\u00a0· "}<AppDate value={row.at} /></p>
+                <p className="mt-1 text-sm text-muted">{[row.name, row.grade, row.school || "No school yet"].filter(Boolean).join(", ")}{"\u00a0· "}<AppDate value={row.at} /></p>
                 {row.reports > 0 && view !== "removed" && <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-danger"><Flag aria-hidden size={14} /> Reported by {plural(row.reports, "student")}</p>}
                 {row.reason && <p className="mt-1 text-sm font-semibold text-danger">{row.reason}</p>}
               </div>

@@ -24,7 +24,6 @@ export default function KhojHero({ totals, me }) {
         <p className={styles.numbers}>
           <span><b>{totals.words}</b>{totals.words === 1 ? "word" : "words"}</span>
           <span><b>{totals.students}</b>{totals.students === 1 ? "student" : "students"}</span>
-          <span><b>{totals.districts}</b>{totals.districts === 1 ? "district" : "districts"}</span>
         </p>
       )}
     </section>

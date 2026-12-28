@@ -561,3 +561,7 @@ Known: the word CERTIFICATE prints small on every other certificate (`cas.css`);
 - Signed-in people without the app get a pop-up on their first screen, once a Nepal day: an install button where the browser offers one, the steps on an iPhone, with "I have added it" to stop it. In Nepali for parents who chose it. It never comes in the same opening as the free training pop-up (`lib/client/popupTurn.js`).
 - The iPhone version of the notifications pop-up was removed; the app's pop-up says the same.
 - Checks: full tests, lint, structure check, production build; the pop-up and the count tried with pretend accounts and a pretend install question. Not checked: a real phone.
+
+## T-056 - Khoj asks only for the word and its meaning - 2026-12-28
+
+Owner: "Who told you?" and "District" were unnecessary. Both are gone from the form, the posts, the numbers on top and the admin list. The one word saved before keeps them in the database, unseen. Full tests, lint, structure check and production build passed.
