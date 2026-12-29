@@ -44,3 +44,6 @@ T-020 (2026-12-29): 53 focused writing/public/API tests, focused app lint, struc
 
 
 T-021 (2026-12-29): focused student reading, writing-card and phone-layout tests, app lint, structure and tracking checked locally. The isolated build passed. Student desktop/mobile and sidebar toggle browser acceptance remain unverified.
+
+
+T-022 (2026-12-29): reproduced recovery-code projection collision with synthetic data on disposable MongoDB and confirmed corrected projection saves. 20 focused recovery tests, app lint, structure and tracking checks passed. No real email, production data, live endpoint, browser or deployment was tested. [Audit](audit-log.md#t-022---recovery-email-confirmation---2026-12-29).

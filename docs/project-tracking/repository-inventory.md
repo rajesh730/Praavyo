@@ -25,9 +25,9 @@ This inventory reads directory/file names only. It does not load environment fil
 | Public assets | 114 |
 | Repository controls | 8 |
 | Scripts and operational tools | 36 |
-| Tests and test support | 316 |
+| Tests and test support | 317 |
 | Workspace implementations and assets | 213 |
-| **Total** | **2127** |
+| **Total** | **2128** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -1738,7 +1738,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Tests and test support
 
-<details><summary>Show 316 paths</summary>
+<details><summary>Show 317 paths</summary>
 
 - [apps/pravyo/tests/api/academic-year-promote.route.test.js](../../apps/pravyo/tests/api/academic-year-promote.route.test.js)
 - [apps/pravyo/tests/api/added-by-school-emails.route.test.js](../../apps/pravyo/tests/api/added-by-school-emails.route.test.js)
@@ -1806,6 +1806,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/tests/api/student-notifications.route.test.js](../../apps/pravyo/tests/api/student-notifications.route.test.js)
 - [apps/pravyo/tests/api/student-private-images.route.test.js](../../apps/pravyo/tests/api/student-private-images.route.test.js)
 - [apps/pravyo/tests/api/student-reading-surfaces.route.test.js](../../apps/pravyo/tests/api/student-reading-surfaces.route.test.js)
+- [apps/pravyo/tests/api/student-recovery-email.route.test.js](../../apps/pravyo/tests/api/student-recovery-email.route.test.js)
 - [apps/pravyo/tests/api/student-transfer.route.test.js](../../apps/pravyo/tests/api/student-transfer.route.test.js)
 - [apps/pravyo/tests/api/student-writings-id.route.test.js](../../apps/pravyo/tests/api/student-writings-id.route.test.js)
 - [apps/pravyo/tests/api/students-id-authz.route.test.js](../../apps/pravyo/tests/api/students-id-authz.route.test.js)

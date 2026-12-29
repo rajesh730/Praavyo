@@ -15,7 +15,7 @@ All rows below are **source present** as indexed from the current tree and exist
 
 | ID | Area | Main actors | Next acceptance evidence to record when this area changes |
 | --- | --- | --- | --- |
-| F-01 | Sign-in, credentials, recovery, institutional registration | All account roles | Allowed/denied sessions, recovery, and institutional identity creation |
+| F-01 | Sign-in, credentials, recovery, institutional registration | All account roles | Allowed/denied sessions, recovery, and institutional identity creation; T-022 recovery confirmation fixed locally, live email/browser acceptance unverified |
 | F-02 | School onboarding/approval and platform user management | School, platform admin | Application/approval/status transitions and suspended-school restrictions |
 | F-03 | School configuration, grades, sections, subjects, settings audit | School, teachers where permitted | Changed settings persist; unsupported/removed-grade access remains constrained |
 | F-04 | Student records, bulk registration, IEMIS identity | School, assigned teachers | Duplicate/identity checks, tenant scope, and linked/history consumers |

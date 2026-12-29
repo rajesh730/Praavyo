@@ -23,7 +23,7 @@ const view = (student) => ({
 
 async function ownStudent(session, extra = "") {
   const student = await Student.findOne(buildOwnRecordsLookupForSession(session))
-    .select(`name recoveryEmail recoveryEmailVerifiedAt recoveryPending ${extra}`.trim());
+    .select(`name recoveryEmail recoveryEmailVerifiedAt recoveryPending.email recoveryPending.expiresAt recoveryPending.attempts ${extra}`.trim());
   if (!student) throw new APIError("Student account not found", 404, "NOT_FOUND");
   return student;
 }

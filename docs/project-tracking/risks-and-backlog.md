@@ -24,3 +24,6 @@ T-020: Decide how to handle existing private independent writing, since drafts a
 
 
 T-021: Verify the student Wall feed and desktop sidebar toggle in an authenticated browser at desktop and mobile widths before release. Teacher and other dashboard layouts should remain unchanged.
+
+
+T-022: Verify recovery-email code delivery and confirmation on a deployed version using an approved test student and email. Local tests use synthetic data and mocked delivery.

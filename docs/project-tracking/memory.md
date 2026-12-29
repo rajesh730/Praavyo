@@ -4,6 +4,8 @@ Last updated: 2026-12-26, task `T-019`. This is the compact whole-project handof
 
 ## Current focus
 
+- T-022, recovery email confirmation: fixed a MongoDB projection collision locally; synthetic database reproduction and focused route tests passed. Live deployment, email delivery and authenticated browser verification remain pending. See [audit entry](audit-log.md#t-022---recovery-email-confirmation---2026-12-29).
+
 - T-021, student Wall feed: single-column, prominent-cover layout and an opt-in desktop sidebar toggle implemented locally. Browser and deployment acceptance remain unverified; see [audit entry](audit-log.md#t-021---student-wall-feed-layout---2026-12-29).
 
 - T-020, independent writing: Post-only editor and public reading independent of profile visibility implemented locally; existing private/hidden records not changed. Cached public surfaces, authenticated browser and deployment require verification. See [audit entry](audit-log.md#t-020---independent-student-writing---2026-12-29).
