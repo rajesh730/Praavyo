@@ -4,6 +4,8 @@ Last updated: 2026-12-26, task `T-019`. This is the compact whole-project handof
 
 ## Current focus
 
+- T-020, independent writing: Post-only editor and public reading independent of profile visibility implemented locally; existing private/hidden records not changed. Cached public surfaces, authenticated browser and deployment require verification. See [audit entry](audit-log.md#t-020---independent-student-writing---2026-12-29).
+
 - T-019, organisation profiles step 1 (speciality, map, trainings, winners): built and locally verified, not committed. Steps 2 (cover, photos, Promote) and 3 (contact form) are planned. See the [audit entry](audit-log.md#t-019---organisation-profiles-step-1---2026-12-26).
 - T-018, organisations with logos on the public pages: built and locally verified, not committed. See the [audit entry](audit-log.md#t-018---organisations-on-the-public-pages---2026-12-26).
 - T-017, Star Students part 1 on the home page: built and locally verified, not committed. Parts 2 (alerts, badge) and 3 (Achievers, Meet a student) are planned. See the [audit entry](audit-log.md#t-017---star-students-part-1---2026-12-26).

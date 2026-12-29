@@ -18,9 +18,8 @@ import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRe
  * afterwards (writingToRead.js) and can delete it. Such a piece has
  * `school: null` for good, also when a school connects the student later.
  *
- * Public writing (status APPROVED) is read by everyone while the student's
- * profile is public: on that profile, and since 2026-12-26 on the home page and
- * Student Voices like any other (lib/public/publicWritings.js). `isPublished`
+ * Public writing (status APPROVED) is readable independently of profile visibility.
+ * A public profile may also show it (lib/public/publicWritings.js). `isPublished`
  * stays false: that is a school's decision.
  */
 const PAGE_SIZE = 20;
@@ -28,10 +27,7 @@ const PAGE_SIZE = 20;
 export const isIndependentWriting = (article) => !article?.school;
 
 /** What the student is told after making a piece public. */
-export const publicWritingMessage = (student) =>
-  student?.publicProfile?.visibility === "PUBLIC"
-    ? "Posted. Everyone can read it on your profile and in Student Voices."
-    : "Posted. People can read it once your profile is public.";
+export const publicWritingMessage = () => "Posted. Everyone can read it in Student Voices.";
 
 /** The status fields of a public or private piece. */
 export function independentStatus(isPublic, article = {}) {
@@ -183,7 +179,7 @@ async function tellAuthor(article, why) {
   }
 }
 
-/** Is this public piece on a profile anyone can open? (its pictures) */
+/** Can everyone read the pictures in this public piece? */
 export async function isOnPublicProfile(writingId) {
   const article = await SchoolMagazineArticle.findOne({ _id: writingId, school: null, status: "APPROVED", isDeleted: { $ne: true } })
     .select("authorStudent")
@@ -194,7 +190,6 @@ export async function isOnPublicProfile(writingId) {
         _id: article.authorStudent,
         isDeleted: { $ne: true },
         status: { $nin: HIDDEN_FROM_PUBLIC_STATUSES },
-        "publicProfile.visibility": "PUBLIC",
       }))
   );
 }

@@ -284,9 +284,9 @@ describe("Praavyo Desk on the home page", () => {
 });
 
 describe("which writing anyone may read", () => {
-  it("is what a school published, and what a student without one made public while their profile is", async () => {
+  it("includes posted independent writing even if the profile is private, while excluding blocked authors", async () => {
     SchoolMagazineArticle.distinct.mockResolvedValue(["a1", "a2"]);
-    Student.find.mockImplementation((asked) => mockRows(asked["publicProfile.visibility"] === "PUBLIC" && asked.status.$nin.includes("BLOCKED") ? [{ _id: "a2" }] : []));
+    Student.find.mockImplementation((asked) => mockRows(asked["publicProfile.visibility"] === undefined && asked.status.$nin.includes("BLOCKED") ? [{ _id: "a2" }] : []));
     expect(await publicWriting()).toEqual({
       status: "APPROVED", isDeleted: { $ne: true },
       $or: [{ isPublished: true, school: { $ne: null } }, { school: null, authorStudent: { $in: ["a2"] } }],

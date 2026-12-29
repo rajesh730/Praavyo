@@ -79,3 +79,22 @@ describe("Grade 3 magazine submission", () => {
     expect(SchoolMagazineArticle.create).not.toHaveBeenCalled();
   });
 });
+
+
+describe("independent student posting", () => {
+  it("posts a new writing directly even if a draft status is sent", async () => {
+    jest.clearAllMocks();
+    requireApiSession.mockResolvedValue({ session: { user: { id: "account-3", role: "STUDENT" } } });
+    Student.findOne.mockReturnValue({ select: () => ({ lean: async () => ({ ...student, school: null, publicProfile: { visibility: "PRIVATE" } }) }) });
+    SchoolMagazineArticle.create.mockImplementation(async (article) => ({ ...article, _id: "article-3" }));
+    const response = await POST(new Request("http://localhost/api/student/writings", {
+      method: "POST",
+      body: JSON.stringify({ title: "A story", content: "My words", status: "DRAFT" }),
+    }));
+    expect(response.status).toBe(201);
+    expect(SchoolMagazineArticle.create).toHaveBeenCalledWith(expect.objectContaining({
+      school: null, status: "APPROVED", isPublished: false, showOnSchoolWall: false,
+    }));
+    expect((await response.json()).message).toContain("Everyone can read it");
+  });
+});

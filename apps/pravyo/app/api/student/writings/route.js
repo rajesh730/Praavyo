@@ -164,7 +164,7 @@ export async function POST(request) {
       body.resubmissionOf || body.articleId || body.id || ""
     ).trim();
     const requestedStatus =
-      String(body.status || "").toUpperCase() === "SUBMITTED"
+      (!school || String(body.status || "").toUpperCase() === "SUBMITTED")
         ? "SUBMITTED"
         : "DRAFT";
     if (submissionSource === "MAGAZINE" && requestedStatus === "SUBMITTED" && !requestedIssue) {

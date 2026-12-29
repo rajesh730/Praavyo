@@ -18,3 +18,6 @@ Baseline recorded 2026-12-21 during `T-002`. This register tracks known uncertai
 Use a stable gap/issue ID, type (`confirmed defect`, `evidence gap`, `hypothesis`, `proposal`, or `operational dependency`), affected feature/shared/integration IDs, observed trigger, source/evidence/date, practical impact, owner role, next action, acceptance evidence, and status. Confirm a historical audit finding in current source before labeling it a current defect.
 
 Confirmed access/data failures and blocked journeys take precedence over polish when scheduling. Do not turn all gaps into immediate implementation tasks; link selected work into [phases](phases.md) with a [change brief](change-template.md). New product functionality needs an explicit requirement. Record closed items with task/evidence links rather than silently deleting their history.
+
+
+T-020: Decide how to handle existing private independent writing, since drafts and deliberately hidden posts share a status. No production data was changed. Verify and address the delay from cached public writing after hiding before relying on immediate removal. See [audit log](audit-log.md#t-020---independent-student-writing---2026-12-29).

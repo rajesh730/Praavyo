@@ -2,7 +2,7 @@ import { diversifyBySchool } from "@/lib/schools/schoolDiversifiedFeed";
 import { stripWritingMarkup } from "@/lib/writing/writingMarkup";
 import { getAuthoredSchoolName } from "@/lib/writing/writingProvenance";
 import { forReaders } from "@/lib/writing/hidePhones";
-import { PUBLIC_STUDENT } from "@/lib/public/publicStudent";
+import { HIDDEN_FROM_PUBLIC_STATUSES } from "@pravyo/db/studentStatus";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import Student from "@/models/Student";
 import "@/models/User";
@@ -18,12 +18,11 @@ const APPROVED = { status: "APPROVED", isDeleted: { $ne: true } };
 /**
  * The query for all writing that anyone may read, the same for every page:
  * - with a school: what the school published, whatever the writer's profile;
- * - without a school: what the student made public, while their profile is
- *   public and the account is not blocked.
+ * - without a school: what the student posted, if the account is active.
  */
 export async function publicWriting() {
   const authors = await SchoolMagazineArticle.distinct("authorStudent", { ...APPROVED, school: null });
-  const open = authors.length ? await Student.find({ ...PUBLIC_STUDENT, _id: { $in: authors } }).select("_id").lean() : [];
+  const open = authors.length ? await Student.find({ isDeleted: { $ne: true }, status: { $nin: HIDDEN_FROM_PUBLIC_STATUSES }, _id: { $in: authors } }).select("_id").lean() : [];
   return {
     ...APPROVED,
     $or: [{ isPublished: true, school: { $ne: null } }, { school: null, authorStudent: { $in: open.map(({ _id }) => _id) } }],
@@ -44,7 +43,7 @@ function writingForCard(written) {
     authorStudent: { name: article.authorStudent?.name || "Student", grade: article.authorStudent?.grade || "" },
     schoolId: article.school?._id ? String(article.school._id) : "",
     schoolName: article.school ? getAuthoredSchoolName(article, article.school.schoolName) : "",
-    // Without a school the writer takes the turn a school would. Their profile is public, so its id is too.
+    // Without a school the writer takes the turn a school would.
     writerId: article.school ? "" : String(article.authorStudent?._id || ""),
   };
 }

@@ -85,13 +85,7 @@ organiser opens the profile or taps **Contact parent**. They have no district,
 so a search by place leaves them out. Connecting to a school ends this: the
 school's Talent Discovery rules then apply, switched off at first.
 
-**Writing (owner, 2026-12-23).** The student posts it directly as **Private** or
-**Public**; nobody checks it first. Public writing is on the public profile, so
-it is read only while that profile is public. Since 2026-12-26 it is then also
-on the home page, in Student Voices and in Star Students, like any other
-student's. It is never on a school wall. Super Admin →
-Independent students → the student shows public writing and can delete it; the
-student is told.
+**Writing (owner, 2026-12-29).** An independent student posts directly with one **Post** action; no school review is required. Posted writing is readable on public writing surfaces even if the student profile is private. A public profile can also show the writing; posting does not publish the profile. The student can hide, show, edit, or delete the writing in My Writing. It is never on a school wall. Super Admin can remove public writing and the student is told. Existing private drafts remain private until a separate, reviewed data operation; the stored status does not distinguish drafts from deliberately hidden pieces. Public pages are cached, so visibility changes may not be reflected immediately everywhere.
 
 At the start of each school year the student is asked to update their grade.
 After Grade 12 they keep the account and portfolio.

@@ -573,3 +573,13 @@ Owner: points should not be easy. A published piece of writing and a saved old w
 The student is congratulated for each point in the bell and on their devices (`lib/notifications/pointNotifications.js`): when a student without a school posts publicly, when the school or class teacher publishes a piece, and when a Khoj word is saved. Once per piece and per word; editing, hiding or saving again rings nobody. Drafts and pieces waiting for the school say nothing.
 
 Checks: full tests, lint, structure check, production build. No migration.
+
+## T-020 - Independent student writing - 2026-12-29
+
+Status: implemented locally; browser and release verification pending. F-17, F-21, S-02.
+Requested: independent students post public writing directly with a single Post button and manage it later. Existing non-school writing should be public; production data changes are not authorized by repository operating rules.
+Starting state: clean worktree. Scope: writing editor, student writing API, independent visibility and media policy, public feeds and focused tests. Exclude school writing, profile visibility, deployments and database mutations. Preserve author, deletion and blocked-account checks, school provenance and media access controls. Validate with focused tests/lint, structure and tracking checks, isolated build and browser where available. Existing private drafts and intentionally hidden writing are indistinguishable; do not silently expose them.
+
+Completion: independent creation uses one Post button and always creates approved writing; public writing and media no longer require a public profile. Own hide/show/delete remain available, and school publishing and blocked/deleted account filters remain. Existing approved school-null pieces are visible under the new policy; existing private drafts/hidden pieces remain unchanged. No data operation, deployment or notifications were performed. Public home, Student Voices and writing detail use cached content, so hiding may not be reflected immediately; browser and live verification remain outstanding.
+
+Validation: focused Jest suites for public home, independent writing, writing options, student writing and magazine APIs: 53 tests passed. Structure and tracking checks passed; focused app lint passed. Root-config eslint invocation failed because it cannot parse app JSX; corrected with the app lint command. Isolated production build passed with disposable local MongoDB. Authenticated browser and visual checks were not run. Next: agree a safe one-time treatment of existing private/hidden writing, verify cache behavior and authenticated browser flow, then release through the owner's normal process.

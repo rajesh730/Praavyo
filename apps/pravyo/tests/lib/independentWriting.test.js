@@ -45,7 +45,7 @@ describe("the student's own changes", () => {
     expect(article.publishedAt).toBeInstanceOf(Date);
     expect(article.coverImage).toEqual({ url: "/a.png" });
     expect(message).toContain("Everyone can read it");
-    expect((await change(article, { action: "RELEASE_SCHOOL_WALL" }, "PRIVATE")).message).toContain("once your profile is public");
+    expect((await change(article, { action: "RELEASE_SCHOOL_WALL" }, "PRIVATE")).message).toContain("Everyone can read it");
   });
 
   it("makes it private again", async () => {
@@ -88,11 +88,12 @@ it("is read in the version that was on the screen, so a later change is read aga
   await expect(markWritingRead(ID)).rejects.toMatchObject({ status: 404 });
 });
 
-it("shows pictures in public only while the student's profile is public", async () => {
+it("shows public writing pictures without exposing a private profile", async () => {
   SchoolMagazineArticle.findOne.mockReturnValue({ select: () => ({ lean: async () => ({ authorStudent: "s1" }) }) });
-  Student.exists.mockResolvedValue(null);
-  expect(await isOnPublicProfile(ID)).toBe(false);
-  expect(Student.exists.mock.calls[0][0]["publicProfile.visibility"]).toBe("PUBLIC");
+  Student.exists.mockResolvedValue(true);
+  expect(await isOnPublicProfile(ID)).toBe(true);
+  expect(Student.exists.mock.calls[0][0]["publicProfile.visibility"]).toBeUndefined();
+  expect(Student.exists.mock.calls[0][0].status.$nin).toContain("BLOCKED");
 });
 
 it("opens writing and the walls without a school, but no school screen", () => {

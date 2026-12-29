@@ -73,7 +73,7 @@ function getWorkflowMessage(writing, profilePublic) {
 
   if (writing.independent) {
     if (status !== "APPROVED") return "Only you can see it.";
-    return profilePublic ? "Everyone can read it on your profile and in Student Voices." : "Nobody can read it yet, because your profile is private.";
+    return profilePublic ? "Everyone can read it on your profile and in Student Voices." : "Everyone can read it in Student Voices.";
   }
 
   if (writing.isTransferredOut) {
@@ -477,15 +477,15 @@ function WritingEditor({
             </button>
           ) : (
             <>
-              <button
+              {!independent && <button
                 type="button"
                 disabled={saving}
                 onClick={() => onSave("DRAFT")}
                 className="btn btn-soft btn-sm inline-flex items-center justify-center gap-2 transition-colors"
               >
                 {independent ? <FaLock /> : <FaEdit />}
-                {saving ? "Saving..." : independent ? "Save as private" : form.id ? "Update Private" : "Save Private"}
-              </button>
+                {saving ? "Saving..." : form.id ? "Update Private" : "Save Private"}
+              </button>}
               <button
                 type="button"
                 disabled={saving || (forMagazine && !chosenIssueOpen)}
@@ -497,7 +497,7 @@ function WritingEditor({
                 {saving
                   ? "Sending..."
                   : independent
-                    ? "Post as public"
+                    ? "Post"
                     : form.submissionSource === "MAGAZINE"
                     ? "Send to Magazine"
                     : "Post to School Wall"}
@@ -880,9 +880,6 @@ export default function StudentWritingWorkspace({ editId = "", idea = null, inde
         <div className="card p-4"><EmptyState icon={FaFileAlt} title="No writing yet" /></div>
       ) : (
         <>
-          {student && !student.profilePublic && writings.some((writing) => writing.independent && writing.status === "APPROVED") && (
-            <AlertBanner type="info" message={<>Your profile is private, so nobody can read your public writing yet. <Link href="/student/journey/manage" className="font-semibold underline">Manage profile</Link></>} />
-          )}
           {tabs.length > 0 && (
             <div className="tabs" role="tablist" aria-label="My writing">
               {tabs.map(([id, label]) => (

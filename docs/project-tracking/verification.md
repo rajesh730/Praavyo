@@ -38,3 +38,6 @@ Run commands at the root. `npm run check` includes structure, inventory freshnes
 The [feature map](feature-map.md) names useful existing test entry points; the generated [inventory](repository-inventory.md) lists all test/support files and load scripts. No numeric line/branch coverage or verified completeness score was produced here. Load tests need a deliberately selected target and load; they are not automatically run as project indexing.
 
 At handoff, add the task ID, revision/worktree scope, affected feature/shared/integration IDs, command/scenario, result, date, environment, artifact location, skips/warnings, and limitations. If a later change affects a tested contract, mark the affected claim as needing recheck; preserve the old evidence as history. Do not reset unrelated feature evidence merely because a different area changed.
+
+
+T-020 (2026-12-29): 53 focused writing/public/API tests, focused app lint, structure, tracking, and isolated build passed. Authenticated browser, cache behavior and deployed acceptance are unverified; existing private records were not changed. See [audit log](audit-log.md#t-020---independent-student-writing---2026-12-29).
