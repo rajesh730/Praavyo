@@ -19,10 +19,34 @@ function hashtagLine(tags = []) {
  * lines. A tap anywhere opens it: `href` for a page, `onOpen` to read it here.
  * `article.schoolName` is for a list of many schools, `badge` for the person who checks it.
  */
-export default function WritingCard({ article, href, onOpen, badge }) {
+export default function WritingCard({ article, href, onOpen, badge, feedLayout = false }) {
   const writer = article.authorStudent?.name || "Student";
   const about = [writtenIn(article), article.schoolName].filter(Boolean).join("\u00a0· ");
   const Card = href ? Link : "button";
+
+  if (feedLayout) {
+    return (
+      <Card
+        {...(href ? { href } : { type: "button", onClick: () => onOpen(article) })}
+        className="card block w-full overflow-hidden text-left text-ink no-underline transition-colors hover:border-brand-line"
+      >
+        <span className="flex items-center gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
+          <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand-strong">{initials(writer)}</span>
+          <span className="min-w-0 flex-1 text-xs text-muted">
+            <span className="block truncate text-sm font-semibold text-ink">{writer}</span>
+            {about}{about && article.publishedAt && "\u00a0\u00b7 "}{article.publishedAt && <AppDate value={article.publishedAt} />}
+          </span>
+          {badge && <span className="badge badge-warning shrink-0">{badge}</span>}
+        </span>
+        <div className="px-4 py-4 sm:px-5">
+          <span className="block text-base font-semibold leading-snug">{article.title || "Student writing"}</span>
+          <WritingPreview content={article.content} maxLength={300} preserveFormatting={false} className="mt-2 line-clamp-4 text-sm leading-6 text-muted" />
+          {article.tags?.length > 0 && <span className="mt-3 block truncate text-xs text-brand-strong">{hashtagLine(article.tags)}</span>}
+        </div>
+        <WritingCover coverImage={article.coverImage} title={article.title} className="w-full !rounded-none" imageClassName="max-h-[34rem] w-full object-contain bg-surface-2" />
+      </Card>
+    );
+  }
 
   return (
     <Card

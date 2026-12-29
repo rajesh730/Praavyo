@@ -8,7 +8,7 @@ import InstallPopup from '@/components/pwa/InstallPopup';
 import DevicePushBanner from '@/components/notifications/DevicePushBanner';
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import PravyoLogo from '@/components/brand/PravyoLogo';
 import IemisReminder from '@/components/school/IemisReminder';
 import AppTabBar from '@/components/navigation/AppTabBar';
@@ -36,9 +36,10 @@ const NOTIFICATION_CENTERS = {
  * the "More" page on phones. `isPending`: a school waiting for approval, which
  * has no screens to open yet.
  */
-export default function DashboardLayout({ children, isPending = false }) {
+export default function DashboardLayout({ children, isPending = false, allowSidebarCollapse = false }) {
   const { data: session } = useSession();
   const [isNavOpen, setIsNavOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -100,14 +101,29 @@ export default function DashboardLayout({ children, isPending = false }) {
       {/* Schools registered before IEMIS became compulsory are asked for it. */}
       {role === 'SCHOOL_ADMIN' && !isPending && <IemisReminder />}
 
-      <Sidebar
-        role={role}
-        isPending={isPending}
-        isMobileOpen={isNavOpen}
-        onNavigate={() => setIsNavOpen(false)}
-      />
+      <div id="desktop-navigation" className={allowSidebarCollapse && sidebarCollapsed ? 'lg:hidden' : undefined}>
+        <Sidebar
+          role={role}
+          isPending={isPending}
+          isMobileOpen={isNavOpen}
+          onNavigate={() => setIsNavOpen(false)}
+        />
+      </div>
+      {allowSidebarCollapse && (
+        <button
+          type="button"
+          onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+          aria-label={sidebarCollapsed ? 'Open sidebar' : 'Collapse sidebar'}
+          aria-expanded={!sidebarCollapsed}
+          aria-controls="desktop-navigation"
+          title={sidebarCollapsed ? 'Open sidebar' : 'Collapse sidebar'}
+          className={`btn-icon fixed top-20 z-50 hidden border border-line bg-surface text-muted shadow-sm lg:inline-flex ${sidebarCollapsed ? 'left-3' : 'left-[calc(var(--sidebar-w)-1rem)]'}`}
+        >
+          {sidebarCollapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
+        </button>
+      )}
 
-      <div className="app-main">
+      <div className={`app-main ${allowSidebarCollapse && sidebarCollapsed ? 'lg:!ml-0' : ''}`}>
         {/* On desktop only the roles with a notification bell keep this bar. */}
         <header className={`app-topbar cas-print-hide ${NotificationCenter ? '' : 'lg:hidden'}`}>
           {onTabScreen || isPending ? (

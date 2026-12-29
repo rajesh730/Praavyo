@@ -24,11 +24,11 @@ export default async function StudentSchoolWallPage() {
   }
 
   return (
-    <DashboardLayout>
-      <div className="max-w-7xl mx-auto">
+    <DashboardLayout allowSidebarCollapse>
+      <div className="mx-auto max-w-2xl">
         <StudentDesk className="mb-3" canWrite={!session.user.lifelong} />
         {!session.user.lifelong && <KhojWallCard camp={await khojCard().catch(() => null)} student className="mb-3" />}
-        <SchoolWallFeed surface={session.user.independent ? null : undefined} />
+        <SchoolWallFeed feedLayout surface={session.user.independent ? null : undefined} />
       </div>
     </DashboardLayout>
   );

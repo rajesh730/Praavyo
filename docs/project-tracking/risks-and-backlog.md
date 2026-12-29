@@ -21,3 +21,6 @@ Confirmed access/data failures and blocked journeys take precedence over polish 
 
 
 T-020: Decide how to handle existing private independent writing, since drafts and deliberately hidden posts share a status. No production data was changed. Verify and address the delay from cached public writing after hiding before relying on immediate removal. See [audit log](audit-log.md#t-020---independent-student-writing---2026-12-29).
+
+
+T-021: Verify the student Wall feed and desktop sidebar toggle in an authenticated browser at desktop and mobile widths before release. Teacher and other dashboard layouts should remain unchanged.

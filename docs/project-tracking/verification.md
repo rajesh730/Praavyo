@@ -41,3 +41,6 @@ At handoff, add the task ID, revision/worktree scope, affected feature/shared/in
 
 
 T-020 (2026-12-29): 53 focused writing/public/API tests, focused app lint, structure, tracking, and isolated build passed. Authenticated browser, cache behavior and deployed acceptance are unverified; existing private records were not changed. See [audit log](audit-log.md#t-020---independent-student-writing---2026-12-29).
+
+
+T-021 (2026-12-29): focused student reading, writing-card and phone-layout tests, app lint, structure and tracking checked locally. The isolated build passed. Student desktop/mobile and sidebar toggle browser acceptance remain unverified.

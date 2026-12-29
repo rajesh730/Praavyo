@@ -30,6 +30,14 @@ describe("one piece of writing in a list", () => {
     expect(draw(<WritingCard article={poem()} href="/x" />)).toContain("Education is a morning sun, That wakes the dreams in everyone.");
   });
 
+  it("opens the feed card as a single link and shows its cover", () => {
+    const html = draw(<WritingCard feedLayout article={poem({ coverImage: { url: "/cover.jpg", altText: "A tree" } })} href="/student/school-wall/w1" />);
+    expect(actions(html)).toHaveLength(1);
+    expect(html).toContain('href="/student/school-wall/w1"');
+    expect(html).toContain('alt="A tree"');
+    expect(words(html)).toContain("The Voice of Nature");
+  });
+
   it("can open in place instead, as a teacher's magazine does", () => {
     const html = draw(<WritingCard article={poem()} onOpen={() => {}} />);
     expect(html).toMatch(/^<button/);

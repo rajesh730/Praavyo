@@ -16,6 +16,7 @@ export default function SchoolWallFeed({
   endpoint = "/api/student/school-wall",
   surface = "student.schoolWall",
   articleHrefPrefix = "/student/school-wall/",
+  feedLayout = false,
 }) {
   const { data, loading, error } = useStudentReadingSurface({ endpoint, surface });
   const [shown, more] = useShowMore(data?.items || NONE, 10);
@@ -30,8 +31,8 @@ export default function SchoolWallFeed({
       {shown.length === 0 ? (
         <EmptyState icon={Feather} title="No writing on the Wall yet" description="Published writing appears here." />
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
-          {shown.map((article) => <WritingCard key={article.id} article={article} href={`${articleHrefPrefix}${article.id}`} />)}
+        <div className={feedLayout ? "grid gap-4" : "grid gap-3 lg:grid-cols-2"}>
+          {shown.map((article) => <WritingCard key={article.id} article={article} href={`${articleHrefPrefix}${article.id}`} feedLayout={feedLayout} />)}
         </div>
       )}
       {more}
