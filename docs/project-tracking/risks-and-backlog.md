@@ -27,3 +27,6 @@ T-021: Verify the student Wall feed and desktop sidebar toggle in an authenticat
 
 
 T-022: Verify recovery-email code delivery and confirmation on a deployed version using an approved test student and email. Local tests use synthetic data and mocked delivery.
+
+
+T-023: Verify ellipsis, Read more and opening the full writing on the student Wall at desktop and mobile widths with an approved synthetic account.

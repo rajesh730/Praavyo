@@ -4,6 +4,8 @@ Last updated: 2026-12-26, task `T-019`. This is the compact whole-project handof
 
 ## Current focus
 
+- T-023, student Wall previews: shortened feed posts show an ellipsis and Read more locally; browser and deployment acceptance remain unverified. See [audit entry](audit-log.md#t-023---student-wall-writing-previews---2026-12-29).
+
 - T-022, recovery email confirmation: fixed a MongoDB projection collision locally; synthetic database reproduction and focused route tests passed. Live deployment, email delivery and authenticated browser verification remain pending. See [audit entry](audit-log.md#t-022---recovery-email-confirmation---2026-12-29).
 
 - T-021, student Wall feed: single-column, prominent-cover layout and an opt-in desktop sidebar toggle implemented locally. Browser and deployment acceptance remain unverified; see [audit entry](audit-log.md#t-021---student-wall-feed-layout---2026-12-29).

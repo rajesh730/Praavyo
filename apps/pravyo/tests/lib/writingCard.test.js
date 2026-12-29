@@ -38,6 +38,25 @@ describe("one piece of writing in a list", () => {
     expect(words(html)).toContain("The Voice of Nature");
   });
 
+  it("makes a shortened feed preview clear while keeping the whole card as one link", () => {
+    const html = draw(<WritingCard feedLayout article={poem({ content: "A long story ".repeat(40) })} href="/student/school-wall/w1" />);
+    expect(words(html)).toContain("... Read more");
+    expect(actions(html)).toHaveLength(1);
+    expect(html).toContain('href="/student/school-wall/w1"');
+    expect(html).not.toContain("line-clamp-4");
+  });
+
+  it("does not suggest more to read for short feed writing", () => {
+    const html = draw(<WritingCard feedLayout article={poem({ content: "A short story." })} href="/student/school-wall/w1" />);
+    expect(words(html)).toContain("A short story.");
+    expect(words(html)).not.toContain("Read more");
+  });
+
+  it("recognizes a long preview already capped by the public feed", () => {
+    const html = draw(<WritingCard feedLayout article={poem({ content: "A".repeat(260) })} href="/student/school-wall/w1" />);
+    expect(words(html)).toContain("... Read more");
+  });
+
   it("can open in place instead, as a teacher's magazine does", () => {
     const html = draw(<WritingCard article={poem()} onOpen={() => {}} />);
     expect(html).toMatch(/^<button/);

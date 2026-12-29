@@ -47,3 +47,6 @@ T-021 (2026-12-29): focused student reading, writing-card and phone-layout tests
 
 
 T-022 (2026-12-29): reproduced recovery-code projection collision with synthetic data on disposable MongoDB and confirmed corrected projection saves. 20 focused recovery tests, app lint, structure and tracking checks passed. No real email, production data, live endpoint, browser or deployment was tested. [Audit](audit-log.md#t-022---recovery-email-confirmation---2026-12-29).
+
+
+T-023 (2026-12-29): 25 focused writing-card/reader tests, targeted lint, structure, tracking and isolated build passed. Authenticated desktop/mobile browser acceptance and deployment remain unverified. See [audit entry](audit-log.md#t-023---student-wall-writing-previews---2026-12-29).

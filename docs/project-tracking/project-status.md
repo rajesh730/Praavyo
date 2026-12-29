@@ -31,7 +31,7 @@ All rows below are **source present** as indexed from the current tree and exist
 | F-14 | School/guardian messaging | Schools, linked guardians | Participant/child scope, message flow, and notification state |
 | F-15 | Durable notifications, realtime, push | Authenticated roles and relevant public feeds | Persist-before-delivery, correct recipients, reconnect, and device state |
 | F-16 | Work indicators and reading/seen state | School, teacher, student, guardian | Count/seen semantics across navigation, refresh, and devices |
-| F-17 | Student writing, free-writing desk, publishing | Students, reviewing teachers/schools, public readers | Author/edit/review boundaries, rendering, and school-era provenance; T-020 independent posting and T-021 student Wall layout changed locally; browser/deployed acceptance and existing private records pending |
+| F-17 | Student writing, free-writing desk, publishing | Students, reviewing teachers/schools, public readers | Author/edit/review boundaries, rendering, and school-era provenance; T-020 independent posting, T-021 student Wall layout and T-023 preview cue changed locally; browser/deployed acceptance and existing private records pending |
 | F-18 | Magazines, issues, submissions, editorial desks | Students, teachers, schools, public readers | Submission/selection/publication and issue visibility |
 | F-19 | Journeys, lifelong portfolios, verification, export | Students, teachers, linked guardians, permitted viewers | Public/private ownership, source-derived history, and exports |
 | F-20 | Public school/student/teacher profiles, showcase, gallery | Public, record owners, schools | Publication/visibility rules and private-field exclusion |

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import AppDate from "@/components/common/AppDate";
-import { WritingPreview } from "@/components/writing/WritingContent";
+import { WritingPreview, stripWritingMarkup } from "@/components/writing/WritingContent";
 import { WritingCover } from "@/components/writing/WritingMedia";
 import { writtenIn } from "@/lib/writing/writtenIn";
 
@@ -25,6 +25,8 @@ export default function WritingCard({ article, href, onOpen, badge, feedLayout =
   const Card = href ? Link : "button";
 
   if (feedLayout) {
+    const previewLimit = 220;
+    const hasMore = stripWritingMarkup(article.content || "").replace(/\s+/g, " ").trim().length > previewLimit;
     return (
       <Card
         {...(href ? { href } : { type: "button", onClick: () => onOpen(article) })}
@@ -40,7 +42,8 @@ export default function WritingCard({ article, href, onOpen, badge, feedLayout =
         </span>
         <div className="px-4 py-4 sm:px-5">
           <span className="block text-base font-semibold leading-snug">{article.title || "Student writing"}</span>
-          <WritingPreview content={article.content} maxLength={300} preserveFormatting={false} className="mt-2 line-clamp-4 text-sm leading-6 text-muted" />
+          <WritingPreview content={article.content} maxLength={previewLimit} preserveFormatting={false} className="mt-2 break-words text-sm leading-6 text-muted" />
+          {hasMore && <span className="mt-1 inline-block text-sm font-semibold text-brand-strong">Read more</span>}
           {article.tags?.length > 0 && <span className="mt-3 block truncate text-xs text-brand-strong">{hashtagLine(article.tags)}</span>}
         </div>
         <WritingCover coverImage={article.coverImage} title={article.title} className="w-full !rounded-none" imageClassName="max-h-[34rem] w-full object-contain bg-surface-2" />

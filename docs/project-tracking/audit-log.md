@@ -599,3 +599,11 @@ Status: fixed locally; live verification pending. F-01, S-04, I-01/I-03/I-04/I-0
 Finding: MongoDB rejected the confirm lookup because its projection included both the parent `recoveryPending` and its nested code hash, causing the generic 500 shown in the screenshot. Explicit leaf projections avoid the collision and keep the hash excluded from ordinary reads. A synthetic local MongoDB reproduction confirmed both the original failure and the corrected confirmation save.
 
 Changed: recovery-email route, focused recovery route tests, tracking and generated inventory. Valid and leading-zero codes, wrong/expired/locked codes, missing student, send and delivery failure are covered. 20 focused tests, targeted lint, structure and tracking passed. No real emails or production data were touched; deployed version and authenticated browser were not checked. Build was not rerun for this query-only change. Next: release through the owner's normal process, then confirm with an approved test account and inbox.
+
+## T-023 - Student Wall writing previews - 2026-12-29
+
+Status: implemented locally; browser acceptance pending. F-17. Outcome: on the student Wall, shortened writing previews visibly end in an ellipsis and Read more; short content is not presented as truncated. The existing whole-card link opens the same full writing. Scope: feed-layout variant of WritingCard and focused tests; preserve other card consumers, student/teacher walls, backend, and navigation. Public feed excerpts arrive capped at 260 characters, so preview length must be lower. Validate focused tests and lint, structure/tracking, isolated build for rendering and browser at mobile/desktop if available; no live data changes.
+
+Implementation: feed cards truncate at 220 characters, visibly append an ellipsis and display Read more within the existing card link; short writing has no cue. Removed the line clamp that could visually hide the ellipsis. Other card variants and backend remain unchanged. Existing public feed excerpts are limited to 260 characters, making the shorter card limit necessary for detecting truncation.
+
+Validation: 25 focused writing-card/reader tests, targeted lint, structure and tracking passed. Authenticated browser/visual acceptance remains unverified; no deployed behavior or production data was checked. The isolated production build passed.
