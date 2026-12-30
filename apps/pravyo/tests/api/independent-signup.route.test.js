@@ -55,10 +55,18 @@ beforeEach(() => {
 });
 
 describe("grades and school years", () => {
-  it("offers every grade, Nursery to Grade 12", () => {
+  it("offers school grades and four bachelor years", () => {
     expect(SELF_SIGNUP_GRADES[0]).toBe("Nursery");
-    expect(SELF_SIGNUP_GRADES.at(-1)).toBe("Grade 12");
-    expect(SELF_SIGNUP_GRADES).toHaveLength(15);
+    expect(SELF_SIGNUP_GRADES.at(-1)).toBe("Bachelor - 4th year");
+    expect(SELF_SIGNUP_GRADES).toHaveLength(19);
+  });
+
+  it("preserves bachelor years in the actual student schema", () => {
+    const RealStudent = jest.requireActual("@/models/Student").default;
+    for (const grade of SELF_SIGNUP_GRADES.slice(-4)) {
+      expect(new RealStudent({ grade }).grade).toBe(grade);
+    }
+    expect(new RealStudent({ grade: "Grade 8" }).grade).toBe("Grade 8");
   });
 
   it("asks for the grade again when a new school year begins in Baisakh", () => {
@@ -73,8 +81,8 @@ describe("grades and school years", () => {
 });
 
 describe("sign-up", () => {
-  it("takes Grade 11 and 12, and nothing above", async () => {
-    for (const grade of ["Grade 11", "Grade 12"]) {
+  it("takes Grade 11, 12 and each bachelor year", async () => {
+    for (const grade of ["Grade 11", "Grade 12", "Bachelor - 1st year", "Bachelor - 2nd year", "Bachelor - 3rd year", "Bachelor - 4th year"]) {
       expect((await POST(send(form({ grade })))).status).toBe(201);
       expect(Student.create.mock.calls.at(-1)[0].grade).toBe(grade);
     }
@@ -136,7 +144,8 @@ describe("sign-up", () => {
     ["a bad email", { email: "sita" }],
     ["no grade", { grade: "" }],
     ["a grade above 12", { grade: "Grade 13" }],
-    ["a bachelor's year", { grade: "Bachelor Year 1" }],
+    ["bachelor without a year", { grade: "Bachelor" }],
+    ["a fifth bachelor year", { grade: "Bachelor - 5th year" }],
     ["a short password", { password: "short" }],
     ["the shared starting password", { password: "password@123" }],
     ["a bad phone", { phone: "abc" }],

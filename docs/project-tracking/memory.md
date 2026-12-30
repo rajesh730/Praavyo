@@ -63,3 +63,7 @@ Last updated: 2026-12-26, task `T-019`. This is the compact whole-project handof
 1. For the next request, name affected F/S/I IDs, write a brief, inspect relevant source/consumers, verify, and update affected status/evidence plus memory.
 2. Regenerate paths with `npm run docs:refresh` after additions/deletions/renames; `npm run check:tracking` is read-only and included in root `check`/CI. Semantic progress is updated by the task, not inferred by the generator.
 3. Keep unrelated gaps visible without implementing them incidentally. No additional feature priority or release operation is authorized by the baseline.
+
+- T-024: independent student signup and details support bachelor years 1–4 locally; signup availability remains governed by the existing switch. Browser and deployed acceptance remain unverified.
+
+- T-025: approved compact Khoj list and toolbar implemented locally for student and public feeds. Browser and deployed acceptance remain unverified.

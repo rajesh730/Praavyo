@@ -607,3 +607,17 @@ Status: implemented locally; browser acceptance pending. F-17. Outcome: on the s
 Implementation: feed cards truncate at 220 characters, visibly append an ellipsis and display Read more within the existing card link; short writing has no cue. Removed the line clamp that could visually hide the ellipsis. Other card variants and backend remain unchanged. Existing public feed excerpts are limited to 260 characters, making the shorter card limit necessary for detecting truncation.
 
 Validation: 25 focused writing-card/reader tests, targeted lint, structure and tracking passed. Authenticated browser/visual acceptance remains unverified; no deployed behavior or production data was checked. The isolated production build passed.
+
+## T-024 - Independent bachelor students - 2026-12-30
+
+In progress. Outcome: independent signup and details support bachelor years 1–4. Expected: independent grade rules, student fields, grade normalization, focused tests and tracking. Excludes institutional enrollment, access, historical records and signup launch switch. Shared consumers: admin filters, profiles and events. Checks: focused tests, lint, structure, tracking, isolated build and browser where available. Starting worktree: clean.
+
+Implemented: signup and editable details select Bachelor then a required year; full year label is validated and preserved by the student schema, and admin grade filters include the four years. School grade catalog, signup switch, access and existing records remain unchanged. Focused signup tests: 33 passed, including actual schema normalization; app lint, structure and tracking checks passed. Initial root-context Jest and ESLint attempts failed due to configuration and were rerun successfully in the app workspace. Browser/preview and bachelor event eligibility remain unverified; no deployment or production data changes.
+Isolated production build passed with disposable local MongoDB. Diff checked; no file paths added or removed.
+
+## T-025 - Compact Khoj word list - 2026-12-30
+
+In progress. Approved clean-list reference: one compact divided surface, words and meanings left, author details right, responsive on phones; compact student toolbar. Scope: KhojFeed and WordCard, shared by student and public Khoj. Preserve existing data, visibility, save/report/delete, loading and empty states, hero and other features. Checks: focused Khoj tests, lint, structure, tracking, isolated build, desktop and phone browser where feasible. Starting worktree includes T-024 changes and is preserved.
+
+Implemented the approved divided word list and compact student toolbar in KhojFeed and WordCard; public Khoj shares the list. Preserved existing initials, privacy, count and actions. Focused Khoj tests: 21 passed; app lint, structure and inventory checks passed. Browser visual and authenticated interaction checks not performed; desktop/phone and preview acceptance remain pending. No deployment or production data changes.
+Isolated production build passed using disposable local MongoDB. Task diff reviewed; existing T-024 edits preserved.

@@ -175,6 +175,8 @@ const StudentSchema = new mongoose.Schema(
       set: function(name) {
         if (!name) return name;
         const lower = name.toLowerCase().trim();
+        // Bachelor years are not school grades and must retain their labels.
+        if (/^bachelor - [1-4](st|nd|rd|th) year$/.test(lower)) return name.trim();
 
         // Pre-primary levels keep their names (same spellings as
         // packages/core/gradeLevels.js canonicalPrePrimary). Checked first so

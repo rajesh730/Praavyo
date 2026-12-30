@@ -52,3 +52,5 @@ Use the [change brief](change-template.md) to record the problem, actor/journey,
 Do not treat historical proposals as accepted scope. Confirm observed behavior in the relevant code and tests; record any difference between intended and implemented behavior before changing it.
 
 Business measures such as school adoption, pricing, retention, service targets, and launch dates remain unspecified in this baseline. Add them when the owner supplies a decision or measured data; do not invent targets to fill this document.
+
+Independent signup supports school levels through Grade 12 and bachelor years 1–4; bachelor year is required. Existing signup governance remains in force (T-024).

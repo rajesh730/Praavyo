@@ -61,3 +61,7 @@ All rows below are **source present** as indexed from the current tree and exist
 Task state is in [phases.md](phases.md), changes in [audit-log.md](audit-log.md), unresolved gaps in [risks-and-backlog.md](risks-and-backlog.md), and durable tradeoffs in [decisions.md](decisions.md). Hosting, costs, recovery, hosted CI, and comprehensive role/browser acceptance remain explicitly unverified. Existing restructure edits remain owner work; indexing them does not mark them committed, deployed, or fully reviewed.
 
 When a feature changes, add its task/evidence reference and remaining issue to this register; replace its baseline status with the strongest status actually demonstrated. Add new feature IDs without renumbering existing ones. A new inventory path does not automatically create or complete a product requirement.
+
+T-024 (F-01, F-04): independent signup and self-edit now accept bachelor years 1–4 locally; browser, event eligibility and deployed acceptance require recheck.
+
+T-025 (F-21, student Khoj): compact divided word list implemented locally for public and student readers; phone, desktop and deployed visual acceptance need recheck.

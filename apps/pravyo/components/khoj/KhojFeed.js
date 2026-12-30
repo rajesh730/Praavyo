@@ -72,21 +72,20 @@ export default function KhojFeed({ student = false, startMine = false, children 
       {error && <AlertBanner type="error" message={error} />}
       {!data.on && <AlertBanner type="info" message={data.started ? "The camp is closed now. Every saved word stays here." : "The camp has not started yet."} />}
       {me?.pausedUntil && data.on && <AlertBanner type="warning" message={`You can post again at ${me.pausedUntil}. Your saved words and points are safe.`} />}
-      {me && data.on && !me.pausedUntil && (writing
-        ? <WordForm onSaved={onSaved} />
-        : <button type="button" onClick={() => setWriting(true)} className="btn btn-primary w-full"><Plus aria-hidden /> Save a word</button>)}
       {children}
-      {me && (
-        <div role="tablist" aria-label="Words" className="tabs tabs-fill">
+      {me && <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="tablist" aria-label="Words" className="tabs">
           {[[false, "Everyone"], [true, "My words"]].map(([own, name]) => (
             <button key={name} type="button" role="tab" aria-selected={mine === own} onClick={() => { setSaved(false); setMine(own); }} className="tab">{name}</button>
           ))}
         </div>
-      )}
+        {data.on && !me.pausedUntil && !writing && <button type="button" onClick={() => setWriting(true)} className="btn btn-primary"><Plus aria-hidden /> Save a word</button>}
+      </div>}
+      {me && data.on && !me.pausedUntil && writing && <WordForm onSaved={onSaved} />}
       {me && mine && <KhojLevels me={me} />}
       {rows.length === 0
         ? <div className="card"><EmptyState icon={BookOpenText} title={mine ? "You have not saved a word yet" : "No words yet"} /></div>
-        : <ul className="m-0 list-none space-y-3 p-0">{rows.map((row, at) => <WordCard key={row.id} row={row} isNew={saved && at === 0} onReport={me && report} onDelete={me && remove} />)}</ul>}
+        : <ul className="card m-0 list-none divide-y divide-line p-0">{rows.map((row, at) => <WordCard key={row.id} row={row} isNew={saved && at === 0} onReport={me && report} onDelete={me && remove} />)}</ul>}
       {data.more && <button type="button" onClick={() => load(page + 1, mine)} className="btn btn-secondary w-full">Show more</button>}
     </div>
   );

@@ -73,3 +73,7 @@ Last updated: 2026-12-28. Read this page first. It says what each project is, wh
 ## How this page is kept
 
 At the end of each task: change the status and next step here, move finished work out of "Working on now", change the date at the top, and add a record to the [audit log](audit-log.md). A new project gets its own row before its first file is made. No passwords, phone numbers or email addresses belong here, because this repository is public.
+
+- T-024 independent bachelor signup: local implementation; browser and preview checks pending.
+
+- T-025 Khoj compact list: implemented locally; visual and preview checks pending.

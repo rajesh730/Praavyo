@@ -1,10 +1,11 @@
 import Input from "@/components/ui/Input";
-import { SELF_SIGNUP_GRADES } from "@pravyo/core/independentStudents";
+import { SELF_SIGNUP_GRADES, BACHELOR_YEARS } from "@pravyo/core/independentStudents";
 
 export const EMPTY_DETAILS = { firstName: "", middleName: "", lastName: "", grade: "", parentPhone: "", phone: "", schoolName: "" };
 
 /** Name and grade: the same fields at sign-up and in "My details". */
 export function NameAndGradeFields({ form, onChange, disabled }) {
+  const bachelor = form.grade === "Bachelor" || BACHELOR_YEARS.includes(form.grade);
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -16,11 +17,19 @@ export function NameAndGradeFields({ form, onChange, disabled }) {
       </div>
       <div>
         <label htmlFor="grade" className="label">Grade</label>
-        <select id="grade" name="grade" className="input" value={form.grade} onChange={onChange} required disabled={disabled}>
+        <select id="grade" name="grade" className="input" value={bachelor ? "Bachelor" : form.grade} onChange={onChange} required disabled={disabled}>
           <option value="">Choose your grade</option>
-          {SELF_SIGNUP_GRADES.map((grade) => <option key={grade} value={grade}>{grade}</option>)}
+          {SELF_SIGNUP_GRADES.filter((grade) => !BACHELOR_YEARS.includes(grade)).map((grade) => <option key={grade} value={grade}>{grade}</option>)}
+          <option value="Bachelor">Bachelor</option>
         </select>
       </div>
+      {bachelor && <div>
+        <label htmlFor="bachelor-year" className="label">Bachelor year</label>
+        <select id="bachelor-year" name="grade" className="input" value={BACHELOR_YEARS.includes(form.grade) ? form.grade : ""} onChange={onChange} required disabled={disabled}>
+          <option value="">Choose your year</option>
+          {BACHELOR_YEARS.map((year) => <option key={year} value={year}>{year.replace("Bachelor - ", "")}</option>)}
+        </select>
+      </div>}
     </>
   );
 }

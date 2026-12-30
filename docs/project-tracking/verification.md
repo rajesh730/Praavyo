@@ -50,3 +50,7 @@ T-022 (2026-12-29): reproduced recovery-code projection collision with synthetic
 
 
 T-023 (2026-12-29): 25 focused writing-card/reader tests, targeted lint, structure, tracking and isolated build passed. Authenticated desktop/mobile browser acceptance and deployment remain unverified. See [audit entry](audit-log.md#t-023---student-wall-writing-previews---2026-12-29).
+
+- T-024: prior independent-signup acceptance predates bachelor-year support and needs browser/preview recheck. Focused automated results are recorded in the audit log.
+
+- T-025: prior Khoj visual acceptance predates the compact list and needs desktop, phone and preview recheck; focused tests are recorded in the audit log.

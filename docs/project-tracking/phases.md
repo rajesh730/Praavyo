@@ -34,3 +34,7 @@ The project-wide [gaps/backlog](risks-and-backlog.md) keeps uncertainty and cand
 Give it a stable ID, requested user outcome, precise scope/exclusions, proposed owner role, dependencies, observable acceptance evidence, status, and next action. Link its [change brief](change-template.md). Estimate only after the relevant path is understood; record an estimate range and confidence if useful. There is no delivery estimate for unspecified work.
 
 Prioritize confirmed access/data failures and blocked user journeys before polish. Record unrelated findings with evidence and a next action; keep hypotheses labeled until checked. If a task is blocked, state the blocker and the smallest action that can resolve it.
+
+- T-024: bachelor signup implemented locally; verify the signup and details journeys in a browser and on preview before release.
+
+- T-025: Khoj compact list implemented locally; verify student and public layouts on desktop and phone.

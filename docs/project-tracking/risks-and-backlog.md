@@ -30,3 +30,7 @@ T-022: Verify recovery-email code delivery and confirmation on a deployed versio
 
 
 T-023: Verify ellipsis, Read more and opening the full writing on the student Wall at desktop and mobile widths with an approved synthetic account.
+
+- T-024: verify bachelor-year signup, editing, and event eligibility on preview; existing school-grade event filters may not include bachelor levels.
+
+- T-025: check Khoj compact rows, long content, menus and toolbar on phone and desktop in student and public journeys.

@@ -50,3 +50,5 @@ Filenames shown without a full prefix are relative to the schema folder named in
 5. **Persistence initialization:** app handler -> app DB wrapper -> shared cached connection and app initialization. Model registration side effects used by `.populate()` must survive import changes.
 
 For a data/access change, name the affected contract and IDs in the change brief, exercise allowed and denied cases, identify historical/published readers, and record any required migration separately. Routine verification uses disposable local data. Read [IEMIS](../architecture/iemis-identity.md), [academic years](../product/academic-year-and-portfolio.md), and [parent behavior](../product/parent-app.md) for domain intent; older path examples in those notes may need the current feature/inventory map.
+
+T-024: independent bachelor year is stored in the existing Student grade string as a full bachelor-year label. School enrollment and authorization are unchanged; event eligibility for bachelor levels requires separate acceptance verification.

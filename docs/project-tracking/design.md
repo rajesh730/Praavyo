@@ -65,3 +65,5 @@ A passing Node test does not establish visual correctness. Supplied design image
 Use feature IDs from [project status](project-status.md) and record evidence per affected surface: public discovery/profile/content, platform administration, school operation, teacher assignment/workspace, student creation/learning, guardian child context, organiser ownership, and assessment/print. Their paths and shared consumers are in [feature map](feature-map.md). These are separate role journeys even when they reuse the same shell/control.
 
 Register a lasting visual convention here and in the owning stylesheet/component documentation. Put current before/after evidence in the task's screenshot record, not in the supplied-reference list. Changing global tokens/layout requires checks outside the requested screen; it does not authorize redesigning those other features.
+
+T-025: Khoj word entries use a compact divided list with word and meaning before contributor details; the student toolbar pairs filters with the save action. On narrow screens contributor details wrap beneath content. Visual acceptance remains pending.

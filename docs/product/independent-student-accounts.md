@@ -7,7 +7,7 @@ Settings → "Let students join without a school").
 
 ## What we are building
 
-Any student up to Grade 12 can create a Praavyo account alone, without a
+Any student up to bachelor level can create a Praavyo account alone, without a
 school. They join events, earn certificates and build a portfolio. If their
 school later uses Praavyo, it connects to that same account.
 
@@ -20,7 +20,7 @@ students from one school give Praavyo a reason to approach that school.
 
 Decided by the owner:
 
-- Up to Grade 12 (2026-12-27; before that up to Grade 10).
+- Up to bachelor level; bachelor students choose their 1st, 2nd, 3rd, or 4th year (2026-12-30).
 - Sign-up collects first name, last name, email, grade and password. Phone and
   school name are optional.
 - No parent details or parent approval at sign-up. The owner confirmed on
@@ -54,7 +54,7 @@ Every other detail below is a proposal and can be changed.
 
 - New public page, `/student/register`, linked from student sign-in. It first
   asks: "Did your school already give you a login?" to avoid duplicates.
-- Grade is a list ending at Grade 12. School can be picked from Praavyo schools
+- Grade includes school levels through Grade 12 and bachelor with a required year (1st–4th). School can be picked from Praavyo schools
   or typed. Either way it shows as **Added by student**.
 - The student chooses their own password. The shared starting password is never
   used here.

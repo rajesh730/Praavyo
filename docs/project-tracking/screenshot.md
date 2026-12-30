@@ -57,3 +57,5 @@ All scenarios below are **unverified by the tracking baseline**. They are a chec
 | Guardian | Child selection, linked permissions, notices/messages, learning/transfer; F-06/F-08/F-13/F-14/F-27 |
 | Organiser | Owned-event management, opportunities/discovery; F-09/F-23 |
 | Shared/print/PWA | Other role using changed control, CAS full-screen shell, report/certificate print, offline/install; S-01/F-12/F-25-F-27 |
+
+T-025: approved clean-list concept supplied in conversation; no rendered desktop or phone capture obtained for the implementation. Visual acceptance remains pending.

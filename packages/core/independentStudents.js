@@ -7,8 +7,9 @@
 import { GRADE_CATALOG } from "./gradeLevels.js";
 import { bsParts } from "./nepaliDate.js";
 
-/** Every grade, Nursery to Grade 12 (owner, 2026-12-27). */
-export const SELF_SIGNUP_GRADES = GRADE_CATALOG;
+/** Independent students may also choose one of four bachelor years. */
+export const BACHELOR_YEARS = ["Bachelor - 1st year", "Bachelor - 2nd year", "Bachelor - 3rd year", "Bachelor - 4th year"];
+export const SELF_SIGNUP_GRADES = [...GRADE_CATALOG, ...BACHELOR_YEARS];
 
 /** The grade exactly as listed, or "" when it is not one a student may pick. */
 export function selfSignupGrade(value) {
