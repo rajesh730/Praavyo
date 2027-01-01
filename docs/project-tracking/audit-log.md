@@ -725,3 +725,15 @@ Status: verified locally. Owner: My CV was empty, must start filled with real da
 
 Checks: see verification.md.
 - Also fixed: a certificate said "School" when the student had no saved school history; it now shows the real name.
+
+## T-037 - Five CV designs - 2027-01-01
+
+Status: verified locally. Owner: did not like the plain CV; asked for research, five designs (Sajilo CV as reference) and then to apply them in the app.
+
+- Sidebar (first choice), Classic, Header, Journey and Showcase, each in navy, green, wine red or black. Changing the design never changes the words.
+- The screen shows the real A4 pages. Text is made a little larger or tighter to fit one page; a longer CV goes on, never cut through one thing.
+- Each skill shows what proves it. A tick marks results that can be checked through the code, only on a public profile.
+- The PDF was only a picture. It now also holds the words and links, so it can be searched and read by a computer (Latin letters; Nepali stays in the picture).
+- The site-wide transition rule made a changed design measure wrongly; it is off on the CV paper.
+
+Checks: see verification.md.

@@ -76,3 +76,5 @@ Each phase is tested, put live and checked before the next one.
 - My CV is made from the profile. The student changes the words, adds languages, interests and contact details, and chooses what to show. Examples are never in the PDF.
 - Phone and email are only on the CV, never on the profile.
 - A certificate card shows a small copy of the certificate, View and Download.
+
+- Five designs and four colours (T-037). Sidebar is the first one; Classic is for colleges and scholarships.

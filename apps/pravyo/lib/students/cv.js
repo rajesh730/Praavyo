@@ -1,3 +1,4 @@
+import { CV_COLOURS, CV_DESIGNS } from "@/lib/students/cvDesign";
 import { hidePhones } from "@/lib/writing/hidePhones";
 
 /**
@@ -8,6 +9,7 @@ import { hidePhones } from "@/lib/writing/hidePhones";
 const WON = ["WINNER", "RUNNER_UP", "THIRD_PLACE"];
 const LINES = { line: 160, about: 600, phone: 20, email: 120, address: 120 };
 const LISTS = { languages: 8, interests: 10 };
+const MAX_SKILLS = 9;
 const ITEM = /^(?:(?:entry|award|writing|recommendation):[a-f0-9]{24}|photo|skills)$/;
 export const CV_LANGUAGES = ["Nepali", "English", "Hindi", "Maithili", "Bhojpuri", "Tharu", "Tamang", "Newari", "Magar"];
 
@@ -36,6 +38,8 @@ export function cvForm(page, cv = {}) {
     languages: cv.languages || [],
     interests: cv.interests || [],
     hidden: cv.hidden || [],
+    design: cv.design || CV_DESIGNS[0].id,
+    colour: cv.colour || "",
   };
 }
 
@@ -58,6 +62,8 @@ export function cleanCv(body) {
     const list = Array.isArray(body[field]) ? body[field] : [];
     value[field] = [...new Set(list.map((word) => String(word ?? "").replace(/\s+/g, " ").trim().slice(0, 40)).filter(Boolean))].slice(0, max);
   }
+  value.design = CV_DESIGNS.some(({ id }) => id === body.design) ? body.design : "";
+  value.colour = CV_COLOURS.some(([id]) => id === body.colour) ? body.colour : "";
   value.hidden = [...new Set((Array.isArray(body.hidden) ? body.hidden : []).map(String).filter((key) => ITEM.test(key)))].slice(0, 300);
   return { value };
 }
@@ -69,11 +75,24 @@ export function cleanCv(body) {
 export const CV_EXAMPLES = {
   roles: { title: "Class monitor", by: "My school", text: "I help my teacher and look after the class." },
   projects: { title: "Water mill model", text: "Made from bamboo and paper for the science fair." },
-  awards: { title: "Spelling contest – 2nd place", by: "Community library" },
+  awards: { title: "Spelling contest – 2nd place", by: "Community library", kind: "AWARD" },
   skills: "Drawing, teamwork, speaking in front of people",
   languages: "Nepali, English",
   interests: "Chess, football, reading",
 };
+
+/** Each skill with one thing that proves it, a different one where there is one. */
+function skillsOf(skills) {
+  const rows = skills.slice(0, MAX_SKILLS).map(({ name, proof = [], teachers = [] }) => ({ name: hidePhones(name), from: proof, proof: teachers[0] ? `Confirmed by ${teachers[0]}` : "" }));
+  const used = new Set();
+  // Who has the fewest to choose from chooses first.
+  for (const row of [...rows].sort((a, b) => a.from.length - b.from.length)) {
+    if (!row.from.length) continue;
+    row.proof = row.from.find((title) => !used.has(title)) || row.from[0];
+    used.add(row.proof);
+  }
+  return rows.map(({ name, proof }) => ({ name, proof }));
+}
 
 /** The CV's parts, in order, without what the student left out. */
 export function cvParts(page, form) {
@@ -87,7 +106,7 @@ export function cvParts(page, form) {
     awards: rows(page.awards),
     activities: rows(page.activities),
     writings: rows(page.writings),
-    skills: shown("skills") ? page.skills.map(({ name }) => hidePhones(name)) : [],
+    skills: shown("skills") ? skillsOf(page.skills) : [],
     recommendations: page.recommendations.map((row) => ({ ...row, key: `recommendation:${row.id}` })).filter((row) => shown(row.key)),
   };
 }

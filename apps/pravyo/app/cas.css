@@ -51,7 +51,7 @@
 .cas-a4.pdf-capture { width: 210mm !important; min-height: 297mm !important; border: 0 !important; border-radius: 0 !important; padding: 10mm !important; }
 /* One downloaded page of a longer document (packages/cas/lib/client/a4Pages.js). */
 .a4-pages { position: fixed; left: -12000px; top: 0; }
-.a4-flow { width: 210mm; height: 297mm; overflow: hidden; background: #fff; padding: 14mm; color: var(--color-ink); container-type: inline-size; }
+.a4-flow { width: 210mm; height: 297mm; overflow: hidden; background: #fff; padding: 14mm; color: var(--color-ink); }
 .a4-flow > :first-child { margin-top: 0 !important; }
 /* On paper and in a PDF a certificate fills the page, so its corners are square. */
 html.pdf-root { font-size: 16px !important; transition: none !important; }

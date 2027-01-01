@@ -34,8 +34,10 @@ export function holdTextSizes(node) {
 /**
  * Build one PDF from `sheets` (one page each) and return it as a Blob.
  * `pixelRatio` is the sharpness: 2 is about 190 dots per inch, 3 is print quality.
+ * `readable` puts the words and links over the picture, unseen, so they can be
+ * searched, copied and read by a computer.
  */
-export async function buildPdf(sheets, { pixelRatio = 2 } = {}) {
+export async function buildPdf(sheets, { pixelRatio = 2, readable = false } = {}) {
   const nodes = [...sheets].filter(Boolean);
   if (!nodes.length) throw new Error('There is nothing to download.');
 
@@ -54,6 +56,7 @@ export async function buildPdf(sheets, { pixelRatio = 2 } = {}) {
       node.classList.add('pdf-capture');
       const width = node.offsetWidth;
       const height = node.offsetHeight;
+      const words = readable ? wordsOf(node) : null;
       const releaseTextSizes = holdTextSizes(node);
       const image = await toJpeg(node, {
         quality: 0.92,
@@ -76,11 +79,46 @@ export async function buildPdf(sheets, { pixelRatio = 2 } = {}) {
       const w = width * scale;
       const h = height * scale;
       pdf.addImage(image, 'JPEG', (A4.width - w) / 2, 0, w, h);
+      if (words) writeWords(pdf, words, scale, (A4.width - w) / 2);
     }
   } finally {
     root.classList.remove('pdf-root');
   }
   return pdf.output('blob');
+}
+
+/** Where every word and link of a sheet stands, in px from its corner. */
+function wordsOf(node) {
+  const corner = node.getBoundingClientRect();
+  const place = (box) => ({ x: box.left - corner.left, y: box.top - corner.top, width: box.width, height: box.height });
+  const words = [];
+  const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const text = walker.currentNode;
+    const size = parseFloat(window.getComputedStyle(text.parentElement).fontSize);
+    for (const match of text.textContent.matchAll(/\S+/g)) {
+      // The PDF's own letters are Latin; Nepali stays in the picture only.
+      if (!/^[\u0020-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026]+$/.test(match[0])) continue;
+      const range = document.createRange();
+      range.setStart(text, match.index);
+      range.setEnd(text, match.index + match[0].length);
+      const box = range.getBoundingClientRect();
+      if (box.width) words.push({ text: match[0], size, ...place(box) });
+    }
+  }
+  const links = [...node.querySelectorAll('a[href]')].map((link) => ({ url: link.href, ...place(link.getBoundingClientRect()) }));
+  return { words, links };
+}
+
+function writeWords(pdf, { words, links }, scale, left) {
+  pdf.setFont('helvetica', 'normal');
+  for (const word of words) {
+    pdf.setFontSize(word.size * scale * (72 / 25.4));
+    // As wide as the word in the picture, so words never run into each other.
+    const horizontalScale = (word.width * scale) / (pdf.getTextWidth(word.text) || 1);
+    pdf.text(`${word.text} `, left + word.x * scale, (word.y + word.height / 2 + word.size * 0.33) * scale, { renderingMode: 'invisible', horizontalScale });
+  }
+  for (const link of links) pdf.link(left + link.x * scale, link.y * scale, link.width * scale, link.height * scale, { url: link.url });
 }
 
 export function saveBlob(blob, fileName) {

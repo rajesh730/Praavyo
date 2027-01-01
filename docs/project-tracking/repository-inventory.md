@@ -11,8 +11,8 @@ This inventory reads directory/file names only. It does not load environment fil
 | Maintained area | File paths |
 | --- | ---: |
 | App API routes | 387 |
-| App components | 420 |
-| App helpers | 319 |
+| App components | 421 |
+| App helpers | 320 |
 | App layouts | 10 |
 | App models and compatibility exports | 53 |
 | App pages | 179 |
@@ -20,14 +20,14 @@ This inventory reads directory/file names only. It does not load environment fil
 | Application configuration and other maintained files | 16 |
 | CI configuration | 2 |
 | Curriculum and seed data | 30 |
-| Documentation and business references | 495 |
+| Documentation and business references | 503 |
 | Load testing | 7 |
 | Public assets | 114 |
 | Repository controls | 8 |
 | Scripts and operational tools | 38 |
 | Tests and test support | 332 |
 | Workspace implementations and assets | 214 |
-| **Total** | **2669** |
+| **Total** | **2679** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -429,7 +429,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App components
 
-<details><summary>Show 420 paths</summary>
+<details><summary>Show 421 paths</summary>
 
 - [apps/pravyo/components/admin/AccountManager.js](../../apps/pravyo/components/admin/AccountManager.js)
 - [apps/pravyo/components/admin/AddedTalentRow.js](../../apps/pravyo/components/admin/AddedTalentRow.js)
@@ -764,6 +764,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/components/student/CareerDirectionForm.js](../../apps/pravyo/components/student/CareerDirectionForm.js)
 - [apps/pravyo/components/student/CareerPreview.js](../../apps/pravyo/components/student/CareerPreview.js)
 - [apps/pravyo/components/student/ConnectSchoolCard.js](../../apps/pravyo/components/student/ConnectSchoolCard.js)
+- [apps/pravyo/components/student/Cv.module.css](../../apps/pravyo/components/student/Cv.module.css)
 - [apps/pravyo/components/student/CvSheet.js](../../apps/pravyo/components/student/CvSheet.js)
 - [apps/pravyo/components/student/FirstProfileCard.js](../../apps/pravyo/components/student/FirstProfileCard.js)
 - [apps/pravyo/components/student/MagazineArticleDetail.js](../../apps/pravyo/components/student/MagazineArticleDetail.js)
@@ -856,7 +857,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App helpers
 
-<details><summary>Show 319 paths</summary>
+<details><summary>Show 320 paths</summary>
 
 - [apps/pravyo/lib/academics/academicYear.js](../../apps/pravyo/lib/academics/academicYear.js)
 - [apps/pravyo/lib/academics/gradeRange.js](../../apps/pravyo/lib/academics/gradeRange.js)
@@ -1124,6 +1125,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/lib/shared/zipStore.js](../../apps/pravyo/lib/shared/zipStore.js)
 - [apps/pravyo/lib/students/career.js](../../apps/pravyo/lib/students/career.js)
 - [apps/pravyo/lib/students/cv.js](../../apps/pravyo/lib/students/cv.js)
+- [apps/pravyo/lib/students/cvDesign.js](../../apps/pravyo/lib/students/cvDesign.js)
 - [apps/pravyo/lib/students/independentStudents.js](../../apps/pravyo/lib/students/independentStudents.js)
 - [apps/pravyo/lib/students/mySchool.js](../../apps/pravyo/lib/students/mySchool.js)
 - [apps/pravyo/lib/students/photoLock.js](../../apps/pravyo/lib/students/photoLock.js)
@@ -1566,7 +1568,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Documentation and business references
 
-<details><summary>Show 495 paths</summary>
+<details><summary>Show 503 paths</summary>
 
 - [docs/README.md](../../docs/README.md)
 - [docs/architecture/iemis-identity.md](../../docs/architecture/iemis-identity.md)
@@ -1589,6 +1591,14 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [docs/design/references/school-directory.png](../../docs/design/references/school-directory.png)
 - [docs/design/references/school-public-profile.png](../../docs/design/references/school-public-profile.png)
 - [docs/design/references/student-voices-mobile.png](../../docs/design/references/student-voices-mobile.png)
+- [docs/design/student-cv/DEMO-CV.html](../../docs/design/student-cv/DEMO-CV.html)
+- [docs/design/student-cv/build.mjs](../../docs/design/student-cv/build.mjs)
+- [docs/design/student-cv/demo.src.html](../../docs/design/student-cv/demo.src.html)
+- [docs/design/student-cv/pdf/1-Classic.pdf](../../docs/design/student-cv/pdf/1-Classic.pdf)
+- [docs/design/student-cv/pdf/2-Sidebar.pdf](../../docs/design/student-cv/pdf/2-Sidebar.pdf)
+- [docs/design/student-cv/pdf/3-Header.pdf](../../docs/design/student-cv/pdf/3-Header.pdf)
+- [docs/design/student-cv/pdf/4-Journey.pdf](../../docs/design/student-cv/pdf/4-Journey.pdf)
+- [docs/design/student-cv/pdf/5-Showcase.pdf](../../docs/design/student-cv/pdf/5-Showcase.pdf)
 - [docs/design/student-experience/DEMO-KHOJ-RESEARCH.html](../../docs/design/student-experience/DEMO-KHOJ-RESEARCH.html)
 - [docs/design/student-experience/DEMO-LIKE-COMMENT-SHARE.html](../../docs/design/student-experience/DEMO-LIKE-COMMENT-SHARE.html)
 - [docs/design/student-experience/DEMO-MY-SCHOOL.html](../../docs/design/student-experience/DEMO-MY-SCHOOL.html)

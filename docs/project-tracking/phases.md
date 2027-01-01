@@ -53,3 +53,4 @@ Prioritize confirmed access/data failures and blocked user journeys before polis
 - T-033: phase 5 of the student side done before phase 4, on the owner's word. Next: phase 4, who can see a profile.
 - T-035: phases 4, 6, 7 and 8 of the student side done. Later: recommendations from organisers.
 - T-036: My CV and the new certificate cards.
+- T-037: five designs and four colours for My CV.

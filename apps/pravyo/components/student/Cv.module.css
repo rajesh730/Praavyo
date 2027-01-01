@@ -1,0 +1,123 @@
+/* My CV on A4. Sizes are px on purpose: the paper is 794 x 1123 on every
+   device and is scaled as a whole. --k, --gap and --row come from SIZES. */
+.page { --c: #0d3270; --soft: #e9eff9; --word: #1b2536; --quiet: #4d5a6e; --base: 14px; position: relative; box-sizing: border-box; display: flex; flex-direction: column; width: 794px; height: 1123px; overflow: hidden; background: #fff; color: var(--word); font-family: "Mukta", "Noto Sans Devanagari", sans-serif; font-size: calc(var(--base) * var(--k)); line-height: 1.5; text-align: left; overflow-wrap: anywhere; }
+.page[data-colour="green"] { --c: #14513f; --soft: #e6f1ec; }
+.page[data-colour="wine"] { --c: #6d1f3a; --soft: #f8ebef; }
+.page[data-colour="black"] { --c: #232a33; --soft: #eef0f2; }
+.page[data-measure] { height: auto; overflow: visible; }
+.page :where(h1, h2, p, ul, li) { margin: 0; padding: 0; border: 0; font-family: inherit; font-size: inherit; line-height: inherit; letter-spacing: normal; color: inherit; list-style: none; }
+.page h1 { color: var(--c); font-weight: 700; line-height: 1.08; }
+.page h2 { color: var(--c); font-weight: 700; line-height: 1.35; }
+
+/* Measured the moment it is drawn, so nothing may still be on its way. */
+.page, .page * { transition: none !important; animation: none !important; }
+
+/* one thing: title, who, when, words */
+.block { padding-top: var(--row); }
+.block[data-first] { padding-top: var(--gap); }
+.line { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.line b { font-weight: 600; color: #101a2b; }
+.by { color: var(--quiet); font-weight: 400; }
+.when { flex: none; color: var(--quiet); font-size: .92em; white-space: nowrap; }
+.text { white-space: pre-line; }
+.tick { display: inline; width: 1em; height: 1em; margin: 0 1px 0 5px; vertical-align: -.13em; color: var(--c); }
+.photo { display: block; flex: none; object-fit: cover; background: var(--soft); }
+.contact { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.about { padding-top: var(--gap); white-space: pre-line; }
+.code { display: flex; align-items: center; gap: 14px; font-size: 12.5px; line-height: 1.4; }
+.code img { display: block; flex: none; width: 64px; height: 64px; background: #fff; }
+.code .tick { margin-left: 1px; color: inherit; }
+.proof small { display: block; color: var(--quiet); font-size: .9em; line-height: 1.35; }
+.proof li + li { margin-top: 6px; }
+.proof b { font-weight: 600; }
+.page[data-dense] .proof small { display: none; }
+.foot { margin-top: auto; }
+.example { opacity: .58; }
+.tag { margin-left: 8px; border: 1px dashed currentColor; border-radius: 4px; padding: 0 6px; font-size: 11px; font-weight: 500; line-height: 1.5; white-space: nowrap; }
+.running { position: absolute; left: 56px; right: 56px; top: 26px; display: flex; justify-content: space-between; color: var(--quiet); font-size: 12.5px; }
+.later { padding-top: 64px; }
+
+/* Classic: one column, no picture, like a printed letter */
+.classic { --base: 16.5px; padding: 0 70px 40px; font-family: var(--cv-serif), "Mukta", serif; line-height: 1.42; }
+.classic .top { padding-top: 54px; text-align: center; }
+.classic h1 { font-size: 42px; font-weight: 500; }
+.classic .lead { margin-top: 4px; font-size: 1.14em; }
+.classic .contact { justify-content: center; margin-top: 4px; }
+.classic h2 { margin-bottom: 7px; border-bottom: 1px solid var(--c); padding-bottom: 2px; font-size: 1.16em; font-weight: 600; }
+.classic .code { font-size: 14px; }
+.classic .running { left: 70px; right: 70px; }
+
+/* Sidebar: picture, contact and skills on a coloured side */
+.sidebar { display: grid; grid-template-columns: 254px minmax(0, 1fr); }
+.sidebar .side { box-sizing: border-box; display: flex; flex-direction: column; padding: 42px 28px 36px; background: var(--c); color: #fff; }
+.page[data-measure] .side { align-self: start; }
+.sidebar .photo { width: 156px; height: 156px; margin: 0 auto; border: 4px solid #ffffff3d; border-radius: 50%; }
+.sidebar .side h2 { margin-bottom: 8px; border-bottom: 1px solid #ffffff4d; padding-bottom: 4px; color: #fff; font-size: 1.07em; font-weight: 600; }
+.sidebar .side .fact { padding-top: var(--gap); }
+.sidebar .side .fact:first-child { padding-top: 4px; }
+.sidebar .side small { color: #ffffffd9; }
+.sidebar .side .code { padding-top: var(--gap); }
+.sidebar .side .code img { border-radius: 4px; }
+.sidebar .main { min-width: 0; padding: 44px 44px 0 40px; }
+.sidebar .main.later { padding-top: 64px; }
+.sidebar h1 { font-size: 42px; }
+.sidebar .lead { margin-top: 6px; font-size: 1.24em; line-height: 1.35; }
+.sidebar .main h2 { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; font-size: 1.22em; }
+.sidebar .main h2::after { content: ""; flex: 1; height: 1px; background: #cdd6e4; }
+
+/* Header: the name on a band of colour, everything below in one column */
+.header { --base: 13.7px; padding-bottom: 40px; font-family: "Figtree", "Mukta", sans-serif; }
+.header .top { display: flex; align-items: center; gap: 30px; padding: 34px 52px; background: var(--c); color: #fff; }
+.header .photo { width: 126px; height: 126px; border-radius: 18px; }
+.header h1 { color: #fff; font-size: 41px; letter-spacing: -.01em; }
+.header .lead { margin-top: 5px; font-size: 17px; line-height: 1.35; }
+.header .contact { margin-top: 9px; font-size: 13.5px; }
+.header .flow, .header .foot { margin-right: 52px; margin-left: 52px; }
+.header .about { font-size: 1.07em; }
+.header h2 { margin: 0 -12px 8px; border-radius: 5px; background: var(--soft); padding: 4px 12px; font-size: 1.07em; }
+.header .proof ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 24px; }
+.header .proof li + li { margin-top: 0; }
+.header .pair { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 0 36px; }
+
+/* Journey: the student's path, year by year */
+.journey .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; padding: 46px 56px 0; }
+.journey h1 { font-size: 48px; }
+.journey .lead { margin-top: 7px; font-size: 1.26em; line-height: 1.35; }
+.journey .photo { width: 126px; height: 126px; border-radius: 50%; }
+.journey .about { padding-top: 12px; }
+.journey .flow { padding: var(--gap) 56px 24px; }
+.journey .flow.later { padding-top: 64px; }
+.journey .step { display: grid; grid-template-columns: 82px minmax(0, 1fr); }
+.journey .year { color: var(--c); font-size: 23px; font-weight: 700; line-height: 1.1; }
+.journey .stop { position: relative; border-left: 2px solid #c3cfdf; padding: 0 0 calc(var(--row) + 2px) 26px; }
+.journey .stop::before { content: ""; box-sizing: border-box; position: absolute; left: -8px; top: .28em; width: 14px; height: 14px; border: 3px solid var(--c); border-radius: 50%; background: #fff; }
+.journey .stop[data-prize]::before { border-color: #fcb017; background: #fcb017; }
+.journey .kind { flex: none; color: #8f5a00; font-size: .92em; font-weight: 600; }
+.journey .foot { display: grid; grid-template-columns: 1.5fr 1fr 1.15fr; gap: 28px; background: var(--soft); padding: 22px 56px 26px; }
+.journey .foot h2 { margin-bottom: 3px; font-size: 1.1em; }
+.journey .foot .fact + .fact { padding-top: 10px; }
+
+/* Showcase: the three best results first, in large letters */
+.showcase { --base: 13px; padding-bottom: 36px; font-family: "Plus Jakarta Sans", "Mukta", sans-serif; }
+.showcase .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 28px; background: var(--soft); padding: 42px 48px 34px; }
+.showcase .top[data-best] { padding-bottom: 76px; }
+.showcase h1 { font-size: 48px; font-weight: 800; line-height: 1.02; letter-spacing: -.03em; }
+.showcase .lead { margin-top: 12px; font-size: 17px; font-weight: 500; line-height: 1.4; }
+.showcase .contact { margin-top: 7px; color: var(--quiet); }
+.showcase .photo { width: 156px; height: 180px; border-radius: 12px; }
+.showcase .best { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin: -50px 48px 0; border-radius: 12px; background: var(--c); color: #fff; }
+.showcase .best > div { padding: 16px 20px 17px; }
+.showcase .best > div + div { border-left: 1px solid #ffffff33; }
+.showcase .best b { display: block; color: #ffc34d; font-size: 20px; font-weight: 700; line-height: 1.2; }
+.showcase .best div > span { display: block; margin-top: 4px; font-weight: 600; line-height: 1.35; }
+.showcase .best small { display: block; color: #ffffffdb; font-size: .92em; }
+.showcase .cols { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 40px; padding: 0 48px; }
+.showcase .cols.later { padding-top: 64px; }
+.showcase .cols .side { align-self: start; }
+.showcase h2 { margin-bottom: 7px; font-size: 1.3em; letter-spacing: -.01em; }
+.showcase .line b { font-weight: 700; }
+.showcase .about { font-size: 1.08em; line-height: 1.55; }
+.showcase .side .fact { padding-top: var(--gap); }
+.showcase .side .line { display: block; }
+.showcase .side .when { display: block; }
+.showcase .foot { margin: auto 48px 0; border-top: 1px solid #d3dbe7; padding-top: 14px; }

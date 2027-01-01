@@ -73,6 +73,8 @@ function awardsOf(certificates, entries, owner) {
       origin: row.issuer,
       placement: row.placement,
       images: [],
+      // For their CV: a visitor of the public profile sees this one too.
+      ...(owner ? { open: row.showsByItself || added.has(row.id) } : {}),
     }));
   const own = entries
     .filter((entry) => !entry.certificateInfo && AWARDS.includes(entry.kind))

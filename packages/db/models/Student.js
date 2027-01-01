@@ -306,6 +306,8 @@ const StudentSchema = new mongoose.Schema(
         languages: { type: [String], default: undefined },
         interests: { type: [String], default: undefined },
         hidden: { type: [String], default: undefined },
+        design: { type: String, maxlength: 20 },
+        colour: { type: String, maxlength: 20 },
       }, { _id: false }),
       default: undefined,
       select: false,

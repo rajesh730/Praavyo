@@ -79,4 +79,5 @@ T-025 (F-21, student Khoj): compact divided word list implemented locally for pu
 - T-033: the student's top bar, My School and the Wall's side cards, checked in a local browser.
 - T-035: who can see a profile, student search, attendance and absence notes, likes, comments and sharing, events by who runs them, and Report a mistake, checked in an isolated preview.
 - T-036: My CV (made from the profile, changed beside it, PDF) and the student's certificate cards, checked in an isolated preview.
+- T-037: My CV has five designs (Sidebar, Classic, Header, Journey, Showcase) on real A4 pages, and a PDF whose words a computer can read. Checked in an isolated preview.
 - T-034: the "registration is open" notice of the free training is ready in lib/freeTraining/announceTraining.js (not sent), and the page description follows the day.
