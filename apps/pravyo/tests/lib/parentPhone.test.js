@@ -72,7 +72,7 @@ describe("Results and Progress", () => {
 
   it("are tabs of the student's own menu, so the screen does not draw them again", () => {
     const html = draw(<StudentProgress />);
-    expect(html).toMatch(/^<section class="page"><h1 class="sr-only">/);
+    expect(html).toMatch(/^<section class="page"><h1[^>]*>My progress</);
     expect(html).not.toContain("tabs");
   });
 });

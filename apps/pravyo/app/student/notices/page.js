@@ -23,7 +23,7 @@ export default async function StudentNoticesPage() {
   return (
     <DashboardLayout>
       <div className="max-w-6xl mx-auto space-y-4">
-        <StudentNoticeBoard />
+        <StudentNoticeBoard inMySchool={!session.user.independent} />
       </div>
     </DashboardLayout>
   );

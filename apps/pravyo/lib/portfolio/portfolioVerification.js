@@ -85,11 +85,17 @@ export async function teacherCanVerifyAt(teacherId, schoolId) {
   return Boolean(membership && school);
 }
 
-/**
- * Tell a student their entry was verified or declined: their bell, and a push
- * to their devices. Best-effort: never throws.
- */
-export async function notifyStudentOfDecision(student, entry, { verified, byName }) {
+/** Tell a student their entry was verified or declined. */
+export const notifyStudentOfDecision = (student, entry, { verified, byName }) => tellStudent(student, {
+  title: verified ? "Portfolio entry verified" : "Portfolio entry not verified",
+  message: verified
+    ? `${byName} verified "${entry.title}" in your portfolio.`
+    : `${byName} could not verify "${entry.title}". Open your portfolio for details.`,
+  href: "/student/journey/portfolio",
+});
+
+/** One alert in a student's bell, and a push to their devices. Never throws. */
+export async function tellStudent(student, { title, message, href }) {
   try {
     if (!student?._id) return;
     const rows = await UserNotification.insertMany([{
@@ -98,11 +104,9 @@ export async function notifyStudentOfDecision(student, entry, { verified, byName
       // None for a student who joined without a school.
       school: student.school || null,
       category: "ACHIEVEMENT",
-      title: verified ? "Portfolio entry verified" : "Portfolio entry not verified",
-      message: verified
-        ? `${byName} verified "${entry.title}" in your portfolio.`
-        : `${byName} could not verify "${entry.title}". Open your portfolio for details.`,
-      href: "/student/journey/portfolio",
+      title,
+      message,
+      href,
     }]);
     await pushUserNotifications(rows);
   } catch (error) {

@@ -7,12 +7,14 @@ import FreeTrainingNotice from '@/components/freeTraining/FreeTrainingNotice';
 import InstallPopup from '@/components/pwa/InstallPopup';
 import DevicePushBanner from '@/components/notifications/DevicePushBanner';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import PravyoLogo from '@/components/brand/PravyoLogo';
 import IemisReminder from '@/components/school/IemisReminder';
 import AppTabBar from '@/components/navigation/AppTabBar';
 import ScreenTabs from '@/components/navigation/ScreenTabs';
+import StudentTopNav from '@/components/navigation/StudentTopNav';
 import InstallAppButton from '@pravyo/ui/installApp';
 import SchoolNotificationCenter from '@/components/school/SchoolNotificationCenter';
 import StudentNotificationCenter from '@/components/student/StudentNotificationCenter';
@@ -32,14 +34,14 @@ const NOTIFICATION_CENTERS = {
 };
 
 /**
- * The signed-in frame for every role: side menu on desktop; app bar, tabs and
- * the "More" page on phones. `isPending`: a school waiting for approval, which
+ * The signed-in frame for every role: side menu on desktop (a student has a
+ * row in the top bar instead); app bar, tabs and the "More" page on phones.
+ * `isPending`: a school waiting for approval, which
  * has no screens to open yet.
  */
-export default function DashboardLayout({ children, isPending = false, allowSidebarCollapse = false }) {
+export default function DashboardLayout({ children, isPending = false }) {
   const { data: session } = useSession();
   const [isNavOpen, setIsNavOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -86,6 +88,7 @@ export default function DashboardLayout({ children, isPending = false, allowSide
   const hasSchoolWork = !isPending && !isLifelong && !isIndependent && !session?.error;
   const hasAlerts = hasSchoolWork || (!isPending && isIndependent && !session?.error);
   const NotificationCenter = hasAlerts ? NOTIFICATION_CENTERS[role] : null;
+  const isStudent = role === 'STUDENT';
 
   const userName = session?.user?.name || session?.user?.email || 'Praavyo';
   const roleName = { SUPER_ADMIN: 'Praavyo admin', SCHOOL_ADMIN: 'School office', TEACHER: 'Teacher', STUDENT: 'Student', ORGANIZER: 'Organiser' }[role] || '';
@@ -101,7 +104,7 @@ export default function DashboardLayout({ children, isPending = false, allowSide
       {/* Schools registered before IEMIS became compulsory are asked for it. */}
       {role === 'SCHOOL_ADMIN' && !isPending && <IemisReminder />}
 
-      <div id="desktop-navigation" className={allowSidebarCollapse && sidebarCollapsed ? 'lg:hidden' : undefined}>
+      <div id="desktop-navigation" className={isStudent ? 'lg:hidden' : undefined}>
         <Sidebar
           role={role}
           isPending={isPending}
@@ -109,35 +112,27 @@ export default function DashboardLayout({ children, isPending = false, allowSide
           onNavigate={() => setIsNavOpen(false)}
         />
       </div>
-      {allowSidebarCollapse && (
-        <button
-          type="button"
-          onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
-          aria-label={sidebarCollapsed ? 'Open sidebar' : 'Collapse sidebar'}
-          aria-expanded={!sidebarCollapsed}
-          aria-controls="desktop-navigation"
-          title={sidebarCollapsed ? 'Open sidebar' : 'Collapse sidebar'}
-          className={`btn-icon fixed top-20 z-50 hidden border border-line bg-surface text-muted shadow-sm lg:inline-flex ${sidebarCollapsed ? 'left-3' : 'left-[calc(var(--sidebar-w)-1rem)]'}`}
-        >
-          {sidebarCollapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
-        </button>
-      )}
 
-      <div className={`app-main ${allowSidebarCollapse && sidebarCollapsed ? 'lg:!ml-0' : ''}`}>
+      <div className={`app-main ${isStudent ? 'has-topnav' : ''}`}>
         {/* On desktop only the roles with a notification bell keep this bar. */}
-        <header className={`app-topbar cas-print-hide ${NotificationCenter ? '' : 'lg:hidden'}`}>
+        <header className={`app-topbar cas-print-hide ${NotificationCenter || isStudent ? '' : 'lg:hidden'}`}>
+          {isStudent && <Link href={homeHref} className="bar-logo hidden lg:grid" aria-label="Praavyo, first screen"><PravyoLogo variant="icon" compact /></Link>}
           {onTabScreen || isPending ? (
             <span className="lg:hidden"><span className="bar-logo"><PravyoLogo variant="icon" compact /></span></span>
           ) : (
             <button type="button" onClick={goBack} className="bar-back" aria-label="Go back"><ArrowLeft aria-hidden="true" /></button>
           )}
-          <div className="min-w-0 flex-1">
+          <div className={`min-w-0 flex-1 ${isStudent ? 'lg:invisible' : ''}`}>
             <p className="bar-title">{userName}</p>
             {barSub && <p className="bar-sub">{barSub}</p>}
           </div>
           {/* The side menu has it on desktop. */}
           <span className="lg:hidden"><InstallAppButton /></span>
-          {NotificationCenter && <div className="bar-action"><NotificationCenter /></div>}
+          {isStudent ? (
+            <StudentTopNav links={navLinks} isActive={isActive} name={userName} indicatorsEnabled={hasAlerts}>
+              {NotificationCenter && <div className="bar-action"><NotificationCenter /><span aria-hidden="true">Alerts</span></div>}
+            </StudentTopNav>
+          ) : NotificationCenter && <div className="bar-action"><NotificationCenter /></div>}
         </header>
 
         <main className="min-h-dvh overflow-x-hidden">

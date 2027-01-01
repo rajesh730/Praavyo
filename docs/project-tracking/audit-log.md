@@ -669,3 +669,32 @@ Status: verified locally. Owner request: apply the agreed student design in phas
 
 Checks: see verification.md. The journey (give, approve, add, review, publish, read at another school, close, reopen, and the refusals) ran in the isolated preview; screens were seen at 390 and 1366 px.
 
+
+## T-032 - My Profile is a career page, and a visitor sees one page - 2027-01-01
+
+Status: verified locally. Owner request: "continue" with phase 3 of docs/product/student-side-plan.md.
+
+- One loader (`lib/portfolio/careerPage.js`) and one component (`components/career/CareerPage.js`) draw both the student's own page and `/students/[id]`, so they cannot differ. Only `owner: true` adds next steps, waiting items and edit buttons.
+- New optional fields in `Student.publicProfile`: dreams, lookingFor, after10, after12, best. The question follows the grade (enjoy, curious about, want to become).
+- A school's own event certificate, and a public Praavyo one, now show on a public profile by themselves. Performance and organisation-training certificates stay private unless the student adds them, and never link.
+- New `Recommendation`: a student asks a teacher of their own schools, the teacher writes or says no under Students > Verifications, and it shows only after the student says yes. The words are never edited.
+- Points and Khoj words left the visitor page. The page and its share picture no longer say "Verified".
+- One part that cannot be read no longer empties the page; the student is told which part.
+- When a school joins a student's own account to its record, recommendations move too, and the student's own words (headline, About me, direction, best work) are kept where the school's record has none. Before, they were lost.
+- No database change is needed: the new fields are optional. Who can see a profile is unchanged (phase 4).
+
+Checks: see verification.md.
+
+## T-033 - The student side looks like the demo: top bar, Wall with side cards, My School - 2027-01-01
+
+Status: verified locally. Owner: the app did not look like the demo for a signed-in student. Phase 5 of docs/product/student-side-plan.md, before phase 4.
+
+- Students only: no side menu on a laptop; the screens are a row in the navy top bar (`StudentTopNav`). Phone bar: Wall, Khoj, My School, My Profile, More; Events takes the place of My School for a student without a school. Every other role is unchanged.
+- New My School (`/student/my-school`): Today, Notices, Results, Events (`/student/school-events`). Today shows only what is new (30 days) or waiting, and says whose turn it is. No Attendance tab before phase 6.
+- Wall: "Write something" on top; on a laptop the student's card on the left, events to join and school news on the right (asked for only on a wide screen).
+- Magazine is a menu item of its own inside More. Progress opens from Results, for a student who has CAS results.
+- Found and fixed: the student's Events screen received only the 12 oldest events, so a school's newest ones were missing. Now up to 200.
+- Found and fixed: the "See all" button in the alerts box was drawn wrongly for every role.
+- No database change.
+
+Checks: see verification.md.

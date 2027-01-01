@@ -14,6 +14,7 @@ import RoundParticipant from "@/models/RoundParticipant";
 import RoundSubmission from "@/models/RoundSubmission";
 import UserNotification from "@/models/UserNotification";
 import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
+import Recommendation from "@pravyo/db/models/Recommendation";
 import StudentConnectCode from "@pravyo/db/models/StudentConnectCode";
 import StudentConnection from "@pravyo/db/models/StudentConnection";
 import { recordActivity } from "@pravyo/db/platformTracking";
@@ -145,7 +146,7 @@ const OFFICIAL_FIELDS = [
   "username", "school", "status", "claimedSchool", "gradeYearStart", "enrollments", "dateOfBirth", "gender", "address",
   "bloodGroup", "guardianRelationship", "parentName", "parentContactNumber", "parentEmail", "parentAlternativeContact",
 ];
-const ACCOUNT_FIELDS = ["email", "password", "recoveryEmail", "recoveryEmailVerifiedAt", "phone", "photoUrl", "photoRequest", "authVersion"];
+const ACCOUNT_FIELDS = ["email", "password", "recoveryEmail", "recoveryEmailVerifiedAt", "phone", "photoUrl", "photoRequest", "publicProfile", "authVersion"];
 const pick = (row, fields) => Object.fromEntries(fields.map((field) => [field, row[field] ?? null]));
 
 /** Case 1: not in the school's list. The same record joins it; nothing is copied. */
@@ -205,6 +206,19 @@ export async function connectAsNewStudent({ student, codeId, schoolId, schoolNam
   return { value: { studentId: idOf(student._id), iemisNumber: placement.iemisNumber } };
 }
 
+/**
+ * What the student wrote about themselves goes with them, where the school's
+ * record has nothing. Who can see it does not change: that stays as it is there.
+ */
+function wordsToKeep(own = {}, kept = {}) {
+  const empty = (value) => !value || !value.length;
+  return Object.fromEntries(
+    ["headline", "bio", "dreams", "lookingFor", "after10", "after12", "best"]
+      .filter((field) => empty(kept?.[field]) && !empty(own?.[field]))
+      .map((field) => [`publicProfile.${field}`, own[field]])
+  );
+}
+
 /** Case 2: the school already has a record. It stays, and the student's own things move into it. */
 export async function mergeIntoSchoolRecord({ student, codeId, schoolId, schoolName, keptId, actor }) {
   if (!mongoose.isValidObjectId(keptId)) throw new APIError("Choose the student from your list.", 400, "VALIDATION_ERROR");
@@ -247,6 +261,7 @@ export async function mergeIntoSchoolRecord({ student, codeId, schoolId, schoolN
             : {}),
           ...(!kept.phone && from.phone ? { phone: from.phone } : {}),
           ...(!kept.photoUrl && from.photoUrl ? { photoUrl: from.photoUrl } : {}),
+          ...wordsToKeep(from.publicProfile, kept.publicProfile),
           ...(!kept.photoRequest && from.photoRequest ? { photoRequest: from.photoRequest } : {}),
         },
         // Anyone signed in with the old school password is signed out.
@@ -300,6 +315,7 @@ async function moveRecords({ from, to, leftEvents, session }) {
   const notLeft = leftEvents.length ? { event: { $nin: leftEvents } } : {};
   const steps = [
     [PortfolioEntry, "student"],
+    [Recommendation, "student"],
     [SchoolMagazineArticle, "authorStudent"],
     // Every certificate moves, also from a shared event: both stay.
     [Achievement, "student"],

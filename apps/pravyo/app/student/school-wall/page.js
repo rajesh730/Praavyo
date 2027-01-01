@@ -5,7 +5,9 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import StudentDesk from "@/components/desk/StudentDesk";
 import KhojWallCard from "@/components/khoj/KhojWallCard";
 import SchoolWallFeed from "@/components/student/SchoolWallFeed";
+import { WallAround, WallMe, WriteSomething } from "@/components/student/WallSides";
 import { khojCard } from "@/lib/khoj/words";
+import { wallCard } from "@/lib/students/mySchool";
 
 export const metadata = {
   title: "School Wall",
@@ -23,12 +25,20 @@ export default async function StudentSchoolWallPage() {
     redirect("/");
   }
 
+  // A student who left school never comes here (proxy.js).
+  const [me, camp] = await Promise.all([wallCard(session).catch(() => null), khojCard().catch(() => null)]);
+
   return (
-    <DashboardLayout allowSidebarCollapse>
-      <div className="mx-auto max-w-2xl">
-        <StudentDesk className="mb-3" canWrite={!session.user.lifelong} />
-        {!session.user.lifelong && <KhojWallCard camp={await khojCard().catch(() => null)} student className="mb-3" />}
-        <SchoolWallFeed feedLayout surface={session.user.independent ? null : undefined} />
+    <DashboardLayout>
+      <div className="mx-auto grid max-w-2xl items-start gap-5 lg:max-w-none lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_18rem]">
+        <WallMe me={me} />
+        <div className="min-w-0 space-y-3">
+          <WriteSomething me={me} />
+          <StudentDesk canWrite />
+          <KhojWallCard camp={camp} student />
+          <SchoolWallFeed feedLayout surface={session.user.independent ? null : undefined} />
+        </div>
+        <WallAround hasSchool={!session.user.independent} />
       </div>
     </DashboardLayout>
   );

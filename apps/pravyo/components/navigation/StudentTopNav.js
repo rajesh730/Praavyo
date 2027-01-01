@@ -1,0 +1,50 @@
+"use client";
+
+import Link from "next/link";
+import { Ellipsis, LogOut } from "lucide-react";
+import PersonPhoto from "@/components/profile/PersonPhoto";
+import { signOutAndForgetDevice } from "@pravyo/ui/signOutDevice";
+import OptionsMenu from "@pravyo/ui/optionsMenu";
+import { PROFILE_PATH } from "@/lib/students/studentScreens";
+import useWorkIndicators from "@/lib/client/useWorkIndicators";
+import { getTopLinks, linkIndicator } from "./appNavigation";
+
+/** The student's menu on a laptop: a row in the top bar. Phones have AppTabBar. `children`: the bell. */
+export default function StudentTopNav({ links, isActive, name, indicatorsEnabled = true, children }) {
+  const { getIndicator } = useWorkIndicators({ enabled: indicatorsEnabled });
+  const { shown, more } = getTopLinks("STUDENT", links);
+  const me = links.find((link) => link.href === PROFILE_PATH);
+  const item = (active) => `topnav-item ${active ? "is-active" : ""}`;
+  const waiting = (link) => linkIndicator(link, getIndicator)?.count > 0;
+  return (
+    <nav className="topnav" aria-label="Main navigation">
+      {shown.map((link) => {
+        const active = isActive(link);
+        return (
+          <Link key={link.href} href={link.href} aria-current={active ? "page" : undefined} className={item(active)}>
+            <span className="topnav-icon"><link.icon aria-hidden="true" />{!active && waiting(link) && <span className="topnav-dot"><span className="sr-only">New</span></span>}</span>
+            {link.tab}
+          </Link>
+        );
+      })}
+      {children}
+      <OptionsMenu
+        label="More screens"
+        className={item(more.some(isActive))}
+        options={[
+          ...more.map((link) => ({ label: link.name, icon: link.icon, href: link.href })),
+          { label: "Log out", icon: LogOut, onSelect: () => signOutAndForgetDevice({ callbackUrl: "/login" }), danger: true },
+        ]}
+      >
+        <span className="topnav-icon"><Ellipsis aria-hidden="true" />{more.some(waiting) && <span className="topnav-dot"><span className="sr-only">New</span></span>}</span>
+        More
+      </OptionsMenu>
+      {me && (
+        <Link href={me.href} aria-current={isActive(me) ? "page" : undefined} className={item(isActive(me))}>
+          <span className="topnav-icon"><PersonPhoto name={name} size={24} /></span>
+          Me
+        </Link>
+      )}
+    </nav>
+  );
+}

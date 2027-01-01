@@ -43,7 +43,7 @@ export default function StudentProgress() {
   const { loading, error, data } = state;
   return (
     <section className={styles.page}>
-      <h1 className="sr-only">My progress</h1>
+      <h1 className="mb-3">My progress</h1>
       {loading ? (
         <div className="h-72 animate-pulse rounded-card bg-surface-2" />
       ) : error || !data ? (

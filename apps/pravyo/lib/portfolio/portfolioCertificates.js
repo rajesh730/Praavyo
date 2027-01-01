@@ -19,7 +19,7 @@ async function loadCertificates(filter) {
   const rows = await Achievement.find({ ...filter, ...getActiveCertificateFilter() })
     .select("student teacher school event program training title placement awardedAt certificateUrl certificateIssuedAt certificateRevokedAt certificateState")
     .populate("school", "schoolName name")
-    .populate("event", "title date eventScope eventType eventOwnershipType ownerType ownerId createdBy resultsPublished")
+    .populate("event", "title date eventScope eventType publicResultsEnabled eventOwnershipType ownerType ownerId createdBy resultsPublished")
     .populate("program", "title certificatesPublishedAt")
     .populate({ path: "training", select: "title status ownerType organizer", populate: { path: "organizer", select: ORGANIZER_FIELDS } })
     .sort({ awardedAt: -1 })
@@ -30,6 +30,8 @@ async function loadCertificates(filter) {
   return open.map((row) => describeCertificate(row, brands));
 }
 
+const issuerOf = (organisation, schoolName) => (organisation === "Praavyo" ? "PRAAVYO" : organisation === schoolName ? "SCHOOL" : "ORGANISER");
+
 function describeCertificate(row, brands) {
   const schoolName = row.school?.schoolName || row.school?.name || "";
   const url = row.certificateUrl;
@@ -39,24 +41,32 @@ function describeCertificate(row, brands) {
     date: row.awardedAt || row.event?.date || null,
     issuedAt: row.certificateIssuedAt || null,
     customKind: "",
+    placement: row.placement || "PARTICIPANT",
     url,
   };
   if (row.training) {
-    return { ...base, kind: "COURSE", title: row.training.title || row.title, organisation: trainingHost(row.training), publicUrl: isPublicTrainingCertificate(row) ? url : "" };
+    const open = isPublicTrainingCertificate(row);
+    const organisation = trainingHost(row.training);
+    return { ...base, kind: "COURSE", title: row.training.title || row.title, organisation, issuer: issuerOf(organisation, schoolName), publicUrl: open ? url : "", showsByItself: open };
   }
   if (row.program) {
     // Performance certificates open only for the student's own circle.
-    return { ...base, kind: "OTHER", customKind: "Performance", title: row.program.title || row.title, organisation: schoolName, publicUrl: "" };
+    return { ...base, kind: "OTHER", customKind: "Performance", title: row.program.title || row.title, organisation: schoolName, issuer: "SCHOOL", publicUrl: "", showsByItself: false };
   }
   const placement = row.placement || "PARTICIPANT";
-  const issuer = organizerBrandFor(row.event, brands)?.name || (resolveEventOwnership(row.event) === "SCHOOL_EVENT" ? schoolName : "Praavyo");
+  const ownEvent = resolveEventOwnership(row.event) === "SCHOOL_EVENT";
+  const organisation = organizerBrandFor(row.event, brands)?.name || (ownEvent ? schoolName : "Praavyo");
   return {
     ...base,
     kind: placement === "PARTICIPANT" ? "COMPETITION" : "AWARD",
     // The place is part of the title, so taking part never reads as winning.
     title: `${row.event.title || row.title} – ${formatPlacement(placement)}`,
-    organisation: issuer,
+    organisation,
+    issuer: ownEvent ? "SCHOOL" : issuerOf(organisation, schoolName),
     publicUrl: url,
+    // On a public profile without being added by hand (owner, 2027-01-01).
+    // Praavyo's and organisers' events also need their public results.
+    showsByItself: ownEvent || Boolean(row.event.publicResultsEnabled),
   };
 }
 

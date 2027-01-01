@@ -1,54 +1,47 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { Award, BookOpenText, ChevronRight, Feather, Globe2, LockKeyhole, Pencil, School, Share2, Sparkles, Target, Trophy } from "lucide-react";
+import { ChevronRight, Eye, FileUser, Globe2, LockKeyhole, Pencil, Plus, Share2, Star, Target } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
-import ProfileBoxes from "@/components/profile/ProfileBoxes";
-import ProfileHeader from "@/components/profile/ProfileHeader";
+import LoadingState from "@/components/ui/LoadingState";
+import CareerPage from "@/components/career/CareerPage";
 import PhotoLock from "@/components/student/PhotoLock";
-import { readJson } from "@/lib/client/readJson";
-import { STUDENT_KHOJ_PATH } from "@/lib/khoj/khoj";
-import { formatPlacement } from "@/lib/shared/displayFormat";
-import { PROFILE_PATH, PROFILE_SECTIONS } from "@/lib/students/studentScreens";
+import useAnswer from "@/lib/client/useAnswer";
+import { plural } from "@/lib/shared/plural";
+import { PROFILE_PATH } from "@/lib/students/studentScreens";
 import { showMessage } from "@pravyo/ui/dialogs";
 
-async function load(url) {
-  const response = await fetch(url, { cache: "no-store" });
-  const payload = await readJson(response);
-  if (!response.ok) throw new Error(payload.message || "Could not load your profile.");
-  return payload.data;
-}
+const Line = ({ href, icon: Icon, title, text, plain = false }) => {
+  const Tag = plain ? "a" : Link;
+  return (
+    <Tag href={href} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2">
+      <Icon aria-hidden size={20} className="shrink-0 text-body" />
+      <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{title}</span><span className="block text-sm text-muted">{text}</span></span>
+      <ChevronRight aria-hidden size={18} className="shrink-0 text-subtle" />
+    </Tag>
+  );
+};
 
-/** The student's own profile: who they are, then one small box per record. */
+/** My Profile: the student's career page, with what only they see around it. */
 export default function StudentProfileOverview() {
   const { data: session } = useSession();
-  const user = session?.user || {};
-  const [data, setData] = useState(null);
-  const [error, setError] = useState("");
+  const { answer, error } = useAnswer("/api/student/career");
+  // Each on its own: the page stays whole when one of them fails.
+  const photo = useAnswer("/api/student/photo").answer?.data.photo;
+  const points = useAnswer("/api/student/points").answer?.data;
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    let live = true;
-    Promise.all([
-      load("/api/student/history"),
-      load("/api/student/public-profile"),
-      load("/api/student/photo"),
-      load("/api/portfolio"),
-      load("/api/khoj?mine=1"),
-      load("/api/student/points"),
-    ])
-      .then(([history, profile, photo, portfolio, khoj, points]) => live && setData({ history, profile: profile.publicProfile, photo: photo.photo, entries: portfolio.entries, khoj, points }))
-      .catch((reason) => live && setError(reason.message));
-    return () => { live = false; };
-  }, []);
+  if (error) return <AlertBanner type="error" message={error} />;
+  if (!answer) return <LoadingState title="Loading your profile" />;
 
-  const { history, profile, photo, entries = [], khoj, points } = data || {};
-  const isPublic = profile?.visibility === "PUBLIC";
-
+  const { page, steps = [], visibility, publicPath } = answer.data;
+  const isPublic = visibility === "PUBLIC";
+  // The count is said there, so not twice.
+  const locked = photo && !photo.url && !photo.request ? photo.lock : null;
   const share = async () => {
-    const link = `${window.location.origin}${profile.publicPath}`;
+    const link = `${window.location.origin}${publicPath}`;
     try {
       await navigator.clipboard.writeText(link);
       setCopied(true);
@@ -58,61 +51,53 @@ export default function StudentProfileOverview() {
     }
   };
 
-  const school = history?.journey.find((entry) => entry.status === "CURRENT") || history?.journey[0];
-  const [win] = history?.achievements || [];
-  const [certificate] = history?.certificates || [];
-  const [piece] = history?.writings || [];
-  const boxes = [
-    ["schools", School, new Set(history?.journey.map((entry) => entry.school)).size, school && `${school.schoolName}, ${school.grade}`, "No school yet"],
-    ["achievements", Trophy, history?.achievements.length, win && `${formatPlacement(win.placement)}: ${win.eventTitle || win.title}`, "Your prizes come here"],
-    ["certificates", Award, history?.certificates.length, certificate && (certificate.eventTitle || certificate.title), "Your certificates come here"],
-    ["writing", Feather, history?.writings.length, piece?.title, "Your published writing comes here"],
-    ["portfolio", Sparkles, entries.length, entries[0]?.title, "Add a course, award or project"],
-    ["talent", Target, 0, null, "Let opportunities find you"],
-  ]
-    // Without a school: nothing that needs one, and no empty "My schools".
-    .filter(([id, , count]) => !user.independent || (id !== "talent" && (id !== "schools" || count > 0)));
-
   return (
     <div className="space-y-4">
-      {error && <AlertBanner type="error" message={error} />}
-      <ProfileHeader
-        name={history?.student.name || user.name || "Student"}
-        photoUrl={photo?.request?.status === "PENDING" ? photo.request.url : photo?.url}
-        subtitle={[history?.student.grade, user.schoolName].filter(Boolean).join("\u00a0· ")}
-        headline={profile?.headline}
-        badge={data && (
-          <span className={`badge inline-flex items-center gap-1 text-xs ${isPublic ? "badge-success" : "badge-neutral"}`}>
+      {page.missing?.length > 0 && <AlertBanner type="error" message={`Some parts could not be loaded: ${page.missing.join(", ")}. Nothing is lost. Try again in a moment.`} />}
+      <CareerPage
+        owner
+        page={page}
+        photoUrl={photo?.request?.status === "PENDING" ? photo.request.url : photo?.url || page.photoUrl}
+        badge={(
+          <span className="flex items-center gap-2">
+            <Link href={`${PROFILE_PATH}/manage`} className={`badge inline-flex items-center gap-1 text-xs ${isPublic ? "badge-success" : "badge-neutral"}`}>
             {isPublic ? <Globe2 aria-hidden size={12} /> : <LockKeyhole aria-hidden size={12} />} {isPublic ? "Public" : "Private"}
+          </Link>
+          {isPublic && <button type="button" onClick={share} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"><Share2 aria-hidden size={16} /> {copied ? "Link copied" : "Share"}</button>}
           </span>
         )}
         actions={(
           <>
-            {isPublic && <button type="button" onClick={share} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"><Share2 aria-hidden size={16} /> {copied ? "Link copied" : "Share"}</button>}
-            <Link href={`${PROFILE_PATH}/manage`} className="btn btn-primary btn-sm inline-flex items-center gap-1.5"><Pencil aria-hidden size={16} /> Manage profile</Link>
+            <Link href={`${PROFILE_PATH}/portfolio?add=1`} className="btn btn-primary btn-sm inline-flex items-center gap-1.5"><Plus aria-hidden size={16} /> Add</Link>
+            <Link href={`${PROFILE_PATH}/manage`} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"><Pencil aria-hidden size={16} /> Edit</Link>
+            <Link href={`${PROFILE_PATH}/preview`} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"><Eye aria-hidden size={16} /> Preview</Link>
           </>
         )}
+        steps={steps.length > 0 && (
+          <section aria-labelledby="next-steps" className="card p-4 sm:p-5">
+            <h2 id="next-steps">Your next steps</h2>
+            <p className="text-sm text-muted">Only you see this.</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {steps.map((step) => (
+                <div key={step.href} className="flex flex-col items-start justify-between gap-3 rounded-card border border-line p-3.5">
+                  <p className="text-ink">{step.text}</p>
+                  <Link href={`${PROFILE_PATH}/${step.href}`} className="btn btn-secondary btn-sm">{step.label}</Link>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+        aside={(
+          <div className="space-y-4">
+            <div className="card divide-y divide-line overflow-hidden">
+              <Line plain href="/portfolio/export" icon={FileUser} title="My CV" text="Made from this page" />
+              {points && <Line href={`${PROFILE_PATH}/points`} icon={Star} title={locked || !points.total ? "My points" : plural(points.total, "point")} text="How to earn more" />}
+              {!session?.user?.independent && <Line href={`${PROFILE_PATH}/talent`} icon={Target} title="Talent Discovery" text="Let opportunities find you" />}
+            </div>
+            {locked && <div className="card p-4"><PhotoLock lock={locked} /></div>}
+          </div>
+        )}
       />
-
-      {points && (
-        <Link href={`${PROFILE_PATH}/points`} className="card block space-y-3 p-4 transition-colors hover:border-brand-line hover:bg-surface-2">
-          <span className="flex items-center justify-between">
-            <span><strong className="text-3xl tabular-nums text-ink">{points.total}</strong> <span className="text-muted">{points.total === 1 ? "point" : "points"}</span></span>
-            <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand-strong">Earn more <ChevronRight aria-hidden size={16} /></span>
-          </span>
-          {photo?.lock && !photo.url && !photo.request && <PhotoLock lock={photo.lock} />}
-        </Link>
-      )}
-
-      {!error && (
-        <ProfileBoxes
-          loading={!data}
-          boxes={[
-            ...boxes.map(([id, icon, count, latest, empty]) => ({ href: `${PROFILE_PATH}/${id}`, icon, title: PROFILE_SECTIONS[id], count, text: latest || empty })),
-            ...(khoj?.me && (khoj.on || khoj.me.words > 0) ? [{ href: `${STUDENT_KHOJ_PATH}?tab=mine`, icon: BookOpenText, title: "My Khoj", count: khoj.me.words, text: [khoj.me.level, khoj.list[0]?.word].filter(Boolean).join(": ") || "Save an old word of Nepal" }] : []),
-          ]}
-        />
-      )}
     </div>
   );
 }

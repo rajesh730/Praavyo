@@ -20,6 +20,7 @@ jest.mock("next-auth/react", () => ({ useSession: () => ({ data: null }) }));
 jest.mock("next-auth", () => ({ getServerSession: jest.fn(async () => ({ user: { role: "STUDENT" } })) }));
 jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
 jest.mock("@/components/layout/DashboardLayout", () => ({ __esModule: true, default: ({ children }) => children }));
+jest.mock("@/lib/students/mySchool", () => ({ wallCard: jest.fn(async () => null) }));
 jest.mock("@/components/student/SchoolWallFeed", () => ({ __esModule: true, default: () => "the wall" }));
 jest.mock("@/lib/client/useAnswer", () => ({ __esModule: true, default: () => ({ answer: { data: { posts: [["p1", "Eight giants"], ["p2", "A flag"]].map(([id, title]) => ({ id, title, column: "Know Nepal", day: "2026-12-30", isToday: true, en: "Nepal has eight.", ne: "", task: { en: "", ne: "" }, answer: null })) } } }) }));
 
@@ -135,7 +136,7 @@ describe("what readers see", () => {
 describe("a signed-in student", () => {
   it("sees one card for each kind on the Wall, above the writing, with its newest post", async () => {
     const html = draw(await StudentSchoolWallPage());
-    expect(words(html)).toBe("Students reply A flag New the wall");
+    expect(words(html)).toBe("? Write something Students reply A flag New the wall");
     const posts = ["p1", "q1", "f1", "l1", "p2"].map((id) => post(id, `${TODAY}T07`));
     expect(words(draw(<DeskFeed posts={posts} student />))).toBe("Learn with video Title l1 New Motivation Title f1 New Students reply Title p2 New");
     expect(actions(draw(<DeskFeed posts={posts.slice(0, 2)} />))).toHaveLength(2);

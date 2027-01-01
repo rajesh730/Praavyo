@@ -78,3 +78,5 @@ Last updated: 2026-12-26, task `T-019`. This is the compact whole-project handof
 
 - T-030: student writing has three readers (Only me, My school, Everyone); up to Grade 10 the school reads the same piece first, with comments. Rules in lib/writing/readers.js and schoolReview.js.
 - T-031: Khoj has Old words and Research. Topics come from a school, class teacher, organisation (Praavyo approves), Praavyo or a student; research is ordinary writing with a topic.
+- T-032: My Profile and the visitor page are one component with one loader. School certificates show by themselves; Khoj and points are not on the visitor page. Recommendations come only from teachers the student asked.
+- T-033: a student has no side menu; the top bar (laptop), phone bar and More come from `NAV_LAYOUT.STUDENT` (`tabs`, `top`, `groups`). Notices, Results and school events are tabs of My School.

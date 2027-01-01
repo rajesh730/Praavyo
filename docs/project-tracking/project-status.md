@@ -75,3 +75,5 @@ T-025 (F-21, student Khoj): compact divided word list implemented locally for pu
 
 - T-030 (F-20/F-21): the school's review of one and the same piece, checked in a local browser.
 - T-031 (F-20/F-21): Khoj research topics, checked in a local browser; a real picture upload was not tried.
+- T-032: the career page and recommendations, checked in a local browser; real picture uploads were not tried.
+- T-033: the student's top bar, My School and the Wall's side cards, checked in a local browser.

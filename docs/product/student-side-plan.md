@@ -13,10 +13,10 @@ Approved by the owner on 2027-01-01 ("apply all those in our main project"). The
 | Phase | What is built | State |
 |---|---|---|
 | 1 | Codex's unfinished work: daily attendance for class teachers, IEMIS in the school list, school support | Built and checked 2027-01-01 |
-| 2 | Khoj research topics, and the school reading, sending back and publishing one and the same piece | Next |
-| 3 | My Profile as a career page, and the one page a visitor sees | Waiting |
-| 4 | Who can see a profile | Waiting |
-| 5 | My School with its tabs, and the new menu (Magazine inside More) | Waiting |
+| 2 | Khoj research topics, and the school reading, sending back and publishing one and the same piece | Live since 2027-01-01 |
+| 3 | My Profile as a career page, and the one page a visitor sees | Built and checked 2027-01-01. Later: recommendations from organisers, events chosen for the student's direction |
+| 4 | Who can see a profile | Next |
+| 5 | My School with its tabs, and the new menu (Magazine inside More) | Built before phase 4 and checked 2027-01-01 (owner: the app must look like the demo). Later: search in the top bar |
 | 6 | Attendance for students and parents, and the absence note | Waiting |
 | 7 | Like and share, then comments | Waiting |
 
@@ -53,6 +53,7 @@ Each phase is tested, put live and checked before the next one.
 ### My School, menu and attendance (phases 5 and 6)
 
 - Tabs: Today, Notices, Results, Attendance, Events. No empty tab for something that is not built.
+- Laptop: one navy top bar instead of the side menu, with Wall, Khoj, Learn, Events, My School, Alerts, More and Me. The Wall has the student's card on the left, and events and school news on the right.
 - Phone bar: Wall, Khoj, My School, My Profile, More. Without a school: Events instead of My School.
 - Absence note: the student writes it, a parent says yes, the class teacher accepts it, and the day shows **Leave**. A parent can send it alone.
 

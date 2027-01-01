@@ -147,24 +147,24 @@ export const LIFELONG_TEACHER_NAV_LINKS = TEACHER_NAV_LINKS.filter((link) =>
 );
 
 export const STUDENT_NAV_LINKS = [
-  {
-    name: "Wall & Magazine", href: "/student/school-wall", icon: FaSchool,
-    tabs: [["Wall", "/student/school-wall"], ["Magazine", "/student/magazine"]],
-  },
+  { name: "Wall", href: "/student/school-wall", icon: Newspaper },
   // Old words of Nepal, saved by students. In the tab bar since 2026-12-28 (owner), in Learn's place.
   { name: "Praavyo Khoj", href: "/student/khoj", icon: BookOpenText },
   // Praavyo Desk's lessons: short films that ask questions.
   { name: "Learn with video", href: "/student/learn", icon: Lightbulb },
-  {
-    name: "My Result", href: "/student/learning/cas", icon: FaClipboardCheck,
-    // Each result has its own address and keeps the tabs above it.
-    tabs: [["Results", "/student/learning/cas"], ["Progress", "/student/learning/progress"]], keepTabs: true,
-  },
   { name: "Events", href: "/student/events", icon: FaCalendarAlt },
-  { name: "Notices", href: "/student/notices", icon: FaBell },
+  {
+    // Everything the school does, in one place (owner, 2027-01-01).
+    name: "My School", href: "/student/my-school", icon: FaSchool,
+    // Each result has its own address and keeps the tabs above it. A third
+    // address in a tab is a page reached from it: progress, from the results.
+    tabs: [["Today", "/student/my-school"], ["Notices", "/student/notices"], ["Results", "/student/learning/cas", "/student/learning/progress"], ["Events", "/student/school-events"]],
+    keepTabs: true, also: ["/student/learning/progress"],
+  },
+  { name: "My Profile", href: "/student/journey", except: ["/student/journey/certificates"], icon: UserRound },
   { name: "My Writing", href: "/student/writing", icon: FaFeatherAlt },
   { name: "Certificates", href: "/student/journey/certificates", icon: FaCertificate },
-  { name: "My Profile", href: "/student/journey", except: ["/student/journey/certificates"], icon: UserRound },
+  { name: "Magazine", href: "/student/magazine", icon: FaBookOpen },
   { name: "Feedback", href: "/student/feedback", icon: FaCommentDots },
   // Personal info, My school, Security, Notifications.
   { name: "Settings", href: "/student/account", icon: FaCog },
@@ -190,20 +190,26 @@ export const ORGANIZER_NAV_LINKS = [
 // Lifelong mode: a student who left the school (graduated, or moved outside
 // Praavyo) keeps only their own records. Matches LIFELONG_STUDENT_AREAS in
 // proxy.js.
-export const LIFELONG_STUDENT_NAV_LINKS = STUDENT_NAV_LINKS
-  .filter((link) => ["/student/journey", "/student/journey/certificates", "/student/learning/cas", "/student/account"].includes(link.href))
-  .map((link) => ({ ...link, tabs: undefined }));
+export const LIFELONG_STUDENT_NAV_LINKS = [
+  STUDENT_NAV_LINKS.find((link) => link.href === "/student/journey"),
+  { name: "My Results", href: "/student/learning/cas", icon: FaClipboardCheck },
+  ...STUDENT_NAV_LINKS.filter((link) => ["/student/journey/certificates", "/student/account"].includes(link.href)),
+];
 
 // A student with no school connected yet: the same menu without the school's
 // own screens (owner, 2026-12-23: hidden, not locked). They appear once a
-// school connects.
-export const INDEPENDENT_STUDENT_NAV_LINKS = STUDENT_NAV_LINKS.filter((link) => isOpenWithoutSchool(link.href));
+// school connects. Notices, a tab of My School, stands by itself here.
+export const INDEPENDENT_STUDENT_NAV_LINKS = STUDENT_NAV_LINKS
+  .map((link) => (link.name === "My School" ? { name: "Notices", href: "/student/notices", icon: FaBell } : link))
+  .filter((link) => isOpenWithoutSchool(link.href));
 
 /**
  * How each role's links are laid out.
  *
  * `tabs`: the four daily screens in the phone tab bar, as [name, label];
- * everything is under "More" (and in the desktop side menu), in `groups`.
+ * everything is under "More" (and in the desktop side menu), in `groups`. A
+ * third name takes the place of a screen this person does not have.
+ * `top`: the row in the top bar, for the role with no side menu.
  * A link missing from `groups` still shows, under "Other".
  */
 const NAV_LAYOUT = {
@@ -233,10 +239,11 @@ const NAV_LAYOUT = {
     ],
   },
   STUDENT: {
-    tabs: [["Wall & Magazine", "Wall"], ["Praavyo Khoj", "Khoj"], ["My Writing", "Writing"], ["Notices"]],
+    tabs: [["Wall"], ["Praavyo Khoj", "Khoj"], ["My School", "", "Events"], ["My Profile"]],
+    top: [["Wall"], ["Praavyo Khoj", "Khoj"], ["Learn with video", "Learn"], ["Events"], ["My School"], ["My Results", "Results"]],
     groups: [
-      ["My work", ["Wall & Magazine", "Praavyo Khoj", "Learn with video", "My Result", "My Writing", "Certificates", "My Profile"]],
-      ["School", ["Notices", "Events"]],
+      ["Read and learn", ["Wall", "Praavyo Khoj", "Learn with video", "Magazine", "Events"]],
+      ["Me", ["My Profile", "My School", "My Results", "My Writing", "Certificates", "Notices"]],
       ["Help", ["Feedback", "Settings"]],
     ],
   },
@@ -249,12 +256,24 @@ const NAV_LAYOUT = {
   },
 };
 
+/** The links of these names, in this order, each with its short `tab` label. */
+function named(names = [], links) {
+  return names.flatMap(([name, tab, instead]) => {
+    const link = links.find((item) => item.name === name) || links.find((item) => item.name === instead);
+    return link ? [{ ...link, tab: link.name === name ? tab || name : instead }] : [];
+  });
+}
+
+/** The row in the top bar, and what stays behind its "More". My Profile has a place of its own, "Me". */
+export function getTopLinks(role, links = []) {
+  const shown = named(NAV_LAYOUT[role]?.top, links);
+  const placed = new Set([...shown.map((link) => link.href), "/student/journey"]);
+  return { shown, more: links.filter((link) => !placed.has(link.href)) };
+}
+
 /** The links for the phone tab bar, each with a short `tab` label. */
 export function getTabLinks(role, links = []) {
-  const wanted = (NAV_LAYOUT[role]?.tabs || [])
-    .map(([name, tab]) => ({ link: links.find((item) => item.name === name), tab: tab || name }))
-    .filter((item) => item.link)
-    .map((item) => ({ ...item.link, tab: item.tab }));
+  const wanted = named(NAV_LAYOUT[role]?.tabs, links);
   // Reduced menus (left the school, account not open yet) are short enough to
   // show whole.
   if (wanted.length < 3) return links.slice(0, 4);

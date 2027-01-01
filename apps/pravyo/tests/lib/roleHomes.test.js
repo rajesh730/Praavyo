@@ -97,7 +97,7 @@ describe("menus", () => {
   it("keeps the top bar still while the tabs of one item change, and offers a way back only deeper inside", () => {
     const own = (role, links, pathname, tab) => getTabLinks(role, links).some((link) => isOwnScreen(link, pathname, tab));
     const student = (pathname) => own("STUDENT", STUDENT_NAV_LINKS, pathname, null);
-    expect([student("/student/school-wall"), student("/student/magazine")]).toEqual([true, true]);
+    expect([student("/student/school-wall"), student("/student/notices")]).toEqual([true, true]);
     expect([student("/student/learning/cas/r1"), student("/student/events")]).toEqual([false, false]);
     const school = (tab, pathname = "/school/dashboard") => own("SCHOOL_ADMIN", SCHOOL_NAV_LINKS, pathname, tab);
     expect([school(null), school("students"), school("report"), school("register-student")]).toEqual([true, true, false, false]);
@@ -109,16 +109,16 @@ describe("menus", () => {
     expect(active(SCHOOL_NAV_LINKS, "/school/notices/n1/delivery", null)).toEqual(["Notices"]);
   });
 
-  it("keeps a student's progress, and each result, under Result", () => {
+  it("keeps a student's progress, and each result, under My School", () => {
     const open = (pathname) => [
       active(STUDENT_NAV_LINKS, pathname, null).join(),
       /aria-current="page"[^>]*>([^<]*)/.exec(renderToStaticMarkup(<ScreenTabs links={STUDENT_NAV_LINKS} pathname={pathname} />))?.[1],
     ];
-    expect(open("/student/learning/cas")).toEqual(["My Result", "Results"]);
-    expect(open("/student/learning/cas/r1")).toEqual(["My Result", "Results"]);
-    expect(open("/student/learning/progress")).toEqual(["My Result", "Progress"]);
+    expect(open("/student/learning/cas")).toEqual(["My School", "Results"]);
+    expect(open("/student/learning/cas/r1")).toEqual(["My School", "Results"]);
+    expect(open("/student/learning/progress")).toEqual(["My School", "Results"]);
     // One magazine is a page of its own, with the way back above it.
-    expect(open("/student/magazine/m1")).toEqual(["Wall & Magazine", undefined]);
+    expect(open("/student/magazine/m1")).toEqual(["Magazine", undefined]);
   });
 });
 

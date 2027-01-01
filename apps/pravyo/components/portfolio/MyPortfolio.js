@@ -23,6 +23,7 @@ const KIND_OPTIONS = Object.entries(PORTFOLIO_KIND_LABELS);
 // The four most common, as picture buttons; "Something else" shows the rest.
 const MAIN_KINDS = [["AWARD", Trophy], ["COURSE", BookOpen], ["PROJECT", Hammer], ["SKILL", Lightbulb]];
 const isMainKind = (kind) => MAIN_KINDS.some(([value]) => value === kind);
+const ROLE_FORM = ["e.g. Eco Club leader", "Where", ["startDate", "endDate", "link", "skills"]];
 /** [title example, organisation label, extra fields] asked for each kind. */
 const KIND_FORM = {
   AWARD: ["e.g. Best speaker", "Who gave it", ["startDate", "link"]],
@@ -30,6 +31,10 @@ const KIND_FORM = {
   COURSE: ["e.g. Python for beginners", "Who taught it", ["startDate", "endDate", "link"]],
   PROJECT: ["e.g. Water filter model", "", ["startDate", "endDate", "link", "videoUrl", "skills"]],
   SKILL: ["e.g. Public speaking", "", ["link"]],
+  LEADERSHIP: ROLE_FORM,
+  VOLUNTEERING: ["e.g. Library helper", ...ROLE_FORM.slice(1)],
+  INTERNSHIP: ["e.g. Design intern", ...ROLE_FORM.slice(1)],
+  JOB: ["e.g. Shop assistant", ...ROLE_FORM.slice(1)],
 };
 const OTHER_FORM = ["e.g. Library volunteer", "Where", ["startDate", "endDate", "link"]];
 const EXPERIENCE_FORM = ["e.g. Office assistant", "Where", ["startDate", "endDate", "link", "videoUrl", "skills"]];
@@ -92,13 +97,13 @@ export function TrustBadge({ entry }) {
  *
  * role: "STUDENT" | "TEACHER" — decides which ways of verifying are offered.
  */
-export default function MyPortfolio({ role = "STUDENT", withoutSchool = false }) {
+export default function MyPortfolio({ role = "STUDENT", withoutSchool = false, add = "" }) {
   const { calendar } = useCalendarPreference();
   const [entries, setEntries] = useState(null);
   const [sharing, setSharing] = useState({ profilePublic: false, publicPath: "" });
   const [error, setError] = useState("");
-  const [form, setForm] = useState(null); // null = closed; { id?, ...fields }
-  const [adding, setAdding] = useState(""); // "" | "choose" | "certificates"
+  const [form, setForm] = useState(Object.hasOwn(PORTFOLIO_KIND_LABELS, add) ? { ...EMPTY_FORM, kind: add } : null); // null = closed; { id?, ...fields }
+  const [adding, setAdding] = useState(add === "1" ? "choose" : ""); // "" | "choose" | "certificates"
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");

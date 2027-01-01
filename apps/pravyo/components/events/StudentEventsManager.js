@@ -80,7 +80,7 @@ export function StudentEventCard({ event, openingCertificate = false, onJoin, on
   );
 }
 
-export default function StudentEventsManager({ independent = false }) {
+export default function StudentEventsManager({ independent = false, ownSchool = false }) {
   const { getIndicator, markSurfaceSeen } = useWorkIndicators({ enabled: !independent });
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -102,7 +102,7 @@ export default function StudentEventsManager({ independent = false }) {
       if (!res.ok) {
         throw new Error(data.message || "Student events could not be loaded.");
       }
-      setEvents(Array.isArray(data.events) ? data.events : []);
+      setEvents((Array.isArray(data.events) ? data.events : []).filter((event) => !ownSchool || event.eventScope === "SCHOOL"));
       setRequirement(data.requirement || null);
     } catch (error) {
       setFeedback({
@@ -114,7 +114,7 @@ export default function StudentEventsManager({ independent = false }) {
     } finally {
       if (!silent) setLoading(false);
     }
-  }, []);
+  }, [ownSchool]);
 
   useEffect(() => {
     // Initial data load synchronizes this screen with the API.

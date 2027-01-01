@@ -8,12 +8,12 @@ import { HIDDEN_FROM_PUBLIC_STATUSES } from "@pravyo/db/studentStatus";
 import { getActiveCertificateFilter } from "@/lib/events/certificates";
 import "@/models/User";
 
-// A personalized share card for a verified student portfolio — the image people
+// A personalized share card for a student's career page — the image people
 // see when they post a profile link on WhatsApp / Facebook / X.
 export const runtime = "nodejs";
 // Like the page: a private profile closes at once.
 export const dynamic = "force-dynamic";
-export const alt = "Verified Student Portfolio on Praavyo";
+export const alt = "Student profile on Praavyo";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -59,7 +59,7 @@ export default async function Image({ params }) {
   const { id } = await params;
   const data = await getCardData(id).catch(() => null);
 
-  const name = data?.name || "Verified Student";
+  const name = data?.name || "Student";
   const school = data?.school || "Praavyo";
   const chips = [
     data?.achievements
@@ -71,7 +71,7 @@ export default async function Image({ params }) {
   ].filter(Boolean);
   const statLine = chips.length
     ? chips.join("     |     ")
-    : "Verified student records on Praavyo";
+    : "Student profile on Praavyo";
 
   return new ImageResponse(
     (
@@ -82,7 +82,7 @@ export default async function Image({ params }) {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: "#3a1fd1",
+          backgroundColor: "#052a5e",
           color: "#ffffff",
           padding: 72,
           fontFamily: "sans-serif",
@@ -96,19 +96,19 @@ export default async function Image({ params }) {
           }}
         >
           <div style={{ display: "flex", fontSize: 38, fontWeight: 800, letterSpacing: 3 }}>
-            PRAVYO
+            PRAAVYO
           </div>
           <div
             style={{
               display: "flex",
-              backgroundColor: "#5a48f0",
+              backgroundColor: "#0d4093",
               padding: "12px 26px",
               borderRadius: 999,
               fontSize: 26,
               fontWeight: 700,
             }}
           >
-            Verified Portfolio
+            Student profile
           </div>
         </div>
 
@@ -116,7 +116,7 @@ export default async function Image({ params }) {
           <div style={{ display: "flex", fontSize: 84, fontWeight: 800, lineHeight: 1.05 }}>
             {name}
           </div>
-          <div style={{ display: "flex", fontSize: 40, fontWeight: 600, marginTop: 14, color: "#d8d2ff" }}>
+          <div style={{ display: "flex", fontSize: 40, fontWeight: 600, marginTop: 14, color: "#bccfeb" }}>
             {school}
           </div>
         </div>
@@ -124,7 +124,7 @@ export default async function Image({ params }) {
         <div
           style={{
             display: "flex",
-            backgroundColor: "#5a48f0",
+            backgroundColor: "#0d4093",
             borderRadius: 20,
             padding: "26px 36px",
             fontSize: 32,

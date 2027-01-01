@@ -19,6 +19,7 @@ jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
 jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/models/Student", () => ({ __esModule: true, default: { findOne: jest.fn() } }));
 jest.mock("@/lib/client/useCalendarPreference", () => ({ __esModule: true, default: jest.fn(() => ({ calendar: "AD", setCalendar: () => {} })) }));
+jest.mock("@/lib/client/useAnswer", () => ({ __esModule: true, default: (address) => ({ answer: global.answers?.[address] && { data: global.answers[address] }, again() {} }) }));
 jest.mock("@/components/layout/DashboardLayout", () => ({ __esModule: true, default: ({ children }) => children }));
 
 import { renderToStaticMarkup } from "react-dom/server";
@@ -46,7 +47,7 @@ const signIn = (extra = {}) => {
   useSession.mockReturnValue({ data: session });
 };
 const settings = async (tab) => renderToStaticMarkup(await SettingsPage({ searchParams: Promise.resolve(tab ? { tab } : {}) }));
-const section = (name) => SectionPage({ params: Promise.resolve({ section: name }) });
+const section = (name) => SectionPage({ params: Promise.resolve({ section: name }), searchParams: Promise.resolve({}) });
 const draw = (element, data) => { global.sampleData = data; return renderToStaticMarkup(element); };
 
 const history = {
@@ -65,7 +66,7 @@ const history = {
 };
 const none = { ...history, years: [], journey: [], achievements: [], certificates: [], writings: [] };
 
-beforeEach(() => { global.sampleData = null; signIn(); });
+beforeEach(() => { global.sampleData = null; global.answers = {}; signIn(); });
 
 describe("Settings", () => {
   it("has a tab for each kind of setting", async () => {
@@ -101,22 +102,30 @@ describe("Settings", () => {
 });
 
 describe("My Profile", () => {
-  const profile = (extra) => ({ history, photo: null, entries: [], profile: { visibility: "PRIVATE", headline: "I love rivers" }, ...extra });
+  const page = (extra) => ({ id: "s1", name: "Sita Rai", grade: "Grade 8", school: { id: "a", name: "Green School" }, headline: "I love rivers", bio: "", dreamLabel: "I am curious about", dreams: ["Science"], lookingFor: "", plan: [], best: [], roles: [], education: [], awards: [], projects: [], skills: [], recommendations: [], writings: [], activities: [], missing: [], canBeBest: [], chosenBest: [], ...extra });
+  const profile = (extra, pageExtra) => {
+    global.answers = { "/api/student/career": { page: page(pageExtra), steps: [], visibility: "PRIVATE", publicPath: "/students/s1", ...extra }, "/api/student/photo": { photo: null }, "/api/student/points": { total: 1 } };
+    return renderToStaticMarkup(<StudentProfileOverview />);
+  };
 
-  it("shows a small box for each record, and each opens its page", () => {
-    const html = draw(<StudentProfileOverview />, profile());
-    for (const id of ["schools", "achievements", "certificates", "writing", "portfolio", "talent", "manage"]) expect(html).toContain(`href="/student/journey/${id}"`);
+  it("is one page with the student's own words, and ways to change it", () => {
+    const award = { key: "award:1", title: "Spelling Bee", by: "Green School", origin: "SCHOOL", url: "/certificates/c1", images: [] };
+    const html = profile({}, { awards: [award] });
+    for (const text of ["I love rivers", "I am curious about", "Science", "Spelling Bee", "Issued by school", "1 point<"]) expect(html).toContain(text);
+    for (const id of ["manage", "preview", "portfolio?add=1", "certificates", "points", "talent"]) expect(html).toContain(`href="/student/journey/${id}"`);
+    expect(html).not.toMatch(/Khoj|Share</);
+    expect(profile({ visibility: "PUBLIC" })).toContain("Share");
+  });
+
+  it("says which part could not be loaded, and keeps the rest", () => {
+    const html = profile({}, { missing: ["certificates"] });
+    expect(html).toContain("could not be loaded: certificates");
     expect(html).toContain("I love rivers");
-    expect(html).toContain("Spelling Bee");
-    expect(html).not.toContain("Share");
-    expect(draw(<StudentProfileOverview />, profile({ profile: { visibility: "PUBLIC", publicPath: "/students/s1" } }))).toContain("Share");
   });
 
   it("hides what needs a school until one is connected", async () => {
     signIn({ independent: true });
-    const html = draw(<StudentProfileOverview />, profile({ history: none }));
-    expect(html).not.toMatch(/Talent Discovery|My schools/);
-    expect(html).toContain("Portfolio");
+    expect(profile({}, { school: null })).not.toContain("Talent Discovery");
     await expect(section("talent")).rejects.toThrow("redirect /student/connect-school");
   });
 
@@ -129,7 +138,7 @@ describe("My Profile", () => {
     for (const text of ["Winner", "Training", "First Aid", 'href="/certificates/c2"', 'href="/certificates/c2?download=pdf"']) expect(certificates).toContain(text);
     expect(draw(<StudentRecords kind="certificates" />, none)).toContain("No certificates yet");
     expect(draw(<StudentRecords kind="writing" lifelong />, none)).not.toContain("Write something");
-    for (const name of ["schools", "achievements", "certificates", "writing", "portfolio", "talent", "manage"]) {
+    for (const name of ["schools", "achievements", "certificates", "writing", "portfolio", "talent", "direction", "best", "recommendations", "preview", "manage"]) {
       expect(renderToStaticMarkup(await section(name))).not.toBe("");
     }
     await expect(section("constructor")).rejects.toThrow("not found");
@@ -221,10 +230,11 @@ it("asks only what each kind of portfolio entry needs, and never hides what is f
   expect(portfolioFields({ kind: "SKILL", organisation: "Library" }).organisationLabel).toBe("Organisation");
 });
 
-it("keeps School Wall and Magazine under one menu item", () => {
-  const item = STUDENT_NAV_LINKS.find((link) => link.name === "Wall & Magazine");
-  expect(isNavLinkActive(item, "/student/magazine/issues/1", "")).toBe(true);
-  expect(isNavLinkActive(item, "/student/events", "")).toBe(false);
+it("keeps the Magazine in the menu, apart from the Wall", () => {
+  const lit = (path) => STUDENT_NAV_LINKS.filter((link) => isNavLinkActive(link, path, "")).map(({ name }) => name);
+  expect(lit("/student/magazine/issues/1")).toEqual(["Magazine"]);
+  expect(lit("/student/events/e1")).toEqual(["Events"]);
+  expect(lit("/student/school-events")).toEqual(["My School"]);
   expect(STUDENT_NAV_LINKS).toHaveLength(11);
   expect(groupNavLinks("STUDENT", STUDENT_NAV_LINKS).some((group) => group.title === "Other")).toBe(false);
 });

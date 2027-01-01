@@ -1,6 +1,9 @@
 'use client';
 import { readJson } from "@/lib/client/readJson";
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useSession } from 'next-auth/react';
+import { ChartColumn } from 'lucide-react';
 import { translate } from '@/lib/parents/parentI18n';
 import { useParentApp } from '@/components/parent/ParentAppContext';
 import DashboardLayout from '@/components/layout/DashboardLayout';
@@ -36,6 +39,13 @@ function usePublished(childId, reportId, enabled) {
   return state;
 }
 
+/** A student's progress this year, made from the CAS results. Closed after leaving school. */
+function ProgressLink() {
+  const lifelong = useSession().data?.user?.lifelong;
+  if (lifelong) return null;
+  return <p className="mb-3 flex justify-end"><Link href="/student/learning/progress" className="btn btn-secondary btn-sm"><ChartColumn aria-hidden="true" /> My progress</Link></p>;
+}
+
 // Students read English; a parent reads the language they chose.
 const english = (key, params) => translate('en', key, params);
 
@@ -51,6 +61,7 @@ function Results({ role, childId, reportId, t = english, calendar }) {
 
   return <section className={styles.page}>
     {role === 'parent' && <LearningSwitch />}
+    {role === 'student' && reports.some(({ kind }) => kind === 'CAS') && <ProgressLink />}
     <h1 className="sr-only">{t('progress.results')}</h1>
     {reports.length > 1 && <nav className={styles.years} aria-label={t('results.published')}>
       {reports.map(report => <a key={report._id} href={`/${role}/learning/cas/${report._id}`}

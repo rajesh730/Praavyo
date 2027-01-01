@@ -280,7 +280,7 @@ export default function NotificationBell({
                 <a
                   href={viewAllHref}
                   onClick={handleViewAll}
-                  className="btn btn-secondary block text-center transition-colors"
+                  className="btn btn-secondary w-full transition-colors"
                 >
                   {viewAllLabel}
                 </a>

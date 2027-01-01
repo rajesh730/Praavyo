@@ -5,9 +5,11 @@ import { BadgeCheck } from "lucide-react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import EmptyState from "@/components/shared/EmptyState";
 import VerificationRequest from "@/components/teacher/VerificationRequest";
+import RecommendationRequests from "@/components/teacher/RecommendationRequests";
 import AlertBanner from "@/components/ui/AlertBanner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import LoadingState from "@/components/ui/LoadingState";
+import useAnswer from "@/lib/client/useAnswer";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
 
 async function fetchRequests() {
@@ -23,6 +25,8 @@ async function fetchRequests() {
  */
 export default function TeacherVerificationsPage() {
   const { calendar } = useCalendarPreference();
+  const recommend = useAnswer("/api/teacher/recommendations");
+  const toWrite = recommend.answer?.data.requests || [];
   const [requests, setRequests] = useState(null);
   const [error, setError] = useState("");
   const [declining, setDeclining] = useState(null);
@@ -72,8 +76,11 @@ export default function TeacherVerificationsPage() {
 
         {!requests && !error && <LoadingState title="Loading requests" message="Checking what students asked you to verify." />}
 
-        {requests?.length === 0 && (
-          <div className="card"><EmptyState icon={BadgeCheck} title="Nothing to verify" description="When a student asks you, it appears here and in your bell." /></div>
+        {recommend.error && <div className="mb-4"><AlertBanner type="error" message={recommend.error} /></div>}
+        {toWrite.length > 0 && <RecommendationRequests requests={toWrite} onDone={(text) => { setDone(text); recommend.again(); }} />}
+
+        {requests?.length === 0 && recommend.answer && toWrite.length === 0 && (
+          <div className="card"><EmptyState icon={BadgeCheck} title="No requests" description="When a student asks you to confirm something or write about them, it appears here and in your bell." /></div>
         )}
 
         {requests?.length > 0 && (

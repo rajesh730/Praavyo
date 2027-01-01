@@ -18,7 +18,7 @@ export default async function StudentProfilePage({ searchParams }) {
 
   return (
     <DashboardLayout>
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-6xl">
         {session.user.lifelong && (
           <AlertBanner type="info" className="mb-4" message="Your school years here are complete. Add a recovery email in Settings → Security so you can always sign in." />
         )}

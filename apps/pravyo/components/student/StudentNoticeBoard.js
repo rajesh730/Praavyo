@@ -9,7 +9,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import useNotificationInbox from "@/lib/client/useNotificationInbox";
 
 /** Every notice of the student: the school's, their events' and Praavyo's. */
-export default function StudentNoticeBoard() {
+export default function StudentNoticeBoard({ inMySchool = false }) {
   const { loading, error, notifications } = useNotificationInbox({
     listUrl: "/api/student/notifications",
     readUrl: "/api/student/notifications/read",
@@ -23,7 +23,8 @@ export default function StudentNoticeBoard() {
 
   return (
     <div>
-      <PageHeader title="Notices" />
+      {/* A tab of My School already shows this name. */}
+      {inMySchool ? <h1 className="sr-only">Notices</h1> : <PageHeader title="Notices" />}
       {notifications.length === 0
         ? <EmptyState icon={Bell} title="No notices yet" description="New notices appear here." />
         : <NoticeFeed notices={notifications} ownPage="/student/notices" />}

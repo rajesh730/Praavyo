@@ -273,6 +273,14 @@ const StudentSchema = new mongoose.Schema(
       visibility: { type: String, enum: ["PRIVATE", "PUBLIC"], default: "PRIVATE" },
       headline: { type: String, trim: true, maxlength: 160, default: "" },
       bio: { type: String, trim: true, maxlength: STUDENT_BIO_MAX_LENGTH, default: "" },
+      // The career page (lib/students/career.js): what they enjoy or want to
+      // become, and what they plan after school.
+      dreams: { type: [{ type: String, trim: true, maxlength: 60 }], default: undefined },
+      lookingFor: { type: String, trim: true, maxlength: 160, default: undefined },
+      after10: { type: String, trim: true, maxlength: 120, default: undefined },
+      after12: { type: String, trim: true, maxlength: 120, default: undefined },
+      // Best work, as "entry:<id>", "writing:<id>" or "award:<id>".
+      best: { type: [String], default: undefined },
       updatedAt: { type: Date, default: null },
     },
     // Super Admin took them out of Star Students on the home page. Not set otherwise.

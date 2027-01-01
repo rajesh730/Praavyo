@@ -62,3 +62,5 @@ Daily attendance (F-30, T-026): school and class derive from the signed-in activ
 
 - T-030: comments on a piece of writing, and its earlier texts, are for its student, the school and the class teacher only (`select: false`, read with WITH_REVIEW).
 - T-031: a school's research topic is for its own students only. A student-started topic is seen only by who can read its first piece. Organisations and Praavyo see only research that is for everyone (`lib/khoj/topicDesk.js`, `addedFor`).
+- T-032: a recommendation is read by its student and teacher only, until the student shows it (`status: SHOWN`). Visitors get a career page only while the profile is public; phone numbers in the student's own words are hidden.
+- T-033: `/api/student/my-school` answers only a student who is at a school now, with that school's own notices, results, topics and the student's own writing.

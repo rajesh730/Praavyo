@@ -50,7 +50,9 @@ export async function GET(req) {
     const search = searchParams.get("search") || "";
     const sort = searchParams.get("sort") || "date";
     const page = parseInt(searchParams.get("page") || "1");
-    const limit = 12;
+    // The screen asks once and sorts by itself, so a full school year fits in
+    // one page: with 12, oldest first, the newest events never arrived.
+    const limit = 200;
     const skip = (page - 1) * limit;
 
     // Build search query

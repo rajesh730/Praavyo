@@ -49,3 +49,5 @@ Prioritize confirmed access/data failures and blocked user journeys before polis
 
 - T-030: phase 2 part 1 of the student side done. Next: Khoj research topics (part 2).
 - T-031: phase 2 of the student side done. Next: phase 3, My Profile and the visitor page.
+- T-032: phase 3 of the student side done. Next: phase 4, who can see a profile.
+- T-033: phase 5 of the student side done before phase 4, on the owner's word. Next: phase 4, who can see a profile.

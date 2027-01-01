@@ -20,5 +20,9 @@ export const PROFILE_SECTIONS = {
   writing: "Published writing",
   portfolio: "Portfolio",
   talent: "Talent Discovery",
+  direction: "My direction",
+  best: "My best work",
+  recommendations: "Recommendations",
+  preview: "What a visitor sees",
   manage: "Manage profile",
 };

@@ -8,7 +8,8 @@ import PageHeader from "@/components/ui/PageHeader";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 
-export default function StudentEventWorkspace({ independent = false }) {
+/** `ownSchool`: the Events tab of My School, with only what their school organises. */
+export default function StudentEventWorkspace({ independent = false, ownSchool = false }) {
   const { loadIndicators } = useWorkIndicators({ enabled: !independent });
   const markEventNotificationsRead = useCallback(async () => {
     // School notices: a student without a school has none.
@@ -61,13 +62,13 @@ export default function StudentEventWorkspace({ independent = false }) {
 
   return (
     <div className="space-y-4 text-ink">
-        <PageHeader title="Events" />
+        {ownSchool ? <h1 className="sr-only">School events</h1> : <PageHeader title="Events" />}
 
-        <MyTrainings />
+        {!ownSchool && <MyTrainings />}
 
         {!independent && <StudentPrograms />}
 
-        <StudentEventsManager independent={independent} />
+        <StudentEventsManager independent={independent} ownSchool={ownSchool} />
     </div>
   );
 }
