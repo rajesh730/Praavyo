@@ -78,3 +78,4 @@ T-026 daily attendance: six focused mocked service tests passed (access, roster,
 - T-042: rules and screens in `tests/lib/studentChat.test.js`; all web tests, ESLint, structure, tracking and the isolated build; the whole journey with invented students in the preview at 360 and 1366 px.
 - T-043: rules and screens in `tests/lib/studentFollow.test.js`; all web tests, ESLint, structure, tracking and the isolated build; the whole journey with invented students in the preview.
 - T-044: the list in `tests/lib/studentFollow.test.js`; all web tests, ESLint, structure, tracking, the isolated build and the preview.
+- T-045: the send list and the shared card in `tests/lib/studentChat.test.js`; all web tests, ESLint, structure, tracking, the isolated build and the preview.

@@ -87,4 +87,5 @@ T-025 (F-21, student Khoj): compact divided word list implemented locally for pu
 - T-042: students of a school write text messages to their class, in groups they make and one to one. No photos, voice or calls (owner).
 - T-043: following and messages for students without a school (owner). Not open to everyone: both must follow, and levels are kept apart.
 - T-044: students without a school see students to follow as a list with a Follow button (owner: like LinkedIn).
+- T-045: Share on student writing has "Send in Messages" (owner): class chat, groups and friends.
 - T-034: the "registration is open" notice of the free training is ready in lib/freeTraining/announceTraining.js (not sent), and the page description follows the day.

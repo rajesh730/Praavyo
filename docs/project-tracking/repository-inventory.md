@@ -11,7 +11,7 @@ This inventory reads directory/file names only. It does not load environment fil
 | Maintained area | File paths |
 | --- | ---: |
 | App API routes | 393 |
-| App components | 428 |
+| App components | 429 |
 | App helpers | 326 |
 | App layouts | 10 |
 | App models and compatibility exports | 57 |
@@ -20,14 +20,14 @@ This inventory reads directory/file names only. It does not load environment fil
 | Application configuration and other maintained files | 16 |
 | CI configuration | 2 |
 | Curriculum and seed data | 30 |
-| Documentation and business references | 537 |
+| Documentation and business references | 543 |
 | Load testing | 7 |
 | Public assets | 114 |
 | Repository controls | 8 |
 | Scripts and operational tools | 38 |
 | Tests and test support | 335 |
 | Workspace implementations and assets | 214 |
-| **Total** | **2740** |
+| **Total** | **2747** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -435,7 +435,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App components
 
-<details><summary>Show 428 paths</summary>
+<details><summary>Show 429 paths</summary>
 
 - [apps/pravyo/components/admin/AccountManager.js](../../apps/pravyo/components/admin/AccountManager.js)
 - [apps/pravyo/components/admin/AddedTalentRow.js](../../apps/pravyo/components/admin/AddedTalentRow.js)
@@ -505,6 +505,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/components/chat/MessagesDock.js](../../apps/pravyo/components/chat/MessagesDock.js)
 - [apps/pravyo/components/chat/NewGroup.js](../../apps/pravyo/components/chat/NewGroup.js)
 - [apps/pravyo/components/chat/SchoolChats.js](../../apps/pravyo/components/chat/SchoolChats.js)
+- [apps/pravyo/components/chat/SendInMessage.js](../../apps/pravyo/components/chat/SendInMessage.js)
 - [apps/pravyo/components/chat/StudentChats.js](../../apps/pravyo/components/chat/StudentChats.js)
 - [apps/pravyo/components/common/AppDate.js](../../apps/pravyo/components/common/AppDate.js)
 - [apps/pravyo/components/common/AppPeriod.js](../../apps/pravyo/components/common/AppPeriod.js)
@@ -1592,7 +1593,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Documentation and business references
 
-<details><summary>Show 537 paths</summary>
+<details><summary>Show 543 paths</summary>
 
 - [docs/README.md](../../docs/README.md)
 - [docs/architecture/iemis-identity.md](../../docs/architecture/iemis-identity.md)
@@ -2071,9 +2072,15 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [docs/design/student-messages/laptop-corner-closed.png](../../docs/design/student-messages/laptop-corner-closed.png)
 - [docs/design/student-messages/laptop-corner-list.png](../../docs/design/student-messages/laptop-corner-list.png)
 - [docs/design/student-messages/laptop-school.png](../../docs/design/student-messages/laptop-school.png)
+- [docs/design/student-messages/laptop-share-chat.png](../../docs/design/student-messages/laptop-share-chat.png)
+- [docs/design/student-messages/laptop-share.png](../../docs/design/student-messages/laptop-share.png)
 - [docs/design/student-messages/phone-group.png](../../docs/design/student-messages/phone-group.png)
 - [docs/design/student-messages/phone-list.png](../../docs/design/student-messages/phone-list.png)
 - [docs/design/student-messages/phone-new-group.png](../../docs/design/student-messages/phone-new-group.png)
+- [docs/design/student-messages/phone-share-1.png](../../docs/design/student-messages/phone-share-1.png)
+- [docs/design/student-messages/phone-share-2.png](../../docs/design/student-messages/phone-share-2.png)
+- [docs/design/student-messages/phone-share-3.png](../../docs/design/student-messages/phone-share-3.png)
+- [docs/design/student-messages/phone-share-4.png](../../docs/design/student-messages/phone-share-4.png)
 - [docs/discussions/README.md](../../docs/discussions/README.md)
 - [docs/discussions/development-history/application-history.md](../../docs/discussions/development-history/application-history.md)
 - [docs/discussions/development-history/assessment-history.md](../../docs/discussions/development-history/assessment-history.md)

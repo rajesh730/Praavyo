@@ -807,3 +807,13 @@ Status: verified locally. Owner: it should be in a list, like on LinkedIn.
 - A student with a closed profile is asked to open it first.
 
 Checks: see verification.md.
+
+## T-045 - Share writing in Messages - 2027-01-01
+
+Status: verified locally. Owner: students can share in Messages as well.
+
+- Share on a piece of writing has "Send in Messages": one Send button for each chat and friend.
+- The chat shows a card with the title and the writer. It opens the writing inside Praavyo.
+- Only writing that others may read. Still no pictures, files or outside links.
+
+Checks: see verification.md.

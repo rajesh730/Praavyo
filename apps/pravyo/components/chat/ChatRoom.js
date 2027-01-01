@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Ban, Flag, LogOut, Pencil, Send, Trash2, UserPlus, Users, X } from "lucide-react";
+import { ArrowLeft, Ban, Feather, Flag, LogOut, Pencil, Send, Trash2, UserPlus, Users, X } from "lucide-react";
 import OptionsMenu from "@pravyo/ui/optionsMenu";
 import { askConfirm, showMessage } from "@pravyo/ui/dialogs";
 import AppDate from "@/components/common/AppDate";
@@ -29,11 +29,25 @@ function Bubble({ message, named, alone, onReport, onTakeBack }) {
     <li className={`flex items-center gap-1 ${mine ? "flex-row-reverse" : ""}`}>
       <div className={`max-w-[78%] rounded-card px-3.5 py-2 ${mine ? "rounded-br-control bg-brand text-white" : "rounded-bl-control border border-line bg-surface text-ink"}`}>
         {named && !mine && <p className="text-xs font-semibold text-brand-strong">{message.name}</p>}
-        <p className="[overflow-wrap:anywhere]">{message.text}</p>
+        {message.writing ? <SharedWriting writing={message.writing} /> : <p className="[overflow-wrap:anywhere]">{message.text}</p>}
         <p className={`text-right text-2xs ${mine ? "text-white" : "text-muted"}`}>{formatParentTime(message.createdAt)}</p>
       </div>
       {options.some(Boolean) && <OptionsMenu label="Message options" options={options} className="btn-icon btn-ghost btn-sm text-muted" />}
     </li>
+  );
+}
+
+/** Writing that someone shared. It opens on the school's Wall screen; the chat stays. */
+function SharedWriting({ writing }) {
+  if (!writing.id) return <p className="text-sm">This writing is not here any more.</p>;
+  return (
+    <Link href={`/student/school-wall/${writing.id}`} className="my-1 flex items-center gap-3 rounded-control border border-line bg-surface px-3 py-2.5 text-ink hover:bg-surface-2">
+      <Feather aria-hidden size={20} className="shrink-0 text-brand" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold [overflow-wrap:anywhere]">{writing.title}</span>
+        <span className="block text-sm text-muted">By {writing.writer}</span>
+      </span>
+    </Link>
   );
 }
 

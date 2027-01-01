@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Link2, MessageCircle, Newspaper } from "lucide-react";
+import { useSession } from "next-auth/react";
+import { Link2, MessageCircle, MessagesSquare, Newspaper } from "lucide-react";
+import SendInMessage from "@/components/chat/SendInMessage";
 import Modal from "@/components/shared/Modal";
 import { sendJson } from "@/lib/client/sendJson";
 
@@ -22,6 +24,8 @@ function Choice({ icon: Icon, title, about, ...button }) {
 
 /** Where to share a piece of writing. `onWall`: this student can put it on their school's Wall; `shared`: already there. */
 export default function ShareSheet({ id, title, writerName, everyone, onWall = false, shared = false, onClose, onShared }) {
+  const { data: session } = useSession();
+  const [sending, setSending] = useState(false);
   const [said, setSaid] = useState("");
   const [busy, setBusy] = useState(false);
   const [isShared, setIsShared] = useState(shared);
@@ -57,9 +61,11 @@ export default function ShareSheet({ id, title, writerName, everyone, onWall = f
     }
   };
 
+  if (sending) return <SendInMessage writing={id} title={title} onBack={() => setSending(false)} onClose={onClose} />;
   return (
     <Modal title="Share this writing" size="sm" onClose={onClose}>
       <div className="space-y-2">
+        {session?.user?.role === "STUDENT" && session.user.messages && <Choice icon={MessagesSquare} title="Send in Messages" about="To your friends on Praavyo" onClick={() => setSending(true)} />}
         {onWall && <Choice icon={Newspaper} title={isShared ? "Take my share off the Wall" : "Share on the Wall"} about={isShared ? "" : `With ${writerName}'s name on it`} disabled={busy} onClick={wall} />}
         <Choice icon={MessageCircle} title="Send by WhatsApp or Viber" about="To your family or friends" onClick={send} />
         <Choice icon={Link2} title="Copy link" onClick={copy} />

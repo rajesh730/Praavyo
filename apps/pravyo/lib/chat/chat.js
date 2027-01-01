@@ -10,6 +10,7 @@ import { nepalHour } from "@/lib/shared/nepalTime";
 import { notifyAdminsOfReportedMessage } from "@/lib/notifications/adminNotifications";
 import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
 import { REPORT_REASONS, checkOwnWords } from "@/lib/writing/kindWords";
+import { sharedWritings } from "@/lib/writing/readable";
 import Chat from "@/models/Chat";
 import ChatMessage from "@/models/ChatMessage";
 import ChatRule from "@/models/ChatRule";
@@ -129,6 +130,8 @@ export async function openChat(session, id, { take = PAGE } = {}) {
     ChatMessage.find({ chat: chat._id, status: "SHOWN", sender: { $in: people } }).sort({ createdAt: -1 }).limit(most + 1).lean(),
     Chat.updateOne({ _id: chat._id }, { $set: { [`reads.${text(me)}`]: now } }, { timestamps: false }),
   ]);
+  // Praavyo's house is no school: without one, a student reads what is public.
+  const shared = await sharedWritings({ school: me.alone ? null : me.school }, rows.filter(({ writing }) => writing).map(({ writing }) => writing));
   return {
     ...rowOf(chat, context),
     alone: Boolean(me.alone),
@@ -141,6 +144,7 @@ export async function openChat(session, id, { take = PAGE } = {}) {
     messages: rows.slice(0, most).reverse().map((row) => ({
       id: text(row),
       text: row.text,
+      ...(row.writing && { writing: shared.get(text(row.writing)) || { id: "" } }),
       createdAt: row.createdAt,
       mine: text(row.sender) === text(me),
       name: mates.get(text(row.sender)) || "",
@@ -181,17 +185,35 @@ const wordsOr = (input, options) => {
   return value;
 };
 
-async function send(context, body) {
-  const { chat, me, mates } = context;
+function mustWrite(context) {
   const reason = stopped(context);
   if (reason) throw new APIError(reason === "PAUSED" ? "Your messages are stopped for now." : "You cannot write here now.", 403, reason);
+}
+
+async function send(context, body) {
+  const { me } = context;
+  mustWrite(context);
   const words = wordsOr(body.text, { most: MOST_LETTERS, least: 1 });
   if (me.alone && namesOtherApp(words)) throw new APIError("Stay on Praavyo. Names of other chat apps are not allowed here.", 400, "VALIDATION_ERROR");
+  await put(context, { text: words });
+}
+
+/** A piece of writing that everyone in the chat may read. */
+async function share(context, { writing }) {
+  mustWrite(context);
+  const { me } = context;
+  const found = isId(writing) && (await sharedWritings({ school: me.alone ? null : me.school }, [writing])).get(String(writing));
+  if (!found) throw new APIError("This writing cannot be shared.", 404, "NOT_FOUND");
+  await put(context, { text: "Shared a piece of writing", writing });
+}
+
+async function put(context, content) {
+  const { chat, me, mates } = context;
   const lately = await ChatMessage.countDocuments({ sender: me._id, createdAt: { $gt: new Date(Date.now() - 60000) } });
   if (lately >= MOST_A_MINUTE) throw new APIError("You are writing very fast. Wait a minute.", 429, "TOO_FAST");
-  const row = await ChatMessage.create({ chat: chat._id, school: chat.school, sender: me._id, text: words });
+  const row = await ChatMessage.create({ chat: chat._id, school: chat.school, sender: me._id, ...content });
   await Chat.updateOne({ _id: chat._id }, {
-    $set: { last: { message: row._id, sender: me._id, text: words, at: row.createdAt }, [`reads.${text(me)}`]: row.createdAt },
+    $set: { last: { message: row._id, sender: me._id, text: content.text, at: row.createdAt }, [`reads.${text(me)}`]: row.createdAt },
     // Whoever is not in the class any more is out of the group too.
     ...(chat.kind === "GROUP" && { $pull: { members: { $nin: [me._id, ...[...mates.keys()].map((one) => new mongoose.Types.ObjectId(one))] } } }),
   });
@@ -277,6 +299,7 @@ async function block({ chat, me }, on) {
 
 const ACTIONS = {
   SEND: send,
+  SHARE: share,
   REPORT: report,
   TAKE_BACK: takeBack,
   ADD: addPeople,

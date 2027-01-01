@@ -3,6 +3,7 @@ import { publishRealtimeEvent } from "@/lib/infrastructure/realtimeBus";
 import Chat from "@/models/Chat";
 import ChatMessage from "@/models/ChatMessage";
 import ChatRule from "@/models/ChatRule";
+import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import Student from "@/models/Student";
 import { PAUSE_DAYS, chatChannel } from "./chatRules";
 import { PRAAVYO_HOUSE } from "./followRules";
@@ -19,13 +20,14 @@ export async function schoolChats(school) {
     ChatRule.findById(school).populate("paused.student", "name grade").lean(),
     ChatMessage.find({ school, status: "REPORTED" }).select("+report").sort({ updatedAt: -1 }).limit(50).populate(PERSON).populate("chat", "kind name").lean(),
   ]);
+  const titles = new Map((await SchoolMagazineArticle.find({ _id: { $in: rows.map(({ writing }) => writing).filter(Boolean) } }).select("title").lean()).map((one) => [String(one._id), one.title]));
   const messages = await Promise.all(rows.map(async (row) => {
     const before = await ChatMessage.find({ chat: row.chat?._id, createdAt: { $lt: row.createdAt }, status: { $ne: "TAKEN_BACK" } }).sort({ createdAt: -1 }).limit(BEFORE).populate(PERSON).lean();
     return {
       id: String(row._id),
       name: row.sender?.name || "Someone who left",
       grade: row.sender?.grade || "",
-      text: row.text,
+      text: row.writing ? `${row.text}: “${titles.get(String(row.writing)) || "deleted"}”` : row.text,
       at: row.createdAt,
       where: row.chat?.kind === "GROUP" ? `In the group “${row.chat.name}”` : WHERE[row.chat?.kind] || "",
       reason: row.report?.reason || "",

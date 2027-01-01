@@ -2,6 +2,7 @@ import { mayWriteToOthers } from "@pravyo/core/gradeLevels";
 import { getRoleNavigationLinks } from "@/components/navigation/appNavigation";
 import { RoomView } from "@/components/chat/ChatRoom";
 import { SchoolChatsView } from "@/components/chat/SchoolChats";
+import { ReceiverRows, receivers } from "@/components/chat/SendInMessage";
 import { ChatList, Classmates } from "@/components/chat/StudentChats";
 import { canHearChat, chatChannel, classKey, isChatChannel, isUnread, maySee, pairKey, whoRings } from "@/lib/chat/chatRules";
 import { checkOwnWords } from "@/lib/writing/kindWords";
@@ -41,6 +42,22 @@ describe("who sees a chat", () => {
     expect(maySee(group(["asmi", "bikash"]), me, mates)).toBe(false);
     expect(maySee(group(["me", "left-school"]), me, mates)).toBe(false);
     expect(maySee(group(["me", "asmi"], "s2"), me, mates)).toBe(false);
+  });
+});
+
+describe("sharing a piece of writing", () => {
+  it("offers the chats first, then friends without a chat, nobody twice", () => {
+    const rows = receivers({ chats: [{ id: "c", kind: "CLASS", name: "Grade 8 class", person: "" }, { id: "p", kind: "PAIR", name: "Asmi Rai", person: "asmi" }], classmates: [{ id: "asmi", name: "Asmi Rai" }, { id: "bikash", name: "Bikash Thapa" }] });
+    expect(rows.map(({ id, fresh }) => [id, Boolean(fresh)])).toEqual([["c", false], ["p", false], ["bikash", true]]);
+    const html = draw(<ReceiverRows rows={rows} sent={["p"]} busy="" onSend={jest.fn()} />);
+    expect(actions(html)).toEqual(["Send", "Send"]);
+    expect(words(html)).toContain("Asmi Rai Sent");
+  });
+
+  it("shows the title with a link, and only a note when it was taken down", () => {
+    const room = (writing) => draw(<RoomView act={jest.fn()} chat={{ id: "c", kind: "PAIR", name: "Asmi Rai", people: 2, stopped: "", members: [], canAdd: [], messages: [{ id: "1", text: "Shared a piece of writing", writing, createdAt: "2027-01-01T05:00:00Z", mine: false, name: "Asmi Rai" }] }} />);
+    expect(room({ id: "w1", title: "Our river", writer: "Sita Sharma" })).toContain('href="/student/school-wall/w1"');
+    expect(words(room({ id: "" }))).toContain("This writing is not here any more.");
   });
 });
 

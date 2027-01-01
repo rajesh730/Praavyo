@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { APIError } from "@/lib/infrastructure/apiResponse";
 import { publicWriting } from "@/lib/public/publicWritings";
+import { hidePhones } from "@/lib/writing/hidePhones";
 import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
 import { isActiveTeacherMember } from "@pravyo/db/teacherMemberships";
 import MagazineIssue from "@/models/MagazineIssue";
@@ -17,6 +18,14 @@ export async function readableByStudent(student) {
   if (student.school) return { school: student.school, $or: ON_SCHOOL_SCREENS };
   const openIssues = await MagazineIssue.distinct("_id", { status: "PUBLISHED", showOnHome: true });
   return { $or: [await publicWriting(), { isMagazinePublished: true, magazineIssue: { $in: openIssues } }] };
+}
+
+/** Of these pieces, the ones others may read and this student too: id -> { title, writer }. Not one's own drafts. */
+export async function sharedWritings(student, ids) {
+  if (!ids.length) return new Map();
+  const rows = await SchoolMagazineArticle.find({ _id: { $in: ids }, isDeleted: { $ne: true }, $or: [await readableByStudent(student), await publicWriting()] })
+    .select("title authorStudent").populate("authorStudent", "name").lean();
+  return new Map(rows.map((row) => [String(row._id), { id: String(row._id), title: hidePhones(row.title) || "Writing", writer: row.authorStudent?.name || "Student" }]));
 }
 
 /** The signed-in reader: a student, or a teacher in the school they are working in. */
