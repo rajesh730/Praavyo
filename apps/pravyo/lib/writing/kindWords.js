@@ -1,3 +1,4 @@
+import { plural } from "@/lib/shared/plural";
 import { mayWriteToOthers } from "@pravyo/core/gradeLevels";
 import { hidePhones } from "./hidePhones.js";
 import { isBad, LINK } from "../khoj/khoj.js";
@@ -29,12 +30,10 @@ export function checkOwnWords(input, { most = MAX_WORDS, least = 2 } = {}) {
   return { value: text };
 }
 
-/** "Asmita and others like this". Never a number: only the writer sees how many. `names`: first names of others. */
-export function likeLine({ liked = false, names = [], more = false } = {}) {
+/** "12 likes: You, Asmita and others". Everyone sees how many (owner, 2027-01-01). `names`: first names of others. */
+export function likeLine({ liked = false, names = [], likes = 0 } = {}) {
+  if (likes < 1) return "";
   const who = [...(liked ? ["You"] : []), ...names].slice(0, 2);
-  if (!who.length) return "";
-  const others = more || (liked ? 1 : 0) + names.length > who.length;
-  if (others) return `${who.join(", ")} and others like this`;
-  if (who.length === 2) return `${who.join(" and ")} like this`;
-  return who[0] === "You" ? "You like this" : `${who[0]} likes this`;
+  const people = likes > who.length ? `${who.join(", ")} and others` : who.join(" and ");
+  return `${plural(likes, "like")}${who.length ? `: ${people}` : ""}`;
 }

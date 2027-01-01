@@ -22,7 +22,7 @@ export function WriterBoard({ social, busy, act, onReport }) {
             </div>
           ))}
         </dl>
-        <p className="mt-2 text-sm text-muted">Only you see these numbers.</p>
+        <p className="mt-2 text-sm text-muted">Only you see how many read it.</p>
       </div>
       {social.waiting.length > 0 && (
         <section className="card p-4">

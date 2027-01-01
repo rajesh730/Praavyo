@@ -12,7 +12,7 @@ const BUTTON = "btn btn-ghost w-full min-w-0 px-2";
 
 /**
  * Like, Comment and Share under one piece of writing. `social`: { liked,
- * names, more, everyone, own, canShareOnWall, shared }. `commentsHref`: where
+ * names, likes, everyone, own, canShareOnWall, shared }. `commentsHref`: where
  * the comments are. The writer has "Likes and comments" instead of Like.
  */
 export default function LikeBar({ id, title, writerName, social, commentsHref, onChange }) {
@@ -37,7 +37,8 @@ export default function LikeBar({ id, title, writerName, social, commentsHref, o
       setBusy(false);
     }
   };
-  const line = likeLine({ ...social, liked });
+  // What was tapped here counts at once.
+  const line = likeLine({ ...social, liked, likes: (social.likes || 0) - (social.liked ? 1 : 0) + (liked ? 1 : 0) });
 
   return (
     <div className="border-t border-line">

@@ -35,11 +35,11 @@ function stillHere(rows) {
   });
 }
 
-/** Names, never how many: { liked, names, more }. */
+/** Who likes it and how many, the same for every reader: { liked, names, likes }. */
 function likesFor(rows, reader) {
   const people = stillHere(rows);
   const others = people.filter((row) => !isMine(row, reader));
-  return { liked: people.length > others.length, names: others.slice(0, 2).map((row) => firstName(personOf(row).name)), more: others.length > 2 };
+  return { liked: people.length > others.length, names: others.slice(0, 2).map((row) => firstName(personOf(row).name)), likes: people.length };
 }
 
 /** The likes of every piece on the Wall, asked for once. */
@@ -78,7 +78,7 @@ const commentFor = (row, reader) => {
   };
 };
 
-/** Everything under one piece, for this reader. Numbers go to the writer alone. */
+/** Everything under one piece, for this reader. How many read it goes to the writer alone. */
 export async function socialOf(session, id) {
   const reader = await readerOf(session);
   const writing = await writingFor(reader, id);
@@ -110,7 +110,6 @@ export async function socialOf(session, id) {
     comments: writing.commentsOff && !writer ? [] : comments.filter((row) => row.status === "SHOWN" || (!writer && isMine(row, reader))).map((row) => commentFor(row, reader)),
     ...(writer && {
       waiting: comments.filter(({ status }) => status === "WAITING").map((row) => commentFor(row, reader)),
-      likes: stillHere(liked).length,
       readers: stillHere(reactions).length,
     }),
   };

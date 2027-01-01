@@ -77,3 +77,4 @@ Daily attendance (F-30, T-026): school and class derive from the signed-in activ
 - T-045: a shared message keeps only the id of the writing. Title and writer are looked up for each reader, so taken-down writing shows nothing. One's own unpublished writing cannot be shared.
 - T-046: search says how two students stand only when both are without a school and on one level; a No is never shown.
 - T-047: no change for T-047: groups stay for students of a school.
+- T-048: the number of likes goes to every reader; the number of readers still goes to the writer alone.

@@ -69,7 +69,7 @@ Each phase is tested, put live and checked before the next one.
 
 ### Like, share and comments (phase 7)
 
-- Only signed-in people. The number of likes is for the writer only and gives no points.
+- Only signed-in people. Since T-048 every reader sees the number of likes (owner). Likes give no points.
 - Comments: ready-made sentences first. Own words only from Grade 6, after the writer's yes. A report hides a comment at once.
 
 ### My CV and certificates (T-036)

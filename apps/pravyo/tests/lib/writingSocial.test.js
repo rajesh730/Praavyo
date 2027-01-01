@@ -28,12 +28,12 @@ describe("own words", () => {
 describe("who likes it", () => {
   it.each([
     [{}, ""],
-    [{ liked: true }, "You like this"],
-    [{ names: ["Asmita"] }, "Asmita likes this"],
-    [{ names: ["Asmita", "Bikash"] }, "Asmita and Bikash like this"],
-    [{ liked: true, names: ["Asmita"] }, "You and Asmita like this"],
-    [{ liked: true, names: ["Asmita", "Bikash"] }, "You, Asmita and others like this"],
-    [{ names: ["Asmita", "Bikash"], more: true }, "Asmita, Bikash and others like this"],
+    [{ liked: true, likes: 1 }, "1 like: You"],
+    [{ names: ["Asmita"], likes: 1 }, "1 like: Asmita"],
+    [{ names: ["Asmita", "Bikash"], likes: 2 }, "2 likes: Asmita and Bikash"],
+    [{ liked: true, names: ["Asmita"], likes: 2 }, "2 likes: You and Asmita"],
+    [{ liked: true, names: ["Asmita", "Bikash"], likes: 3 }, "3 likes: You, Asmita and others"],
+    [{ names: ["Asmita", "Bikash"], likes: 12 }, "12 likes: Asmita, Bikash and others"],
   ])("%j is %j", (given, text) => expect(likeLine(given)).toBe(text));
 });
 
@@ -53,9 +53,9 @@ describe("under a piece of writing", () => {
     expect(words(draw(<CommentRow comment={{ ...comment, mine: true, shown: false }} writerName="Bikash" />))).toMatch(/Bikash reads it first/);
   });
 
-  it("shows no number to readers, and gives the writer their own page", () => {
-    const bar = (own) => draw(<LikeBar id="w1" title="The River" writerName="Bikash" social={{ names: ["Asmita"], more: true, own, everyone: true }} commentsHref="/x#comments" />);
-    expect(words(bar(false))).not.toMatch(/\d/);
+  it("shows everyone how many likes it has, and gives the writer their own page", () => {
+    const bar = (own) => draw(<LikeBar id="w1" title="The River" writerName="Bikash" social={{ names: ["Asmita"], likes: 5, own, everyone: true }} commentsHref="/x#comments" />);
+    expect(words(bar(false))).toContain("5 likes: Asmita and others");
     expect(buttonOf(bar(false), "Like")).toBeTruthy();
     expect(linkTo(bar(true), "Likes")).toBe("/student/writing/w1/readers");
   });

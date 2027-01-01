@@ -835,3 +835,12 @@ Status: verified locally. Owner: three dots in Messages, with making a group beh
 - No demo page this time: the owner does not need one for each change.
 
 Checks: see verification.md.
+
+## T-048 - Number of likes for everyone - 2027-01-01
+
+Status: verified locally. Owner: let them see the count of likes as well.
+
+- Under each piece: "12 likes: You, Asmita and others". It changes at once with a tap.
+- How many read it stays with the writer. Likes give no points.
+
+Checks: see verification.md.
