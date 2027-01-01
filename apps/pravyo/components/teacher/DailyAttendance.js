@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarCheck } from "lucide-react";
+import { CalendarCheck, Check } from "lucide-react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import DatePickerField from "@pravyo/cas/components/ui/DatePickerField";
 import EmptyState from "@/components/shared/EmptyState";
@@ -13,12 +13,11 @@ import PageHeader from "@/components/ui/PageHeader";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
 import { sendJson } from "@/lib/client/sendJson";
 import { nepalDay } from "@/lib/shared/nepalTime";
-import { plural } from "@/lib/shared/plural";
 
 const STATUSES = [["PRESENT", "Present"], ["ABSENT", "Absent"], ["LEAVE", "Leave"]];
-const LOOKS = { PRESENT: "btn-primary", ABSENT: "btn-danger", LEAVE: "border-marigold bg-marigold text-ink" };
+const LOOKS = { PRESENT: "bg-success text-white", ABSENT: "bg-danger text-white", LEAVE: "bg-marigold text-ink" };
 
-/** The class teacher's register of one day. Everyone is present until marked. */
+/** The class teacher's register of one day: names on the left, the choice on the right. Everyone is present until marked, and a saved day can be changed. */
 export default function DailyAttendance() {
   const { calendar } = useCalendarPreference();
   const { workspace, error: workspaceError } = useTeacherWorkspace();
@@ -61,8 +60,7 @@ export default function DailyAttendance() {
     }
   }
 
-  const absent = record?.entries.filter((row) => row.status === "ABSENT").length || 0;
-  const leave = record?.entries.filter((row) => row.status === "LEAVE").length || 0;
+  const countOf = (status) => record.entries.filter((row) => row.status === status).length;
   const saved = record && record.revision !== null && !record.changed;
 
   return (
@@ -96,27 +94,33 @@ export default function DailyAttendance() {
       )}
       {record?.entries.length > 0 && (
         <>
-          <div className="flex items-baseline justify-between gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
             <h2>{selected}</h2>
-            <span className="text-sm text-muted">{plural(record.entries.length, "student")}{absent > 0 && `, ${absent} absent`}{leave > 0 && `, ${leave} on leave`}</span>
+            <span className="text-sm text-muted">{STATUSES.map(([status, label]) => `${countOf(status)} ${label.toLowerCase()}`).join(", ")}</span>
           </div>
-          <ul className="list m-0 list-none divide-y divide-line p-0">
-            {record.entries.map((row) => (
-              <li key={row.student} className="list-row flex-wrap">
-                <span className="min-w-36 flex-1">
-                  <span className="block font-semibold text-ink">{row.name}</span>
-                  <span className="block text-xs text-muted">{[row.rollNumber && `Roll ${row.rollNumber}`, row.section && `Section ${row.section}`].filter(Boolean).join("\u00a0· ")}</span>
-                </span>
-                <span className="flex shrink-0 gap-1.5" role="group" aria-label={row.name}>
-                  {STATUSES.map(([status, label]) => (
-                    <button key={status} type="button" disabled={busy} aria-pressed={row.status === status} onClick={() => mark(row.student, status)}
-                      className={`btn btn-sm ${row.status === status ? LOOKS[status] : "btn-secondary"}`}>{label}</button>
-                  ))}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <button type="button" className="btn btn-primary mt-3 w-full sm:w-auto" disabled={busy || saved} onClick={save}>{busy ? "Saving…" : saved ? "Saved" : "Save attendance"}</button>
+          <div className="list">
+            <div aria-hidden className="flex items-center justify-between bg-surface-2 px-3 py-2 text-xs font-semibold text-muted sm:px-4"><span>Student</span><span>Status</span></div>
+            <ul className="m-0 list-none divide-y divide-line border-t border-line p-0">
+              {record.entries.map((row) => (
+                <li key={row.student} className="flex items-center gap-2 px-3 py-2 sm:px-4">
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    <span className="block font-semibold leading-snug text-ink">{row.name}</span>
+                    <span className="block text-xs text-muted">{[row.rollNumber && `Roll ${row.rollNumber}`, row.section && `Section ${row.section}`].filter(Boolean).join("\u00a0· ")}</span>
+                  </span>
+                  <span className="flex shrink-0 divide-x divide-line overflow-hidden rounded-control border border-line" role="group" aria-label={row.name}>
+                    {STATUSES.map(([status, label]) => (
+                      <button key={status} type="button" disabled={busy} aria-pressed={row.status === status} onClick={() => mark(row.student, status)}
+                        className={`h-10 px-2 text-xs font-semibold -outline-offset-2 sm:px-4 ${row.status === status ? LOOKS[status] : "bg-surface text-muted hover:bg-surface-2"}`}>{label}</button>
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <button type="button" className="btn btn-primary w-full sm:w-auto" disabled={busy || saved} onClick={save}>{busy ? "Saving…" : record.revision === null ? "Save attendance" : "Save changes"}</button>
+            {saved && <p role="status" className="flex items-center gap-1.5 text-sm text-success"><Check aria-hidden size={18} className="shrink-0" /> Attendance is saved. You can change it later.</p>}
+          </div>
         </>
       )}
     </div>

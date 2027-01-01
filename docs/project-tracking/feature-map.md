@@ -90,3 +90,4 @@ These are inspection prompts, not permission to modify every listed feature. Rec
 - T-036: My CV `/student/journey/cv`: `components/student/MyCv.js`, `CvSheet.js`, `lib/students/cv.js`, `app/api/student/cv`; certificate cards `components/certificates/MiniCertificate.js`, `StudentRecords.js`. Teachers keep `/portfolio/export`.
 - T-037: CV designs: `lib/students/cvDesign.js` (rules, page breaks), `components/student/CvSheet.js` (the five designs), `Cv.module.css`, `MyCv.js` (choice, page view, download). `packages/cas/lib/client/pdfDownload.js` has `readable: true` for words and links in a PDF.
 - T-038: school absence notes: `app/api/school/absence-notes`, `components/attendance/AbsenceNotes.js` (teacher and school), `lib/notifications/absenceNotifications.js`, shared answer in `lib/attendance/absenceNotes.js`.
+- T-039: register screen `components/teacher/DailyAttendance.js`.

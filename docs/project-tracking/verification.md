@@ -72,3 +72,4 @@ T-026 daily attendance: six focused mocked service tests passed (access, roster,
 - T-036: all web tests, ESLint, structure, tracking and the isolated build passed. In the isolated preview a new student and one with a prize opened, changed, saved and downloaded the CV. Screens seen at 360 and 1366 px.
 - T-037: all web, CAS and tooling tests, ESLint, structure, tracking and the isolated build passed. Five designs seen with a new, a normal and a very full student at 1366 and 360 px; PDFs made and their words read back.
 - T-038: all web tests, ESLint, structure, tracking and the isolated build passed. In the preview: note, parent's yes, the school's yes, and a day saved as Absent became Leave; another school's note was not shown.
+- T-039: all web tests, ESLint, structure, tracking and the isolated build passed. Marked, saved and changed a class at 360 and 1366 px in the preview.

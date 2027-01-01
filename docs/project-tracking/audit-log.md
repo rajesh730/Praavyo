@@ -748,3 +748,12 @@ Status: verified locally. Owner: the school must be able to approve an absence n
 - Tabs with four or five names stay in one row on a phone.
 
 Checks: see verification.md.
+
+## T-039 - The attendance register in one row per student - 2027-01-01
+
+Status: verified locally. Owner: names on the left, Present / Absent on the right, Save at the end, and attendance can be changed later.
+
+- Present is green, Absent red, Leave yellow. On a phone the choices stay beside the name.
+- After saving, the screen says that attendance is saved and can be changed later; the button becomes Save changes.
+
+Checks: see verification.md.

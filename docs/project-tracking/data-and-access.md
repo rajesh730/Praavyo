@@ -68,3 +68,4 @@ Daily attendance (F-30, T-026): school and class derive from the signed-in activ
 - T-036: `Student.cv` holds what a student changed on their CV, and may hold their phone and email. It is `select: false`: only `/api/student/cv` reads it, for the student alone, and it moves with the account when a school connects it.
 - T-037: `Student.cv.design` and `Student.cv.colour` keep the chosen look; only known names are saved.
 - T-038: `AbsenceNote.answeredBy` is TEACHER or SCHOOL. A school answers only its own notes, a teacher only those of their classes; the first answer counts.
+- T-039: no change to data or access.
