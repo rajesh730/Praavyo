@@ -92,3 +92,4 @@ These are inspection prompts, not permission to modify every listed feature. Rec
 - T-038: school absence notes: `app/api/school/absence-notes`, `components/attendance/AbsenceNotes.js` (teacher and school), `lib/notifications/absenceNotifications.js`, shared answer in `lib/attendance/absenceNotes.js`.
 - T-039: register screen `components/teacher/DailyAttendance.js`.
 - T-040: the limit is `FILL_BACK` in `lib/attendance/absenceWords.js`, checked in `lib/attendance/dailyAttendance.js`.
+- T-041: `components/freeTraining/FreeTrainingList.js`, `listForAdmin` in `lib/freeTraining/seats.js`.

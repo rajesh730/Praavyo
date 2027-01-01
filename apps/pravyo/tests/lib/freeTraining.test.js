@@ -84,9 +84,9 @@ it("registers only while it is open, and nobody twice", async () => {
 
 it("shows Praavyo who has a seat, and takes only a safe class link", async () => {
   holds({ people: people(31) });
-  const chain = { select: () => chain, populate: () => chain, lean: async () => [{ _id: "s31", name: "Sita", grade: "Grade 9" }] };
+  const chain = { select: () => chain, populate: () => chain, lean: async () => [{ _id: "s31", name: "Sita", grade: "Grade 9", email: "sita@example.test" }] };
   Student.find.mockReturnValue(chain);
-  expect((await listForAdmin()).people[30]).toMatchObject({ place: 31, hasSeat: false, name: "Sita", school: "" });
+  expect((await listForAdmin()).people[30]).toMatchObject({ place: 31, hasSeat: false, name: "Sita", school: "", email: "sita@example.test" });
   await expect(saveClassLink("javascript:alert(1)")).rejects.toMatchObject({ status: 400 });
   await expect(saveClassLink("http://meet.example")).rejects.toMatchObject({ status: 400 });
   await saveClassLink(" https://meet.example/x ");

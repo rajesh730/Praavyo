@@ -766,3 +766,12 @@ Status: verified locally. Owner: said yes to filling in a forgotten day, for the
 - Older days that were never saved stay closed, on the screen and on the server.
 
 Checks: see verification.md.
+
+## T-041 - Emails in the Free Training list - 2027-01-01
+
+Status: verified locally. Owner: the class time is not fixed; will email the registered students.
+
+- The list shows each student's email, or "No email". Copy emails takes those with a seat and reminds to use Bcc.
+- The notice "Registration is open" was sent the same day with the owner's yes: 488 alerts.
+
+Checks: see verification.md.

@@ -74,3 +74,4 @@ T-026 daily attendance: six focused mocked service tests passed (access, roster,
 - T-038: all web tests, ESLint, structure, tracking and the isolated build passed. In the preview: note, parent's yes, the school's yes, and a day saved as Absent became Leave; another school's note was not shown.
 - T-039: all web tests, ESLint, structure, tracking and the isolated build passed. Marked, saved and changed a class at 360 and 1366 px in the preview.
 - T-040: all web tests, ESLint, structure, tracking and the isolated build passed. Filled in yesterday and opened a day 9 days back in the preview.
+- T-041: all web tests, ESLint, structure, tracking and the isolated build passed. Seen at 360 and 1366 px in the preview.

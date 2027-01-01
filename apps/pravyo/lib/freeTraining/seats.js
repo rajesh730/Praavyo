@@ -58,7 +58,7 @@ export async function listForAdmin() {
   const list = await load();
   const people = list?.people || [];
   const students = await Student.find({ _id: { $in: people.map((person) => person.student) } })
-    .select("name grade school")
+    .select("name grade school email recoveryEmail")
     .populate("school", "schoolName")
     .lean();
   const byId = new Map(students.map((student) => [String(student._id), student]));
@@ -74,6 +74,7 @@ export async function listForAdmin() {
         name: student?.name || "Student",
         grade: student?.grade || "",
         school: student?.school?.schoolName || "",
+        email: student?.recoveryEmail || student?.email || "",
         registeredAt: person.registeredAt,
       };
     }),
