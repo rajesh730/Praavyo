@@ -5,7 +5,9 @@ import TeacherTeachingAssignment from "@pravyo/db/models/TeacherTeachingAssignme
 import "@/models/Teacher";
 import { getEquivalentGradeValues } from "@/lib/academics/schoolGrades";
 import { APIError } from "@/lib/infrastructure/apiResponse";
+import { notifySchoolAbsence } from "@/lib/notifications/absenceNotifications";
 import { notifyTeachers } from "@/lib/notifications/teacherNotifications";
+import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
 import { parentsWho, tellParents } from "@/lib/notifications/tellParents";
 import { tellStudent } from "@/lib/portfolio/portfolioVerification";
 import { nepalDay } from "@/lib/shared/nepalTime";
@@ -32,6 +34,7 @@ const shape = (row) => ({
   noParent: row.noParent,
   status: row.status,
   answer: row.answer,
+  answeredBy: row.answeredBy || (row.teacherAt ? "TEACHER" : ""),
   sentAt: row.createdAt,
 });
 
@@ -41,8 +44,11 @@ export async function classTeachersOf(school, grade) {
   return [...new Map(rows.filter((row) => row.teacher).map((row) => [String(row.teacher._id), { id: String(row.teacher._id), name: row.teacher.name || "" }])).values()];
 }
 
-async function tellClassTeachers(note, teachers) {
-  await notifyTeachers({
+/** The class teacher hears of it. With no class teacher, the school does. Both can answer. */
+async function tellWhoAnswers(note, teachers) {
+  publishWorkIndicatorsUpdate("absence-note", { schoolId: String(note.school) });
+  if (!teachers.length) return notifySchoolAbsence(note);
+  return notifyTeachers({
     teacherIds: teachers.map((teacher) => teacher.id),
     school: note.school,
     title: `${note.name} will be absent`,
@@ -67,7 +73,7 @@ export async function studentAttendance(student, from, to) {
     notes: notes.map(shape),
     // Two class teachers: no one name is right.
     teacher: teachers.length === 1 ? teachers[0].name : "",
-    canSend: teachers.length > 0,
+    hasTeacher: teachers.length > 0,
   };
 }
 
@@ -77,7 +83,6 @@ export async function sendAbsence({ student, body, parentId = null }) {
   if (error) fail(error);
   if (!student.school || student.status !== "ACTIVE") fail("Only a student at a school can send this.", 403, "NO_SCHOOL");
   const teachers = await classTeachersOf(student.school, student.grade);
-  if (!teachers.length) fail("Your school has not chosen a class teacher for this grade yet. Tell your school office.", 409, "NO_TEACHER");
   const same = await AbsenceNote.exists({ student: student._id, status: { $in: LIVE_NOTES }, from: { $lte: value.to }, to: { $gte: value.from } });
   if (same) fail("There is already a note for these days.", 409, "ALREADY_SENT");
 
@@ -101,7 +106,7 @@ export async function sendAbsence({ student, body, parentId = null }) {
       actionUrl: "/parent", entityId: String(note._id), dedupeKey: `absence:${note._id}`,
     });
   } else {
-    await tellClassTeachers(note, teachers);
+    await tellWhoAnswers(note, teachers);
   }
   return shape(note);
 }
@@ -120,7 +125,7 @@ export async function parentAnswersAbsence({ student, parentId, id, yes }) {
     { new: true }
   ).lean();
   if (!note) changed();
-  if (yes) await tellClassTeachers(note, await classTeachersOf(note.school, note.grade));
+  if (yes) await tellWhoAnswers(note, await classTeachersOf(note.school, note.grade));
   else await tellStudent(student, { title: "Your parent said no to your absence note", message: "Talk to your parent at home.", href: STUDENT_PAGE });
 }
 
@@ -135,16 +140,38 @@ export async function notesForTeacher(session) {
   return rows.map(shape);
 }
 
-/** Accepted: every day of it that is already in the register changes from Absent to Leave. */
-export async function teacherAnswersAbsence({ session, id, yes, answer = "" }) {
+/** Every note of the school: those still waiting, and the last answers. */
+export async function notesForSchool(school) {
+  const [waiting, answered] = await Promise.all([
+    AbsenceNote.find({ school, status: "TEACHER" }).sort({ from: 1 }).limit(200).lean(),
+    AbsenceNote.find({ school, status: { $in: ["ACCEPTED", "TEACHER_NO"] } }).sort({ teacherAt: -1 }).limit(50).populate("teacher", "name").lean(),
+  ]);
+  return { notes: waiting.map(shape), answered: answered.map((row) => ({ ...shape(row), teacher: row.teacher?.name || "" })) };
+}
+
+export async function teacherAnswersAbsence({ session, ...reply }) {
   const school = session.user.schoolId;
   const grades = school ? await classGradesOf(session, school) : [];
-  if (!mongoose.isValidObjectId(id) || !grades?.length) changed();
+  if (!grades?.length) changed();
+  await answerAbsence({
+    ...reply, school, teacher: session.user.id,
+    within: { grade: { $in: grades.flatMap((grade) => getEquivalentGradeValues(grade)) } },
+  });
+}
+
+export const schoolAnswersAbsence = ({ school, ...reply }) => answerAbsence({ ...reply, school });
+
+/**
+ * The class teacher or the school answers, whoever is first. Accepted: every
+ * day of it that is already in the register changes from Absent to Leave.
+ */
+async function answerAbsence({ school, teacher = null, within = {}, id, yes, answer = "" }) {
+  if (!mongoose.isValidObjectId(id)) changed();
   const why = hidePhones(String(answer || "").trim().slice(0, 200));
   if (!yes && why.length < 3) fail("Write why in a few words");
   const note = await AbsenceNote.findOneAndUpdate(
-    { _id: id, school, status: "TEACHER", grade: { $in: grades.flatMap((grade) => getEquivalentGradeValues(grade)) } },
-    { $set: { status: yes ? "ACCEPTED" : "TEACHER_NO", teacher: session.user.id, teacherAt: new Date(), answer: yes ? "" : why } },
+    { _id: id, school, status: "TEACHER", ...within },
+    { $set: { status: yes ? "ACCEPTED" : "TEACHER_NO", teacher, answeredBy: teacher ? "TEACHER" : "SCHOOL", teacherAt: new Date(), answer: yes ? "" : why } },
     { new: true }
   ).lean();
   if (!note) changed();
@@ -154,6 +181,7 @@ export async function teacherAnswersAbsence({ session, id, yes, answer = "" }) {
       { $set: { "entries.$.status": "LEAVE" }, $inc: { revision: 1 } }
     );
   }
+  publishWorkIndicatorsUpdate("absence-note", { schoolId: String(school) });
   await tellStudent({ _id: note.student, school }, yes
     ? { title: "Your absence note was accepted", message: "Those days show Leave, not Absent.", href: STUDENT_PAGE }
     : { title: "Your absence note was not accepted", message: why, href: STUDENT_PAGE });

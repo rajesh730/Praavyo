@@ -30,7 +30,7 @@ export function cleanAbsence(body, today) {
   const to = String(body?.to || from);
   if (!isDay(from) || !isDay(to)) return { error: "Choose the day" };
   if (to < from) return { error: "The last day is before the first day" };
-  if (from < addDays(today, -BACK)) return { error: "That day is too long ago. Talk to your class teacher." };
+  if (from < addDays(today, -BACK)) return { error: "That day is too long ago. Talk to your school." };
   if (to > addDays(today, AHEAD)) return { error: "That day is too far away. Send the note later." };
   if (daysFrom(from, to) > LONGEST) return { error: "A note can be for 30 days at most. Talk to your school." };
   if (!Object.hasOwn(REASONS, body.reason)) return { error: "Choose why" };
@@ -47,8 +47,8 @@ export function noteSteps(note) {
       : note.status === "PARENT_NO" ? { label: "Your parent said no", state: "no" }
         : { label: "Your parent said yes", state: "done" });
   }
-  steps.push(note.status === "ACCEPTED" ? { label: "Your class teacher accepted", state: "done" }
-    : note.status === "TEACHER_NO" ? { label: "Your class teacher did not accept", state: "no" }
-      : { label: "Your class teacher accepts", state: note.status === "TEACHER" ? "now" : "next" });
+  steps.push(note.status === "ACCEPTED" ? { label: "Your school accepted", state: "done" }
+    : note.status === "TEACHER_NO" ? { label: "Your school did not accept", state: "no" }
+      : { label: "Your school accepts", state: note.status === "TEACHER" ? "now" : "next" });
   return steps;
 }

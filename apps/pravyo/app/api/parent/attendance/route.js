@@ -22,7 +22,7 @@ export async function GET(request) {
   }
 }
 
-/** A parent sends the note alone: it goes straight to the class teacher. */
+/** A parent sends the note alone: it goes straight to the class teacher and the school. */
 export async function POST(request) {
   try {
     const { student, context, error } = await requireParentChild(new URL(request.url).searchParams.get("studentId"), "canGiveConsent");

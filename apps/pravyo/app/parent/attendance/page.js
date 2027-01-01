@@ -36,9 +36,7 @@ export default function ParentAttendancePage() {
     <div className="space-y-4">
       <h1>{t("nav.attendance")}</h1>
       <ParentPermissions childName={child?.name} />
-      {data.maySend && (data.canSend
-        ? <button type="button" className="btn btn-primary inline-flex w-full items-center justify-center gap-2 sm:w-auto" onClick={() => setWriting(true)}><CalendarX2 aria-hidden size={18} /> {t("absence.button")}</button>
-        : <p className="text-sm text-muted">{t("absence.noTeacher")}</p>)}
+      {data.maySend && <button type="button" className="btn btn-primary inline-flex w-full items-center justify-center gap-2 sm:w-auto" onClick={() => setWriting(true)}><CalendarX2 aria-hidden size={18} /> {t("absence.button")}</button>}
       <MonthView month={month} days={data.days} words={words} back={back} onBack={setBack} today={today} nepali={t.locale === "ne"} />
       {data.notes.length > 0 && (
         <section aria-labelledby="absence-notes">
@@ -62,7 +60,7 @@ export default function ParentAttendancePage() {
           today={today}
           calendar={calendar}
           words={{ title: t("absence.button"), ...Object.fromEntries(FORM_KEYS.map((key) => [key, t(`absence.${key}`)])) }}
-          next={t("absence.next")}
+          next={t(data.hasTeacher ? "absence.next" : "absence.nextSchool")}
           onClose={() => setWriting(false)}
           send={async (body) => {
             await ask("/api/parent/attendance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

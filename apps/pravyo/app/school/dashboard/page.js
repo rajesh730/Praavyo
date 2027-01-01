@@ -72,6 +72,9 @@ const SchoolGalleryManager = dynamic(
     ),
   }
 );
+const AbsenceNotes = dynamic(() => import("@/components/attendance/AbsenceNotes"), {
+  loading: () => <LoadingState title="Opening absence notes" message="One moment." />,
+});
 // Questions visitors send from the school's public page.
 const SchoolInquiryInbox = dynamic(
   () => import("@/components/school/SchoolInquiryInbox"),
@@ -290,6 +293,12 @@ function SchoolDashboardContent() {
             {activeTab === "talent-discovery" && <SchoolTalentDiscoveryManager />}
             {activeTab === "showcase" && <ShowcaseProfileManager />}
             {activeTab === "feedback" && <FeedbackInbox />}
+            {activeTab === "absence-notes" && (
+              <>
+                <PageHeader title="Absence notes" />
+                <AbsenceNotes school />
+              </>
+            )}
             {activeTab === "inquiries" && <SchoolInquiryInbox />}
             {activeTab === "gallery" && <SchoolGalleryManager />}
             {activeTab === "praavyo-feedback" && (

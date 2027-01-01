@@ -58,6 +58,7 @@ Each phase is tested, put live and checked before the next one.
 - Laptop: one navy top bar instead of the side menu, with Wall, Khoj, Learn, Events, My School, Alerts, More and Me. The Wall has the student's card on the left, and events and school news on the right.
 - Phone bar: Wall, Khoj, My School, My Profile, More. Without a school: Events instead of My School.
 - Absence note: the student writes it, a parent says yes, the class teacher accepts it, and the day shows **Leave**. A parent can send it alone.
+- Since T-038 the school can accept it too (Inbox, Absences). The first answer counts. A grade without a class teacher sends its notes to the school, whose bell rings.
 
 ### Events and mistakes (phase 8)
 

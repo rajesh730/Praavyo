@@ -21,9 +21,9 @@ export default function ScreenTabs({ links = [], pathname, currentTab, section, 
         const active = href === open || isInside(item, href, from);
         const count = HREF_INDICATOR_KEYS[href] ? getCount(HREF_INDICATOR_KEYS[href]) : 0;
         return (
-          <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`tab ${active ? "is-active" : ""}`}>
+          <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`tab relative ${active ? "is-active" : ""}`}>
             {label}
-            {!active && count > 0 && <span className="h-2 w-2 rounded-full bg-danger"><span className="sr-only">New</span></span>}
+            {!active && count > 0 && <span className="absolute right-0.5 top-1.5 h-2 w-2 rounded-full bg-danger"><span className="sr-only">New</span></span>}
           </Link>
         );
       })}

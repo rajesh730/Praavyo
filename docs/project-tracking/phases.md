@@ -54,3 +54,4 @@ Prioritize confirmed access/data failures and blocked user journeys before polis
 - T-035: phases 4, 6, 7 and 8 of the student side done. Later: recommendations from organisers.
 - T-036: My CV and the new certificate cards.
 - T-037: five designs and four colours for My CV.
+- T-038: the school can answer absence notes too, and a grade without a class teacher can send them.

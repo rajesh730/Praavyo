@@ -4,7 +4,7 @@ import { notesForTeacher, teacherAnswersAbsence } from "@/lib/attendance/absence
 
 export const dynamic = "force-dynamic";
 
-/** Absence notes that wait for the class teacher. */
+/** Absence notes that wait for the class teacher. The school can answer them too. */
 export const GET = defineRoute({ roles: ["TEACHER"], errorMessage: "Could not load absence notes" }, async ({ session }) => successResponse(200, "Loaded", { notes: await notesForTeacher(session) }));
 
 export const POST = defineRoute({ roles: ["TEACHER"], errorMessage: "Could not save your answer" }, async ({ request, session }) => {

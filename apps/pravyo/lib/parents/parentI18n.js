@@ -406,14 +406,14 @@ const en = {
   "absence.notes": "Absence notes",
   "absence.until": "{from} to {to}",
   "absence.status.PARENT": "Waiting for you",
-  "absence.status.TEACHER": "Waiting for the teacher",
+  "absence.status.TEACHER": "Waiting for the school",
   "absence.status.ACCEPTED": "Accepted",
   "absence.status.PARENT_NO": "You said no",
   "absence.status.TEACHER_NO": "Not accepted",
   "absence.acceptedTitle": "{name}'s absence note was accepted",
   "absence.acceptedBody": "Those days show Leave, not Absent.",
   "absence.refusedTitle": "{name}'s absence note was not accepted",
-  "absence.refusedBody": "The class teacher wrote: {reason}",
+  "absence.refusedBody": "The school wrote: {reason}",
   "absence.PRESENTday": "Present",
   "absence.LEAVEday": "Leave",
   "absence.ABSENTday": "Absent",
@@ -421,7 +421,7 @@ const en = {
   "absence.earlier": "Earlier month",
   "absence.later": "Later month",
   "absence.week": "Sun,Mon,Tue,Wed,Thu,Fri,Sat",
-  "absence.noTeacher": "You can send an absence note here once the school chooses a class teacher.",
+  "absence.nextSchool": "The note goes to the school.",
 };
 
 const ne = {
@@ -783,14 +783,14 @@ const ne = {
   "absence.notes": "बिदाका सूचना",
   "absence.until": "{from} देखि {to} सम्म",
   "absence.status.PARENT": "तपाईंको जवाफ बाँकी",
-  "absence.status.TEACHER": "शिक्षकको जवाफ बाँकी",
+  "absence.status.TEACHER": "विद्यालयको जवाफ बाँकी",
   "absence.status.ACCEPTED": "स्वीकृत",
   "absence.status.PARENT_NO": "तपाईंले हुँदैन भन्नुभयो",
   "absence.status.TEACHER_NO": "स्वीकृत भएन",
   "absence.acceptedTitle": "{name}को बिदा स्वीकृत भयो",
   "absence.acceptedBody": "ती दिन अनुपस्थित होइन, बिदा देखिन्छ।",
   "absence.refusedTitle": "{name}को बिदा स्वीकृत भएन",
-  "absence.refusedBody": "कक्षा शिक्षकले लेखे: {reason}",
+  "absence.refusedBody": "विद्यालयले लेख्यो: {reason}",
   "absence.PRESENTday": "उपस्थित",
   "absence.LEAVEday": "बिदा",
   "absence.ABSENTday": "अनुपस्थित",
@@ -798,7 +798,7 @@ const ne = {
   "absence.earlier": "अघिल्लो महिना",
   "absence.later": "पछिल्लो महिना",
   "absence.week": "आइत,सोम,मंगल,बुध,बिहि,शुक्र,शनि",
-  "absence.noTeacher": "विद्यालयले कक्षा शिक्षक तोकेपछि यहाँबाट बिदाको सूचना पठाउन सकिन्छ।",
+  "absence.nextSchool": "यो सूचना विद्यालयमा जान्छ।",
 };
 
 const DICTIONARIES = { en, ne };

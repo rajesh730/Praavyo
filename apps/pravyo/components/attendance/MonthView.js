@@ -15,13 +15,13 @@ export default function MonthView({ month, days, words, back, onBack, today, nep
   const digits = (number) => (nepali ? toNepaliDigits(number) : number);
   const marked = count.PRESENT + count.LEAVE + count.ABSENT;
   return (
-    <section className="card p-4 sm:p-5" aria-labelledby="attendance-month">
+    <section className="card px-2 py-4 sm:p-5" aria-labelledby="attendance-month">
       <div className="flex items-center justify-between gap-2">
         <button type="button" className="btn btn-ghost btn-sm" aria-label={words.earlier} disabled={back >= 11} onClick={() => onBack(back + 1)}><ChevronLeft aria-hidden size={20} /></button>
         <h2 id="attendance-month" aria-live="polite">{month.title}</h2>
         <button type="button" className="btn btn-ghost btn-sm" aria-label={words.later} disabled={back === 0} onClick={() => onBack(back - 1)}><ChevronRight aria-hidden size={20} /></button>
       </div>
-      <div className="mt-3 grid grid-cols-7 gap-1 text-center">
+      <div className="mt-3 grid grid-cols-7 gap-0.5 text-center sm:gap-1">
         {words.week.map((name) => <span key={name} aria-hidden className="pb-1 text-xs text-muted">{name}</span>)}
         {Array.from({ length: month.weekday }, (_, index) => <span key={`gap-${index}`} />)}
         {month.days.map((day, index) => (
@@ -32,10 +32,10 @@ export default function MonthView({ month, days, words, back, onBack, today, nep
         ))}
       </div>
       {marked ? (
-        <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-ink">
+        <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 px-2 text-ink sm:px-0">
           {["PRESENT", "LEAVE", "ABSENT"].map((status) => <span key={status}><strong>{digits(count[status])}</strong> {words[status]}</span>)}
         </p>
-      ) : <p className="mt-4 text-sm text-muted">{words.none}</p>}
+      ) : <p className="mt-4 px-2 text-sm text-muted sm:px-0">{words.none}</p>}
     </section>
   );
 }

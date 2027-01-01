@@ -737,3 +737,14 @@ Status: verified locally. Owner: did not like the plain CV; asked for research, 
 - The site-wide transition rule made a changed design measure wrongly; it is off on the CV paper.
 
 Checks: see verification.md.
+
+## T-038 - The school answers absence notes too - 2027-01-01
+
+Status: verified locally. Owner: the school must be able to approve an absence note, and the student is then marked automatically.
+
+- Inbox has a new tab, Absences: notes of every class that wait for an answer, and who answered the last ones. Home and the menu count those waiting.
+- The class teacher or the school accepts; the first answer counts. The days become Leave by themselves, also a day already saved as Absent.
+- A grade without a class teacher could not send a note. Now it goes to the school, whose bell and devices ring.
+- Tabs with four or five names stay in one row on a phone.
+
+Checks: see verification.md.

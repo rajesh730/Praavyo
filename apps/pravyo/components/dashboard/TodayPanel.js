@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeftRight, Award, BadgeCheck, Bell, Building2, CalendarDays, CalendarPlus, Camera, CheckCircle2, ChevronRight, ClipboardCheck, Feather, GraduationCap, Inbox, Megaphone, MessageSquareText, Presentation, School, Settings, UserPlus, UserRound, Users } from "lucide-react";
+import { ArrowLeftRight, Award, BadgeCheck, Bell, Building2, CalendarDays, CalendarPlus, CalendarX2, Camera, CheckCircle2, ChevronRight, ClipboardCheck, Feather, GraduationCap, Inbox, Megaphone, MessageSquareText, Presentation, School, Settings, UserPlus, UserRound, Users } from "lucide-react";
 import { getRoleNavigationLinks, getTabLinks } from "@/components/navigation/appNavigation";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 
@@ -15,6 +15,7 @@ const WAITING = {
   ],
   SCHOOL_ADMIN: [
     ["school.parentMessages", ["parent message to answer", "parent messages to answer"], "/school/messages", MessageSquareText],
+    ["school.absenceNotes", ["absence note to answer", "absence notes to answer"], "/school/dashboard?tab=absence-notes", CalendarX2],
     ["school.studentTransfers", ["student transfer to decide", "student transfers to decide"], "/school/dashboard?tab=student-transfers", ArrowLeftRight],
     ["school.studentPhotos", ["student photo to approve", "student photos to approve"], "/school/student-photos", Camera],
     ["school.inquiries", ["new inquiry", "new inquiries"], "/school/dashboard?tab=inquiries", Inbox],

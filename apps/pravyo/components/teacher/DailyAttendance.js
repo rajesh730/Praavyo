@@ -5,7 +5,7 @@ import { CalendarCheck } from "lucide-react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import DatePickerField from "@pravyo/cas/components/ui/DatePickerField";
 import EmptyState from "@/components/shared/EmptyState";
-import AbsenceNotes from "@/components/teacher/AbsenceNotes";
+import AbsenceNotes from "@/components/attendance/AbsenceNotes";
 import { gradeSummaries, useTeacherWorkspace } from "@/components/teacher/workspace/shared";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";

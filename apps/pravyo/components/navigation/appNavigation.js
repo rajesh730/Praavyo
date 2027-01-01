@@ -65,11 +65,11 @@ export const SCHOOL_NAV_LINKS = [
   // Every notice in one place: to students, teachers and/or parents (grades
   // or chosen families), event notices, and notices received from Praavyo.
   { name: "Notices", href: "/school/dashboard?tab=notices", also: ["/school/notices", "/school/desk"], icon: FaBell },
-  // What people write to the school: parents, visitors on its public page
+  // What people write to the school: parents, absence notes, visitors on its public page
   // (not signed in), and feedback from students, parents and teachers.
   {
     name: "Inbox", href: "/school/messages", icon: FaInbox,
-    tabs: [["Parent messages", "/school/messages"], ["Inquiries", "/school/dashboard?tab=inquiries"], ["Feedback", "/school/dashboard?tab=feedback"]],
+    tabs: [["Messages", "/school/messages"], ["Absences", "/school/dashboard?tab=absence-notes"], ["Inquiries", "/school/dashboard?tab=inquiries"], ["Feedback", "/school/dashboard?tab=feedback"]],
   },
   { name: "Teachers", href: "/school/dashboard?tab=teachers", also: ["/school/dashboard?tab=register-teacher"], icon: FaChalkboardTeacher },
   // Guardian access to the Parent App is authorised here — see §19/§27 in
@@ -311,6 +311,7 @@ export const HREF_INDICATOR_KEYS = {
   "/school/dashboard?tab=magazine": "school.magazine",
   "/school/dashboard?tab=inquiries": "school.inquiries",
   "/school/messages": "school.parentMessages",
+  "/school/dashboard?tab=absence-notes": "school.absenceNotes",
   "/organizer/events": "organizer.events",
   "/organizer/trainings": "organizer.trainings",
   "/organizer/talent-discovery?tab=invitations": "organizer.acceptedStudents",

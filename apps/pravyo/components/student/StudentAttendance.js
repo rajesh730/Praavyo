@@ -39,7 +39,7 @@ function Note({ note, onTakeBack }) {
         <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
           <p className="font-semibold text-ink"><NoteDays note={note} /></p>
           <p className="text-sm text-muted">{[REASON_NAMES[note.reason], note.note].filter(Boolean).join(": ")}</p>
-          {note.answer && <p className="mt-1 text-sm text-ink">Your class teacher wrote: {note.answer}</p>}
+          {note.answer && <p className="mt-1 text-sm text-ink">{note.answeredBy === "SCHOOL" ? "Your school" : "Your class teacher"} wrote: {note.answer}</p>}
         </div>
         {label && <span className={`badge ${look}`}>{label}</span>}
       </div>
@@ -79,9 +79,7 @@ export default function StudentAttendance() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <h1 className="sr-only">Attendance</h1>
-      {data.canSend
-        ? <button type="button" className="btn btn-primary inline-flex w-full items-center justify-center gap-2 sm:w-auto" onClick={() => setWriting(true)}><CalendarX2 aria-hidden size={18} /> I will be absent</button>
-        : <p className="text-sm text-muted">You can send an absence note here once your school chooses a class teacher for your grade.</p>}
+      <button type="button" className="btn btn-primary inline-flex w-full items-center justify-center gap-2 sm:w-auto" onClick={() => setWriting(true)}><CalendarX2 aria-hidden size={18} /> I will be absent</button>
       <MonthView month={month} days={data.days} words={MONTH_WORDS} back={back} onBack={setBack} today={today} />
       {data.notes.length > 0 && (
         <section aria-labelledby="absence-notes">
@@ -94,7 +92,7 @@ export default function StudentAttendance() {
           today={today}
           calendar={calendar}
           words={FORM_WORDS}
-          next={`Your parent says yes first. Then it goes to ${data.teacher || "your class teacher"}.`}
+          next={`Your parent says yes first. Then it goes to ${data.teacher || (data.hasTeacher ? "your class teacher" : "your school")}.`}
           onClose={() => setWriting(false)}
           send={async (body) => { await sendJson("POST", "/api/student/attendance", body); setWriting(false); again(); }}
         />
