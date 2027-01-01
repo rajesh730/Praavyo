@@ -97,3 +97,4 @@ These are inspection prompts, not permission to modify every listed feature. Rec
 - T-043: following: `lib/chat/followRules.js`, `lib/chat/follows.js`, `models/StudentTie.js`, `components/chat/FollowButton.js` on `/people/[id]`; Praavyo's reports on `/admin/independent-students` (`app/api/admin/student-messages`).
 - T-044: students to follow: `studentsToFollow` in `lib/chat/follows.js`, `StudentsToFollow` in `components/chat/FollowButton.js`, in Messages and right of the Wall.
 - T-045: send writing in a chat: `components/chat/SendInMessage.js` from `components/social/ShareSheet.js`; action SHARE in `lib/chat/chat.js`; `sharedWritings` in `lib/writing/readable.js`.
+- T-046: follow from search: `followStates` in `lib/chat/follows.js`, used by `app/api/student/search` and `components/student/StudentSearch.js`.

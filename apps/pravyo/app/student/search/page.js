@@ -11,5 +11,5 @@ export default async function StudentSearchPage({ searchParams }) {
   if (!session) redirect("/login");
   if (session.user.role !== "STUDENT") redirect("/");
   const q = String((await searchParams)?.q || "").slice(0, 60);
-  return <DashboardLayout><StudentSearch key={q} start={q} /></DashboardLayout>;
+  return <DashboardLayout><StudentSearch key={q} start={q} alone={Boolean(session.user.independent)} /></DashboardLayout>;
 }

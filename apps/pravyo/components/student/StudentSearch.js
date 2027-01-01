@@ -3,31 +3,40 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Feather, Search } from "lucide-react";
+import FollowButton, { StudentsToFollow } from "@/components/chat/FollowButton";
 import PersonPhoto from "@/components/profile/PersonPhoto";
 import EmptyState from "@/components/shared/EmptyState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import useAnswer from "@/lib/client/useAnswer";
 
-function Found({ title, rows }) {
+export function Found({ title, rows }) {
   if (!rows.length) return null;
   return (
     <section aria-label={title}>
       <h2 className="mb-2">{title}</h2>
       <div className="list">
-        {rows.map(({ id, href, mark, name, about }) => (
+        {rows.map(({ id, href, mark, name, about, follow }) => (follow ? (
+          <div key={id} className="list-row">
+            <Link href={href} className="flex min-w-0 flex-1 items-center gap-3">
+              {mark}
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]"><span className="block font-semibold text-ink">{name}</span>{about && <span className="block text-sm text-muted">{about}</span>}</span>
+            </Link>
+            <FollowButton person={id} name={name} start={follow} />
+          </div>
+        ) : (
           <Link key={id} href={href} className="list-row">
             {mark}
             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]"><span className="block font-semibold text-ink">{name}</span>{about && <span className="block text-sm text-muted">{about}</span>}</span>
             <ChevronRight aria-hidden />
           </Link>
-        ))}
+        )))}
       </div>
     </section>
   );
 }
 
-/** One box for students and writing. */
-export default function StudentSearch({ start = "" }) {
+/** One box for students and writing. `alone`: without a school, where students can follow each other. */
+export default function StudentSearch({ start = "", alone = false }) {
   const [words, setWords] = useState(start);
   const q = words.trim();
   const { answer, error, loading } = useAnswer(`/api/student/search?q=${encodeURIComponent(q)}`, { wait: 300 });
@@ -43,7 +52,8 @@ export default function StudentSearch({ start = "" }) {
       </label>
       {error && <AlertBanner type="error" message={error} />}
       <div className={`space-y-5 ${loading ? "opacity-60" : ""}`} aria-busy={loading} aria-live="polite">
-        {asked && <Found title="Students" rows={students.map((row) => ({ id: row.id, href: `/people/${row.id}`, name: row.name, about: [row.grade, row.school].filter(Boolean).join("\u00a0· "), mark: <PersonPhoto name={row.name} url={row.photoUrl} size={40} /> }))} />}
+        {!asked && alone && <StudentsToFollow className="list" />}
+        {asked && <Found title="Students" rows={students.map((row) => ({ id: row.id, href: `/people/${row.id}`, follow: row.follow, name: row.name, about: [row.grade, row.school].filter(Boolean).join("\u00a0· "), mark: <PersonPhoto name={row.name} url={row.photoUrl} size={40} /> }))} />}
         {asked && <Found title="Writing" rows={writings.map((row) => ({ id: row.id, href: `/student/school-wall/${row.id}`, name: row.title, about: row.writer, mark: <Feather aria-hidden size={20} className="shrink-0 text-body" /> }))} />}
         {asked && !loading && !error && !students.length && !writings.length && <EmptyState icon={Search} title="Nothing found" description="You find students whose profile is open, and writing you may read." />}
       </div>

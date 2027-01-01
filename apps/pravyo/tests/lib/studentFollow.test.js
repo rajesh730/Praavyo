@@ -1,5 +1,6 @@
 import { getRoleNavigationLinks } from "@/components/navigation/appNavigation";
 import { FollowAsks, PeopleRows } from "@/components/chat/FollowButton";
+import { Found } from "@/components/student/StudentSearch";
 import { RoomView } from "@/components/chat/ChatRoom";
 import { canHearChat, chatChannel, maySee } from "@/lib/chat/chatRules";
 import { PRAAVYO_HOUSE, levelOf, namesOtherApp, sameLevel, tieState } from "@/lib/chat/followRules";
@@ -55,6 +56,12 @@ it("lists students to follow, each with the button", () => {
   const person = { grade: "Grade 9", headline: "", photoUrl: "" };
   const rows = draw(<PeopleRows people={[{ ...person, id: "a", name: "Asmi Rai", state: "NONE" }, { ...person, id: "b", name: "Maya Lama", state: "ASKED" }]} />);
   expect(actions(rows).filter((one) => /Follow/.test(one))).toEqual(["Follow", "Following"]);
+});
+
+it("has Follow in the search results, only where it is possible", () => {
+  const row = { href: "/people/a", mark: null, about: "Grade 9" };
+  const found = draw(<Found title="Students" rows={[{ ...row, id: "a", name: "Asmi Rai", follow: "NONE" }, { ...row, id: "b", name: "Maya Lama", follow: "ASKS" }, { ...row, id: "c", name: "Sita Sharma", follow: "" }]} />);
+  expect(actions(found)).toEqual(["Asmi Rai Grade 9", "Follow", "Maya Lama Grade 9", "Follow back", "Not now", "Sita Sharma Grade 9"]);
 });
 
 it("answers a follow in the list, and warns about strangers in every chat", () => {

@@ -53,15 +53,19 @@ export async function studentsToFollow(session) {
   return { closed: false, people: people.slice(0, MOST_SHOWN) };
 }
 
-/** What the button on someone's page says, or null when these two cannot follow each other. */
-export async function followState(session, student) {
-  if (session.user.role !== "STUDENT" || !session.user.independent || student.status !== "INDEPENDENT") return null;
-  const me = await Student.findOne({ $and: [buildEventStudentLookupForSession(session), ALONE] }).select("grade").lean();
-  if (!me || !sameLevel(me.grade, student.grade)) return null;
-  const state = tieState(await StudentTie.findOne({ key: pairKey(me, student) }).lean(), me);
+/** What the button beside each of these students says: id -> state. Left out: whoever this student cannot follow. */
+export async function followStates(session, students) {
+  const near = session.user.role === "STUDENT" && session.user.independent ? students.filter(({ status }) => status === "INDEPENDENT") : [];
+  const me = near.length ? await Student.findOne({ $and: [buildEventStudentLookupForSession(session), ALONE] }).select("grade").lean() : null;
+  const level = me ? near.filter((one) => text(one) !== text(me) && sameLevel(me.grade, one.grade)) : [];
+  if (!level.length) return new Map();
+  const ties = new Map((await StudentTie.find({ key: { $in: level.map((one) => pairKey(me, one)) } }).lean()).map((tie) => [tie.key, tie]));
   // "Not now" is never told.
-  return state === "CLOSED" ? null : state;
+  return new Map(level.map((one) => [text(one), tieState(ties.get(pairKey(me, one)), me)]).filter(([, state]) => state !== "CLOSED"));
 }
+
+/** The same for one student's page, or null when these two cannot follow each other. */
+export const followState = async (session, student) => (await followStates(session, [student])).get(text(student)) || null;
 
 /** FOLLOW, NOT_NOW or UNFOLLOW one person. Gives back how the two stand now. */
 export async function changeFollow(session, { person, action } = {}) {

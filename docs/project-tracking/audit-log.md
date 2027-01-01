@@ -817,3 +817,12 @@ Status: verified locally. Owner: students can share in Messages as well.
 - Only writing that others may read. Still no pictures, files or outside links.
 
 Checks: see verification.md.
+
+## T-046 - Search a student and follow - 2027-01-01
+
+Status: verified locally. Owner: students need to search and follow.
+
+- Search results have Follow, Follow back or Message beside each student one can follow. They stand first.
+- Before anything is typed, the search screen shows students to follow.
+
+Checks: see verification.md.

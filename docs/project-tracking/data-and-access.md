@@ -75,3 +75,4 @@ Daily attendance (F-30, T-026): school and class derive from the signed-in activ
 - T-043: independent students write only when both follow (`StudentTie`) and both are on one level (Grades 6-8, 9-12, bachelor). Their chats carry `PRAAVYO_HOUSE` in place of a school; only SUPER_ADMIN sees reports. Connecting a school ends these chats.
 - T-044: the list holds only open profiles of independent students on the same level; who said No is left out.
 - T-045: a shared message keeps only the id of the writing. Title and writer are looked up for each reader, so taken-down writing shows nothing. One's own unpublished writing cannot be shared.
+- T-046: search says how two students stand only when both are without a school and on one level; a No is never shown.

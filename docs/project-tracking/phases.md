@@ -62,3 +62,4 @@ Prioritize confirmed access/data failures and blocked user journeys before polis
 - T-043: students without a school follow each other, and write once both follow.
 - T-044: students to follow are shown as a list.
 - T-045: a piece of writing can be sent in Messages.
+- T-046: Follow in the search results.

@@ -1,5 +1,6 @@
 import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import { APIError, successResponse } from "@/lib/infrastructure/apiResponse";
+import { followStates } from "@/lib/chat/follows";
 import { applyRateLimit } from "@/lib/auth/rateLimit";
 import { ON_PRAAVYO_STUDENT } from "@/lib/public/publicStudent";
 import { publicWriting } from "@/lib/public/publicWritings";
@@ -25,12 +26,15 @@ export const GET = defineRoute({ roles: ["STUDENT"], errorMessage: "Search did n
 
   const words = new RegExp(escapeRegex(q), "i");
   const [students, writings] = await Promise.all([
-    Student.find({ ...ON_PRAAVYO_STUDENT, _id: { $ne: me._id }, name: words }).select("name grade school photoUrl").populate("school", "schoolName").sort({ name: 1 }).limit(MOST).lean(),
+    Student.find({ ...ON_PRAAVYO_STUDENT, _id: { $ne: me._id }, name: words }).select("name grade school photoUrl status").populate("school", "schoolName").sort({ name: 1 }).limit(MOST).lean(),
     SchoolMagazineArticle.find({ isDeleted: { $ne: true }, $and: [{ $or: [{ title: words }, { tags: words }] }, { $or: [await readableByStudent(me), await publicWriting()] }] })
       .select("title authorStudent publishedAt submittedAt").populate("authorStudent", "name").sort({ publishedAt: -1, submittedAt: -1 }).limit(MOST).lean(),
   ]);
+  const follow = await followStates(session, students);
+  // Whoever one can follow stands first.
+  const near = [...students.filter((row) => follow.has(String(row._id))), ...students.filter((row) => !follow.has(String(row._id)))];
   return successResponse(200, "Loaded", {
-    students: students.map((row) => ({ id: String(row._id), name: row.name || "Student", photoUrl: row.photoUrl || "", grade: row.grade || "", school: row.school?.schoolName || "" })),
+    students: near.map((row) => ({ id: String(row._id), name: row.name || "Student", photoUrl: row.photoUrl || "", grade: row.grade || "", school: row.school?.schoolName || "", follow: follow.get(String(row._id)) || "" })),
     writings: writings.map((row) => ({ id: String(row._id), title: hidePhones(row.title), writer: row.authorStudent?.name || "Student" })),
   });
 });
