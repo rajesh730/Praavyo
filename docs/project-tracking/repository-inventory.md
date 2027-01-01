@@ -20,14 +20,14 @@ This inventory reads directory/file names only. It does not load environment fil
 | Application configuration and other maintained files | 16 |
 | CI configuration | 2 |
 | Curriculum and seed data | 30 |
-| Documentation and business references | 566 |
+| Documentation and business references | 525 |
 | Load testing | 7 |
 | Public assets | 114 |
 | Repository controls | 8 |
 | Scripts and operational tools | 38 |
 | Tests and test support | 334 |
 | Workspace implementations and assets | 214 |
-| **Total** | **2761** |
+| **Total** | **2720** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -1585,7 +1585,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Documentation and business references
 
-<details><summary>Show 566 paths</summary>
+<details><summary>Show 525 paths</summary>
 
 - [docs/README.md](../../docs/README.md)
 - [docs/architecture/iemis-identity.md](../../docs/architecture/iemis-identity.md)
@@ -1593,7 +1593,6 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [docs/architecture/realtime-and-notices.md](../../docs/architecture/realtime-and-notices.md)
 - [docs/architecture/system-architecture.md](../../docs/architecture/system-architecture.md)
 - [docs/audits/experience-analysis.md](../../docs/audits/experience-analysis.md)
-- [docs/audits/feature-audit-2027-01-01.md](../../docs/audits/feature-audit-2027-01-01.md)
 - [docs/audits/technical-audit.md](../../docs/audits/technical-audit.md)
 - [docs/audits/ux-audit.md](../../docs/audits/ux-audit.md)
 - [docs/business/school-partnership-book.pdf](../../docs/business/school-partnership-book.pdf)
@@ -1601,46 +1600,6 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [docs/design/README.md](../../docs/design/README.md)
 - [docs/design/absence-notes/LOOK.png](../../docs/design/absence-notes/LOOK.png)
 - [docs/design/absence-notes/REGISTER.png](../../docs/design/absence-notes/REGISTER.png)
-- [docs/design/missing-parts/DEMO.html](../../docs/design/missing-parts/DEMO.html)
-- [docs/design/missing-parts/WHAT-EXISTS.html](../../docs/design/missing-parts/WHAT-EXISTS.html)
-- [docs/design/missing-parts/pages/accounts.html](../../docs/design/missing-parts/pages/accounts.html)
-- [docs/design/missing-parts/pages/admission.html](../../docs/design/missing-parts/pages/admission.html)
-- [docs/design/missing-parts/pages/admit-card.html](../../docs/design/missing-parts/pages/admit-card.html)
-- [docs/design/missing-parts/pages/character.html](../../docs/design/missing-parts/pages/character.html)
-- [docs/design/missing-parts/pages/close-account.html](../../docs/design/missing-parts/pages/close-account.html)
-- [docs/design/missing-parts/pages/event-work-read.html](../../docs/design/missing-parts/pages/event-work-read.html)
-- [docs/design/missing-parts/pages/event-work.html](../../docs/design/missing-parts/pages/event-work.html)
-- [docs/design/missing-parts/pages/exam-attendance.html](../../docs/design/missing-parts/pages/exam-attendance.html)
-- [docs/design/missing-parts/pages/fees-parent.html](../../docs/design/missing-parts/pages/fees-parent.html)
-- [docs/design/missing-parts/pages/fees-pay.html](../../docs/design/missing-parts/pages/fees-pay.html)
-- [docs/design/missing-parts/pages/fees.html](../../docs/design/missing-parts/pages/fees.html)
-- [docs/design/missing-parts/pages/help.html](../../docs/design/missing-parts/pages/help.html)
-- [docs/design/missing-parts/pages/holidays.html](../../docs/design/missing-parts/pages/holidays.html)
-- [docs/design/missing-parts/pages/homework-check.html](../../docs/design/missing-parts/pages/homework-check.html)
-- [docs/design/missing-parts/pages/homework-give.html](../../docs/design/missing-parts/pages/homework-give.html)
-- [docs/design/missing-parts/pages/homework-parent.html](../../docs/design/missing-parts/pages/homework-parent.html)
-- [docs/design/missing-parts/pages/homework-student.html](../../docs/design/missing-parts/pages/homework-student.html)
-- [docs/design/missing-parts/pages/id-card.html](../../docs/design/missing-parts/pages/id-card.html)
-- [docs/design/missing-parts/pages/leave-ask.html](../../docs/design/missing-parts/pages/leave-ask.html)
-- [docs/design/missing-parts/pages/leave-school.html](../../docs/design/missing-parts/pages/leave-school.html)
-- [docs/design/missing-parts/pages/library.html](../../docs/design/missing-parts/pages/library.html)
-- [docs/design/missing-parts/pages/own-password.html](../../docs/design/missing-parts/pages/own-password.html)
-- [docs/design/missing-parts/pages/papers.html](../../docs/design/missing-parts/pages/papers.html)
-- [docs/design/missing-parts/pages/parent-absent.html](../../docs/design/missing-parts/pages/parent-absent.html)
-- [docs/design/missing-parts/pages/parents-many.html](../../docs/design/missing-parts/pages/parents-many.html)
-- [docs/design/missing-parts/pages/recommend.html](../../docs/design/missing-parts/pages/recommend.html)
-- [docs/design/missing-parts/pages/salary.html](../../docs/design/missing-parts/pages/salary.html)
-- [docs/design/missing-parts/pages/school-attendance.html](../../docs/design/missing-parts/pages/school-attendance.html)
-- [docs/design/missing-parts/pages/school-month.html](../../docs/design/missing-parts/pages/school-month.html)
-- [docs/design/missing-parts/pages/style.css](../../docs/design/missing-parts/pages/style.css)
-- [docs/design/missing-parts/pages/teacher-home.html](../../docs/design/missing-parts/pages/teacher-home.html)
-- [docs/design/missing-parts/pages/teacher-messages.html](../../docs/design/missing-parts/pages/teacher-messages.html)
-- [docs/design/missing-parts/pages/timetable-make.html](../../docs/design/missing-parts/pages/timetable-make.html)
-- [docs/design/missing-parts/pages/timetable.html](../../docs/design/missing-parts/pages/timetable.html)
-- [docs/design/missing-parts/pages/training.html](../../docs/design/missing-parts/pages/training.html)
-- [docs/design/missing-parts/source/audit.mjs](../../docs/design/missing-parts/source/audit.mjs)
-- [docs/design/missing-parts/source/build.mjs](../../docs/design/missing-parts/source/build.mjs)
-- [docs/design/missing-parts/source/screens.mjs](../../docs/design/missing-parts/source/screens.mjs)
 - [docs/design/references/event-detail-desktop.png](../../docs/design/references/event-detail-desktop.png)
 - [docs/design/references/event-mobile.png](../../docs/design/references/event-mobile.png)
 - [docs/design/references/events-desktop.png](../../docs/design/references/events-desktop.png)
