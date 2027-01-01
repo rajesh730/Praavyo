@@ -51,6 +51,15 @@ export function gradeDigits(grade) {
   return match ? Number(match[0]) : null;
 }
 
+/**
+ * From Grade 6 up a student writes own words to others: comments on writing,
+ * and messages to classmates (owner, 2027-01-01).
+ */
+export const OWN_WORDS_FROM = 6;
+export function mayWriteToOthers(grade) {
+  return gradeDigits(grade) >= OWN_WORDS_FROM || /bachelor|master|college/i.test(String(grade || ""));
+}
+
 /** Sort position: Nursery -2, LKG -1, UKG 0, Grade N → N; null when unknown. */
 export function gradeRank(grade) {
   const prePrimary = canonicalPrePrimary(grade);

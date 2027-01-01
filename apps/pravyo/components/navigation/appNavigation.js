@@ -191,6 +191,9 @@ export const ORGANIZER_NAV_LINKS = [
   { name: "Settings", href: "/organizer/settings", icon: FaCog },
 ];
 
+// Up to Grade 5 there are no messages between students.
+export const YOUNG_STUDENT_NAV_LINKS = STUDENT_NAV_LINKS.filter((link) => link.href !== "/student/messages");
+
 // Lifelong mode: a student who left the school (graduated, or moved outside
 // Praavyo) keeps only their own records. Matches LIFELONG_STUDENT_AREAS in
 // proxy.js.
@@ -326,14 +329,14 @@ export const HREF_INDICATOR_KEYS = {
   "/student/magazine": "student.schoolMagazine",
 };
 
-export function getRoleNavigationLinks(role, { lifelong = false, independent = false } = {}) {
+export function getRoleNavigationLinks(role, { lifelong = false, independent = false, messages = true } = {}) {
   if (role === "STUDENT" && independent) return INDEPENDENT_STUDENT_NAV_LINKS;
   if (role === "STUDENT" && lifelong) return LIFELONG_STUDENT_NAV_LINKS;
   if (role === "TEACHER" && lifelong) return LIFELONG_TEACHER_NAV_LINKS;
   if (role === "SUPER_ADMIN") return ADMIN_NAV_LINKS;
   if (role === "SCHOOL_ADMIN") return SCHOOL_NAV_LINKS;
   if (role === "TEACHER") return TEACHER_NAV_LINKS;
-  if (role === "STUDENT") return STUDENT_NAV_LINKS;
+  if (role === "STUDENT") return messages ? STUDENT_NAV_LINKS : YOUNG_STUDENT_NAV_LINKS;
   if (role === "ORGANIZER") return ORGANIZER_NAV_LINKS;
   return [];
 }

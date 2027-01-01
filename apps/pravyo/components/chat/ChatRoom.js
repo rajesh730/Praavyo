@@ -16,7 +16,7 @@ import { withDayBreaks } from "@/lib/messaging/messageDays";
 import { formatParentTime } from "@/lib/parents/parentFormat";
 import { plural } from "@/lib/shared/plural";
 import ChatFace from "./ChatFace";
-import { PickPeople } from "./NewChat";
+import { PickPeople } from "./NewGroup";
 
 const STEP = 50;
 

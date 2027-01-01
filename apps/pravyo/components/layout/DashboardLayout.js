@@ -83,7 +83,7 @@ export default function DashboardLayout({ children, isPending = false }) {
   const isLifelong = Boolean(session?.user?.lifelong);
   // Independent students have no school work, but they do get event alerts.
   const isIndependent = Boolean(session?.user?.independent);
-  const navLinks = isPending ? [] : getRoleNavigationLinks(role, { lifelong: isLifelong, independent: isIndependent });
+  const navLinks = isPending ? [] : getRoleNavigationLinks(role, { lifelong: isLifelong, independent: isIndependent, messages: Boolean(session?.user?.messages) });
   const tabLinks = getTabLinks(role, navLinks);
   const isActive = (link) => isNavLinkActive(link, pathname, currentTab);
   const hasSchoolWork = !isPending && !isLifelong && !isIndependent && !session?.error;

@@ -74,8 +74,8 @@ export default function PrivacyPolicyPage() {
             and Praavyo can delete it.
           </li>
           <li>
-            Students of the same class and school can write text messages to
-            each other. A school reads only a message that a student reports,
+            From Grade 6, students of the same class and school can write text
+            messages to each other. A school reads only a message that a student reports,
             with the few before it, and can turn messages off. Messages are
             deleted after one year.
           </li>

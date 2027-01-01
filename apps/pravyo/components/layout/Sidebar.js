@@ -103,6 +103,7 @@ export default function Sidebar({
   let links = getRoleNavigationLinks(role, {
     lifelong: Boolean(session?.user?.lifelong),
     independent: Boolean(session?.user?.independent),
+    messages: Boolean(session?.user?.messages),
   });
 
   if (isPending) {

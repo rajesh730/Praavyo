@@ -499,7 +499,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/components/certificates/fonts/GreatVibes-latin.woff2](../../apps/pravyo/components/certificates/fonts/GreatVibes-latin.woff2)
 - [apps/pravyo/components/chat/ChatFace.js](../../apps/pravyo/components/chat/ChatFace.js)
 - [apps/pravyo/components/chat/ChatRoom.js](../../apps/pravyo/components/chat/ChatRoom.js)
-- [apps/pravyo/components/chat/NewChat.js](../../apps/pravyo/components/chat/NewChat.js)
+- [apps/pravyo/components/chat/NewGroup.js](../../apps/pravyo/components/chat/NewGroup.js)
 - [apps/pravyo/components/chat/SchoolChats.js](../../apps/pravyo/components/chat/SchoolChats.js)
 - [apps/pravyo/components/chat/StudentChats.js](../../apps/pravyo/components/chat/StudentChats.js)
 - [apps/pravyo/components/common/AppDate.js](../../apps/pravyo/components/common/AppDate.js)

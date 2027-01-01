@@ -1,4 +1,4 @@
-import { gradeDigits } from "@pravyo/core/gradeLevels";
+import { mayWriteToOthers } from "@pravyo/core/gradeLevels";
 import { hidePhones } from "./hidePhones.js";
 import { isBad, LINK } from "../khoj/khoj.js";
 
@@ -8,7 +8,6 @@ export const REPORT_REASONS = ["It is unkind", "It asks for my phone, address or
 export const MAX_WORDS = 300;
 /** One person under one piece. */
 export const MAX_COMMENTS = 3;
-const OWN_WORDS_FROM = 6;
 
 /**
  * Own words pass only between people of the same school, from Grade 6 up, so
@@ -16,7 +15,7 @@ const OWN_WORDS_FROM = 6;
  */
 export function mayUseOwnWords({ role, grade, school }, writingSchool) {
   if (!school || !writingSchool || String(school) !== String(writingSchool)) return false;
-  return role === "TEACHER" || gradeDigits(grade) >= OWN_WORDS_FROM || /bachelor|master|college/i.test(String(grade || ""));
+  return role === "TEACHER" || mayWriteToOthers(grade);
 }
 
 /** What was typed: { value } to save, or { error } in plain words. */

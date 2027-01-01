@@ -1,6 +1,8 @@
+import { mayWriteToOthers } from "@pravyo/core/gradeLevels";
+import { getRoleNavigationLinks } from "@/components/navigation/appNavigation";
 import { RoomView } from "@/components/chat/ChatRoom";
 import { SchoolChatsView } from "@/components/chat/SchoolChats";
-import { ChatList } from "@/components/chat/StudentChats";
+import { ChatList, Classmates } from "@/components/chat/StudentChats";
 import { canHearChat, chatChannel, classKey, isChatChannel, isUnread, maySee, pairKey, whoRings } from "@/lib/chat/chatRules";
 import { checkOwnWords } from "@/lib/writing/kindWords";
 import { actions, buttonOf, draw, words } from "../helpers/drawnScreen";
@@ -13,6 +15,13 @@ const mates = new Map([["asmi", "Asmi Rai"], ["bikash", "Bikash Thapa"]]);
 const at = (minute) => new Date(Date.UTC(2027, 0, 1, 10, minute));
 
 describe("who sees a chat", () => {
+  it("starts from Grade 6, in the menu too", () => {
+    expect(["Nursery", "5", "Grade 5", "", undefined].some(mayWriteToOthers)).toBe(false);
+    expect(["Grade 6", "कक्षा ६", "12"].every(mayWriteToOthers)).toBe(true);
+    const has = (messages) => getRoleNavigationLinks("STUDENT", { messages }).some(({ href }) => href === "/student/messages");
+    expect([has(true), has(false)]).toEqual([true, false]);
+  });
+
   it("is one class chat for a grade, however the grade is written", () => {
     expect(classKey({ school: "s1", grade: "8" })).toBe(classKey(me));
     expect(classKey({ school: "s2", grade: "Grade 8" })).not.toBe(classKey(me));
@@ -77,6 +86,12 @@ describe("the screens", () => {
     expect(words(html)).toContain("No messages yet");
     expect(html).toContain('href="/student/messages?chat=a"');
     expect(html.match(/aria-label="New"/g)).toHaveLength(1);
+  });
+
+  it("has every classmate one tap away", () => {
+    const html = draw(<Classmates people={[{ id: "asmi", name: "Asmi Rai" }]} canGroup busy={false} onPerson={jest.fn()} onGroup={jest.fn()} />);
+    expect(actions(html)).toEqual(["Make a group", "AR Asmi Rai"]);
+    expect(actions(draw(<Classmates people={[]} canGroup={false} />))).toEqual([]);
   });
 
   it("names the writer in a group, and not between two", () => {

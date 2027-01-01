@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { sendAccountPush } from "@pravyo/platform/webPush";
+import { mayWriteToOthers } from "@pravyo/core/gradeLevels";
 import { getEquivalentGradeValues, normalizeGradeValue } from "@/lib/academics/schoolGrades";
 import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
 import { APIError } from "@/lib/infrastructure/apiResponse";
@@ -24,6 +25,7 @@ const PAGE = 50;
 async function circleOf(session) {
   const me = await Student.findOne(buildStudentLookupForSession(session)).select("name grade school").lean();
   if (!me?.school || !me.grade) throw new APIError("Messages are for students of a school.", 403, "FORBIDDEN");
+  if (!mayWriteToOthers(me.grade)) throw new APIError("Messages are for Grade 6 and above.", 403, "TOO_YOUNG");
   const rows = await Student.find({ school: me.school, status: "ACTIVE", isDeleted: { $ne: true }, grade: { $in: getEquivalentGradeValues(me.grade) }, _id: { $ne: me._id } })
     .select("name").sort({ name: 1 }).lean();
   return { me, mates: new Map(rows.map((row) => [text(row), row.name])) };
@@ -59,6 +61,7 @@ function rowOf(chat, { me, mates }) {
     id: text(chat),
     kind: chat.kind,
     name: nameOf(chat, me, mates),
+    person: chat.kind === "PAIR" ? chat.members.map(text).find((one) => one !== text(me)) : "",
     people: membersNow(chat, me, mates).length + 1,
     unread: isUnread(chat, me, mates),
     last: last && { text: last.text, at: last.at, by: by === text(me) ? "You" : chat.kind === "PAIR" ? "" : firstName(mates.get(by)) },

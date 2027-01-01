@@ -14,6 +14,7 @@
  */
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
+import { mayWriteToOthers } from "@pravyo/core/gradeLevels";
 import { STARTING_PASSWORD } from "@pravyo/core/startingPassword";
 import connectDB from "@pravyo/db";
 import User from "@pravyo/db/models/User";
@@ -175,6 +176,8 @@ function studentSession(student) {
     lifelong: isLifelongStudentStatus(student.status),
     // Joined alone: no school is connected yet.
     independent: isIndependentStudentStatus(student.status),
+    // Messages to classmates, from Grade 6: the menu shows them by this.
+    messages: mayWriteToOthers(student.grade),
     schoolId: student.school?.toString(),
     calendarPreference: student.calendarPreference || "BS",
     authVersion: student.authVersion || 0,
@@ -525,6 +528,7 @@ export const authOptions = {
         token.status = user.status;
         token.lifelong = Boolean(user.lifelong);
         token.independent = Boolean(user.independent);
+        token.messages = Boolean(user.messages);
         if (user.mustChangePassword) token.mustChangePassword = true;
         else delete token.mustChangePassword;
         token.schoolId = user.schoolId || null;
@@ -650,7 +654,7 @@ export const authOptions = {
           }
         } else if (role === "STUDENT") {
           const currentStudent = await Student.findById(token.id).select(
-            "name status isDeleted school calendarPreference authVersion"
+            "name status isDeleted school grade calendarPreference authVersion"
           );
 
           if (
@@ -676,6 +680,7 @@ export const authOptions = {
             token.lifelong = isLifelongStudentStatus(currentStudent.status);
             // A school connecting the account opens the full app the same way.
             token.independent = isIndependentStudentStatus(currentStudent.status);
+            token.messages = mayWriteToOthers(currentStudent.grade);
             await syncSchoolOnToken(token, currentStudent.school);
           }
         }
@@ -695,6 +700,7 @@ export const authOptions = {
         session.user.deviceMode = token.deviceMode || "PERSONAL";
         session.user.lifelong = Boolean(token.lifelong);
         session.user.independent = Boolean(token.independent);
+        session.user.messages = Boolean(token.messages);
         if (token.mustChangePassword) session.user.mustChangePassword = true;
         session.user.signedInAt = token.signedInAt || null;
         if (token.error) {

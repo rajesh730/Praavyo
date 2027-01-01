@@ -4,10 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { MessageCircle, Plus } from "lucide-react";
+import { MessageCircle, Users } from "lucide-react";
+import PersonPhoto from "@/components/profile/PersonPhoto";
 import EmptyState from "@/components/shared/EmptyState";
+import ListSearch from "@/components/shared/ListSearch";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
+import { showMessage } from "@pravyo/ui/dialogs";
 import { MESSAGES_PATH, chatChannel } from "@/lib/chat/chatRules";
 import { sendJson } from "@/lib/client/sendJson";
 import useAnswer from "@/lib/client/useAnswer";
@@ -16,7 +19,7 @@ import { reloadWorkIndicators } from "@/lib/client/workIndicatorsStore";
 import { formatRelativeShort } from "@/lib/parents/parentFormat";
 import ChatFace from "./ChatFace";
 import ChatRoom from "./ChatRoom";
-import NewChat from "./NewChat";
+import NewGroup, { matching } from "./NewGroup";
 
 // Where the live signal does not reach, an open screen still looks again.
 const LOOK_AGAIN = 10000;
@@ -43,13 +46,39 @@ export function ChatList({ chats, open }) {
   );
 }
 
+/** Under the chats: a new group, and every classmate without a chat yet. A tap on a name opens one. */
+export function Classmates({ people, canGroup, busy, onPerson, onGroup }) {
+  const [search, setSearch] = useState("");
+  const row = "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left text-ink hover:bg-surface-2";
+  return (
+    <div className="border-t border-line">
+      {canGroup && (
+        <button type="button" onClick={onGroup} className={`${row} font-semibold`}>
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-strong"><Users aria-hidden size={20} /></span> Make a group
+        </button>
+      )}
+      {people.length > 8 && <div className="px-4 py-2"><ListSearch label="Search a friend" search={search} onSearch={setSearch} onClear={() => setSearch("")} /></div>}
+      <ul aria-label="Classmates" className="m-0 list-none divide-y divide-line border-t border-line p-0">
+        {matching(people, search).map((person) => (
+          <li key={person.id}>
+            <button type="button" disabled={busy} onClick={() => onPerson(person.id)} className={row}>
+              <PersonPhoto name={person.name} size={44} /><span className="min-w-0 flex-1 truncate">{person.name}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** Messages between classmates: the chats on the left, the open one on the right; on a phone one at a time. */
 export default function StudentChats({ open = "" }) {
   const router = useRouter();
   const { data: session } = useSession();
   const { answer, error, again } = useAnswer("/api/student/messages");
   const [version, setVersion] = useState(0);
-  const [writing, setWriting] = useState(false);
+  const [grouping, setGrouping] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const look = useCallback(() => { again(); setVersion((now) => now + 1); }, [again]);
   const changed = useCallback(() => { again(); reloadWorkIndicators({ silent: true }); }, [again]);
@@ -69,26 +98,32 @@ export default function StudentChats({ open = "" }) {
 
   const start = async (body) => {
     const { data: made } = await sendJson("POST", "/api/student/messages", body);
-    setWriting(false);
+    setGrouping(false);
     again();
     router.push(`${MESSAGES_PATH}?chat=${made.id}`);
   };
+  const writeTo = async (person) => {
+    setBusy(true);
+    await start({ person }).catch((reason) => showMessage({ title: reason.message }));
+    setBusy(false);
+  };
+  const started = new Set(data.chats.map(({ person }) => person));
 
   return (
     <div className="mx-auto max-w-5xl">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h1>Messages</h1>
-        <button type="button" onClick={() => setWriting(true)} className="btn btn-primary inline-flex items-center gap-1.5"><Plus aria-hidden size={18} /> New message</button>
-      </div>
-      <div className="grid gap-4 lg:h-[calc(100dvh-10.5rem)] lg:min-h-96 lg:grid-cols-[20rem_minmax(0,1fr)]">
-        <section aria-label="Chats" className="card overflow-hidden lg:overflow-y-auto"><ChatList chats={data.chats} open={open} /></section>
+      <h1 className="sr-only">Messages</h1>
+      <div className="grid gap-4 lg:h-[calc(100dvh-7rem)] lg:min-h-96 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <section aria-label="Chats" className="card overflow-hidden lg:overflow-y-auto">
+          <ChatList chats={data.chats} open={open} />
+          <Classmates people={data.classmates.filter(({ id }) => !started.has(id))} canGroup={data.classmates.length > 1} busy={busy} onPerson={writeTo} onGroup={() => setGrouping(true)} />
+        </section>
         <section aria-label="Open chat" className={`card flex-col overflow-hidden lg:static lg:z-auto lg:flex lg:rounded-card lg:border ${open ? "fixed inset-0 z-[60] flex h-dvh rounded-none border-0 lg:h-auto" : "hidden"}`}>
           {open
             ? <ChatRoom key={open} id={open} version={version} onChanged={changed} onLeft={() => { again(); router.replace(MESSAGES_PATH); }} />
             : <p className="m-auto text-muted">Choose a chat</p>}
         </section>
       </div>
-      {writing && <NewChat classmates={data.classmates} start={start} onClose={() => setWriting(false)} />}
+      {grouping && <NewGroup classmates={data.classmates} start={start} onClose={() => setGrouping(false)} />}
     </div>
   );
 }

@@ -29,7 +29,7 @@ export function SchoolChatsView({ data, busy, decide }) {
       <section className="card flex items-center gap-4 p-4">
         <div className="min-w-0 flex-1">
           <h2 className="text-base">Student messages are {on ? "on" : "off"}</h2>
-          <p className="text-sm text-muted">Students write only to their own class. You see only a reported message and the few before it.</p>
+          <p className="text-sm text-muted">From Grade 6, students write only to their own class. You see only a reported message and the few before it.</p>
         </div>
         <button type="button" role="switch" aria-checked={on} aria-label="Student messages" disabled={busy} onClick={turn} className={`relative inline-flex h-9 w-16 shrink-0 items-center rounded-full border transition-colors disabled:opacity-60 ${on ? "border-success bg-success" : "border-line-strong bg-line"}`}>
           <span aria-hidden className={`inline-block h-7 w-7 rounded-full bg-white transition-transform ${on ? "translate-x-8" : "translate-x-1"}`} />
