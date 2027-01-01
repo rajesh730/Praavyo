@@ -4,6 +4,8 @@ export const REASONS = { SICK: "I am sick", FAMILY: "Family reason", FESTIVAL: "
 export const REASON_NAMES = { ...REASONS, SICK: "Sick" };
 /** Still counts: waiting or accepted. */
 export const LIVE_NOTES = ["PARENT", "TEACHER", "ACCEPTED"];
+/** A class teacher can still fill in a forgotten day this many days back. */
+export const FILL_BACK = 7;
 const BACK = 7;
 const AHEAD = 60;
 const LONGEST = 30;

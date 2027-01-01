@@ -56,3 +56,4 @@ Prioritize confirmed access/data failures and blocked user journeys before polis
 - T-037: five designs and four colours for My CV.
 - T-038: the school can answer absence notes too, and a grade without a class teacher can send them.
 - T-039: the attendance register has names on the left and the status on the right.
+- T-040: a class teacher can fill in a forgotten attendance day, up to 7 days back.

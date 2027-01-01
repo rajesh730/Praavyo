@@ -11,6 +11,7 @@ import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
 import PageHeader from "@/components/ui/PageHeader";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
+import { FILL_BACK } from "@/lib/attendance/absenceWords";
 import { sendJson } from "@/lib/client/sendJson";
 import { nepalDay } from "@/lib/shared/nepalTime";
 
@@ -90,7 +91,8 @@ export default function DailyAttendance() {
       {error && <AlertBanner type="error" title={error} />}
       {selected && !record && !error && <LoadingState />}
       {record && !record.entries.length && (
-        <div className="card"><EmptyState icon={CalendarCheck} title={day === nepalDay() ? "No students in this class yet" : "No attendance was saved on this day"} /></div>
+        <div className="card"><EmptyState icon={CalendarCheck} title={day === nepalDay() ? "No students in this class yet" : "No attendance was saved on this day"}
+          description={day === nepalDay() ? undefined : `You can fill in the last ${FILL_BACK} days.`} /></div>
       )}
       {record?.entries.length > 0 && (
         <>
@@ -98,6 +100,7 @@ export default function DailyAttendance() {
             <h2>{selected}</h2>
             <span className="text-sm text-muted">{STATUSES.map(([status, label]) => `${countOf(status)} ${label.toLowerCase()}`).join(", ")}</span>
           </div>
+          {record.revision === null && day !== nepalDay() && <p className="text-sm font-semibold text-warning">This day is not saved yet. Mark who did not come, then save.</p>}
           <div className="list">
             <div aria-hidden className="flex items-center justify-between bg-surface-2 px-3 py-2 text-xs font-semibold text-muted sm:px-4"><span>Student</span><span>Status</span></div>
             <ul className="m-0 list-none divide-y divide-line border-t border-line p-0">

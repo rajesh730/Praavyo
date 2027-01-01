@@ -757,3 +757,12 @@ Status: verified locally. Owner: names on the left, Present / Absent on the righ
 - After saving, the screen says that attendance is saved and can be changed later; the button becomes Save changes.
 
 Checks: see verification.md.
+
+## T-040 - Fill in a forgotten attendance day - 2027-01-01
+
+Status: verified locally. Owner: said yes to filling in a forgotten day, for the last 7 days only.
+
+- The teacher chooses the day; the screen says that it is not saved yet.
+- Older days that were never saved stay closed, on the screen and on the server.
+
+Checks: see verification.md.

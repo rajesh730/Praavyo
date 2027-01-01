@@ -20,14 +20,14 @@ This inventory reads directory/file names only. It does not load environment fil
 | Application configuration and other maintained files | 16 |
 | CI configuration | 2 |
 | Curriculum and seed data | 30 |
-| Documentation and business references | 518 |
+| Documentation and business references | 519 |
 | Load testing | 7 |
 | Public assets | 114 |
 | Repository controls | 8 |
 | Scripts and operational tools | 38 |
 | Tests and test support | 333 |
 | Workspace implementations and assets | 214 |
-| **Total** | **2697** |
+| **Total** | **2698** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -1570,7 +1570,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Documentation and business references
 
-<details><summary>Show 518 paths</summary>
+<details><summary>Show 519 paths</summary>
 
 - [docs/README.md](../../docs/README.md)
 - [docs/architecture/iemis-identity.md](../../docs/architecture/iemis-identity.md)
@@ -1584,6 +1584,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [docs/business/school-partnership-deck.pptx](../../docs/business/school-partnership-deck.pptx)
 - [docs/design/README.md](../../docs/design/README.md)
 - [docs/design/absence-notes/LOOK.png](../../docs/design/absence-notes/LOOK.png)
+- [docs/design/absence-notes/REGISTER.png](../../docs/design/absence-notes/REGISTER.png)
 - [docs/design/references/event-detail-desktop.png](../../docs/design/references/event-detail-desktop.png)
 - [docs/design/references/event-mobile.png](../../docs/design/references/event-mobile.png)
 - [docs/design/references/events-desktop.png](../../docs/design/references/events-desktop.png)

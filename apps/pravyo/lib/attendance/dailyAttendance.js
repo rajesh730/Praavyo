@@ -3,6 +3,7 @@ import Student from "@/models/Student";
 import { classGradesOf } from "@/lib/teachers/classParents";
 import { getEquivalentGradeValues, normalizeGradeValue } from "@/lib/academics/schoolGrades";
 import { onLeave } from "./absenceNotes";
+import { addDays, FILL_BACK } from "./absenceWords";
 import { nepalDay } from "@/lib/shared/nepalTime";
 import { APIError } from "@/lib/infrastructure/apiResponse";
 
@@ -24,21 +25,24 @@ const activeStudents = (key) => Student.find({ school: key.school, status: "ACTI
 /**
  * Who is on the register of this day. A saved day keeps its own list, so a
  * student who left later stays on it. Today's list also takes in a student who
- * joined after the register was saved.
+ * joined after the register was saved. A forgotten day starts with the class of now.
  */
 async function rosterOf(key, record) {
   const saved = (record?.entries || []).map((row) => ({ student: String(row.student), name: row.name, rollNumber: row.rollNumber || "", section: row.section || "", status: row.status }));
-  if (key.day !== nepalDay()) return saved;
+  if (record && key.day !== nepalDay()) return saved;
   const known = new Set(saved.map((row) => row.student));
   const [students, leave] = await Promise.all([activeStudents(key), onLeave(key.school, key.day)]);
   const joined = students.filter((row) => !known.has(String(row._id)));
   return [...saved, ...joined.map((row) => ({ student: String(row._id), name: row.name, rollNumber: row.rollNumber || "", section: row.section || "", status: leave.has(String(row._id)) ? "LEAVE" : "PRESENT" }))];
 }
 
+/** Today, or a forgotten day of the last week (owner, 2027-01-01). */
+const canStart = (day) => day >= addDays(nepalDay(), -FILL_BACK);
+
 export async function loadAttendance(session, grade, day) {
   const key = await scope(session, grade, day);
   const record = await DailyAttendance.findOne(key).lean();
-  if (!record && day !== nepalDay()) return { revision: null, entries: [] };
+  if (!record && !canStart(day)) return { revision: null, entries: [] };
   return { revision: record?.revision ?? null, entries: await rosterOf(key, record) };
 }
 
@@ -53,7 +57,7 @@ export async function saveAttendance(session, input) {
   }
   const current = await DailyAttendance.findOne(key).lean();
   if ((current?.revision ?? null) !== input.revision) fail("Attendance changed. Reload before saving again.", 409);
-  if (!current && key.day !== nepalDay()) fail("Attendance can only be started today", 409);
+  if (!current && !canStart(key.day)) fail(`Attendance can be filled in for the last ${FILL_BACK} days only`, 409);
   const roster = await rosterOf(key, current);
   if (roster.length !== statuses.size || roster.some((row) => !statuses.has(row.student))) fail("The class list changed. Reload before saving.", 409);
   const entries = roster.map((row) => ({ ...row, status: statuses.get(row.student) }));

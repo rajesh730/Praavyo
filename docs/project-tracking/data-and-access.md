@@ -69,3 +69,4 @@ Daily attendance (F-30, T-026): school and class derive from the signed-in activ
 - T-037: `Student.cv.design` and `Student.cv.colour` keep the chosen look; only known names are saved.
 - T-038: `AbsenceNote.answeredBy` is TEACHER or SCHOOL. A school answers only its own notes, a teacher only those of their classes; the first answer counts.
 - T-039: no change to data or access.
+- T-040: a forgotten day starts with the class as it is now; accepted absence notes of that day are already Leave.

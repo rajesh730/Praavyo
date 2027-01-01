@@ -69,3 +69,21 @@ test("keeps the saved list of an earlier day", async () => {
   expect(entries).toHaveLength(1);
   expect(Student.find).not.toHaveBeenCalled();
 });
+test("fills in a forgotten day of the last week, with accepted notes as Leave", async () => {
+  onLeave.mockResolvedValueOnce(new Set([id]));
+  const { revision, entries } = await loadAttendance(session, "Grade 1", "2026-12-25");
+  expect([revision, entries.map((row) => row.status)]).toEqual([null, ["LEAVE"]]);
+  await expect(saveAttendance(session, { ...request, day: "2026-12-25" })).resolves.toBe(0);
+  expect(DailyAttendance.create).toHaveBeenCalledWith(expect.objectContaining({ day: "2026-12-25" }));
+});
+test("does not start a day older than that", async () => {
+  DailyAttendance.create.mockClear();
+  await expect(loadAttendance(session, "Grade 1", "2026-12-24")).resolves.toEqual({ revision: null, entries: [] });
+  await expect(saveAttendance(session, { ...request, day: "2026-12-24" })).rejects.toMatchObject({ status: 409 });
+  expect(DailyAttendance.create).not.toHaveBeenCalled();
+});
+test("keeps the saved list of an earlier day", async () => {
+  DailyAttendance.findOne.mockReturnValue({ lean: async () => ({ revision: 0, entries: [{ student: "left", name: "Left later", status: "ABSENT" }] }) });
+  const { entries } = await loadAttendance(session, "Grade 1", "2026-12-30");
+  expect(entries.map((row) => row.name)).toEqual(["Left later"]);
+});
