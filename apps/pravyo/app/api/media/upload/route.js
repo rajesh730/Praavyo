@@ -10,6 +10,8 @@ import Teacher from "@/models/Teacher";
 import { buildEventStudentLookupForSession, buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity";
 import { errorResponse, successResponse, validationError } from "@/lib/infrastructure/apiResponse";
 
+const TOPIC_GIVERS = ["SCHOOL_ADMIN", "TEACHER", "ORGANIZER", "SUPER_ADMIN"];
+
 const PURPOSES = {
   SCHOOL_LOGO: { role: "SCHOOL_ADMIN", visibility: "PUBLIC", maxBytes: 800_000 },
   SCHOOL_COVER: { role: "SCHOOL_ADMIN", visibility: "PUBLIC", maxBytes: 1_500_000 },
@@ -26,6 +28,8 @@ const PURPOSES = {
   ORGANIZER_LOGO: { role: "ORGANIZER", visibility: "PUBLIC", maxBytes: 800_000 },
   // The cover and the photos of its public profile.
   ORGANIZER_COVER: { role: "ORGANIZER", visibility: "PUBLIC", maxBytes: 1_500_000 },
+  // The picture of a research topic (lib/khoj/topicDesk.js).
+  KHOJ_IMAGE: { roles: TOPIC_GIVERS, visibility: "PUBLIC", maxBytes: 1_200_000 },
   ORGANIZER_PHOTO: { role: "ORGANIZER", visibility: "PUBLIC", maxBytes: 1_200_000 },
 };
 
@@ -98,7 +102,8 @@ export async function POST(request) {
     const purpose = String(form.get("purpose") || "").toUpperCase();
     const policy = PURPOSES[purpose];
     const portfolioUpload = purpose === "PORTFOLIO_IMAGE";
-    if (!policy || (portfolioUpload ? !["STUDENT", "TEACHER"].includes(session.user.role) : session.user.role !== policy.role)) {
+    const roles = policy?.roles || (portfolioUpload ? ["STUDENT", "TEACHER"] : [policy?.role]);
+    if (!policy || !roles.includes(session.user.role)) {
       return errorResponse(403, "You cannot upload this type of image.", "FORBIDDEN");
     }
     if (!isR2Configured()) {
@@ -142,7 +147,10 @@ export async function POST(request) {
     }
 
     const extension = "webp";
-    const key = policy.role === "ORGANIZER"
+    if (purpose === "KHOJ_IMAGE" && session.user.role !== "SCHOOL_ADMIN") school = null;
+    const key = purpose === "KHOJ_IMAGE"
+      ? `topics/${session.user.id}/${randomUUID()}.${extension}`
+      : policy.role === "ORGANIZER"
       ? `organizers/${school}/${purpose.toLowerCase()}/${randomUUID()}.${extension}`
       : school
         ? `schools/${school}/${purpose.toLowerCase()}/${randomUUID()}.${extension}`

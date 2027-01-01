@@ -26,7 +26,7 @@ const draw = async (page) => renderToStaticMarkup(await page);
 beforeEach(() => getServerSession.mockResolvedValue({ user: { id: "o1", role: "ORGANIZER" } }));
 
 it("has a short menu with four phone tabs and one current item", () => {
-  expect(groupNavLinks("ORGANIZER", ORGANIZER_NAV_LINKS).flatMap((group) => group.links.map((link) => link.name))).toEqual(["Home", "Events", "Trainings", "Talent & opportunities", "My Profile", "Settings"]);
+  expect(groupNavLinks("ORGANIZER", ORGANIZER_NAV_LINKS).flatMap((group) => group.links.map((link) => link.name))).toEqual(["Home", "Events", "Trainings", "Research", "Talent & opportunities", "My Profile", "Settings"]);
   expect(groupNavLinks("ORGANIZER", ORGANIZER_NAV_LINKS).map((group) => group.title)).not.toContain("Other");
   expect(getTabLinks("ORGANIZER", ORGANIZER_NAV_LINKS)).toHaveLength(4);
   for (const [path, name] of [["/organizer/dashboard", "Home"], ["/organizer/profile/manage", "My Profile"], ["/organizer/events/e1/manage", "Events"]]) {

@@ -21,7 +21,7 @@ Last updated: 2026-12-28. Read this page first. It says what each project is, wh
 | 5 | **Learn like reels**: videos, motivation and posts mixed in one feed, swipe up, only a Share button, no tabs | `apps/pravyo` (`components/desk/DeskReels.js`) | Live | The owner tries it on a phone | Yes |
 | 6 | **Video tools**, the owner's Blender studio | `video tools` | Looked at only | Use it when a lesson needs it | **Never** |
 | 7 | **VoiceStudio**, the owner's voice program | Outside this folder, on the Desktop | Made the draft voice of the first 3D lesson | Only use it, never change it | **Never** |
-| 8 | **Student side**: My Profile as a career page for life, My School, Khoj research, one-page public profile | `docs/product/student-side-plan.md` | Being built in 7 phases. Phase 1 (daily attendance, school support) is done | Phase 2: Khoj research and the school's review | Phase 1 |
+| 8 | **Student side**: My Profile as a career page for life, My School, Khoj research, one-page public profile | `docs/product/student-side-plan.md` | Being built in 7 phases. Phases 1 (daily attendance, school support) and 2 (school review, Khoj research) are done | Phase 3: My Profile and the visitor page | Phase 2 |
 
 ## Rules for each project, so that nothing gets mixed up
 

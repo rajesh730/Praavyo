@@ -59,3 +59,6 @@ Daily attendance (F-30, T-026): school and class derive from the signed-in activ
 - T-027: the Super Admin schools list includes only the IEMIS number from each school configuration, alongside the existing school account projection.
 
 - T-028: only Super Admin can view or change support cases. The overview uses school-admin sign-in events, school-associated visit summaries from the past 30 days, and feedback submitted by school admins to the platform. Private school inbox feedback and family content are excluded. Failed sign-ins currently have no school association. Case edits require matching school and revision.
+
+- T-030: comments on a piece of writing, and its earlier texts, are for its student, the school and the class teacher only (`select: false`, read with WITH_REVIEW).
+- T-031: a school's research topic is for its own students only. A student-started topic is seen only by who can read its first piece. Organisations and Praavyo see only research that is for everyone (`lib/khoj/topicDesk.js`, `addedFor`).

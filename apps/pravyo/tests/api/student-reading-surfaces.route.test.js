@@ -70,8 +70,10 @@ describe("student reading surface isolation", () => {
     const lean = jest.fn().mockResolvedValue([]);
     SchoolMagazineArticle.find.mockReturnValue({
       populate: () => ({
-        sort: () => ({
-          limit: () => ({ lean }),
+        populate: () => ({
+          sort: () => ({
+            limit: () => ({ lean }),
+          }),
         }),
       }),
     });

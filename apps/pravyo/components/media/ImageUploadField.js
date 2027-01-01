@@ -15,6 +15,7 @@ const MAX_BYTES_BY_PURPOSE = {
   ORGANIZER_COVER: 1_500_000,
   ORGANIZER_PHOTO: 1_200_000,
   PROFILE_PHOTO: 400_000,
+  KHOJ_IMAGE: 1_200_000,
 };
 
 // Logos and seals are shown whole; photos fill their frame.

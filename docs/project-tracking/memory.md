@@ -75,3 +75,6 @@ Last updated: 2026-12-26, task `T-019`. This is the compact whole-project handof
 - T-028: admin school list and school support view implemented locally. Recent activity is an approximate visit signal; failed sign-ins cannot be attributed to a school from current records. Browser and deployment checks remain pending.
 
 - T-029: attendance (T-026), school IEMIS (T-027) and school support (T-028) finished and checked in a browser on a local database. The student side is now being built in phases: docs/product/student-side-plan.md.
+
+- T-030: student writing has three readers (Only me, My school, Everyone); up to Grade 10 the school reads the same piece first, with comments. Rules in lib/writing/readers.js and schoolReview.js.
+- T-031: Khoj has Old words and Research. Topics come from a school, class teacher, organisation (Praavyo approves), Praavyo or a student; research is ordinary writing with a topic.

@@ -7,6 +7,7 @@ import AppDate from "@/components/common/AppDate";
 import MagazineIssueDetail, { sentWriting } from "@/components/school/MagazineIssueDetail";
 import MagazineIssueList, { askBefore } from "@/components/school/MagazineIssueList";
 import SchoolMagazineReviewManager from "@/components/school/SchoolMagazineReviewManager";
+import TopicDesk from "@/components/khoj/TopicDesk";
 import WritingEditForm from "@/components/school/WritingEditForm";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
@@ -35,7 +36,7 @@ export default function SchoolMagazineManager() {
   const { getIndicator, markSurfaceSeen } = useWorkIndicators();
   // Remembered until the page is refreshed.
   const [rememberedTab, setActiveTab] = useRememberedState("magazine:tab", "wall");
-  const activeTab = rememberedTab === "magazine" ? "magazine" : "wall";
+  const activeTab = ["magazine", "research"].includes(rememberedTab) ? rememberedTab : "wall";
   const [activeGrade, setActiveGrade] = useRememberedState("magazine:grade", "ALL");
   const [openId, setOpenId] = useRememberedState("magazine:open", "");
   const [gradeOptions, setGradeOptions] = useState([]);
@@ -143,7 +144,7 @@ export default function SchoolMagazineManager() {
       <h1 className="font-semibold leading-tight">Student Publishing</h1>
 
       <div role="tablist" aria-label="Student publishing" className="tabs tabs-fill">
-        {[["wall", "Free Writing", postedCount], ["magazine", "School Magazine", issues.length]].map(([id, label, count]) => (
+        {[["wall", "Free Writing", postedCount], ["magazine", "School Magazine", issues.length], ["research", "Research", 0]].map(([id, label, count]) => (
           <button key={id} type="button" role="tab" aria-selected={activeTab === id} onClick={() => chooseTab(id)} className="tab">
             {label}
             {count > 0 && <span className="font-medium text-muted">{count}</span>}
@@ -152,7 +153,7 @@ export default function SchoolMagazineManager() {
         ))}
       </div>
 
-      {activeTab === "wall" ? (
+      {activeTab === "research" ? <TopicDesk role="SCHOOL_ADMIN" /> : activeTab === "wall" ? (
         <SchoolMagazineReviewManager selectedGrade={activeGrade} onGradeChange={setActiveGrade} providedGradeOptions={gradeOptions} />
       ) : loading ? (
         <LoadingState title="Loading the magazines" />

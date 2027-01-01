@@ -2,6 +2,22 @@ import mongoose from "mongoose";
 
 const MAX_WRITING_CONTENT_LENGTH = 50000;
 
+// One comment between the student and the school about this piece.
+const commentSchema = new mongoose.Schema({
+  role: { type: String, enum: ["STUDENT", "TEACHER", "SCHOOL_ADMIN"], required: true },
+  by: { type: mongoose.Schema.Types.ObjectId, default: null },
+  name: { type: String, default: "", trim: true, maxlength: 160 },
+  text: { type: String, required: true, trim: true, maxlength: 1000 },
+  at: { type: Date, default: Date.now },
+}, { _id: false });
+
+// An earlier text of this piece, kept to mark what was changed since.
+const earlierTextSchema = new mongoose.Schema({
+  title: { type: String, default: "" },
+  content: { type: String, default: "" },
+  at: { type: Date, default: Date.now },
+}, { _id: false });
+
 const SchoolMagazineArticleSchema = new mongoose.Schema(
   {
     school: {
@@ -88,6 +104,16 @@ const SchoolMagazineArticleSchema = new mongoose.Schema(
       trim: true,
       maxlength: 1000,
     },
+    // Who the student wants as readers (lib/writing/readers.js). "": sent
+    // before the student was asked.
+    wantedReaders: { type: String, enum: ["", "SCHOOL", "EVERYONE"], default: "" },
+    // Between the student and the school only, so no query gives them unless it
+    // asks for them (WITH_REVIEW in lib/writing/readers.js).
+    comments: { type: [commentSchema], default: [], select: false },
+    // The text as the school sent it back, and the text before the school
+    // corrected it.
+    sentBack: { type: earlierTextSchema, default: null, select: false },
+    beforeSchoolEdit: { type: earlierTextSchema, default: null, select: false },
     submittedAt: {
       type: Date,
       default: null,
@@ -152,6 +178,8 @@ const SchoolMagazineArticleSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    // The Khoj research topic this piece is about (models/KhojTopic.js).
+    topic: { type: mongoose.Schema.Types.ObjectId, ref: "KhojTopic", default: null, index: true },
     // The magazine the student wrote this for (a DRAFT issue, i.e. one still
     // open for writing). The school then chooses whether to include it.
     requestedIssue: {
@@ -291,7 +319,7 @@ SchoolMagazineArticleSchema.index({
 // A dev server keeps models across hot reloads; drop one built when every
 // writing needed a school, or still had a category or extra photos.
 const stale = mongoose.models.SchoolMagazineArticle?.schema;
-if (stale && (stale.path("school").isRequired || stale.path("category") || stale.path("images"))) {
+if (stale && (stale.path("school").isRequired || !stale.path("topic") || stale.path("category") || stale.path("images"))) {
   delete mongoose.models.SchoolMagazineArticle;
 }
 

@@ -81,3 +81,6 @@ These are inspection prompts, not permission to modify every listed feature. Rec
 - T-028 school support: `components/admin/SchoolAccounts.js`, `components/admin/SchoolSupport.js`, `app/api/admin/school-support/`, `lib/admin/schoolSupport.js`, `models/SchoolSupportCase.js`; tests `school-support.route.test.js`, `schoolSupport.test.js`, `schoolSupportView.test.js`.
 
 - T-029 safe preview: `scripts/verification/preview-isolated.mjs`, `scripts/verification/preview-people.mjs`.
+
+- T-030 school review: `lib/writing/readers.js`, `lib/writing/schoolReview.js`, `lib/writing/changes.js`, `components/writing/WritingReview.js`, `components/school/SchoolMagazineReviewManager.js`; test `writingReview.test.js`.
+- T-031 Khoj research: `lib/khoj/topicRules.js`, `lib/khoj/topics.js` (students), `lib/khoj/topicDesk.js` (givers), `models/KhojTopic.js`, `components/khoj/Topic*.js`, `components/khoj/Research*.js`; test `khojTopics.test.js`.

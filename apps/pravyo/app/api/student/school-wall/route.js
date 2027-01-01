@@ -3,6 +3,8 @@ import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import { ON_THE_WALL, loadPublicWritings } from "@/lib/public/publicWritings";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
+import { TOPIC_LINE, topicLine } from "@/lib/khoj/topicRules";
+import "@/models/KhojTopic";
 import { requireApiSession } from "@/lib/auth/authz";
 import { forReaders } from "@/lib/writing/hidePhones";
 import { serializeAuthoredEra } from "@/lib/writing/writingProvenance";
@@ -41,6 +43,7 @@ export async function GET() {
       isDeleted: { $ne: true },
     })
       .populate("authorStudent", "name grade")
+      .populate(TOPIC_LINE)
       .sort({ submittedAt: -1, updatedAt: -1 })
       .limit(100)
       .lean();
@@ -52,6 +55,7 @@ export async function GET() {
         content: article.content,
         coverImage: article.coverImage || null,
         tags: article.tags || [],
+        topic: topicLine(article, student.school),
         publishedAt:
           article.publishedAt || article.submittedAt || article.updatedAt,
         ...serializeAuthoredEra(article),

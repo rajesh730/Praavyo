@@ -5,6 +5,7 @@ import { useRememberedState } from '@pravyo/ui/rememberedState';
 import { BookOpen } from 'lucide-react';
 import EmptyState from '@/components/shared/EmptyState';
 import SchoolMagazineReviewManager from '@/components/school/SchoolMagazineReviewManager';
+import TopicDesk from '@/components/khoj/TopicDesk';
 import MagazineContentTab from './MagazineContentTab';
 import { gradeSummaries } from './shared';
 
@@ -21,7 +22,7 @@ export default function PublishingTab({ workspace }) {
   const [grade, setGrade] = useRememberedState('teacher-workspace:publishing-grade', 'ALL');
   const [activeDesk, setActiveDesk] = useRememberedState('teacher-workspace:publishing-desk', 'free-writing');
   const activeGrade = classGrades.includes(grade) ? grade : 'ALL';
-  const desk = activeDesk === 'magazine' ? 'magazine' : 'free-writing';
+  const desk = ['magazine', 'research'].includes(activeDesk) ? activeDesk : 'free-writing';
 
   if (!classGrades.length) {
     return (
@@ -36,12 +37,12 @@ export default function PublishingTab({ workspace }) {
   return (
     <div className="space-y-4">
       <div role="tablist" aria-label="Publishing desk" className="tabs tabs-fill">
-        {[['free-writing', 'Free Writing'], ['magazine', 'Magazine']].map(([id, name]) => (
+        {[['free-writing', 'Free Writing'], ['magazine', 'Magazine'], ['research', 'Research']].map(([id, name]) => (
           <button key={id} type="button" role="tab" aria-selected={desk === id} onClick={() => setActiveDesk(id)} className="tab">{name}</button>
         ))}
       </div>
 
-      {desk === 'magazine' ? (
+      {desk === 'research' ? <TopicDesk role="TEACHER" /> : desk === 'magazine' ? (
         <MagazineContentTab />
       ) : (
         <SchoolMagazineReviewManager

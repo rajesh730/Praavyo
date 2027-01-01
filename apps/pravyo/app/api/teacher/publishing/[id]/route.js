@@ -10,8 +10,10 @@ import {
   classTeacherGrades,
   freeWritingQuery,
   isWritingInGrades,
+  keepStudentsWords,
   validateWritingEdit,
 } from "@/lib/writing/freeWritingDesk";
+import { REVIEW_ACTIONS, assertAskedFor, reviewWriting } from "@/lib/writing/schoolReview";
 import { getTeacherMagazineSchool } from "@/lib/writing/teacherMagazineDesk";
 import { notifySchoolWallShown } from "@/lib/notifications/schoolWallNotifications";
 import { notifyWritingMilestone } from "@/lib/notifications/writingMilestoneNotifications";
@@ -78,9 +80,16 @@ export const PATCH = defineRoute({ roles: ["TEACHER"], errorMessage: "Failed to 
   }
   const action = String(body.action || "").toUpperCase();
 
+  if (REVIEW_ACTIONS.includes(action)) {
+    const { message, saved } = await reviewWriting({ article, school, action, body, session });
+    return NextResponse.json({ message, article: { id: String(saved._id) } });
+  }
+  if (action === "PUBLISH_HOMEPAGE") assertAskedFor(article, "EVERYONE");
+
   if (action === "EDIT") {
     const { error, changes } = validateWritingEdit(body, article);
     if (error) throw new APIError(error, 400, "BAD_REQUEST");
+    await keepStudentsWords(article);
     await SchoolMagazineArticle.updateOne({ _id: article._id, school }, { $set: changes });
     await recordLifecycleAudit({
       entityType: "SchoolMagazineArticle",

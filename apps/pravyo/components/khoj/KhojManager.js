@@ -6,6 +6,7 @@ import { askConfirm } from "@pravyo/ui/dialogs";
 import ListTabs from "@pravyo/ui/listTabs";
 import OptionsMenu from "@pravyo/ui/optionsMenu";
 import AppDate from "@/components/common/AppDate";
+import TopicDesk from "@/components/khoj/TopicDesk";
 import { useNotification } from "@/components/notifications/NotificationSystem";
 import EmptyState from "@/components/shared/EmptyState";
 import Modal from "@/components/shared/Modal";
@@ -17,8 +18,22 @@ import { plural } from "@/lib/shared/plural";
 
 const VIEWS = [["new", "Words"], ["reported", "Reported"], ["removed", "Removed"]];
 
-/** Praavyo's control of the camp: start and stop, and what to do with each word. */
+/** Khoj for Praavyo: the camp of old words, and the research topics. */
 export default function KhojManager({ startView = "new" }) {
+  const [part, setPart] = useState(startView === "research" ? "research" : "words");
+  return (
+    <div className="space-y-4">
+      <h1>Praavyo Khoj</h1>
+      <div role="tablist" aria-label="Khoj" className="tabs">
+        {[["words", "Old words"], ["research", "Research"]].map(([key, name]) => <button key={key} type="button" role="tab" aria-selected={part === key} onClick={() => setPart(key)} className="tab">{name}</button>)}
+      </div>
+      {part === "research" ? <TopicDesk role="SUPER_ADMIN" /> : <WordsManager startView={startView} />}
+    </div>
+  );
+}
+
+/** Praavyo's control of the camp: start and stop, and what to do with each word. */
+function WordsManager({ startView = "new" }) {
   const { success, error: failed } = useNotification();
   const [view, setView] = useState(VIEWS.some(([key]) => key === startView) ? startView : "new");
   const [page, setPage] = useState(1);
@@ -63,7 +78,6 @@ export default function KhojManager({ startView = "new" }) {
   if (!data) return error ? <AlertBanner type="error" message={error} /> : <LoadingState title="Loading Khoj" message="" />;
   return (
     <div className="space-y-4">
-      <h1>Praavyo Khoj</h1>
       {error && <AlertBanner type="error" message={error} />}
       <section className="card flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
         <div className="min-w-0 flex-1">

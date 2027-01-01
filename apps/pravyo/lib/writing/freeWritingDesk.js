@@ -1,3 +1,5 @@
+import { TOPIC_LINE, topicLine } from "@/lib/khoj/topicRules";
+import "@/models/KhojTopic";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import Student from "@/models/Student";
 import "@/models/MagazineIssue";
@@ -8,6 +10,9 @@ import { serializeMagazineIssue } from "@/lib/writing/magazineIssues";
 import { buildPagination, escapeRegex, parsePagination } from "@/lib/shared/pagination";
 import { getEquivalentGradeValues } from "@/lib/academics/schoolGrades";
 import { normalizeWritingTags } from "@/lib/writing/writingTags";
+import { WITH_REVIEW, deskState } from "@/lib/writing/readers";
+import { hasChanges } from "@/lib/writing/changes";
+import { writingComments } from "@/lib/writing/studentWritings";
 
 /**
  * The Free Writing side of the Publishing Desk, shared by the school
@@ -17,6 +22,17 @@ import { normalizeWritingTags } from "@/lib/writing/writingTags";
  */
 
 export const POSTED_STATUSES = ["SUBMITTED", "APPROVED"];
+
+/** What the desk lists: also the pieces that are back with the student. */
+const DESK_STATUSES = [...POSTED_STATUSES, "REJECTED"];
+const SHOWN = { $or: [{ showOnSchoolWall: true }, { isPublished: true }] };
+const ASKS_FOR_EVERYONE = { status: "SUBMITTED", wantedReaders: "EVERYONE", isPublished: { $ne: true } };
+/** The same groups as deskState (readers.js), as queries. */
+const DESK_STATES = {
+  TO_READ: { status: { $in: POSTED_STATUSES }, $or: [{ $nor: [SHOWN] }, ASKS_FOR_EVERYONE] },
+  BACK: { status: "REJECTED" },
+  SHARED: { status: { $in: POSTED_STATUSES }, ...SHOWN, $nor: [ASKS_FOR_EVERYONE] },
+};
 
 export function freeWritingQuery(school) {
   return { school, isDeleted: { $ne: true }, submissionSource: { $ne: "MAGAZINE" } };
@@ -87,13 +103,23 @@ async function authorIdsMatching(school, safeSearch) {
 }
 
 function serializeFreeWriting(article, { wallSeenAt, trackUnread }) {
+  // While it is with the student, the school sees what was sent, not the
+  // half-finished changes.
+  const shown = article.status === "REJECTED" && article.sentBack?.content ? article.sentBack : article;
   return {
     id: String(article._id),
-    title: article.title,
-    content: article.content,
+    title: shown.title,
+    content: shown.content,
+    wantedReaders: article.wantedReaders || "",
+    state: deskState(article),
+    comments: writingComments(article),
+    // To mark what the student changed since the school sent it back.
+    before: article.status === "SUBMITTED" && hasChanges(article.sentBack, article) ? { title: article.sentBack.title, content: article.sentBack.content } : null,
+    revisionCount: Number(article.revisionCount || 0),
     // The school reviews the photo alongside the words before it goes live.
     coverImage: article.coverImage?.url ? article.coverImage : null,
     tags: article.tags || [],
+    topic: topicLine(article, article.school),
     submissionSource: article.submissionSource || "FREE_WRITE",
     status: article.status,
     isNew: Boolean(wallSeenAt && article.submittedAt && new Date(article.submittedAt) > wallSeenAt),
@@ -137,7 +163,11 @@ export async function listFreeWriting({ school, searchParams, allowedGrades = nu
   const { page, limit, skip } = parsePagination(searchParams, { limit: 20, maxLimit: 100 });
 
   const query = freeWritingQuery(school);
-  if (status === "POSTED") {
+  const state = DESK_STATES[String(searchParams.get("state") || "").toUpperCase()];
+  if (status === "DESK") {
+    query.status = { $in: DESK_STATUSES };
+    if (state) query.$and = [state];
+  } else if (status === "POSTED") {
     query.status = { $in: POSTED_STATUSES };
   } else if (status !== "ALL") {
     query.status = status;
@@ -205,8 +235,10 @@ export async function listFreeWriting({ school, searchParams, allowedGrades = nu
   const [totalSubmissions, submissions, newCount, yearRows] = await Promise.all([
     SchoolMagazineArticle.countDocuments(query),
     SchoolMagazineArticle.find(query)
+      .select(WITH_REVIEW)
       .populate("authorStudent", "name grade rollNumber")
       .populate("magazineIssue")
+      .populate(TOPIC_LINE)
       // Newest post first (the time the student posted it).
       .sort({ submittedAt: -1, createdAt: -1, _id: -1 })
       .skip(skip)
@@ -225,6 +257,14 @@ export async function listFreeWriting({ school, searchParams, allowedGrades = nu
     years: yearRows.map((row) => row._id).filter((value) => Number.isFinite(value)).sort((a, b) => b - a),
   };
 }
+
+/** Keeps the student's own words before the first correction, to show them what the school changed. */
+export const keepStudentsWords = (article) =>
+  SchoolMagazineArticle.updateOne(
+    { _id: article._id, beforeSchoolEdit: null },
+    { $set: { beforeSchoolEdit: { title: article.title, content: article.content, at: new Date() } } },
+    { timestamps: false }
+  );
 
 /**
  * A school or class-teacher correction of a writing: title, text, tags.

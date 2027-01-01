@@ -11,9 +11,13 @@ import { normalizeSubmissionSource } from "@pravyo/core/writingSource";
 import { findOpenMagazineIssue } from "@/lib/writing/magazineIssues";
 import { requireApiSession } from "@/lib/auth/authz";
 import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { schoolReadsFirst, sharedWith, wantedFrom } from "@/lib/writing/readers";
+import { newComment } from "@/lib/writing/schoolReview";
+import { notifySchoolWallShown } from "@/lib/notifications/schoolWallNotifications";
 import {
   WAITING_FOR_SCHOOL,
   applyTransferredOutAction,
+  changeReaders,
   resetReviewStateIfFullyWithdrawn,
 } from "@/lib/writing/studentWritings";
 import {
@@ -35,7 +39,7 @@ export async function PATCH(request, props) {
     await connectDB();
 
     const student = await Student.findOne(buildEventStudentLookupForSession(session))
-      .select("_id school name publicProfile.visibility")
+      .select("_id school name grade publicProfile.visibility")
       .lean();
 
     if (!student) {
@@ -271,11 +275,18 @@ export async function PATCH(request, props) {
       });
     }
 
-    if (
-      article.isMagazinePublished ||
-      article.isPublished ||
-      article.isGlobalWallPublished
-    ) {
+    const direct = !schoolReadsFirst(student.grade);
+    const told = changeReaders(article, action, direct);
+    if (told) {
+      await article.save();
+      publishWorkIndicatorsUpdate("student-writing-updated", { schoolId: String(student.school), studentId: String(student._id), status: article.status });
+      if (article.status === "SUBMITTED") runAfterResponse(() => notifySchoolMagazineSubmitted({ article, student, schoolId: student.school }));
+      return NextResponse.json({ message: told, article });
+    }
+
+    // What the school published stays as the school read it. Who shares
+    // without asking may also change it without asking.
+    if (article.isMagazinePublished || (!direct && (article.isPublished || article.isGlobalWallPublished))) {
       return NextResponse.json(
         {
           message: "Make this writing private before editing published work",
@@ -292,10 +303,11 @@ export async function PATCH(request, props) {
         ? (await findOpenMagazineIssue(article.school, body.requestedIssue ?? article.requestedIssue))?._id || null
         : null;
     const nextTags = normalizeWritingTags(body.tags);
-    const requestedStatus =
-      String(body.status || "").toUpperCase() === "SUBMITTED"
-        ? "SUBMITTED"
-        : "DRAFT";
+    const submits = String(body.status || "").toUpperCase() === "SUBMITTED";
+    // Saving half-finished changes keeps the school's comment and the turn.
+    const requestedStatus = submits ? "SUBMITTED" : article.status === "REJECTED" ? "REJECTED" : "DRAFT";
+    const shared = submits && direct && nextSource !== "MAGAZINE";
+    const answer = submits ? newComment(session, body.answer) : null;
     if (nextSource === "MAGAZINE" && requestedStatus === "SUBMITTED" && !nextIssue) {
       return NextResponse.json(
         { message: "Choose a magazine that is open for writing." },
@@ -340,6 +352,7 @@ export async function PATCH(request, props) {
     article.magazinePublishedAt = null;
     article.publishedAt = null;
     article.reviewNote = requestedStatus === "SUBMITTED" ? "" : article.reviewNote;
+    if (body.readers !== undefined) article.wantedReaders = nextSource === "MAGAZINE" ? "" : wantedFrom(body.readers);
 
     if (requestedStatus === "SUBMITTED") {
       const submittedAt = new Date();
@@ -351,11 +364,16 @@ export async function PATCH(request, props) {
       }
       article.reviewedAt = null;
       article.reviewedBy = null;
+      // A new version for the school to read, in the student's own words.
+      article.schoolReadAt = null;
+      article.beforeSchoolEdit = null;
+      if (shared) article.set(sharedWith(article.wantedReaders || "SCHOOL"));
     } else if (article.status !== "REJECTED") {
       article.submittedAt = article.submittedAt || null;
     }
 
     await article.save();
+    if (answer) await SchoolMagazineArticle.updateOne({ _id: article._id }, { $push: { comments: answer } }, { timestamps: false });
     await cleanupRemovedWritingMedia({
       previousCover,
       nextCover: coverImage,
@@ -375,14 +393,18 @@ export async function PATCH(request, props) {
         student,
         schoolId: student.school,
         isResubmission: previousStatus === "REJECTED",
+        isShared: shared,
       }));
     }
+    if (shared) runAfterResponse(() => notifySchoolWallShown({ articleId: article._id, schoolId: student.school, actor: { role: "STUDENT", id: student._id } }));
+    congratulateIfNew();
 
     return NextResponse.json({
-      message:
-        requestedStatus === "SUBMITTED"
+      message: shared
+        ? "Shared"
+        : requestedStatus === "SUBMITTED"
           ? (nextSource === "MAGAZINE" ? "Sent to the school magazine" : WAITING_FOR_SCHOOL)
-          : "Private writing updated",
+          : requestedStatus === "REJECTED" ? "Saved. Send it back to your school when it is ready." : "Saved. Only you can read it.",
       article,
     });
   } catch (error) {

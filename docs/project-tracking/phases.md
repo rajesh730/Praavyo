@@ -46,3 +46,6 @@ Prioritize confirmed access/data failures and blocked user journeys before polis
 - T-028: school support overview and follow-up implemented locally; validate authenticated desktop/phone journeys and investigate school-level failed sign-in attribution and query scale before release.
 
 - T-029: T-026 to T-028 finished. Next: phase 2 of docs/product/student-side-plan.md (Khoj research and the school's review).
+
+- T-030: phase 2 part 1 of the student side done. Next: Khoj research topics (part 2).
+- T-031: phase 2 of the student side done. Next: phase 3, My Profile and the visitor page.

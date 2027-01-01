@@ -5,7 +5,7 @@ import { readJson } from "@/lib/client/readJson";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { ArrowLeft as FaArrowLeft, BookOpen as FaBookOpen, SquarePen as FaEdit, Eye as FaEye, Feather as FaFeatherAlt, FileText as FaFileAlt, Earth as FaGlobeAsia, House as FaHome, Image as FaImage, Lock as FaLock, Send as FaPaperPlane, Plus as FaPlus, School as FaSchool, Tags as FaTags, Trash2 as FaTrash } from "lucide-react";
+import { ArrowLeft as FaArrowLeft, BookOpen as FaBookOpen, SquarePen as FaEdit, Eye as FaEye, Feather as FaFeatherAlt, FileText as FaFileAlt, Earth as FaGlobeAsia, Image as FaImage, Lock as FaLock, Send as FaPaperPlane, Plus as FaPlus, School as FaSchool, Tags as FaTags, Trash2 as FaTrash } from "lucide-react";
 import EmptyState from "@/components/shared/EmptyState";
 import AppDate from "@/components/common/AppDate";
 import ImageUploadField from "@/components/media/ImageUploadField";
@@ -15,6 +15,8 @@ import LoadingState from "@/components/ui/LoadingState";
 import WritingContent, { stripWritingMarkup } from "@/components/writing/WritingContent";
 import RichWritingEditor from "@/components/writing/RichWritingEditor";
 import WritingReader from "@/components/writing/WritingReader";
+import { ReadersChoice, WritingChanges, WritingComments } from "@/components/writing/WritingReview";
+import { asksForEveryone, readersNow } from "@/lib/writing/readers";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 import { askConfirm } from "@pravyo/ui/dialogs";
@@ -22,23 +24,15 @@ import OptionsMenu from "@pravyo/ui/optionsMenu";
 
 const MAX_WRITING_CHARACTERS = 50000;
 
-// One row of tabs on the student's own writing.
+// One row of tabs on the student's own writing, what waits for them first.
 const WRITING_TABS = [
   ["ALL", "All"],
-  ["DRAFT", "Drafts"],
-  ["WAITING", "Waiting"],
-  ["PUBLISHED", "Published"],
-  ["REJECTED", "Returned"],
+  ["REJECTED", "My turn"],
+  ["WAITING", "School is reading"],
+  ["PUBLISHED", "Others can read"],
+  ["DRAFT", "Only me"],
 ];
-const TAB_META = {
-  DRAFT: ["Draft", "badge-neutral"],
-  WAITING: ["Waiting", "badge-warning"],
-  PUBLISHED: ["Published", "badge-success"],
-  REJECTED: ["Returned", "badge-danger"],
-};
-
-// Without a school the student decides, so a piece is only private or public.
-const OWN_TABS = [["ALL", "All"], ["DRAFT", "Private"], ["PUBLISHED", "Public"]];
+const TONE = { DRAFT: "badge-neutral", WAITING: "badge-warning", PUBLISHED: "badge-success", REJECTED: "badge-brand" };
 
 // What the editor page just saved, shown once on the list it returns to.
 let savedMessage = "";
@@ -67,14 +61,11 @@ export function writingTab(writing) {
   return "WAITING";
 }
 
-function getWorkflowMessage(writing, profilePublic) {
+function getWorkflowMessage(writing) {
   const bucket = getLibraryBucket(writing);
   const status = String(writing.status || "DRAFT").toUpperCase();
 
-  if (writing.independent) {
-    if (status !== "APPROVED") return "Only you can see it.";
-    return profilePublic ? "Everyone can read it on your profile and in Student Voices." : "Everyone can read it in Student Voices.";
-  }
+  if (writing.independent) return status === "APPROVED" ? "Everyone can read it in Student Voices." : "Only you can read it.";
 
   if (writing.isTransferredOut) {
     return `Written at ${writing.schoolName || "your previous school"}. It stays in your portfolio — you can edit, hide, or delete it anytime.`;
@@ -88,23 +79,15 @@ function getWorkflowMessage(writing, profilePublic) {
     return "Published in your school magazine and visible to students from your school.";
   }
 
-  if (status === "DRAFT") {
-    return "Private writing. Keep editing, then post it to your school when it is ready.";
-  }
+  if (status === "DRAFT") return "Only you can read it.";
+  if (status === "REJECTED") return "Change it, then send the same piece back.";
+  if (asksForEveryone(writing)) return "Your school can read it. You asked to share it with everyone.";
+  const readers = readersNow(writing);
+  if (readers === "EVERYONE") return "Everyone can read it.";
+  if (readers === "SCHOOL") return "Your school can read it.";
+  if (writing.submissionSource === "MAGAZINE") return "Your school chooses what goes into the magazine.";
+  return "Your school reads it first.";
 
-  if (status === "SUBMITTED") {
-    return "Sent to your school. It appears on the school wall once your school turns it on.";
-  }
-
-  if (status === "APPROVED") {
-    return "Selected by your school for the magazine or homepage.";
-  }
-
-  if (status === "REJECTED") {
-    return "Private writing. Keep editing, then post it to school when it is ready.";
-  }
-
-  return "Writing is saved in your library.";
 }
 
 function isLockedPublishedWriting(writing) {
@@ -115,9 +98,10 @@ function isLockedPublishedWriting(writing) {
   );
 }
 
-function canEditWriting(writing) {
+function canEditWriting(writing, direct = false) {
   // A piece from a school she has left is portfolio-owned — always editable.
   if (writing?.isTransferredOut) return true;
+  if (direct) return !writing?.isMagazinePublished;
   return !isLockedPublishedWriting(writing);
 }
 
@@ -137,82 +121,6 @@ function getDeleteMessage(writing) {
   return `"${writing.title}" will be removed from your writing list and hidden from ${publicSurfaces.join(", ")}.`;
 }
 
-// The public surfaces a writing is currently live on, so the student always
-// knows where their post appears right now (or that it is private). After a
-// transfer, the origin school's wall/global wall drop off here automatically.
-function getPlacements(writing) {
-  return [
-    writing.showOnSchoolWall
-      ? { key: "wall", label: "School Wall", icon: FaSchool }
-      : isWaitingForSchool(writing)
-        ? { key: "waiting", label: "Waiting for school", icon: FaSchool }
-        : null,
-    writing.isMagazinePublished
-      ? { key: "magazine", label: "School Magazine", icon: FaBookOpen }
-      : writing.submissionSource === "MAGAZINE" && String(writing.status || "").toUpperCase() !== "DRAFT"
-        ? { key: "magazine-sent", label: "Sent to magazine", icon: FaBookOpen }
-        : null,
-    writing.isPublished
-      ? { key: "home", label: "Homepage", icon: FaHome }
-      : null,
-    writing.isGlobalWallPublished
-      ? { key: "global", label: "Global Wall", icon: FaGlobeAsia }
-      : null,
-  ].filter(Boolean);
-}
-
-function getWithdrawalActions(writing) {
-  return [
-    writing.showOnSchoolWall
-      ? {
-          label: "Withdraw from school wall",
-          icon: FaSchool,
-          action: "WITHDRAW_SCHOOL_WALL",
-        }
-      : null,
-    writing.isPublished
-      ? {
-          label: "Withdraw from homepage",
-          icon: FaHome,
-          action: "WITHDRAW_HOMEPAGE",
-        }
-      : null,
-    writing.isMagazinePublished
-      ? {
-          label: "Withdraw from magazine",
-          icon: FaBookOpen,
-          action: "WITHDRAW_MAGAZINE",
-        }
-      : null,
-    writing.isGlobalWallPublished
-      ? {
-          label: "Withdraw from global wall",
-          icon: FaGlobeAsia,
-          action: "WITHDRAW_GLOBAL_WALL",
-        }
-      : null,
-  ].filter(Boolean);
-}
-
-// Posted free writing the school has not put on the wall yet. Only the school
-// or the grade's class teacher turns the wall on (owner, 2026-11-22), so the
-// student sees that it is waiting rather than a button to do it herself.
-function isWaitingForSchool(writing) {
-  const status = String(writing?.status || "DRAFT").toUpperCase();
-  return Boolean(
-    writing &&
-      !writing.isTransferredOut &&
-      !writing.independent &&
-      writing.submissionSource !== "MAGAZINE" &&
-      ["SUBMITTED", "APPROVED"].includes(status) &&
-      !writing.showOnSchoolWall &&
-      !writing.isMagazinePublished &&
-      !writing.isPublished &&
-      !writing.isGlobalWallPublished
-  );
-}
-
-
 function getWordCount(content = "") {
   return stripWritingMarkup(content).trim().split(/\s+/).filter(Boolean).length;
 }
@@ -228,6 +136,9 @@ function buildEmptyForm() {
     content: "",
     // Where it goes when posted: the school wall or the school magazine.
     submissionSource: "FREE_WRITE",
+    // Who the student wants as readers; "" until they choose.
+    readers: "",
+    answer: "",
     // The magazine (open for writing) it is written for.
     requestedIssue: "",
     status: "DRAFT",
@@ -237,24 +148,10 @@ function buildEmptyForm() {
 }
 
 function StatusPill({ writing }) {
-  const [name, tone] = TAB_META[writingTab(writing)];
-  const label = writing.independent ? { Draft: "Private", Published: "Public" }[name] : name;
-  return <span className={`badge ${tone}`}>{label}</span>;
-}
-
-function PlacementRow({ writing }) {
-  // Without one, its status already says who can see it.
-  const placements = writing.independent ? [] : getPlacements(writing);
-  if (!placements.length) return null;
-
-  return (
-    <div className="flex flex-wrap items-center gap-1.5 text-xs">
-      <span className="text-muted">Showing on:</span>
-      {placements.map(({ key, icon: Icon, label }) => (
-        <span key={key} className="badge badge-success"><Icon aria-hidden /> {label}</span>
-      ))}
-    </div>
-  );
+  const tab = writingTab(writing);
+  const name = tab !== "PUBLISHED" || writing.isTransferredOut ? WRITING_TABS.find(([id]) => id === tab)[1]
+    : writing.independent || readersNow(writing) === "EVERYONE" ? "Everyone can read" : "My school can read";
+  return <span className={`badge ${TONE[tab]}`}>{name}</span>;
 }
 
 function WritingIcon({ className = "" }) {
@@ -297,6 +194,8 @@ function WritingEditor({
   onCancel,
   portfolioOnly = false,
   independent = false,
+  readsFirst = true,
+  comments = [],
 }) {
   const setContent = useCallback((content) => setForm((current) => ({ ...current, content })), [setForm]);
   const [showCoverImage, setShowCoverImage] = useState(Boolean(form.coverImage));
@@ -323,6 +222,17 @@ function WritingEditor({
       live = false;
     };
   }, [forMagazine, portfolioOnly, setForm]);
+  const returned = form.status === "REJECTED";
+  const readers = forMagazine ? "MAGAZINE" : form.readers || (independent ? "EVERYONE" : "SCHOOL");
+  const setReaders = (next) => setForm((current) => ({ ...current, submissionSource: next === "MAGAZINE" ? "MAGAZINE" : "FREE_WRITE", readers: next === "MAGAZINE" ? "" : next }));
+  const choices = [
+    !returned && { id: "ONLY_ME" },
+    !independent && { id: "SCHOOL" },
+    { id: "EVERYONE" },
+    !independent && { id: "MAGAZINE", title: "School magazine", about: "Your school chooses what goes in." },
+  ].filter(Boolean);
+  const asksSchool = !independent && readsFirst && ["SCHOOL", "EVERYONE"].includes(readers);
+  const sendLabel = returned ? "Send back to school" : forMagazine ? "Send to the magazine" : asksSchool ? "Send to my school" : "Share";
   const chosenIssueOpen = Boolean(form.requestedIssue && openIssues?.some((issue) => issue.id === form.requestedIssue));
 
   return (
@@ -348,58 +258,6 @@ function WritingEditor({
           {!form.id && "Not saved yet"}
         </div>
       </div>
-
-      {!portfolioOnly && !independent && (
-        <div className="flex flex-col gap-2 px-4 pt-4 sm:flex-row sm:items-center">
-          <span className="text-xs font-semibold text-muted">Send to</span>
-          <div role="group" aria-label="Send to" className="grid grid-cols-2 rounded-control border border-line bg-surface-2 p-0.5 sm:inline-grid">
-            {[
-              { id: "FREE_WRITE", label: "School wall", icon: FaSchool },
-              { id: "MAGAZINE", label: "School magazine", icon: FaBookOpen },
-            ].map(({ id, label, icon: Icon }) => {
-              const on = (form.submissionSource || "FREE_WRITE") === id;
-              return (
-                <button key={id} type="button" aria-pressed={on}
-                  onClick={() => setForm((current) => ({ ...current, submissionSource: id }))}
-                  className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-control px-3 py-1.5 text-sm font-semibold transition-colors ${on ? "bg-brand text-white shadow-card" : "text-muted hover:text-ink"}`}>
-                  <Icon aria-hidden /> {label}
-                </button>
-              );
-            })}
-          </div>
-          <span className="text-xs text-muted">
-            {forMagazine
-              ? "Your school chooses which writing goes into the magazine. It does not appear on the school wall."
-              : "Classmates see it on the school wall once your school turns it on."}
-          </span>
-        </div>
-      )}
-
-      {!portfolioOnly && forMagazine && (
-        <div className="px-4 pt-3">
-          {openIssues === null ? (
-            <p className="text-xs text-muted">Loading magazines…</p>
-          ) : openIssues.length === 0 ? (
-            <p className="rounded-control border border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning">
-              Your school has no magazine open for writing right now. Save it privately and send it when one opens.
-            </p>
-          ) : (
-            <label className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
-              <span className="text-xs font-semibold text-muted">Which magazine?</span>
-              <select
-                className="input sm:max-w-sm"
-                value={chosenIssueOpen ? form.requestedIssue : ""}
-                onChange={(event) => setForm((current) => ({ ...current, requestedIssue: event.target.value }))}
-              >
-                <option value="">Choose a magazine…</option>
-                {openIssues.map((issue) => (
-                  <option key={issue.id} value={issue.id}>{issue.title}</option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-      )}
 
       <div className="p-4">
         <input
@@ -442,6 +300,44 @@ function WritingEditor({
         </article>
       )}
 
+      {!portfolioOnly && (
+        <div className="space-y-3 border-t border-line-strong bg-surface p-4">
+          <ReadersChoice name="readers" options={choices} value={readers} onChange={setReaders} />
+          {asksSchool && <p className="text-sm text-muted">Your school reads it first.</p>}
+        {forMagazine && (
+          <div>
+            {openIssues === null ? (
+              <p className="text-xs text-muted">Loading magazines…</p>
+            ) : openIssues.length === 0 ? (
+              <p className="rounded-control border border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning">
+                Your school has no magazine open for writing right now. Save it privately and send it when one opens.
+              </p>
+            ) : (
+              <label className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                <span className="text-xs font-semibold text-muted">Which magazine?</span>
+                <select
+                  className="input sm:max-w-sm"
+                  value={chosenIssueOpen ? form.requestedIssue : ""}
+                  onChange={(event) => setForm((current) => ({ ...current, requestedIssue: event.target.value }))}
+                >
+                  <option value="">Choose a magazine…</option>
+                  {openIssues.map((issue) => (
+                    <option key={issue.id} value={issue.id}>{issue.title}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+        )}
+          {returned && comments.length > 0 && (
+            <label className="block">
+              <span className="label">Answer your school, if you like</span>
+              <textarea className="input" rows={2} maxLength={1000} value={form.answer} onChange={(event) => setForm((current) => ({ ...current, answer: event.target.value }))} />
+            </label>
+          )}
+        </div>
+      )}
+
       <div className="border-t border-line-strong flex flex-col gap-3 bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-start gap-2">
           <button
@@ -477,31 +373,29 @@ function WritingEditor({
             </button>
           ) : (
             <>
-              {!independent && <button
-                type="button"
-                disabled={saving}
-                onClick={() => onSave("DRAFT")}
-                className="btn btn-soft btn-sm inline-flex items-center justify-center gap-2 transition-colors"
-              >
-                {independent ? <FaLock /> : <FaEdit />}
-                {saving ? "Saving..." : form.id ? "Update Private" : "Save Private"}
-              </button>}
-              <button
-                type="button"
-                disabled={saving || (forMagazine && !chosenIssueOpen)}
-                title={forMagazine && !chosenIssueOpen ? "Choose a magazine first" : ""}
-                onClick={() => onSave("SUBMITTED")}
-                className="btn btn-primary btn-sm inline-flex items-center justify-center gap-2 transition-colors"
-              >
-                {independent ? <FaGlobeAsia /> : <FaPaperPlane />}
-                {saving
-                  ? "Sending..."
-                  : independent
-                    ? "Post"
-                    : form.submissionSource === "MAGAZINE"
-                    ? "Send to Magazine"
-                    : "Post to School Wall"}
-              </button>
+              {(readers === "ONLY_ME" || ["DRAFT", "REJECTED"].includes(form.status)) && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => onSave("DRAFT", readers)}
+                  className={`btn btn-sm inline-flex items-center justify-center gap-2 transition-colors ${readers === "ONLY_ME" ? "btn-primary" : "btn-soft"}`}
+                >
+                  <FaEdit />
+                  {saving ? "Saving..." : readers === "ONLY_ME" ? "Save" : "Save for later"}
+                </button>
+              )}
+              {readers !== "ONLY_ME" && (
+                <button
+                  type="button"
+                  disabled={saving || (forMagazine && !chosenIssueOpen)}
+                  title={forMagazine && !chosenIssueOpen ? "Choose a magazine first" : ""}
+                  onClick={() => onSave("SUBMITTED", readers)}
+                  className="btn btn-primary btn-sm inline-flex items-center justify-center gap-2 transition-colors"
+                >
+                  <FaPaperPlane />
+                  {saving ? "Sending..." : sendLabel}
+                </button>
+              )}
             </>
           )}
           <button type="button" onClick={onCancel} className="btn btn-secondary btn-sm">Cancel</button>
@@ -573,43 +467,47 @@ function WritingEditor({
 }
 
 /** Everything the student can do with one piece, and one line about what is locked. */
-export function writingOptions(writing, { onRead, onEdit, onStatusAction, onDelete }) {
+export function writingOptions(writing, { direct = false, onRead, onEdit, onStatusAction, onDelete }) {
   const status = String(writing.status || "DRAFT").toUpperCase();
-  const isPrivate = status === "DRAFT" || status === "REJECTED";
   const act = (label, icon, action) => ({ label, icon, onSelect: () => onStatusAction(writing, action) });
-  const editable = canEditWriting(writing);
-  let visibility;
+  const editable = canEditWriting(writing, direct);
+  const readers = writing.independent ? "" : readersNow(writing);
+  let share = [];
   if (writing.isTransferredOut) {
     // From a school the student has left: only their own portfolio, never a
     // school wall.
-    visibility = writing.isPublished ? act("Hide from portfolio", FaLock, "MAKE_PRIVATE") : act("Show on portfolio", FaEye, "RELEASE_SCHOOL_WALL");
-  } else if (!isPrivate) {
-    visibility = act("Make private", FaLock, "MAKE_PRIVATE");
-  } else {
-    visibility = writing.independent ? act("Make public", FaGlobeAsia, "SUBMITTED") : act("Post to school wall", FaPaperPlane, "SUBMITTED");
+    share = [writing.isPublished ? act("Hide from portfolio", FaLock, "MAKE_PRIVATE") : act("Show on portfolio", FaEye, "RELEASE_SCHOOL_WALL")];
+  } else if (status === "DRAFT") {
+    share = [{ label: "Share", icon: FaPaperPlane, onSelect: () => onEdit(writing) }];
+  } else if (status !== "REJECTED") {
+    share = [
+      readers === "SCHOOL" && !asksForEveryone(writing) && act(direct ? "Share with everyone" : "Ask to share with everyone", FaGlobeAsia, "ASK_EVERYONE"),
+      readers === "EVERYONE" && act("Share only with my school", FaSchool, "ONLY_SCHOOL"),
+      act(readers === "ONLY_ME" ? "Take it back" : "Make it only mine", FaLock, "MAKE_PRIVATE"),
+      writing.isMagazinePublished && act("Withdraw from magazine", FaBookOpen, "WITHDRAW_MAGAZINE"),
+    ];
   }
   return {
     options: [
       { label: "Read", icon: FaEye, onSelect: () => onRead(writing) },
-      editable && { label: "Edit", icon: FaEdit, onSelect: () => onEdit(writing) },
-      visibility,
-      ...(writing.isTransferredOut ? [] : getWithdrawalActions(writing).map(({ label, icon, action }) => act(label, icon, action))),
+      editable && { label: status === "REJECTED" ? "Change it" : "Edit", icon: FaEdit, onSelect: () => onEdit(writing) },
+      ...share,
       { label: "Delete", icon: FaTrash, danger: true, onSelect: () => onDelete(writing) },
     ].filter(Boolean),
-    note: editable ? "" : "Make it private to edit it, then post it again.",
+    note: editable ? "" : "To change it, make it only yours first, then send it again.",
   };
 }
 
 /** The tabs worth showing: "All" and the kinds this student has. */
-export function listedTabs(writings, activeTab, hasSchool) {
+export function listedTabs(writings, activeTab) {
   const used = new Set(writings.map(writingTab));
-  const kinds = (hasSchool ? WRITING_TABS : OWN_TABS).filter(([id]) => id !== "ALL" && (used.has(id) || id === activeTab));
+  const kinds = WRITING_TABS.filter(([id]) => id !== "ALL" && (used.has(id) || id === activeTab));
   return kinds.length > 1 ? [["ALL", "All"], ...kinds] : [];
 }
 
-function WritingListItem({ writing, onRead, onEdit, onStatusAction, onDelete }) {
+function WritingListItem({ writing, direct, onRead, onEdit, onStatusAction, onDelete }) {
   const status = String(writing.status || "DRAFT").toUpperCase();
-  const { options, note } = writingOptions(writing, { onRead, onEdit, onStatusAction, onDelete });
+  const { options, note } = writingOptions(writing, { direct, onRead, onEdit, onStatusAction, onDelete });
 
   return (
     <article className="card grid grid-cols-[88px_1fr] gap-3 p-3 transition-colors hover:border-brand-line sm:grid-cols-[128px_1fr] sm:gap-4">
@@ -625,10 +523,16 @@ function WritingListItem({ writing, onRead, onEdit, onStatusAction, onDelete }) 
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted">
           <StatusPill writing={writing} />
           {writing.submissionSource === "MAGAZINE" && <span>School magazine</span>}
+          {writing.topic && <span>Research: {writing.topic.title}</span>}
           <AppDate value={writing.updatedAt} />
         </div>
         {writing.isTransferredOut && writing.schoolName && <p className="mt-1.5 text-sm text-muted">Written at {writing.schoolName}</p>}
-        {writing.reviewNote && status === "REJECTED" && <p className="mt-1.5 text-sm text-danger">{writing.reviewNote}</p>}
+        {writing.reviewNote && status === "REJECTED" && (
+          <>
+            <p className="mt-1.5 line-clamp-3 text-sm text-ink [overflow-wrap:anywhere]">{writing.reviewNote}</p>
+            <button type="button" onClick={() => onEdit(writing)} className="btn btn-primary btn-sm mt-2">Change it</button>
+          </>
+        )}
       </div>
     </article>
   );
@@ -638,12 +542,15 @@ function WritingListItem({ writing, onRead, onEdit, onStatusAction, onDelete }) 
  * The student's writing. Without `editId`: the list. With it ("new" or a
  * piece's id): the editor, on its own page, returning to the list when saved.
  * `idea`: the Praavyo Desk post it answers, as { title, task }.
+ * `topic`: the research topic a new piece adds to; its id is "new" to start one.
  * `independent`: no school, so no school wall or magazine to send it to.
  */
-export default function StudentWritingWorkspace({ editId = "", idea = null, independent = false }) {
+export default function StudentWritingWorkspace({ editId = "", idea = null, topic = null, independent = false }) {
   const router = useRouter();
   useWorkIndicators({ enabled: !independent });
   const [student, setStudent] = useState(null);
+  // Grades 11 and 12 share without the school reading first.
+  const direct = Boolean(student?.hasSchool) && student.readsFirst === false;
   const hasSchool = student ? student.hasSchool !== false : !independent;
   const [writings, setWritings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -704,6 +611,8 @@ export default function StudentWritingWorkspace({ editId = "", idea = null, inde
       content: editing.content || "",
       submissionSource: editing.submissionSource === "MAGAZINE" ? "MAGAZINE" : "FREE_WRITE",
       requestedIssue: editing.requestedIssue || "",
+      readers: editing.independent ? (editing.status === "DRAFT" ? "ONLY_ME" : "EVERYONE") : editing.wantedReaders || (editing.status === "DRAFT" ? "ONLY_ME" : ""),
+      answer: "",
       status: editing.status || "DRAFT",
       coverImage: editing.coverImage || null,
       tags: editing.tags || [],
@@ -712,7 +621,7 @@ export default function StudentWritingWorkspace({ editId = "", idea = null, inde
     setOpened(next);
   }, [editing]);
 
-  const changed = Boolean(editId) && ["title", "content", "coverImage", "tags"]
+  const changed = Boolean(editId) && ["title", "content", "coverImage", "tags", "answer"]
     .some((name) => JSON.stringify(form[name]) !== JSON.stringify(opened[name]));
   useEffect(() => {
     if (!changed) return undefined;
@@ -727,11 +636,11 @@ export default function StudentWritingWorkspace({ editId = "", idea = null, inde
   };
 
   const startEdit = (writing) => {
-    if (canEditWriting(writing)) router.push(`/student/writing/${writing.id}`);
-    else setError("Make this writing private before editing published work.");
+    if (canEditWriting(writing, direct)) router.push(`/student/writing/${writing.id}`);
+    else setError("To change it, make it only yours first, then send it again.");
   };
 
-  const handleSave = async (nextStatus = "DRAFT") => {
+  const handleSave = async (nextStatus = "DRAFT", readers = undefined) => {
     try {
       setSaving(true);
       setError("");
@@ -744,8 +653,11 @@ export default function StudentWritingWorkspace({ editId = "", idea = null, inde
           submissionSource: form.submissionSource,
           requestedIssue: form.requestedIssue,
           status: nextStatus,
+          readers,
+          answer: form.answer,
           coverImage: form.coverImage,
           tags: form.tags,
+          ...(!form.id && topic && { topic: topic.id }),
         }),
       });
       const payload = await res.json().catch(() => ({}));
@@ -792,7 +704,7 @@ export default function StudentWritingWorkspace({ editId = "", idea = null, inde
 
       const isActionCommand =
         action === "MAKE_PRIVATE" ||
-        action === "RELEASE_SCHOOL_WALL" ||
+        ["RELEASE_SCHOOL_WALL", "ASK_EVERYONE", "ONLY_SCHOOL"].includes(action) ||
         String(action).startsWith("WITHDRAW_");
       const res = await fetch(`/api/student/writings/${writing.id}`, {
         method: "PATCH",
@@ -828,23 +740,27 @@ export default function StudentWritingWorkspace({ editId = "", idea = null, inde
     }
   };
 
-  const tabs = listedTabs(writings, activeTab, hasSchool);
+  const tabs = listedTabs(writings, activeTab);
   const shownWritings = activeTab === "ALL" ? writings : writings.filter((writing) => writingTab(writing) === activeTab);
 
   if (editId) {
     const missing = editId !== "new" && !loading && !editing;
-    const locked = editing && !canEditWriting(editing);
+    const locked = editing && !canEditWriting(editing, direct);
+    const about = topic?.title ? topic : editing?.topic;
     return (
       <div className="space-y-4 text-ink">
         <div className="flex items-center gap-3">
           <button type="button" onClick={leaveEditor} className="btn-icon btn-ghost" aria-label="Back to my writing"><FaArrowLeft aria-hidden /></button>
-          <h1>{editId === "new" ? "Write something new" : "Edit writing"}</h1>
+          <h1>{editId !== "new" ? "Edit writing" : topic?.id === "new" ? "Start your own research" : topic ? "Add your research" : "Write something new"}</h1>
         </div>
+        {topic?.id === "new" && <p className="text-muted">Your title is the topic. When others can read it, they can add their research to it.</p>}
+        {about && <p className="border-l-4 border-marigold pl-3 font-semibold text-ink [overflow-wrap:anywhere]">{about.title}{about.question && <span className="block font-normal text-muted">{about.question}</span>}</p>}
         {idea?.task.en && <p className="border-l-4 border-marigold pl-3 font-semibold text-ink [overflow-wrap:anywhere]">{idea.task.en}{idea.task.ne && <span lang="ne" className="block font-normal text-muted">{idea.task.ne}</span>}</p>}
         {error && <AlertBanner type="error" title="Action needed" message={error} />}
+        {editing?.status === "REJECTED" && <WritingComments comments={editing.comments} title="From your school" />}
         {editId !== "new" && loading ? <LoadingState title="Opening your writing" message="One moment." />
           : missing ? !error && <AlertBanner type="error" message="This writing was not found." />
-          : locked ? <AlertBanner type="info" message="This writing is published. Make it private before you edit it." />
+          : locked ? <AlertBanner type="info" message="Others can read this writing. To change it, make it only yours first, then send it again." />
           : (
             <WritingEditor
               form={form}
@@ -856,6 +772,8 @@ export default function StudentWritingWorkspace({ editId = "", idea = null, inde
               onCancel={leaveEditor}
               portfolioOnly={Boolean(editing?.isTransferredOut)}
               independent={editing ? Boolean(editing.independent) : !hasSchool}
+              readsFirst={!direct}
+              comments={editing?.comments}
             />
           )}
       </div>
@@ -895,6 +813,7 @@ export default function StudentWritingWorkspace({ editId = "", idea = null, inde
                 <WritingListItem
                   key={writing.id}
                   writing={writing}
+                  direct={direct}
                   onRead={setReadingWriting}
                   onEdit={startEdit}
                   onStatusAction={handleStatusAction}
@@ -914,12 +833,13 @@ export default function StudentWritingWorkspace({ editId = "", idea = null, inde
             <div className="mb-4 space-y-2">
               <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
                 <StatusPill writing={readingWriting} />
-                {getWorkflowMessage(readingWriting, student?.profilePublic)}
+                {getWorkflowMessage(readingWriting)}
               </p>
-              <PlacementRow writing={readingWriting} />
+              <WritingComments comments={readingWriting.comments} />
+              {readingWriting.beforeSchoolEdit && <WritingChanges before={readingWriting.beforeSchoolEdit} after={readingWriting} label="See what your school changed" />}
             </div>
           )}
-          footer={canEditWriting(readingWriting) && (
+          footer={canEditWriting(readingWriting, direct) && (
             <button type="button" onClick={() => startEdit(readingWriting)} className="btn btn-primary"><FaEdit aria-hidden /> Edit</button>
           )}
           onClose={() => setReadingWriting(null)}

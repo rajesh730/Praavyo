@@ -4,14 +4,22 @@ import { useCallback, useEffect, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import { bsAcademicYearLabel } from "@pravyo/core/nepaliDate";
 import { BookOpen as FaBookOpen } from "lucide-react";
+import AppDate from "@/components/common/AppDate";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
 import EmptyState from "@/components/shared/EmptyState";
 import ListSearch from "@/components/shared/ListSearch";
 import PaginationControls from "@/components/shared/PaginationControls";
 import WritingReader, { writerLine } from "@/components/writing/WritingReader";
-import PublishingTable, { PlacementSwitch } from "@/components/school/PublishingTable";
+import PublishingTable from "@/components/school/PublishingTable";
+import Modal from "@/components/shared/Modal";
+import { ReadersChoice, WritingChanges, WritingComments } from "@/components/writing/WritingReview";
+import { sendJson } from "@/lib/client/sendJson";
+import { MAX_COMMENT, readersNow } from "@/lib/writing/readers";
 import WritingEditForm from "@/components/school/WritingEditForm";
+
+const STATES = [["TO_READ", "To read"], ["BACK", "With the student"], ["SHARED", "Shared"]];
+const EMPTY = { TO_READ: "Nothing to read", BACK: "Nothing is with a student", SHARED: "Nothing shared yet" };
 
 // Fewer than this are found faster by looking than by searching.
 const FEW = 5;
@@ -37,6 +45,8 @@ export default function SchoolMagazineReviewManager({
   const [success, setSuccess] = useState("");
   const [selectedSubmission, setSelectedSubmission] = useState(null);
   const [editingSubmission, setEditingSubmission] = useState(false);
+  const [asking, setAsking] = useState("");
+  const [state, setState] = useRememberedState("magazine-review:state", "TO_READ");
   const [search, setSearch] = useRememberedState("magazine-review:search", "");
   const [year, setYear] = useRememberedState("magazine-review:year", "");
   const [years, setYears] = useState([]);
@@ -56,7 +66,8 @@ export default function SchoolMagazineReviewManager({
         setLoading(true);
         setError("");
         const params = new URLSearchParams({
-          status: "POSTED",
+          status: "DESK",
+          state,
           page: String(page),
           limit: "12",
         });
@@ -83,7 +94,7 @@ export default function SchoolMagazineReviewManager({
         setLoading(false);
       }
     },
-    [effectiveGrade, listEndpoint, search, year]
+    [effectiveGrade, listEndpoint, search, state, year]
   );
 
   useEffect(() => {
@@ -145,54 +156,19 @@ export default function SchoolMagazineReviewManager({
     }
   };
 
-  const handleWallAction = async (submission, action) => {
-    if (!submission) return;
-
+  // The list is read again: a piece that was decided belongs to another tab.
+  const review = async (submission, body) => {
     try {
       setBusyId(submission.id);
       setError("");
       setSuccess("");
-
-      const res = await fetch(`${articleEndpoint}/${submission.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
-      });
-
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(payload.message || "Failed to update writing");
-      }
-
-      setSuccess(payload.message || "Writing updated");
-      if (payload.article?.id) {
-        setSubmissions((currentSubmissions) =>
-          currentSubmissions.map((item) =>
-            item.id === payload.article.id
-              ? {
-                  ...item,
-                  showOnSchoolWall:
-                    payload.article.showOnSchoolWall ?? item.showOnSchoolWall,
-                  isPublished: payload.article.isPublished ?? item.isPublished,
-                  isGlobalWallPublished:
-                    payload.article.isGlobalWallPublished ?? item.isGlobalWallPublished,
-                }
-              : item
-          )
-        );
-      }
-      setSelectedSubmission((current) =>
-        current && payload.article?.id === current.id
-          ? {
-              ...current,
-              showOnSchoolWall: payload.article.showOnSchoolWall ?? current.showOnSchoolWall,
-              isPublished: payload.article.isPublished ?? current.isPublished,
-              isGlobalWallPublished: payload.article.isGlobalWallPublished ?? current.isGlobalWallPublished,
-            }
-          : current
-      );
+      const payload = await sendJson("PATCH", `${articleEndpoint}/${submission.id}`, { sentAt: submission.submittedAt, ...body });
+      setSuccess(payload.message);
+      setSelectedSubmission(null);
+      setAsking("");
+      await loadSubmissions(pagination.page || 1);
     } catch (reviewError) {
-      setError(reviewError.message || "Failed to update writing");
+      setError(reviewError.message);
     } finally {
       setBusyId("");
     }
@@ -205,8 +181,12 @@ export default function SchoolMagazineReviewManager({
     <div className="space-y-4">
       <h2 className="sr-only">Free Writing</h2>
 
-      {error && <AlertBanner type="error" title="School wall failed" message={error} />}
-      {success && <AlertBanner type="success" title="School wall updated" message={success} />}
+      {error && !selectedSubmission && <AlertBanner type="error" message={error} />}
+      {success && <AlertBanner type="success" message={success} />}
+
+      <div className="tabs" role="tablist" aria-label="Student writing">
+        {STATES.map(([id, name]) => <button key={id} type="button" role="tab" aria-selected={state === id} onClick={() => setState(id)} className="tab">{name}</button>)}
+      </div>
 
       {(searching || (pagination.totalItems || pagination.totalSubmissions || 0) > FEW) && (
         <ListSearch
@@ -223,43 +203,22 @@ export default function SchoolMagazineReviewManager({
 
       {loading ? (
         <LoadingState
-          title="Loading school wall"
-          message="Preparing student posts for the school wall."
+          title="Loading student writing"
+          message="One moment."
         />
       ) : submissions.length === 0 ? (
         <EmptyState
           icon={FaBookOpen}
-          title={searching ? "No writing matches" : "No student writing yet"}
-          description={searching ? "" : "It appears here when a student sends it to the school."}
+          title={searching ? "No writing matches" : EMPTY[state]}
         />
       ) : (
         <div className="space-y-3">
           <PublishingTable
             rows={submissions}
-            isNew={(submission) => Boolean(submission.isUnread)}
+            isNew={(submission) => state === "TO_READ" && Boolean(submission.isUnread)}
             onOpen={openSubmission}
-            statusHeader="School wall"
-            renderStatus={(submission) => (
-              <PlacementSwitch
-                on={Boolean(submission.showOnSchoolWall)}
-                busy={busyId === submission.id}
-                label={`School wall for ${submission.title}`}
-                onToggle={() =>
-                  handleWallAction(submission, submission.showOnSchoolWall ? "HIDE_SCHOOL_WALL" : "SHOW_SCHOOL_WALL")
-                }
-              />
-            )}
-            status2Header="Global wall"
-            renderStatus2={(submission) => (
-              <PlacementSwitch
-                on={Boolean(submission.isPublished)}
-                busy={busyId === submission.id}
-                label={`Global wall for ${submission.title}`}
-                onToggle={() =>
-                  handleWallAction(submission, submission.isPublished ? "UNPUBLISH_HOMEPAGE" : "PUBLISH_HOMEPAGE")
-                }
-              />
-            )}
+            statusHeader={{ TO_READ: "The student asks for", BACK: "Sent back" }[state] || "Who can read it"}
+            renderStatus={(submission) => <ReadersBadge submission={submission} state={state} />}
           />
 
           <PaginationControls
@@ -276,7 +235,7 @@ export default function SchoolMagazineReviewManager({
       {selectedSubmission && (
         <WritingReader
           writing={selectedSubmission}
-          about={writerLine(selectedSubmission)}
+          about={<>{writerLine(selectedSubmission)}{selectedSubmission.topic && <span className="block">Research: {selectedSubmission.topic.title}</span>}</>}
           onClose={() => { setSelectedSubmission(null); setEditingSubmission(false); }}
           editor={editingSubmission && (
             <WritingEditForm
@@ -292,35 +251,69 @@ export default function SchoolMagazineReviewManager({
               }}
             />
           )}
-          footer={(
+          note={(
+            <div className="mb-4 space-y-3">
+              {error && <AlertBanner type="error" message={error} />}
+              <WritingComments comments={selectedSubmission.comments} />
+              {selectedSubmission.before && <WritingChanges before={selectedSubmission.before} after={selectedSubmission} label="See what the student changed" />}
+            </div>
+          )}
+          footer={selectedSubmission.state === "BACK" ? <span className="mr-auto font-normal text-muted">The student is changing it.</span> : (
             <>
-              <span className="inline-flex items-center gap-3">
-                School wall
-                <PlacementSwitch
-                  on={Boolean(selectedSubmission.showOnSchoolWall)}
-                  busy={busyId === selectedSubmission.id}
-                  label="School wall"
-                  onToggle={() =>
-                    handleWallAction(selectedSubmission, selectedSubmission.showOnSchoolWall ? "HIDE_SCHOOL_WALL" : "SHOW_SCHOOL_WALL")
-                  }
-                />
-              </span>
-              <span className="inline-flex items-center gap-3">
-                Global wall
-                <PlacementSwitch
-                  on={Boolean(selectedSubmission.isPublished)}
-                  busy={busyId === selectedSubmission.id}
-                  label="Global wall"
-                  onToggle={() =>
-                    handleWallAction(selectedSubmission, selectedSubmission.isPublished ? "UNPUBLISH_HOMEPAGE" : "PUBLISH_HOMEPAGE")
-                  }
-                />
-              </span>
-              <button type="button" onClick={() => setEditingSubmission(true)} className="btn btn-secondary">Edit</button>
+              <button type="button" onClick={() => setEditingSubmission(true)} className="btn btn-secondary">Edit the text</button>
+              {selectedSubmission.state === "SHARED" && <button type="button" disabled={Boolean(busyId)} onClick={() => review(selectedSubmission, { action: "HIDE" })} className="btn btn-secondary">Hide</button>}
+              <button type="button" onClick={() => setAsking("BACK")} className="btn btn-secondary">Send back</button>
+              <button type="button" onClick={() => setAsking("PUBLISH")} className="btn btn-primary">{selectedSubmission.state === "SHARED" ? "Change who can read" : "Publish"}</button>
             </>
           )}
         />
       )}
+      {selectedSubmission && asking && (
+        <ReviewQuestion key={`${selectedSubmission.id}-${asking}`} kind={asking} submission={selectedSubmission} busy={Boolean(busyId)} error={error}
+          onClose={() => { setAsking(""); setError(""); }} onDecide={(body) => review(selectedSubmission, body)} />
+      )}
     </div>
+  );
+}
+
+/** "Everyone", "My school": what the student asked for, or who can read it now. */
+function ReadersBadge({ submission, state }) {
+  if (state === "BACK") return <AppDate value={submission.reviewedAt} />;
+  const readers = state === "TO_READ" ? submission.wantedReaders : readersNow(submission);
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <span className="badge badge-brand">{readers === "EVERYONE" ? "Everyone" : "Our school"}</span>
+      {state === "TO_READ" && submission.before && <span className="badge badge-warning">Changed</span>}
+    </span>
+  );
+}
+
+/** What to change, or who can read it. The same piece either way. */
+function ReviewQuestion({ kind, submission, busy, error, onClose, onDecide }) {
+  const onlySchool = submission.wantedReaders === "SCHOOL";
+  const [comment, setComment] = useState("");
+  const [readers, setReaders] = useState(submission.wantedReaders === "EVERYONE" && submission.state === "TO_READ" ? "EVERYONE" : submission.isPublished ? "EVERYONE" : "SCHOOL");
+  const back = kind === "BACK";
+  const name = submission.authorStudent?.name || "The student";
+  return (
+    <Modal title={back ? `What should ${name} change?` : "Who can read it?"} size="sm" keepOpen={Boolean(comment)} onClose={onClose}
+      footer={(
+        <button type="button" disabled={busy || (back && !comment.trim())} className="btn btn-primary w-full"
+          onClick={() => onDecide(back ? { action: "SEND_BACK", comment } : { action: "PUBLISH_FOR", readers, comment })}>
+          {busy ? "Saving…" : back ? "Send back" : "Publish"}
+        </button>
+      )}>
+      <div className="space-y-4">
+        {error && <AlertBanner type="error" message={error} />}
+        {!back && (
+          <ReadersChoice name="publish-for" legend={onlySchool ? `${name} asked for your school only.` : submission.wantedReaders === "EVERYONE" ? `${name} asked for everyone.` : "Choose the readers"} value={readers} onChange={setReaders}
+            options={[{ id: "SCHOOL", title: "Our school", about: "Students and teachers of our school." }, ...(onlySchool ? [] : [{ id: "EVERYONE" }])]} />
+        )}
+        <label className="block">
+          <span className="label">{back ? "Comment" : "Comment for the student, if you like"}</span>
+          <textarea className="input" rows={back ? 5 : 2} maxLength={MAX_COMMENT} value={comment} onChange={(event) => setComment(event.target.value)} />
+        </label>
+      </div>
+    </Modal>
   );
 }

@@ -44,6 +44,7 @@ export default function WritingCard({ article, href, onOpen, badge, feedLayout =
           <span className="block text-base font-semibold leading-snug">{article.title || "Student writing"}</span>
           <WritingPreview content={article.content} maxLength={previewLimit} preserveFormatting={false} className="mt-2 break-words text-sm leading-6 text-muted" />
           {hasMore && <span className="mt-1 inline-block text-sm font-semibold text-brand-strong">Read more</span>}
+          {article.topic && <span className="mt-3 block text-sm font-semibold text-ink [overflow-wrap:anywhere]">Research: {article.topic.title}</span>}
           {article.tags?.length > 0 && <span className="mt-3 block truncate text-xs text-brand-strong">{hashtagLine(article.tags)}</span>}
         </div>
         <WritingCover coverImage={article.coverImage} title={article.title} className="w-full !rounded-none" imageClassName="max-h-[34rem] w-full object-contain bg-surface-2" />
@@ -75,6 +76,7 @@ export default function WritingCard({ article, href, onOpen, badge, feedLayout =
         </span>
         <WritingCover coverImage={article.coverImage} title={article.title} className="h-20 w-20 shrink-0 sm:h-24 sm:w-36" />
       </span>
+      {article.topic && <span className="mt-2 block text-sm font-semibold text-ink [overflow-wrap:anywhere]">Research: {article.topic.title}</span>}
       {article.tags?.length > 0 && <span className="mt-2 block truncate text-xs text-muted">{hashtagLine(article.tags)}</span>}
     </Card>
   );

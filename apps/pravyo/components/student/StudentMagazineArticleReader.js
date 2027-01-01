@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
 import MagazineArticleDetail from "@/components/student/MagazineArticleDetail";
@@ -96,7 +96,9 @@ export default function StudentMagazineArticleReader({
         <ArrowLeft aria-hidden size={16} /> {article.magazineIssue?.id ? "Back" : backLabel}
       </Link>
 
-      <MagazineArticleDetail article={article} />
+      <MagazineArticleDetail article={article}>
+        {article.topic && <Link href={`/student/khoj/research/${article.topic.id}`} className="mt-5 inline-flex min-h-10 items-center gap-2 font-semibold text-brand-strong"><Search aria-hidden size={16} className="shrink-0" /> Research: {article.topic.title}</Link>}
+      </MagazineArticleDetail>
 
       {relatedArticles.length > 0 && (
         <section>

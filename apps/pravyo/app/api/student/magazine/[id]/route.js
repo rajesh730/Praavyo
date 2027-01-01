@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
+import { TOPIC_LINE, topicLine } from "@/lib/khoj/topicRules";
+import "@/models/KhojTopic";
 import { requireApiSession } from "@/lib/auth/authz";
 import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
@@ -29,7 +31,7 @@ async function readable(student) {
   return { $or: [await publicWriting(), { isMagazinePublished: true, magazineIssue: { $in: openIssues } }] };
 }
 
-function serializeArticle(written) {
+function serializeArticle(written, school = null) {
   const article = forReaders(written);
   return {
     id: String(article._id),
@@ -37,6 +39,7 @@ function serializeArticle(written) {
     content: article.content,
     coverImage: article.coverImage || null,
     tags: article.tags || [],
+    topic: topicLine(article, school),
     publishedAt: article.publishedAt,
     ...serializeAuthoredEra(article),
     magazineIssue: serializeMagazineIssue(article.magazineIssue),
@@ -46,7 +49,7 @@ function serializeArticle(written) {
           name: article.authorStudent.name,
           grade: article.authorStudent.grade,
           // Only read for a classmate: a roll number is never shown to another school.
-          rollNumber: article.authorStudent.rollNumber,
+          rollNumber: school && String(article.school) === String(school) ? article.authorStudent.rollNumber : undefined,
         }
       : null,
   };
@@ -91,6 +94,8 @@ export async function GET(_request, props) {
       isDeleted: { $ne: true },
       $or: [
         others,
+        // Research by other schools that is for everyone: Khoj opens it here.
+        ...(student.school ? [await publicWriting()] : []),
         {
           authorStudent: student._id,
           $or: [{ isPublished: true }, { status: "APPROVED" }, { isMagazinePublished: true }],
@@ -99,6 +104,7 @@ export async function GET(_request, props) {
     })
       .populate("authorStudent", student.school ? "name grade rollNumber" : "name grade")
       .populate("magazineIssue")
+      .populate(TOPIC_LINE)
       .lean();
 
     if (!article) {
@@ -120,8 +126,8 @@ export async function GET(_request, props) {
       .lean();
 
     return NextResponse.json({
-      article: serializeArticle(article),
-      relatedArticles: relatedArticles.map(serializeArticle),
+      article: serializeArticle(article, student.school),
+      relatedArticles: relatedArticles.map((related) => serializeArticle(related, student.school)),
       student: {
         id: String(student._id),
         name: student.name,

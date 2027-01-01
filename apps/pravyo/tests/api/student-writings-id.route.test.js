@@ -186,6 +186,6 @@ describe("student writings [id] PATCH — the school wall is the school's switch
 
     expect(res.status).toBe(200);
     expect(article.showOnSchoolWall).toBe(false);
-    expect(json.message).toMatch(/once your school turns it on/);
+    expect(json.message).toMatch(/reads your writing first/);
   });
 });

@@ -10,12 +10,12 @@ This inventory reads directory/file names only. It does not load environment fil
 
 | Maintained area | File paths |
 | --- | ---: |
-| App API routes | 368 |
-| App components | 380 |
-| App helpers | 297 |
+| App API routes | 372 |
+| App components | 387 |
+| App helpers | 303 |
 | App layouts | 10 |
-| App models and compatibility exports | 49 |
-| App pages | 169 |
+| App models and compatibility exports | 50 |
+| App pages | 172 |
 | App route support and styles | 45 |
 | Application configuration and other maintained files | 16 |
 | CI configuration | 2 |
@@ -25,9 +25,9 @@ This inventory reads directory/file names only. It does not load environment fil
 | Public assets | 114 |
 | Repository controls | 8 |
 | Scripts and operational tools | 38 |
-| Tests and test support | 321 |
+| Tests and test support | 323 |
 | Workspace implementations and assets | 213 |
-| **Total** | **2520** |
+| **Total** | **2543** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -35,7 +35,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App API routes
 
-<details><summary>Show 368 paths</summary>
+<details><summary>Show 372 paths</summary>
 
 - [apps/pravyo/app/api/activity-logs/route.js](../../apps/pravyo/app/api/activity-logs/route.js)
 - [apps/pravyo/app/api/admin/activity/route.js](../../apps/pravyo/app/api/admin/activity/route.js)
@@ -161,6 +161,8 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/app/api/khoj/certificate/route.js](../../apps/pravyo/app/api/khoj/certificate/route.js)
 - [apps/pravyo/app/api/khoj/report/route.js](../../apps/pravyo/app/api/khoj/report/route.js)
 - [apps/pravyo/app/api/khoj/route.js](../../apps/pravyo/app/api/khoj/route.js)
+- [apps/pravyo/app/api/khoj/topics/\[id\]/route.js](../../apps/pravyo/app/api/khoj/topics/%5Bid%5D/route.js)
+- [apps/pravyo/app/api/khoj/topics/route.js](../../apps/pravyo/app/api/khoj/topics/route.js)
 - [apps/pravyo/app/api/locations/municipalities/route.js](../../apps/pravyo/app/api/locations/municipalities/route.js)
 - [apps/pravyo/app/api/me/calendar-preference/route.js](../../apps/pravyo/app/api/me/calendar-preference/route.js)
 - [apps/pravyo/app/api/me/push-subscription/route.js](../../apps/pravyo/app/api/me/push-subscription/route.js)
@@ -312,6 +314,8 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/app/api/student/global-wall/route.js](../../apps/pravyo/app/api/student/global-wall/route.js)
 - [apps/pravyo/app/api/student/history/route.js](../../apps/pravyo/app/api/student/history/route.js)
 - [apps/pravyo/app/api/student/journey/writing/\[id\]/route.js](../../apps/pravyo/app/api/student/journey/writing/%5Bid%5D/route.js)
+- [apps/pravyo/app/api/student/khoj/topics/\[id\]/route.js](../../apps/pravyo/app/api/student/khoj/topics/%5Bid%5D/route.js)
+- [apps/pravyo/app/api/student/khoj/topics/route.js](../../apps/pravyo/app/api/student/khoj/topics/route.js)
 - [apps/pravyo/app/api/student/magazine-issues/\[id\]/route.js](../../apps/pravyo/app/api/student/magazine-issues/%5Bid%5D/route.js)
 - [apps/pravyo/app/api/student/magazine-issues/route.js](../../apps/pravyo/app/api/student/magazine-issues/route.js)
 - [apps/pravyo/app/api/student/magazine/\[id\]/route.js](../../apps/pravyo/app/api/student/magazine/%5Bid%5D/route.js)
@@ -410,7 +414,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App components
 
-<details><summary>Show 380 paths</summary>
+<details><summary>Show 387 paths</summary>
 
 - [apps/pravyo/components/admin/AccountManager.js](../../apps/pravyo/components/admin/AccountManager.js)
 - [apps/pravyo/components/admin/AddedTalentRow.js](../../apps/pravyo/components/admin/AddedTalentRow.js)
@@ -541,8 +545,14 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/components/khoj/KhojHero.js](../../apps/pravyo/components/khoj/KhojHero.js)
 - [apps/pravyo/components/khoj/KhojLevels.js](../../apps/pravyo/components/khoj/KhojLevels.js)
 - [apps/pravyo/components/khoj/KhojManager.js](../../apps/pravyo/components/khoj/KhojManager.js)
+- [apps/pravyo/components/khoj/KhojTabs.js](../../apps/pravyo/components/khoj/KhojTabs.js)
 - [apps/pravyo/components/khoj/KhojWallCard.js](../../apps/pravyo/components/khoj/KhojWallCard.js)
 - [apps/pravyo/components/khoj/PublicKhoj.js](../../apps/pravyo/components/khoj/PublicKhoj.js)
+- [apps/pravyo/components/khoj/ResearchHome.js](../../apps/pravyo/components/khoj/ResearchHome.js)
+- [apps/pravyo/components/khoj/ResearchTopic.js](../../apps/pravyo/components/khoj/ResearchTopic.js)
+- [apps/pravyo/components/khoj/TopicDesk.js](../../apps/pravyo/components/khoj/TopicDesk.js)
+- [apps/pravyo/components/khoj/TopicForm.js](../../apps/pravyo/components/khoj/TopicForm.js)
+- [apps/pravyo/components/khoj/TopicGiver.js](../../apps/pravyo/components/khoj/TopicGiver.js)
 - [apps/pravyo/components/khoj/WordCard.js](../../apps/pravyo/components/khoj/WordCard.js)
 - [apps/pravyo/components/khoj/WordForm.js](../../apps/pravyo/components/khoj/WordForm.js)
 - [apps/pravyo/components/layout/DashboardLayout.js](../../apps/pravyo/components/layout/DashboardLayout.js)
@@ -792,12 +802,13 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/components/writing/WritingContent.js](../../apps/pravyo/components/writing/WritingContent.js)
 - [apps/pravyo/components/writing/WritingMedia.js](../../apps/pravyo/components/writing/WritingMedia.js)
 - [apps/pravyo/components/writing/WritingReader.js](../../apps/pravyo/components/writing/WritingReader.js)
+- [apps/pravyo/components/writing/WritingReview.js](../../apps/pravyo/components/writing/WritingReview.js)
 
 </details>
 
 ## App helpers
 
-<details><summary>Show 297 paths</summary>
+<details><summary>Show 303 paths</summary>
 
 - [apps/pravyo/lib/academics/academicYear.js](../../apps/pravyo/lib/academics/academicYear.js)
 - [apps/pravyo/lib/academics/gradeRange.js](../../apps/pravyo/lib/academics/gradeRange.js)
@@ -935,6 +946,9 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/lib/infrastructure/webPush.js](../../apps/pravyo/lib/infrastructure/webPush.js)
 - [apps/pravyo/lib/infrastructure/welcomeEmailPage.js](../../apps/pravyo/lib/infrastructure/welcomeEmailPage.js)
 - [apps/pravyo/lib/khoj/khoj.js](../../apps/pravyo/lib/khoj/khoj.js)
+- [apps/pravyo/lib/khoj/topicDesk.js](../../apps/pravyo/lib/khoj/topicDesk.js)
+- [apps/pravyo/lib/khoj/topicRules.js](../../apps/pravyo/lib/khoj/topicRules.js)
+- [apps/pravyo/lib/khoj/topics.js](../../apps/pravyo/lib/khoj/topics.js)
 - [apps/pravyo/lib/khoj/words.js](../../apps/pravyo/lib/khoj/words.js)
 - [apps/pravyo/lib/location/googleMapEmbed.js](../../apps/pravyo/lib/location/googleMapEmbed.js)
 - [apps/pravyo/lib/location/nepalLocationData.js](../../apps/pravyo/lib/location/nepalLocationData.js)
@@ -1084,10 +1098,13 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/lib/trainings/trainingLabels.js](../../apps/pravyo/lib/trainings/trainingLabels.js)
 - [apps/pravyo/lib/trainings/trainings.js](../../apps/pravyo/lib/trainings/trainings.js)
 - [apps/pravyo/lib/visits/recordVisit.js](../../apps/pravyo/lib/visits/recordVisit.js)
+- [apps/pravyo/lib/writing/changes.js](../../apps/pravyo/lib/writing/changes.js)
 - [apps/pravyo/lib/writing/freeWritingDesk.js](../../apps/pravyo/lib/writing/freeWritingDesk.js)
 - [apps/pravyo/lib/writing/hidePhones.js](../../apps/pravyo/lib/writing/hidePhones.js)
 - [apps/pravyo/lib/writing/independentWriting.js](../../apps/pravyo/lib/writing/independentWriting.js)
 - [apps/pravyo/lib/writing/magazineIssues.js](../../apps/pravyo/lib/writing/magazineIssues.js)
+- [apps/pravyo/lib/writing/readers.js](../../apps/pravyo/lib/writing/readers.js)
+- [apps/pravyo/lib/writing/schoolReview.js](../../apps/pravyo/lib/writing/schoolReview.js)
 - [apps/pravyo/lib/writing/studentWritings.js](../../apps/pravyo/lib/writing/studentWritings.js)
 - [apps/pravyo/lib/writing/teacherMagazineDesk.js](../../apps/pravyo/lib/writing/teacherMagazineDesk.js)
 - [apps/pravyo/lib/writing/writingMarkup.js](../../apps/pravyo/lib/writing/writingMarkup.js)
@@ -1118,7 +1135,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App models and compatibility exports
 
-<details><summary>Show 49 paths</summary>
+<details><summary>Show 50 paths</summary>
 
 - [apps/pravyo/models/AcademicYear.js](../../apps/pravyo/models/AcademicYear.js)
 - [apps/pravyo/models/Achievement.js](../../apps/pravyo/models/Achievement.js)
@@ -1136,6 +1153,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/models/GuardianInvitation.js](../../apps/pravyo/models/GuardianInvitation.js)
 - [apps/pravyo/models/KhojCamp.js](../../apps/pravyo/models/KhojCamp.js)
 - [apps/pravyo/models/KhojMember.js](../../apps/pravyo/models/KhojMember.js)
+- [apps/pravyo/models/KhojTopic.js](../../apps/pravyo/models/KhojTopic.js)
 - [apps/pravyo/models/KhojWord.js](../../apps/pravyo/models/KhojWord.js)
 - [apps/pravyo/models/MagazineIssue.js](../../apps/pravyo/models/MagazineIssue.js)
 - [apps/pravyo/models/MediaAsset.js](../../apps/pravyo/models/MediaAsset.js)
@@ -1174,7 +1192,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App pages
 
-<details><summary>Show 169 paths</summary>
+<details><summary>Show 172 paths</summary>
 
 - [apps/pravyo/app/(auth)/login/email/page.js](../../apps/pravyo/app/%28auth%29/login/email/page.js)
 - [apps/pravyo/app/(auth)/login/page.js](../../apps/pravyo/app/%28auth%29/login/page.js)
@@ -1220,6 +1238,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/app/organizer/new-password/page.js](../../apps/pravyo/app/organizer/new-password/page.js)
 - [apps/pravyo/app/organizer/profile/manage/page.js](../../apps/pravyo/app/organizer/profile/manage/page.js)
 - [apps/pravyo/app/organizer/profile/page.js](../../apps/pravyo/app/organizer/profile/page.js)
+- [apps/pravyo/app/organizer/research/page.js](../../apps/pravyo/app/organizer/research/page.js)
 - [apps/pravyo/app/organizer/settings/page.js](../../apps/pravyo/app/organizer/settings/page.js)
 - [apps/pravyo/app/organizer/talent-discovery/page.js](../../apps/pravyo/app/organizer/talent-discovery/page.js)
 - [apps/pravyo/app/organizer/trainings/page.js](../../apps/pravyo/app/organizer/trainings/page.js)
@@ -1305,6 +1324,8 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/app/student/journey/points/page.js](../../apps/pravyo/app/student/journey/points/page.js)
 - [apps/pravyo/app/student/journey/writing/\[id\]/page.js](../../apps/pravyo/app/student/journey/writing/%5Bid%5D/page.js)
 - [apps/pravyo/app/student/khoj/page.js](../../apps/pravyo/app/student/khoj/page.js)
+- [apps/pravyo/app/student/khoj/research/\[id\]/page.js](../../apps/pravyo/app/student/khoj/research/%5Bid%5D/page.js)
+- [apps/pravyo/app/student/khoj/research/page.js](../../apps/pravyo/app/student/khoj/research/page.js)
 - [apps/pravyo/app/student/learn/page.js](../../apps/pravyo/app/student/learn/page.js)
 - [apps/pravyo/app/student/learning/cas/\[id\]/page.js](../../apps/pravyo/app/student/learning/cas/%5Bid%5D/page.js)
 - [apps/pravyo/app/student/learning/cas/page.js](../../apps/pravyo/app/student/learning/cas/page.js)
@@ -2126,7 +2147,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Tests and test support
 
-<details><summary>Show 321 paths</summary>
+<details><summary>Show 323 paths</summary>
 
 - [apps/pravyo/tests/api/academic-year-promote.route.test.js](../../apps/pravyo/tests/api/academic-year-promote.route.test.js)
 - [apps/pravyo/tests/api/added-by-school-emails.route.test.js](../../apps/pravyo/tests/api/added-by-school-emails.route.test.js)
@@ -2293,6 +2314,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/tests/lib/internalMarkList.test.js](../../apps/pravyo/tests/lib/internalMarkList.test.js)
 - [apps/pravyo/tests/lib/internalMarkScheme.test.js](../../apps/pravyo/tests/lib/internalMarkScheme.test.js)
 - [apps/pravyo/tests/lib/khoj.test.js](../../apps/pravyo/tests/lib/khoj.test.js)
+- [apps/pravyo/tests/lib/khojTopics.test.js](../../apps/pravyo/tests/lib/khojTopics.test.js)
 - [apps/pravyo/tests/lib/launchScreen.test.js](../../apps/pravyo/tests/lib/launchScreen.test.js)
 - [apps/pravyo/tests/lib/lifelongMode.test.js](../../apps/pravyo/tests/lib/lifelongMode.test.js)
 - [apps/pravyo/tests/lib/magazineIssues.test.js](../../apps/pravyo/tests/lib/magazineIssues.test.js)
@@ -2419,6 +2441,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/tests/lib/writingOptions.test.js](../../apps/pravyo/tests/lib/writingOptions.test.js)
 - [apps/pravyo/tests/lib/writingProvenance.test.js](../../apps/pravyo/tests/lib/writingProvenance.test.js)
 - [apps/pravyo/tests/lib/writingReader.test.js](../../apps/pravyo/tests/lib/writingReader.test.js)
+- [apps/pravyo/tests/lib/writingReview.test.js](../../apps/pravyo/tests/lib/writingReview.test.js)
 - [packages/cas/tests/cardCorrection.test.mjs](../../packages/cas/tests/cardCorrection.test.mjs)
 - [packages/cas/tests/casBilingual.test.mjs](../../packages/cas/tests/casBilingual.test.mjs)
 - [packages/cas/tests/casBookThemes.test.mjs](../../packages/cas/tests/casBookThemes.test.mjs)

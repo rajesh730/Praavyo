@@ -72,3 +72,6 @@ T-025 (F-21, student Khoj): compact divided word list implemented locally for pu
 - T-028 (F-02/F-28/F-29): school support overview and follow-up available locally; school-specific failed sign-in attribution, browser and deployed acceptance remain unverified.
 
 - T-029 (F-02/F-28/F-29/F-30): daily attendance, school IEMIS and school support checked in a local browser at phone and laptop size.
+
+- T-030 (F-20/F-21): the school's review of one and the same piece, checked in a local browser.
+- T-031 (F-20/F-21): Khoj research topics, checked in a local browser; a real picture upload was not tried.

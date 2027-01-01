@@ -15,11 +15,15 @@ import {
   resolveWritingCover,
 } from "@/lib/writing/writingMedia";
 import { normalizeWritingTags } from "@/lib/writing/writingTags";
-import { WAITING_FOR_SCHOOL } from "@/lib/writing/studentWritings";
+import { WAITING_FOR_SCHOOL, writingComments } from "@/lib/writing/studentWritings";
+import { WITH_REVIEW, schoolReadsFirst, sharedWith, wantedFrom } from "@/lib/writing/readers";
+import { notifySchoolWallShown } from "@/lib/notifications/schoolWallNotifications";
 import { independentStatus, publicWritingMessage } from "@/lib/writing/independentWriting";
 import { notifyAdminsOfWriting } from "@/lib/notifications/adminNotifications";
 import { congratulateWriting } from "@/lib/notifications/pointNotifications";
 import { APIError } from "@/lib/infrastructure/apiResponse";
+import { TOPIC_LINE, topicLine } from "@/lib/khoj/topicRules";
+import { startTopic, topicForNewPiece } from "@/lib/khoj/topics";
 
 function buildStudentLookup(session) {
   return {
@@ -58,7 +62,9 @@ export async function GET() {
       authorStudent: student._id,
       isDeleted: { $ne: true },
     })
+      .select(WITH_REVIEW)
       .populate("school", "schoolName")
+      .populate(TOPIC_LINE)
       .sort({ updatedAt: -1, createdAt: -1 })
       .lean();
 
@@ -70,6 +76,7 @@ export async function GET() {
           content: article.content,
           coverImage: article.coverImage?.url ? article.coverImage : null,
           tags: article.tags || [],
+          topic: topicLine(article, student.school),
           schoolId: article.school?._id ? String(article.school._id) : "",
           schoolName:
             article.authorSchoolNameSnapshot ||
@@ -84,6 +91,9 @@ export async function GET() {
           requestedIssue: article.requestedIssue ? String(article.requestedIssue) : "",
           status: article.status,
           reviewNote: article.reviewNote || "",
+          wantedReaders: article.wantedReaders || "",
+          comments: writingComments(article),
+          beforeSchoolEdit: article.beforeSchoolEdit?.at ? { title: article.beforeSchoolEdit.title, content: article.beforeSchoolEdit.content } : null,
           isPublished: Boolean(article.isPublished),
           isMagazinePublished: Boolean(article.isMagazinePublished),
           magazineIssue: article.magazineIssue ? String(article.magazineIssue) : "",
@@ -107,6 +117,7 @@ export async function GET() {
         grade: student.grade,
         rollNumber: student.rollNumber,
         hasSchool: Boolean(student.school),
+        readsFirst: Boolean(student.school) && schoolReadsFirst(student.grade),
         profilePublic: student.publicProfile?.visibility === "PUBLIC",
       },
     });
@@ -163,10 +174,12 @@ export async function POST(request) {
     const resubmissionOf = String(
       body.resubmissionOf || body.articleId || body.id || ""
     ).trim();
-    const requestedStatus =
-      (!school || String(body.status || "").toUpperCase() === "SUBMITTED")
-        ? "SUBMITTED"
-        : "DRAFT";
+    // A page opened before the student could choose the readers only knows "Post".
+    const postsAlways = !school && body.readers === undefined;
+    const requestedStatus = postsAlways || String(body.status || "").toUpperCase() === "SUBMITTED" ? "SUBMITTED" : "DRAFT";
+    const wantedReaders = submissionSource === "MAGAZINE" ? "" : wantedFrom(body.readers);
+    // Grades 11 and 12 share with their school or everyone at once.
+    const shared = Boolean(school) && submissionSource !== "MAGAZINE" && requestedStatus === "SUBMITTED" && !schoolReadsFirst(student.grade);
     if (submissionSource === "MAGAZINE" && requestedStatus === "SUBMITTED" && !requestedIssue) {
       return NextResponse.json(
         { message: "Choose a magazine that is open for writing." },
@@ -278,8 +291,10 @@ export async function POST(request) {
       }
     }
 
+    const topic = body.topic ? await topicForNewPiece(student, body.topic) : null;
     const submittedAt = requestedStatus === "SUBMITTED" ? new Date() : null;
     const article = await SchoolMagazineArticle.create({
+      topic,
       school,
       authorStudent: student._id,
       ...authoredEra,
@@ -295,9 +310,12 @@ export async function POST(request) {
       isPublished: false,
       submittedAt,
       firstSubmittedAt: submittedAt,
+      wantedReaders,
+      ...(shared ? sharedWith(wantedReaders || "SCHOOL") : {}),
       ...(school ? {} : independentStatus(requestedStatus === "SUBMITTED")),
     });
 
+    if (body.topic === "new") await startTopic({ topicId: topic, article, student });
     await resolveWritingCover({
       coverImage,
       studentId: student._id,
@@ -319,15 +337,22 @@ export async function POST(request) {
         article,
         student,
         schoolId: student.school,
+        isShared: shared,
       }));
+    }
+    if (shared) {
+      runAfterResponse(() => Promise.all([
+        notifySchoolWallShown({ articleId: article._id, schoolId: student.school, actor: { role: "STUDENT", id: student._id } }),
+        congratulateWriting(article._id),
+      ]));
     }
 
     return NextResponse.json(
       {
         message:
           requestedStatus === "SUBMITTED"
-            ? (!school ? publicWritingMessage(student) : submissionSource === "MAGAZINE" ? "Sent to the school magazine" : WAITING_FOR_SCHOOL)
-            : "Private writing saved",
+            ? (!school ? publicWritingMessage(student) : submissionSource === "MAGAZINE" ? "Sent to the school magazine" : shared ? "Shared" : WAITING_FOR_SCHOOL)
+            : "Saved. Only you can read it.",
         article,
       },
       { status: 201 }

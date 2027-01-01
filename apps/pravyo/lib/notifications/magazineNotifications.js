@@ -42,18 +42,52 @@ async function createUserNotification({
   return notification;
 }
 
+/** The school sent the piece back: the student's turn, in the bell and on their devices. */
+export async function notifyWritingSentBack({ article, schoolId, comment }) {
+  try {
+    await createUserNotification({
+      targetRole: "STUDENT",
+      recipientStudent: article.authorStudent,
+      school: schoolId,
+      title: "Your school sent your writing back",
+      message: `${articleTitle(article)}: ${comment}`,
+      href: `/student/writing/${article._id}`,
+      article,
+      action: "SENT_BACK",
+    });
+    publishRealtimeEvent("student-notifications", { kind: "writing-sent-back", articleId: String(article._id) });
+  } catch (error) {
+    console.error("[magazine] sent-back notification failed:", error.message);
+  }
+}
+
+/** What the school and the class teacher are told about a piece of free writing. */
+function freeWritingNews({ article, student, isResubmission, isShared }) {
+  const name = student?.name || "A student";
+  if (isShared) return { title: "New writing by a student", message: `${name} shared ${articleTitle(article)}.` };
+  if (isResubmission) return { title: "A student changed their writing", message: `${name} changed ${articleTitle(article)} and sent it again.` };
+  return { title: "New writing to read", message: `${name} sent ${articleTitle(article)} to the school.` };
+}
+
+/**
+ * `isResubmission`: the school had sent it back. `isShared`: Grades 11 and 12
+ * share at once, so there is nothing to approve.
+ */
 export async function notifySchoolMagazineSubmitted({
   article,
   student,
   schoolId,
+  isResubmission = false,
+  isShared = false,
 }) {
   const isMagazineSubmission = article?.submissionSource === "MAGAZINE";
+  const news = freeWritingNews({ article, student, isResubmission, isShared });
   const notification = await createUserNotification({
     targetRole: "SCHOOL_ADMIN",
     recipientUser: schoolId,
     school: schoolId,
-    title: isMagazineSubmission ? "New magazine submission" : "New school wall post",
-    message: `${student?.name || "A student"} sent ${articleTitle(article)} to the ${isMagazineSubmission ? "school magazine" : "school wall"}.`,
+    title: isMagazineSubmission ? "New magazine submission" : news.title,
+    message: isMagazineSubmission ? `${student?.name || "A student"} sent ${articleTitle(article)} to the school magazine.` : news.message,
     href: "/school/dashboard?tab=magazine",
     article,
     action: "POSTED",
@@ -84,8 +118,8 @@ export async function notifySchoolMagazineSubmitted({
         teacherIds: teacherIds.map(String),
         school: schoolId,
         category: "MAGAZINE",
-        title: isMagazineSubmission ? "New magazine submission" : "New school wall post",
-        message: `${student?.name || "A student"} sent ${articleTitle(article)} for class review.`,
+        title: isMagazineSubmission ? "New magazine submission" : news.title,
+        message: isMagazineSubmission ? `${student?.name || "A student"} sent ${articleTitle(article)} for class review.` : news.message,
         href: "/teacher/dashboard?tab=publishing",
         metadata: { articleId: String(article?._id || ""), action: "POSTED" },
       });

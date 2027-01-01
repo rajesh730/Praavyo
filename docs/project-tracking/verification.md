@@ -63,3 +63,6 @@ T-026 daily attendance: six focused mocked service tests passed (access, roster,
 - T-028: focused support access, scope, concurrency, presentation and existing admin regression tests; browser and deployed verification remain pending. See audit log for exact checks and build result.
 
 - T-029: 2,541 web tests, ESLint, structure, tracking and isolated build passed; attendance and school support used in a real browser on a throwaway database (`scripts/verification/preview-isolated.mjs`).
+
+- T-030: 2,556 web tests, ESLint, isolated build and a full browser journey on a throwaway database.
+- T-031: all web tests, ESLint, structure, tracking and the isolated build passed; the full research journey passed in the isolated preview. After that build only tab and spacing styles changed (tests and lint repeated).

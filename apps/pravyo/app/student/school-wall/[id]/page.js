@@ -9,7 +9,7 @@ export const metadata = {
   description: "Read a full writing post from your school wall",
 };
 
-export default async function StudentSchoolWallArticlePage({ params }) {
+export default async function StudentSchoolWallArticlePage({ params, searchParams }) {
   const session = await getServerSession(authOptions);
 
   if (!session) {
@@ -21,14 +21,17 @@ export default async function StudentSchoolWallArticlePage({ params }) {
   }
 
   const resolvedParams = await params;
+  // Opened from a research topic: Back goes there.
+  const { topic } = await searchParams;
+  const fromTopic = /^[0-9a-f]{24}$/i.test(String(topic || ""));
 
   return (
     <DashboardLayout>
       <div className="mx-auto max-w-7xl">
         <StudentMagazineArticleReader
           articleId={resolvedParams.id}
-          backHref="/student/school-wall"
-          backLabel="Back to school wall"
+          backHref={fromTopic ? `/student/khoj/research/${topic}` : "/student/school-wall"}
+          backLabel={fromTopic ? "Back to the topic" : "Back to school wall"}
           relatedHrefPrefix="/student/school-wall/"
           relatedTitle="More from the School Wall"
         />

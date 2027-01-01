@@ -52,5 +52,8 @@ export const notifyAdminsOfKhojWord = ({ id, name, grade, word, meaning }) =>
     href: "/admin/khoj",
   });
 
+export const notifyAdminsOfTopic = ({ id, title, name }) =>
+  ringAdmins({ notificationId: `khoj-topic-${id}`, title: "Research topic to approve", body: `${name}: ${title}`, href: "/admin/khoj?view=research" });
+
 export const notifyAdminsOfKhojReport = ({ id, word }) =>
   ringAdmins({ notificationId: `khoj-report-${id}`, title: "A student reported a word", body: word, href: "/admin/khoj?view=reported" });

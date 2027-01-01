@@ -647,3 +647,25 @@ F-02/F-28/F-29/F-30. Finished the three tasks above (T-026, T-027, T-028), which
 Changed: a student who joins after the day was saved is added to today's list (older days keep their own list); attendance and school support use the shared calendar field, lists and plain words; broken "?" signs removed. Fixed two tests that were behind the app (teacher menu count, the "Post" button) and told ESLint to skip the copied Three.js file. Added scripts/verification/preview-isolated.mjs: it runs the last isolated build on an empty local database with invented people.
 
 Checked: all web tests (2,541), ESLint, structure, tracking and the isolated build passed. In a real browser on the local database: a class teacher marked and saved a day, and a Super Admin opened a school and added a follow-up, at 390 and 1366 pixels. Not done: failed sign-ins still cannot be tied to one school.
+
+## T-030 - The school reads one and the same piece - 2027-01-01
+
+F-20/F-21. Phase 2, part 1 of docs/product/student-side-plan.md. A student chooses who can read a piece: Only me, My school, Everyone, or the school magazine. Up to Grade 10 the school or the class teacher reads it first and can publish it (never for more readers than the student asked), send it back with a comment, correct the text, or hide it. The student changes the same piece and sends it again; comments stay with it and changed words are marked. Grades 11 and 12 share at once. Students without a school can again keep a piece private.
+
+Rules: lib/writing/readers.js (who), lib/writing/schoolReview.js (school decisions), lib/writing/changes.js (marked words). New fields on SchoolMagazineArticle: wantedReaders, comments, sentBack, beforeSchoolEdit. The last three are left out of every query unless asked for, so they cannot reach a public page. Older pieces need no change. This replaces the rule of 2026-11-22 (two switches, School wall and Global wall) on the Publishing Desk; the magazine flow is unchanged.
+
+Checked: 2,556 web tests, ESLint, isolated build, and the whole journey in a real browser on a throwaway database: write, send, send back, change, correct, publish for the school, ask for everyone.
+
+## T-031 - Research topics in Khoj - 2027-01-01
+
+Status: verified locally. Owner request: apply the agreed student design in phases (phase 2, part 2 of docs/product/student-side-plan.md).
+
+- New `KhojTopic`. A school or class teacher gives a topic to its own students (a teacher only to own grades), Praavyo and organisations to everyone, and a student starts one with a piece of writing. An organisation's topic, new or changed, waits for Praavyo.
+- Students add research with the ordinary Write page (`SchoolMagazineArticle.topic`), so the school's review is unchanged. A topic lists only what the reader may read: their school's wall and what is for everyone.
+- A student may now open another school's piece when it is for everyone; roll numbers are left out there.
+- New upload purpose `KHOJ_IMAGE` for topic pictures, with a credit line. Not tried with a real upload: the preview has no picture storage.
+- Only a school's own topic alerts students. Topics by Praavyo and organisations alert no student.
+- No database change is needed: the new fields are optional.
+
+Checks: see verification.md. The journey (give, approve, add, review, publish, read at another school, close, reopen, and the refusals) ran in the isolated preview; screens were seen at 390 and 1366 px.
+

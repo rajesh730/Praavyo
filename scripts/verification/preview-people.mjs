@@ -5,12 +5,13 @@ export async function seedPreview(db, bcrypt, ObjectId) {
   const password = await bcrypt.hash(PREVIEW_PASSWORD, 4);
   const now = new Date();
   const stamp = { createdAt: now, updatedAt: now, isDeleted: false, authVersion: 0 };
-  const [admin, school, other, teacher] = [1, 2, 3, 4].map(() => new ObjectId());
+  const [admin, school, other, teacher, organizer] = [1, 2, 3, 4, 5].map(() => new ObjectId());
 
   await db.collection('users').insertMany([
     { _id: admin, email: 'admin@example.test', password, role: 'SUPER_ADMIN', name: 'Preview Admin', status: 'APPROVED', ...stamp },
     { _id: school, email: 'school@example.test', password, role: 'SCHOOL_ADMIN', name: 'Meera Rai', schoolName: 'Himal Example School', schoolPhone: '9800000001', schoolCode: '990000001', district: 'Kaski', municipality: 'Pokhara', province: 'Gandaki', status: 'APPROVED', ...stamp },
     { _id: other, email: 'other@example.test', password, role: 'SCHOOL_ADMIN', name: 'Hari Thapa', schoolName: 'Terai Example School', schoolPhone: '9800000002', schoolCode: '990000002', district: 'Chitwan', municipality: 'Bharatpur', province: 'Bagmati', status: 'APPROVED', ...stamp },
+    { _id: organizer, email: 'organizer@example.test', password, role: 'ORGANIZER', name: 'Gita Lama', organizationName: 'Clean Air Example Club', organizationType: 'Club', phone: '9800000003', district: 'Kaski', status: 'APPROVED', ...stamp },
   ]);
 
   await db.collection('teachers').insertOne({ _id: teacher, name: 'Ram Rai', email: 'teacher@example.test', username: 'ram.rai', password, focusArea: 'Science', subject: 'Science', school, status: 'ACTIVE', ...stamp });
@@ -28,5 +29,5 @@ export async function seedPreview(db, bcrypt, ObjectId) {
     };
   });
   await db.collection('students').insertMany(students);
-  return { admin, school, other, teacher, students };
+  return { admin, school, other, teacher, organizer, students };
 }

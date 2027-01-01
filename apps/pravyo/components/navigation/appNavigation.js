@@ -37,7 +37,7 @@ export const ADMIN_NAV_LINKS = [
   { name: "Notices", href: "/admin/dashboard?tab=notices", icon: FaBullhorn },
   { name: "School Spotlight", href: "/admin/dashboard?tab=spotlight", icon: FaBullseye },
   { name: "Star Students", href: "/admin/dashboard?tab=stars", icon: Star },
-  { name: "Praavyo Desk", href: "/admin/dashboard?tab=desk", icon: Newspaper, tabs: [["Posts", "/admin/dashboard?tab=desk"], ["Khoj camp", "/admin/khoj"]] },
+  { name: "Praavyo Desk", href: "/admin/dashboard?tab=desk", icon: Newspaper, tabs: [["Posts", "/admin/dashboard?tab=desk"], ["Khoj", "/admin/khoj"]] },
   { name: "Theme Library", href: "/admin/theme-library", icon: FaBookOpen },
   { name: "Fault Report", href: "/admin/faults", icon: TriangleAlert },
   { name: "Diagnostics", href: "/admin/diagnostics", icon: FaHeartbeat },
@@ -180,6 +180,8 @@ export const ORGANIZER_NAV_LINKS = [
   },
   { name: "Events", href: "/organizer/events", icon: FaCalendarAlt },
   { name: "Trainings", href: "/organizer/trainings", icon: FaGraduationCap },
+  // Research topics for Khoj; Praavyo reads each one first.
+  { name: "Research", href: "/organizer/research", icon: BookOpenText },
   // What schools read about the organisation, and where it is edited.
   { name: "My Profile", href: "/organizer/profile", icon: UserRound },
   { name: "Settings", href: "/organizer/settings", icon: FaCog },
@@ -241,7 +243,7 @@ const NAV_LAYOUT = {
   ORGANIZER: {
     tabs: [["Home"], ["Events"], ["Trainings"], ["Talent & opportunities", "Talent"]],
     groups: [
-      ["Our work", ["Home", "Events", "Trainings", "Talent & opportunities"]],
+      ["Our work", ["Home", "Events", "Trainings", "Research", "Talent & opportunities"]],
       ["Us", ["My Profile", "Settings"]],
     ],
   },

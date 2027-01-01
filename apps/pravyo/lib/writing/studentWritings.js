@@ -9,14 +9,37 @@
  * `{ error, status }`) rather than a Response — the route turns that into HTTP.
  */
 import MagazineIssue from "@/models/MagazineIssue";
+import { APIError } from "@/lib/infrastructure/apiResponse";
+import { readersNow, sharedWith } from "@/lib/writing/readers";
 
 /**
  * What a student is told after posting free writing. Posts start OFF the
  * school wall (owner, 2026-11-22); the school or the grade's class teacher
  * turns them on in the Publishing Desk.
  */
-export const WAITING_FOR_SCHOOL =
-  "Sent to your school. It appears on the school wall once your school turns it on.";
+export const WAITING_FOR_SCHOOL = "Sent to your school. It reads your writing first.";
+
+/** The comments under a piece, for the student and the school only. */
+export const writingComments = (article) =>
+  (article.comments || []).map(({ role, name, text, at }) => ({ role, name, text, at }));
+
+/**
+ * The student's own steps on a piece at their current school (owner,
+ * 2027-01-01). `direct`: Grades 11 and 12 share without asking.
+ * Returns what to tell the student, or "" when it is another action.
+ */
+export function changeReaders(article, action, direct) {
+  const now = readersNow(article);
+  if (action === "ONLY_SCHOOL") {
+    if (now !== "EVERYONE") throw new APIError("This writing is not open to everyone.", 400, "VALIDATION_ERROR");
+    article.set({ ...sharedWith("SCHOOL"), wantedReaders: "SCHOOL", isFeatured: false, homeShownAt: null });
+    return "Only your school can read it now";
+  }
+  if (action !== "ASK_EVERYONE") return "";
+  if (now !== "SCHOOL") throw new APIError("Share it with your school first.", 400, "VALIDATION_ERROR");
+  article.set({ wantedReaders: "EVERYONE", ...(direct ? sharedWith("EVERYONE") : { status: "SUBMITTED", submittedAt: new Date(), schoolReadAt: null }) });
+  return direct ? "Everyone can read it now" : "Your school was asked";
+}
 
 /**
  * Is this piece visible on ANY surface — school wall, portfolio, magazine, or

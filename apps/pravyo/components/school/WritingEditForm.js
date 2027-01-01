@@ -44,7 +44,7 @@ export default function WritingEditForm({ article, onSaved, onCancel, endpoint =
   return (
     <form onSubmit={save} className="mt-5 space-y-4">
       <p className="rounded-control border border-brand-line bg-brand-soft px-3 py-2 text-sm text-brand-strong">
-        Your changes replace the student&apos;s text everywhere: school wall, magazine, home page and their portfolio.
+        Your changes replace the student&apos;s text everywhere. The student sees what you changed.
       </p>
       <label className="block">
         <span className="text-sm font-semibold text-ink">Title</span>

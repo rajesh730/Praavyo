@@ -4,7 +4,9 @@ import { requireApiSession } from "@/lib/auth/authz";
 import connectDB from "@/lib/infrastructure/db";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import { recordLifecycleAudit } from "@/lib/shared/lifecycle";
-import { validateWritingEdit } from "@/lib/writing/freeWritingDesk";
+import { keepStudentsWords, validateWritingEdit } from "@/lib/writing/freeWritingDesk";
+import { REVIEW_ACTIONS, assertAskedFor, reviewWriting } from "@/lib/writing/schoolReview";
+import { APIError } from "@/lib/infrastructure/apiResponse";
 import { notifySchoolWallShown } from "@/lib/notifications/schoolWallNotifications";
 import { notifyWritingMilestone } from "@/lib/notifications/writingMilestoneNotifications";
 import { congratulateWriting } from "@/lib/notifications/pointNotifications";
@@ -58,6 +60,12 @@ export async function PATCH(request, props) {
     const action = String(body.action || "").toUpperCase();
     const requestedIssueId = body.magazineIssueId;
 
+    if (REVIEW_ACTIONS.includes(action)) {
+      const { message, saved } = await reviewWriting({ article, school: session.user.id, action, body, session });
+      return NextResponse.json({ message, article: { id: String(saved._id) } });
+    }
+    if (["PUBLISH", "PUBLISH_HOMEPAGE", "PUBLISH_GLOBAL_WALL"].includes(action)) assertAskedFor(article, "EVERYONE");
+
     // Lightweight per-post read marker — set once when the school first opens
     // the post. Uses a direct $set update (not doc.save) so it persists
     // reliably and skips the publishing lifecycle / full-doc validation.
@@ -84,6 +92,7 @@ export async function PATCH(request, props) {
         return NextResponse.json({ message: editError }, { status: 400 });
       }
 
+      await keepStudentsWords(article);
       await SchoolMagazineArticle.updateOne(
         { _id: article._id, school: session.user.id },
         { $set: changes }
@@ -351,6 +360,7 @@ export async function PATCH(request, props) {
       },
     });
   } catch (error) {
+    if (error instanceof APIError) return NextResponse.json({ message: error.message, code: error.code }, { status: error.status });
     console.error("PATCH /api/school/magazine/[id] error:", error);
     const message =
       process.env.NODE_ENV === "development" && error?.message
