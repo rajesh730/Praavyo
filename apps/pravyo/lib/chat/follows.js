@@ -2,10 +2,13 @@ import { APIError } from "@/lib/infrastructure/apiResponse";
 import { ON_PRAAVYO_STUDENT } from "@/lib/public/publicStudent";
 import { tellStudent } from "@/lib/portfolio/portfolioVerification";
 import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { normalizeGradeValue } from "@/lib/academics/schoolGrades";
+import { hidePhones } from "@/lib/writing/hidePhones";
+import ChatRule from "@/models/ChatRule";
 import Student from "@/models/Student";
 import StudentTie from "@/models/StudentTie";
 import { MESSAGES_PATH, pairKey } from "./chatRules";
-import { MOST_FOLLOWS_A_DAY, levelOf, sameLevel, tieState } from "./followRules";
+import { MOST_FOLLOWS_A_DAY, PRAAVYO_HOUSE, levelOf, sameLevel, tieState } from "./followRules";
 
 const text = (value) => String(value?._id || value || "");
 const firstName = (name) => String(name || "Student").trim().split(/\s+/)[0];
@@ -23,6 +26,31 @@ export async function circleAlone(me) {
     mates: new Map([...near].filter(([one]) => states.get(one) === "FRIENDS").map(([one, row]) => [one, row.name])),
     asks: [...near].filter(([one]) => states.get(one) === "ASKS").map(([one, row]) => ({ id: one, name: row.name, grade: row.grade })),
   };
+}
+
+const MOST_SHOWN = 30;
+
+/**
+ * Students to follow, as a list: the same level, an open profile, nobody who
+ * answered already. The same grade comes first, then the newest; those who were
+ * followed and did not answer yet are last. `closed`: my own profile is not open.
+ */
+export async function studentsToFollow(session) {
+  const me = await Student.findOne({ $and: [buildEventStudentLookupForSession(session), ALONE] }).select("grade publicProfile.visibility").lean();
+  if (!me || !levelOf(me.grade) || (await ChatRule.findById(PRAAVYO_HOUSE).select("off").lean())?.off) return { closed: false, people: [] };
+  if (!openProfile(me)) return { closed: true, people: [] };
+  const [rows, ties] = await Promise.all([
+    Student.find({ $and: [ON_PRAAVYO_STUDENT, ALONE], _id: { $ne: me._id } }).select("name grade photoUrl publicProfile.headline").sort({ _id: -1 }).limit(500).lean(),
+    StudentTie.find({ people: me._id }).lean(),
+  ]);
+  const states = new Map(ties.map((tie) => [tie.people.map(text).find((one) => one !== text(me)), tieState(tie, me)]));
+  const rank = ({ state, grade }) => (state === "ASKED" ? 2 : normalizeGradeValue(grade) === normalizeGradeValue(me.grade) ? 0 : 1);
+  const people = rows
+    .filter((row) => sameLevel(row.grade, me.grade))
+    .map((row) => ({ id: text(row), name: row.name || "Student", grade: row.grade, photoUrl: row.photoUrl || "", headline: hidePhones(row.publicProfile?.headline) || "", state: states.get(text(row)) || "NONE" }))
+    .filter(({ state }) => state === "NONE" || state === "ASKED")
+    .sort((one, other) => rank(one) - rank(other));
+  return { closed: false, people: people.slice(0, MOST_SHOWN) };
 }
 
 /** What the button on someone's page says, or null when these two cannot follow each other. */

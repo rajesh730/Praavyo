@@ -19,7 +19,7 @@ import { setWorkIndicator } from "@/lib/client/workIndicatorsStore";
 import { formatRelativeShort } from "@/lib/parents/parentFormat";
 import ChatFace from "./ChatFace";
 import ChatRoom from "./ChatRoom";
-import { FollowAsks } from "./FollowButton";
+import { FollowAsks, StudentsToFollow } from "./FollowButton";
 import NewGroup, { matching } from "./NewGroup";
 
 // Where the live signal does not reach, an open screen still looks again.
@@ -127,12 +127,15 @@ export default function StudentChats({ open = "", onOpen }) {
     <>
       <FollowAsks asks={data.asks} onDone={again} />
       <ChatList chats={data.chats} open={open} onOpen={onOpen} />
-      {data.alone && (
-        <Link href="/student/search" className="flex min-h-14 items-center gap-3 border-t border-line px-4 py-2 font-semibold text-ink hover:bg-surface-2">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-strong"><Search aria-hidden size={20} /></span> Find students to follow
-        </Link>
-      )}
       <Classmates people={data.classmates.filter(({ id }) => !started.has(id))} canGroup={!data.alone && data.classmates.length > 1} busy={busy} onPerson={writeTo} onGroup={() => setGrouping(true)} />
+      {data.alone && (
+        <>
+          <StudentsToFollow className="border-t border-line" />
+          <Link href="/student/search" className="flex min-h-14 items-center gap-3 border-t border-line px-4 py-2 font-semibold text-ink hover:bg-surface-2">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-strong"><Search aria-hidden size={20} /></span> Search a student
+          </Link>
+        </>
+      )}
     </>
   );
   const room = open && <ChatRoom key={open} id={open} version={version} onChanged={again} onLeft={() => { again(); go(""); }} onBack={onOpen && (() => go(""))} />;

@@ -797,3 +797,13 @@ Status: verified locally. Owner: independent students can follow each other and 
 - Praavyo sees reports, can stop a student for 7 days, and can turn it all off.
 
 Checks: see verification.md.
+
+## T-044 - Students to follow as a list - 2027-01-01
+
+Status: verified locally. Owner: it should be in a list, like on LinkedIn.
+
+- Messages shows who followed, the chats, and then students to follow, each with a Follow button. On a wide laptop the Wall shows three of them too.
+- Same grade first, then the newest; followed and not answered yet is last. At most 30; search finds the others.
+- A student with a closed profile is asked to open it first.
+
+Checks: see verification.md.

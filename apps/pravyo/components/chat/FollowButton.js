@@ -6,8 +6,11 @@ import { useRouter } from "next/navigation";
 import { Check, MessageCircle, UserMinus, UserPlus } from "lucide-react";
 import OptionsMenu from "@pravyo/ui/optionsMenu";
 import { askConfirm, showMessage } from "@pravyo/ui/dialogs";
+import PersonPhoto from "@/components/profile/PersonPhoto";
 import { MESSAGES_PATH } from "@/lib/chat/chatRules";
 import { sendJson } from "@/lib/client/sendJson";
+import useAnswer from "@/lib/client/useAnswer";
+import { PROFILE_PATH } from "@/lib/students/studentScreens";
 
 /** On the page of a student without a school: follow, follow back, or write. */
 export default function FollowButton({ person, name, start }) {
@@ -56,15 +59,53 @@ export function FollowAsks({ asks, onDone }) {
   return (
     <ul aria-label="Followed you" className="m-0 list-none divide-y divide-line border-b border-line p-0">
       {asks.map(({ id, name, grade }) => (
-        <li key={id} className="px-4 py-3">
-          <p className="text-ink [overflow-wrap:anywhere]"><Link href={`/people/${id}`} className="font-semibold">{name}</Link> followed you</p>
-          <p className="text-sm text-muted">{grade}</p>
-          <div className="mt-2 flex gap-2">
-            <button type="button" disabled={busy} onClick={() => act(id, "FOLLOW")} className="btn btn-primary btn-sm">Follow back</button>
-            <button type="button" disabled={busy} onClick={() => act(id, "NOT_NOW")} className="btn btn-secondary btn-sm">Not now</button>
+        <li key={id} className="flex gap-3 px-4 py-3">
+          <PersonPhoto name={name} size={44} />
+          <div className="min-w-0 flex-1">
+            <p className="text-ink [overflow-wrap:anywhere]"><Link href={`/people/${id}`} className="font-semibold">{name}</Link> followed you</p>
+            <p className="text-sm text-muted">{grade}</p>
+            <div className="mt-2 flex gap-2">
+              <button type="button" disabled={busy} onClick={() => act(id, "FOLLOW")} className="btn btn-primary btn-sm">Follow back</button>
+              <button type="button" disabled={busy} onClick={() => act(id, "NOT_NOW")} className="btn btn-secondary btn-sm">Not now</button>
+            </div>
           </div>
         </li>
       ))}
     </ul>
+  );
+}
+
+/** People one can follow, one under the other, each with the button. */
+export function PeopleRows({ people }) {
+  return (
+    <ul className="m-0 list-none divide-y divide-line p-0">
+      {people.map(({ id, name, grade, headline, photoUrl, state }) => (
+        <li key={id} className="flex items-center gap-3 px-4 py-3">
+          <Link href={`/people/${id}`} className="flex min-w-0 flex-1 items-center gap-3">
+            <PersonPhoto name={name} url={photoUrl} size={44} />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-ink [overflow-wrap:anywhere]">{name}</span>
+              <span className="block text-sm text-muted">{grade}</span>
+              {headline && <span className="block truncate text-sm text-muted">{headline}</span>}
+            </span>
+          </Link>
+          <FollowButton person={id} name={name} start={state} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Students to follow, as a list. `most`: only the first few. Draws nothing when there is nobody. */
+export function StudentsToFollow({ most, className = "" }) {
+  const data = useAnswer("/api/student/follows").answer?.data;
+  if (!data?.closed && !data?.people?.length) return null;
+  return (
+    <section aria-label="Students to follow" className={className}>
+      <h2 className="px-4 pb-1 pt-3.5 text-base">Students to follow</h2>
+      {data.closed
+        ? <p className="px-4 pb-4 text-muted">Open your own profile first, so they can see who you are. <Link href={`${PROFILE_PATH}/manage`} className="font-semibold text-brand-strong">Choose who can see it</Link></p>
+        : <PeopleRows people={data.people.slice(0, most)} />}
+    </section>
   );
 }

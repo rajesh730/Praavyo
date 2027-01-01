@@ -60,3 +60,4 @@ Prioritize confirmed access/data failures and blocked user journeys before polis
 - T-041: the Free Training list shows emails, for the owner's own mail to registered students.
 - T-042: text messages between classmates: the class, groups and one to one. A school sees reports and can turn it off.
 - T-043: students without a school follow each other, and write once both follow.
+- T-044: students to follow are shown as a list.

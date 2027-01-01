@@ -1,5 +1,5 @@
 import { getRoleNavigationLinks } from "@/components/navigation/appNavigation";
-import { FollowAsks } from "@/components/chat/FollowButton";
+import { FollowAsks, PeopleRows } from "@/components/chat/FollowButton";
 import { RoomView } from "@/components/chat/ChatRoom";
 import { canHearChat, chatChannel, maySee } from "@/lib/chat/chatRules";
 import { PRAAVYO_HOUSE, levelOf, namesOtherApp, sameLevel, tieState } from "@/lib/chat/followRules";
@@ -49,6 +49,12 @@ describe("students without a school", () => {
     const has = (messages) => getRoleNavigationLinks("STUDENT", { independent: true, messages }).some(({ href }) => href === "/student/messages");
     expect([has(true), has(false)]).toEqual([true, false]);
   });
+});
+
+it("lists students to follow, each with the button", () => {
+  const person = { grade: "Grade 9", headline: "", photoUrl: "" };
+  const rows = draw(<PeopleRows people={[{ ...person, id: "a", name: "Asmi Rai", state: "NONE" }, { ...person, id: "b", name: "Maya Lama", state: "ASKED" }]} />);
+  expect(actions(rows).filter((one) => /Follow/.test(one))).toEqual(["Follow", "Following"]);
 });
 
 it("answers a follow in the list, and warns about strangers in every chat", () => {

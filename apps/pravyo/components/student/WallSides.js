@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Award, ChevronRight, Feather, FileUser, PencilLine } from "lucide-react";
+import { StudentsToFollow } from "@/components/chat/FollowButton";
 import CareerCover from "@/components/career/CareerCover";
 import PersonPhoto from "@/components/profile/PersonPhoto";
 import useAnswer from "@/lib/client/useAnswer";
@@ -82,7 +83,7 @@ function Around({ hasSchool }) {
   return (
     <>
       <Card title="Events you can join" rows={events.rows} />
-      {hasSchool && <FromSchool />}
+      {hasSchool ? <FromSchool /> : <StudentsToFollow most={3} className="list" />}
     </>
   );
 }
