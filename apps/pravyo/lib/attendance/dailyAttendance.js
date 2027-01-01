@@ -2,6 +2,7 @@ import DailyAttendance from "@/models/DailyAttendance";
 import Student from "@/models/Student";
 import { classGradesOf } from "@/lib/teachers/classParents";
 import { getEquivalentGradeValues, normalizeGradeValue } from "@/lib/academics/schoolGrades";
+import { onLeave } from "./absenceNotes";
 import { nepalDay } from "@/lib/shared/nepalTime";
 import { APIError } from "@/lib/infrastructure/apiResponse";
 
@@ -29,8 +30,9 @@ async function rosterOf(key, record) {
   const saved = (record?.entries || []).map((row) => ({ student: String(row.student), name: row.name, rollNumber: row.rollNumber || "", section: row.section || "", status: row.status }));
   if (key.day !== nepalDay()) return saved;
   const known = new Set(saved.map((row) => row.student));
-  const joined = (await activeStudents(key)).filter((row) => !known.has(String(row._id)));
-  return [...saved, ...joined.map((row) => ({ student: String(row._id), name: row.name, rollNumber: row.rollNumber || "", section: row.section || "", status: "PRESENT" }))];
+  const [students, leave] = await Promise.all([activeStudents(key), onLeave(key.school, key.day)]);
+  const joined = students.filter((row) => !known.has(String(row._id)));
+  return [...saved, ...joined.map((row) => ({ student: String(row._id), name: row.name, rollNumber: row.rollNumber || "", section: row.section || "", status: leave.has(String(row._id)) ? "LEAVE" : "PRESENT" }))];
 }
 
 export async function loadAttendance(session, grade, day) {
@@ -46,7 +48,7 @@ export async function saveAttendance(session, input) {
   if (!Array.isArray(input.entries) || !input.entries.length || input.entries.length > 2000) fail("Attendance needs a class roster");
   const statuses = new Map();
   for (const row of input.entries) {
-    if (!row || !/^[a-f\d]{24}$/i.test(row.student || "") || !["PRESENT", "ABSENT"].includes(row.status) || statuses.has(row.student)) fail("Invalid attendance entries");
+    if (!row || !/^[a-f\d]{24}$/i.test(row.student || "") || !["PRESENT", "ABSENT", "LEAVE"].includes(row.status) || statuses.has(row.student)) fail("Invalid attendance entries");
     statuses.set(row.student, row.status);
   }
   const current = await DailyAttendance.findOne(key).lean();

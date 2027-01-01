@@ -2,6 +2,8 @@ jest.mock("@/models/DailyAttendance", () => ({ __esModule: true, default: { find
 jest.mock("@/models/Student", () => ({ __esModule: true, default: { find: jest.fn() } }));
 jest.mock("@/lib/teachers/classParents", () => ({ classGradesOf: jest.fn() }));
 jest.mock("@/lib/shared/nepalTime", () => ({ nepalDay: () => "2027-01-01" }));
+jest.mock("@/lib/attendance/absenceNotes", () => ({ onLeave: jest.fn(async () => new Set()) }));
+import { onLeave } from "@/lib/attendance/absenceNotes";
 import DailyAttendance from "@/models/DailyAttendance";
 import Student from "@/models/Student";
 import { classGradesOf } from "@/lib/teachers/classParents";
@@ -54,6 +56,11 @@ test("adds a student who joined today after the register was saved", async () =>
   const { entries, revision } = await loadAttendance(session, "Grade 1", request.day);
   expect(revision).toBe(0);
   expect(entries.map(({ student, status }) => [student, status])).toEqual([[id, "ABSENT"], [joined, "PRESENT"]]);
+});
+test("starts a student with an accepted note as Leave", async () => {
+  onLeave.mockResolvedValueOnce(new Set([id]));
+  const { entries } = await loadAttendance(session, "Grade 1", request.day);
+  expect(entries[0].status).toBe("LEAVE");
 });
 test("keeps the saved list of an earlier day", async () => {
   Student.find.mockClear();

@@ -17,10 +17,13 @@ jest.mock("@/lib/talent/talentCatalog", () => ({
   resolveTalentCategories: jest.fn(async () => [{ category: "SPORTS", item: "Football" }]),
 }));
 
+jest.mock("@/lib/notifications/tellParents", () => ({ parentsWho: jest.fn(async () => []), tellParents: jest.fn() }));
+
 import bcrypt from "bcryptjs";
 import { getServerSession } from "next-auth";
 import Student from "@/models/Student";
 import User from "@/models/User";
+import { parentsWho, tellParents } from "@/lib/notifications/tellParents";
 import StudentTransfer from "@/models/StudentTransfer";
 import StudentTalentProfile from "@pravyo/db/models/StudentTalentProfile";
 import { POST as searchTransfer } from "@/app/api/students/transfer/search/route";
@@ -80,9 +83,31 @@ describe("an independent student's own settings", () => {
     Student.findOne.mockReturnValue(query(independent()));
   });
 
-  it("makes the profile public alone, without a parent's phone", async () => {
-    expect((await saveProfile(send("PATCH", { visibility: "PUBLIC", headline: "Hi", bio: "" }))).status).toBe(200);
+  it("opens the profile on Praavyo alone, without a parent's phone", async () => {
+    expect((await saveProfile(send("PATCH", { visibility: "PRAAVYO", headline: "Hi", bio: "" }))).status).toBe(200);
+    expect(Student.updateOne.mock.calls[0][1].$set).toMatchObject({ "publicProfile.visibility": "PRAAVYO", "publicProfile.headline": "Hi" });
+  });
+
+  it("makes the profile public alone", async () => {
+    expect((await saveProfile(send("PATCH", { visibility: "PUBLIC" }))).status).toBe(200);
     expect(Student.updateOne.mock.calls[0][1].$set["publicProfile.visibility"]).toBe("PUBLIC");
+    expect(tellParents).not.toHaveBeenCalled();
+  });
+
+  it("needs a parent's yes once a school has the student", async () => {
+    Student.findOne.mockReturnValue(query(independent({ status: "ACTIVE", school: SCHOOL })));
+    expect((await saveProfile(send("PATCH", { visibility: "PUBLIC" }))).status).toBe(409);
+    expect(Student.updateOne).not.toHaveBeenCalled();
+  });
+
+  it("asks the parent, and is open only on Praavyo until they answer", async () => {
+    Student.findOne.mockReturnValue(query(independent({ status: "ACTIVE", school: SCHOOL })));
+    parentsWho.mockResolvedValueOnce([{ _id: "p1" }]);
+    expect((await saveProfile(send("PATCH", { visibility: "PUBLIC" }))).status).toBe(200);
+    const { $set } = Student.updateOne.mock.calls[0][1];
+    expect($set).toMatchObject({ "publicProfile.visibility": "PRAAVYO", "publicProfile.internet": { status: "ASKED" } });
+    expect($set).not.toHaveProperty(["publicProfile.bio"]);
+    expect(tellParents).toHaveBeenCalledTimes(1);
   });
 
   it("chooses talents, but cannot switch on the school's talent discovery", async () => {
@@ -97,7 +122,7 @@ describe("an independent student's own settings", () => {
     Student.findOne.mockReturnValue(query(independent({ status: "ACTIVE", school: SCHOOL })));
     StudentTalentProfile.findOne.mockReturnValue(query(null));
     StudentTalentProfile.findOneAndUpdate.mockReturnValue(query({ student: STUDENT_ID, studentOptIn: true, categories: [] }));
-    expect((await saveProfile(send("PATCH", { visibility: "PUBLIC", headline: "Hi", bio: "" }))).status).toBe(200);
+    expect((await saveProfile(send("PATCH", { visibility: "PRAAVYO", headline: "Hi", bio: "" }))).status).toBe(200);
     expect((await saveTalent(send("PATCH", { studentOptIn: true, categories: [] }))).status).toBe(200);
   });
 });
@@ -115,7 +140,7 @@ describe("the parent's phone of a public profile", () => {
     const text = await (await open()).text();
     expect(text).toContain("9800000000");
     expect(text).not.toContain("9811111111");
-    expect(Student.findOne.mock.calls[0][0]).toMatchObject({ status: "INDEPENDENT", "publicProfile.visibility": "PUBLIC" });
+    expect(Student.findOne.mock.calls[0][0]).toMatchObject({ status: "INDEPENDENT", "publicProfile.visibility": { $in: ["PRAAVYO", "PUBLIC"] } });
   });
 
   it.each([[null, 401], ["STUDENT", 403], ["PARENT", 403], ["TEACHER", 403]])("is refused to %s", async (role, status) => {

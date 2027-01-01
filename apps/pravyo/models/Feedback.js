@@ -67,7 +67,7 @@ const feedbackSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ["GENERAL", "BUG", "SUGGESTION", "EXPERIENCE"],
+      enum: ["GENERAL", "BUG", "SUGGESTION", "EXPERIENCE", "MISTAKE"],
       default: "GENERAL",
       index: true,
     },
@@ -89,6 +89,17 @@ const feedbackSchema = new mongoose.Schema(
       trim: true,
       maxlength: 3000,
     },
+    // MISTAKE: the certificate or result a student says is wrong.
+    about: {
+      type: new mongoose.Schema({
+        kind: { type: String, enum: ["CERTIFICATE", "RESULT"], required: true },
+        record: { type: mongoose.Schema.Types.ObjectId, required: true },
+      }, { _id: false }),
+      default: undefined,
+    },
+    // What the reader wrote back to a student.
+    answer: { type: String, trim: true, maxlength: 1000, default: undefined },
+    answeredAt: { type: Date, default: undefined },
     status: {
       type: String,
       enum: ["NEW", "REVIEWED", "ARCHIVED"],

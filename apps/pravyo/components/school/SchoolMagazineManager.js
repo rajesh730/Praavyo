@@ -6,6 +6,7 @@ import { useRememberedState } from "@pravyo/ui/rememberedState";
 import AppDate from "@/components/common/AppDate";
 import MagazineIssueDetail, { sentWriting } from "@/components/school/MagazineIssueDetail";
 import MagazineIssueList, { askBefore } from "@/components/school/MagazineIssueList";
+import ReportedComments from "@/components/social/ReportedComments";
 import SchoolMagazineReviewManager from "@/components/school/SchoolMagazineReviewManager";
 import TopicDesk from "@/components/khoj/TopicDesk";
 import WritingEditForm from "@/components/school/WritingEditForm";
@@ -154,7 +155,10 @@ export default function SchoolMagazineManager() {
       </div>
 
       {activeTab === "research" ? <TopicDesk role="SCHOOL_ADMIN" /> : activeTab === "wall" ? (
-        <SchoolMagazineReviewManager selectedGrade={activeGrade} onGradeChange={setActiveGrade} providedGradeOptions={gradeOptions} />
+        <>
+          <ReportedComments />
+          <SchoolMagazineReviewManager selectedGrade={activeGrade} onGradeChange={setActiveGrade} providedGradeOptions={gradeOptions} />
+        </>
       ) : loading ? (
         <LoadingState title="Loading the magazines" />
       ) : loadError ? (

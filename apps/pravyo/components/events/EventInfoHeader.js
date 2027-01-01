@@ -2,8 +2,10 @@
 
 import { Archive, SquarePen } from "lucide-react";
 import OptionsMenu from "@pravyo/ui/optionsMenu";
+import EventHost from "@/components/events/EventHost";
 import AboutOrganizer from "@/components/organizer/AboutOrganizer";
 import { gradeRangeText } from "@/lib/academics/gradeRange";
+import { eventHost } from "@/lib/events/eventHost";
 import { eventTypeText } from "@/lib/events/eventBadge";
 import { getEventStage } from "@/lib/events/eventUiStatus";
 import { isAfterEndOfDay } from "@pravyo/core/eventDates";
@@ -16,8 +18,8 @@ import { formatDate as formatCalendarDate, formatWeekday } from "@/lib/shared/ne
 const PLAIN_TYPES = ["COMPETITION", "OTHER"];
 const TONES = { emerald: "badge-success", amber: "badge-warning", rose: "badge-danger" };
 
-/** Top of an event page: what it is, where it stands, and what comes next. `canChange`: this person may edit or archive it. */
-export default function EventInfoHeader({ event, capacityInfo, showNextStep = true, canChange = false, onEdit, onArchive }) {
+/** Top of an event page: what it is, where it stands, and what comes next. `tellHost`: also say that the school or Praavyo runs it. `canChange`: this person may edit or archive it. */
+export default function EventInfoHeader({ event, capacityInfo, showNextStep = true, tellHost = false, canChange = false, onEdit, onArchive }) {
   const { calendar } = useCalendarPreference();
   const formatDate = (date) => formatCalendarDate(date, calendar);
 
@@ -62,6 +64,7 @@ export default function EventInfoHeader({ event, capacityInfo, showNextStep = tr
             </p>
             <h1 className="mt-1 break-words">{event.title}</h1>
             {event.organizerBrand?.name && <p className="text-sm text-muted"><AboutOrganizer id={event.organizerBrand.id} name={event.organizerBrand.name} /></p>}
+            {tellHost && !event.organizerBrand?.name && <div className="mt-0.5 text-sm text-muted"><EventHost host={eventHost(event, { school: { name: event.school?.schoolName || event.school?.name } })} /></div>}
           </div>
           {canChange && (
             <OptionsMenu

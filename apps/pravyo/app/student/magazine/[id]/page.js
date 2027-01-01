@@ -25,7 +25,7 @@ export default async function StudentMagazineArticlePage({ params }) {
   return (
     <DashboardLayout>
       <div className="mx-auto max-w-7xl">
-        <StudentMagazineArticleReader articleId={resolvedParams.id} />
+        <StudentMagazineArticleReader reader="STUDENT" articleId={resolvedParams.id} />
       </div>
     </DashboardLayout>
   );

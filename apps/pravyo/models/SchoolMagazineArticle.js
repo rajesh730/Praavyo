@@ -210,6 +210,8 @@ const SchoolMagazineArticleSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // The writer turned readers' comments off (models/WritingComment.js).
+    commentsOff: { type: Boolean, default: undefined },
     showOnSchoolWall: {
       type: Boolean,
       default: true,
@@ -319,7 +321,7 @@ SchoolMagazineArticleSchema.index({
 // A dev server keeps models across hot reloads; drop one built when every
 // writing needed a school, or still had a category or extra photos.
 const stale = mongoose.models.SchoolMagazineArticle?.schema;
-if (stale && (stale.path("school").isRequired || !stale.path("topic") || stale.path("category") || stale.path("images"))) {
+if (stale && (stale.path("school").isRequired || !stale.path("topic") || !stale.path("commentsOff") || stale.path("category") || stale.path("images"))) {
   delete mongoose.models.SchoolMagazineArticle;
 }
 

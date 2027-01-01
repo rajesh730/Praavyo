@@ -525,6 +525,7 @@ function WritingListItem({ writing, direct, onRead, onEdit, onStatusAction, onDe
           {writing.submissionSource === "MAGAZINE" && <span>School magazine</span>}
           {writing.topic && <span>Research: {writing.topic.title}</span>}
           <AppDate value={writing.updatedAt} />
+          {writingTab(writing) === "PUBLISHED" && <Link href={`/student/writing/${writing.id}/readers`} className="font-semibold text-brand-strong">Likes and comments</Link>}
         </div>
         {writing.isTransferredOut && writing.schoolName && <p className="mt-1.5 text-sm text-muted">Written at {writing.schoolName}</p>}
         {writing.reviewNote && status === "REJECTED" && (

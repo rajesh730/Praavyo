@@ -55,5 +55,9 @@ export const notifyAdminsOfKhojWord = ({ id, name, grade, word, meaning }) =>
 export const notifyAdminsOfTopic = ({ id, title, name }) =>
   ringAdmins({ notificationId: `khoj-topic-${id}`, title: "Research topic to approve", body: `${name}: ${title}`, href: "/admin/khoj?view=research" });
 
+/** Under writing by a student without a school: hidden until Praavyo looks. */
+export const notifyAdminsOfReportedComment = ({ id, title }) =>
+  ringAdmins({ notificationId: `comment-report-${id}`, title: "A comment was reported", body: `Under “${title}”`, href: "/admin/independent-students" });
+
 export const notifyAdminsOfKhojReport = ({ id, word }) =>
   ringAdmins({ notificationId: `khoj-report-${id}`, title: "A student reported a word", body: word, href: "/admin/khoj?view=reported" });

@@ -54,7 +54,7 @@ export function TalentResults({ found, onInvite }) {
   );
 }
 
-function InviteForm({ chosen, onClose }) {
+export function InviteForm({ chosen, onClose }) {
   const say = useNotification();
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");

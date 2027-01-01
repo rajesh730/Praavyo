@@ -63,11 +63,12 @@ async function fetchEntries() {
 
 /** The profile decides who sees the portfolio: its link, or where to make it public. */
 export function SharePortfolio({ sharing, isTeacher = false }) {
+  if (sharing.onPraavyo) return <p className="text-sm text-muted">Everyone on Praavyo can see this on your profile.</p>;
   if (!sharing.profilePublic) {
     return (
       <p className="text-sm text-muted">
         Your profile is private, so only you see this.{" "}
-        <Link href={isTeacher ? "/teacher/journey/manage" : "/student/journey/manage"} className="font-semibold text-brand-strong">Make it public</Link>
+        <Link href={isTeacher ? "/teacher/journey/manage" : "/student/journey/manage"} className="font-semibold text-brand-strong">{isTeacher ? "Make it public" : "Choose who can see it"}</Link>
       </p>
     );
   }
@@ -111,7 +112,7 @@ export default function MyPortfolio({ role = "STUDENT", withoutSchool = false, a
 
   const show = (data) => {
     setEntries(data.entries);
-    setSharing({ profilePublic: data.profilePublic, publicPath: data.publicPath });
+    setSharing({ profilePublic: data.profilePublic, onPraavyo: data.onPraavyo, publicPath: data.publicPath });
   };
   const reload = useCallback(
     () =>
@@ -229,7 +230,7 @@ export default function MyPortfolio({ role = "STUDENT", withoutSchool = false, a
         {entries?.length > 0 && !form && !adding && (
           <SharePortfolio sharing={sharing} isTeacher={isTeacher} />
         )}
-        {withoutSchool && entries && !form && !adding && <MyTalents isPublic={sharing.profilePublic} />}
+        {withoutSchool && entries && !form && !adding && <MyTalents isPublic={sharing.profilePublic || Boolean(sharing.onPraavyo)} />}
 
         {adding === "choose" && (
           <div className="space-y-3">

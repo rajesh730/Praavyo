@@ -270,7 +270,18 @@ const StudentSchema = new mongoose.Schema(
     // Explicit profile-level visibility. Existing and new students are private
     // until the owner opts in; public records alone must not create a profile.
     publicProfile: {
-      visibility: { type: String, enum: ["PRIVATE", "PUBLIC"], default: "PRIVATE" },
+      visibility: { type: String, enum: ["PRIVATE", "PRAAVYO", "PUBLIC"], default: "PRIVATE" },
+      // When the student chose. Empty: still to be asked, once.
+      chosenAt: { type: Date, default: undefined },
+      // A parent's answer about the whole internet (lib/students/profileVisibility.js).
+      internet: {
+        type: new mongoose.Schema({
+          status: { type: String, enum: ["ASKED", "YES", "NO"], required: true },
+          at: { type: Date, default: null },
+          by: { type: mongoose.Schema.Types.ObjectId, ref: "Parent", default: null },
+        }, { _id: false }),
+        default: undefined,
+      },
       headline: { type: String, trim: true, maxlength: 160, default: "" },
       bio: { type: String, trim: true, maxlength: STUDENT_BIO_MAX_LENGTH, default: "" },
       // The career page (lib/students/career.js): what they enjoy or want to

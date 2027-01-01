@@ -20,6 +20,7 @@ export default async function TeacherSchoolWallArticlePage({ params }) {
     <DashboardLayout>
       <div className="mx-auto max-w-7xl">
         <StudentMagazineArticleReader
+          reader="TEACHER"
           articleId={id}
           apiBasePath="/api/teacher/school-wall"
           backHref="/teacher/school-wall"

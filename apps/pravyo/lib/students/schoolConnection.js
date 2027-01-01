@@ -14,6 +14,8 @@ import RoundParticipant from "@/models/RoundParticipant";
 import RoundSubmission from "@/models/RoundSubmission";
 import UserNotification from "@/models/UserNotification";
 import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
+import WritingComment from "@/models/WritingComment";
+import WritingReaction from "@/models/WritingReaction";
 import Recommendation from "@pravyo/db/models/Recommendation";
 import StudentConnectCode from "@pravyo/db/models/StudentConnectCode";
 import StudentConnection from "@pravyo/db/models/StudentConnection";
@@ -316,6 +318,8 @@ async function moveRecords({ from, to, leftEvents, session }) {
   const steps = [
     [PortfolioEntry, "student"],
     [Recommendation, "student"],
+    [WritingReaction, "student"],
+    [WritingComment, "student"],
     [SchoolMagazineArticle, "authorStudent"],
     // Every certificate moves, also from a shared event: both stay.
     [Achievement, "student"],

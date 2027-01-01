@@ -8,6 +8,7 @@ import { translate } from '@/lib/parents/parentI18n';
 import { useParentApp } from '@/components/parent/ParentAppContext';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import Report from './Report';
+import ReportMistake from '@/components/student/ReportMistake';
 import styles from './PublishedResults.module.css';
 import { academicYearDisplayLabel } from '@pravyo/core/nepaliDate';
 import { LearningSwitch } from '@/components/parent/ChildProgress';
@@ -79,6 +80,7 @@ function Results({ role, childId, reportId, t = english, calendar }) {
     {!reports.length && !reportId ? <p className={styles.empty}>{t('results.none')}</p>
       : open.error ? <p role="alert">{open.error}</p>
       : !open.data ? <p role="status">{t('common.loading')}</p>
-      : <div className={styles.report}><Report report={open.data} t={t} /></div>}
+      : <><div className={styles.report}><Report report={open.data} t={t} /></div>
+        {role === 'student' && <p className="mt-3 flex justify-end"><ReportMistake kind="RESULT" id={openId} title={open.data.snapshot?.examTitle || t('results.result')} /></p>}</>}
   </section>;
 }

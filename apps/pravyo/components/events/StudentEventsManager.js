@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import Link from "next/link";
-import { CalendarDays, LogOut } from "lucide-react";
+import { CalendarDays, LogOut, Target } from "lucide-react";
 import EmptyState from "@/components/shared/EmptyState";
 import LoadingState from "@/components/ui/LoadingState";
 import AlertBanner from "@/components/ui/AlertBanner";
@@ -13,21 +13,27 @@ import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 import EventFilterBar from "@/components/events/EventFilterBar";
 import EventCard from "@/components/events/EventCard";
+import EventHost from "@/components/events/EventHost";
+import { HOSTS, groupByHost } from "@/lib/events/eventHost";
 import { eventBadge } from "@/lib/events/eventBadge";
 import { useDashboardLink } from "@/components/dashboard/DashboardLinkProvider";
 import {
   isCompletedEvent,
-  isLiveEvent,
-  isRegistrationOpenEvent,
   isTerminalEvent,
   matchesEventFacets,
-  matchesEventListFilter,
 } from "@/lib/events/eventListTaxonomy";
 
-// Sub-tabs that carry a "new activity" red dot map to a seen-surface.
-const TAB_SEEN_SURFACE = {
-  COMPLETED: "student.eventResults",
-};
+/** Three places, and every event is in exactly one: still to join, mine, or over without me. */
+export function eventPlace(event) {
+  if (event.participationStatus) return "MINE";
+  return isCompletedEvent(event) || isTerminalEvent(event) ? "FINISHED" : "OPEN";
+}
+const PLACES = [["OPEN", "Events"], ["MINE", "My events"], ["FINISHED", "Finished"]];
+
+const hostOrder = ({ host }) => HOSTS.findIndex(([kind]) => kind === host?.kind);
+/** Each kind of organiser together. My own and finished ones: the newest first. */
+const inOrder = (events, place) =>
+  [...events].sort((a, b) => hostOrder(a) - hostOrder(b) || (place === "OPEN" ? 1 : -1) * (new Date(a.date || 0) - new Date(b.date || 0)));
 
 function getStudentStatus(event) {
   if (event.participationStatus) return event.participationStatus;
@@ -57,6 +63,7 @@ export function StudentEventCard({ event, openingCertificate = false, onJoin, on
     <EventCard
       event={event}
       href={href}
+      by={<EventHost host={event.host} />}
       status={over ? eventBadge(event) : STUDENT_STATUS[getStudentStatus(event)] || eventBadge(event)}
       details={[over && joined && "You joined"]}
       action={
@@ -76,6 +83,9 @@ export function StudentEventCard({ event, openingCertificate = false, onJoin, on
       options={[event.canWithdraw && !over && { label: "Withdraw", icon: LogOut, onSelect: onWithdraw, danger: true }]}
     >
       {canJoin && event.description && <p className="line-clamp-2">{event.description}</p>}
+      {event.fits && !joined && !over && (
+        <p className="flex items-center gap-1.5 font-medium text-ink"><Target aria-hidden size={16} className="shrink-0 text-brand" /> Goes with your direction: {event.fits}</p>
+      )}
     </EventCard>
   );
 }
@@ -84,7 +94,7 @@ export default function StudentEventsManager({ independent = false, ownSchool = 
   const { getIndicator, markSurfaceSeen } = useWorkIndicators({ enabled: !independent });
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeFilter, setActiveFilter] = useRememberedState("student-events:status", "ALL");
+  const [activeFilter, setActiveFilter] = useRememberedState("student-events:place", "");
   const [search, setSearch] = useRememberedState("student-events:search", "");
   const [typeFilter, setTypeFilter] = useRememberedState("student-events:type", "");
   const [gradeFilter, setGradeFilter] = useRememberedState("student-events:grade", "");
@@ -223,40 +233,19 @@ export default function StudentEventsManager({ independent = false, ownSchool = 
     [events]
   );
 
-  const metrics = useMemo(() => {
-    const activeRecords = events.filter((event) => !isTerminalEvent(event));
-    return {
-      live: events.filter(isLiveEvent).length,
-      registrationOpen: events.filter(isRegistrationOpenEvent).length,
-      myEvents: events.filter((event) => Boolean(event.participationStatus)).length,
-      completed: events.filter(isCompletedEvent).length,
-      activeRecords: activeRecords.length,
-    };
-  }, [events]);
+  const countOf = useMemo(() => Object.fromEntries(PLACES.map(([key]) => [key, events.filter((event) => eventPlace(event) === key).length])), [events]);
+  // The first place that holds something, until the student chooses one.
+  const place = activeFilter || PLACES.find(([key]) => countOf[key])?.[0] || "OPEN";
 
-  const filteredEvents = useMemo(() => {
-    return events.filter(
-      (event) =>
-        matchesEventListFilter(event, activeFilter, {
-          isMine: Boolean(event.participationStatus),
-        }) &&
-        matchesEventFacets(event, {
-          search,
-          type: typeFilter,
-          grade: gradeFilter,
-        })
-    );
-  }, [activeFilter, events, gradeFilter, search, typeFilter]);
+  const filteredEvents = useMemo(
+    () => inOrder(events.filter((event) => eventPlace(event) === place && matchesEventFacets(event, { search, type: typeFilter, grade: gradeFilter })), place),
+    [events, gradeFilter, place, search, typeFilter]
+  );
 
   const [shown, more] = useShowMore(filteredEvents);
 
-  const filterTabs = [
-    { key: "ALL", label: "All", count: metrics.activeRecords },
-    { key: "REGISTRATION", label: "Open to join", count: metrics.registrationOpen },
-    { key: "LIVE", label: "Running", count: metrics.live },
-    { key: "MINE", label: "My events", count: metrics.myEvents },
-    { key: "COMPLETED", label: "Finished", count: metrics.completed, surface: TAB_SEEN_SURFACE.COMPLETED },
-  ];
+  // "My events" carries the red dot of a new result.
+  const filterTabs = PLACES.map(([key, label]) => ({ key, label, count: countOf[key], surface: key === "MINE" ? "student.eventResults" : undefined }));
 
   return (
     <div className="space-y-4">
@@ -279,7 +268,7 @@ export default function StudentEventsManager({ independent = false, ownSchool = 
 
       <EventFilterBar
         tabs={filterTabs}
-        activeFilter={activeFilter}
+        activeFilter={place}
         onFilterChange={setActiveFilter}
         search={search}
         onSearchChange={setSearch}
@@ -308,18 +297,21 @@ export default function StudentEventsManager({ independent = false, ownSchool = 
         />
       ) : (
         <>
-          <div className="space-y-3">
-            {shown.map((event) => (
-              <StudentEventCard
-                key={event._id}
-                event={event}
-                openingCertificate={certificateLoadingId === event._id}
-                onJoin={() => enroll(event)}
-                onWithdraw={() => withdraw(event)}
-                onCertificate={() => openStudentCertificate(event)}
-              />
-            ))}
-          </div>
+          {groupByHost(shown).map(({ kind, title, events: rows }) => (
+            <section key={kind} aria-label={title || "Events"} className="space-y-3">
+              {title && <h2 className="pt-1">{title}</h2>}
+              {rows.map((event) => (
+                <StudentEventCard
+                  key={event._id}
+                  event={event}
+                  openingCertificate={certificateLoadingId === event._id}
+                  onJoin={() => enroll(event)}
+                  onWithdraw={() => withdraw(event)}
+                  onCertificate={() => openStudentCertificate(event)}
+                />
+              ))}
+            </section>
+          ))}
           {more}
         </>
       )}

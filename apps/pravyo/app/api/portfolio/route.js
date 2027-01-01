@@ -34,6 +34,7 @@ export const GET = defineRoute({ roles: ROLES, errorMessage: "Failed to load you
   return successResponse(200, "Portfolio loaded", {
     entries: (await attachCertificates(rows)).map(serializePortfolioEntry),
     profilePublic: isProfilePublic(owner),
+    onPraavyo: owner.student?.publicProfile?.visibility === "PRAAVYO",
     publicPath: publicProfilePath(owner.ownerType === "STUDENT" ? "students" : "teachers", owner.filter.student || owner.filter.teacher),
   });
 });

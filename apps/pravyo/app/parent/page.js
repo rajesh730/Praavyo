@@ -6,6 +6,7 @@ import { useParentApp, useParentResource } from "@/components/parent/ParentAppCo
 import StatusCard from "@/components/parent/StatusCard";
 import ParentEmptyState from "@/components/parent/ParentEmptyState";
 import ChildAvatar from "@/components/parent/ChildAvatar";
+import ParentPermissions from "@/components/parent/ParentPermissions";
 import JourneyPreview from "@/components/parent/JourneyPreview";
 import { academicYearInCalendar } from "@pravyo/core/nepaliDate";
 import { formatParentDate } from "@/lib/parents/parentFormat";
@@ -36,6 +37,7 @@ export default function ParentHomePage() {
       </div>
       <Link href="/parent/child" className={styles.identityArrow} aria-label={t("home.viewChild")}><ArrowRight size={20} aria-hidden="true" /></Link>
     </section>
+    <ParentPermissions childName={child.name} />
     {latestResult && <LatestResult result={latestResult} t={t} calendar={preferences.calendarPreference} />}
     <section aria-labelledby="parent-updates">
       <div className={styles.sectionHeading}><h2 id="parent-updates">{t("home.latestUpdates")}</h2></div>

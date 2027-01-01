@@ -8,6 +8,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import BestWorkPicker from "@/components/student/BestWorkPicker";
 import CareerDirectionForm from "@/components/student/CareerDirectionForm";
 import CareerPreview from "@/components/student/CareerPreview";
+import { ReportedMistakes } from "@/components/student/ReportMistake";
 import StudentRecommendations from "@/components/student/StudentRecommendations";
 import MyPortfolio from "@/components/portfolio/MyPortfolio";
 import StudentPhotoEditor from "@/components/student/StudentPhotoEditor";
@@ -20,8 +21,8 @@ import { PROFILE_PATH, PROFILE_SECTIONS } from "@/lib/students/studentScreens";
 export const metadata = { title: "My Profile" };
 
 /** The parts that are about the career page itself. */
-const CAREER_PARTS = { direction: CareerDirectionForm, best: BestWorkPicker, recommendations: StudentRecommendations, preview: CareerPreview };
-const WIDTHS = { manage: "max-w-2xl", direction: "max-w-2xl", recommendations: "max-w-3xl", preview: "max-w-6xl" };
+const CAREER_PARTS = { direction: CareerDirectionForm, best: BestWorkPicker, recommendations: StudentRecommendations, preview: CareerPreview, mistakes: ReportedMistakes };
+const WIDTHS = { mistakes: "max-w-2xl", manage: "max-w-2xl", direction: "max-w-2xl", recommendations: "max-w-3xl", preview: "max-w-6xl" };
 
 /** One part of My Profile on its own page. */
 export default async function StudentProfileSectionPage({ params, searchParams }) {

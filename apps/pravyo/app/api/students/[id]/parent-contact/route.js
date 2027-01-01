@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * GET: the parent's phone of a student without a school whose profile is
- * public. Only for approved organisers and Praavyo: printed on the open page,
+ * open on Praavyo. Only for approved organisers and Praavyo: printed on the open page,
  * anyone could collect families' numbers.
  */
 export const GET = defineRoute({ roles: ["ORGANIZER", "SUPER_ADMIN"], errorMessage: "Failed to load the phone number" }, async ({ params, session }) => {
@@ -31,7 +31,7 @@ export const GET = defineRoute({ roles: ["ORGANIZER", "SUPER_ADMIN"], errorMessa
   const student = mongoose.Types.ObjectId.isValid(params.id) && (await Student.findOne({
     _id: params.id,
     status: "INDEPENDENT",
-    "publicProfile.visibility": "PUBLIC",
+    "publicProfile.visibility": { $in: ["PRAAVYO", "PUBLIC"] },
     isDeleted: { $ne: true },
   }).select("parentContactNumber").lean());
   const parentPhone = parentPhoneOf(student);

@@ -1,3 +1,4 @@
+import { openProfileHref } from "@/lib/public/publicStudent";
 import mongoose from "mongoose";
 import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import { successResponse, APIError } from "@/lib/infrastructure/apiResponse";
@@ -34,7 +35,7 @@ function serializeRequest(row) {
       name: student.name || "Student",
       grade: student.grade || "",
       school: student.school?.schoolName || "Independent student",
-      portfolioUrl: student.publicProfile?.visibility === "PUBLIC" ? `/students/${student._id}` : "",
+      portfolioUrl: openProfileHref(student),
     } : null,
   };
 }

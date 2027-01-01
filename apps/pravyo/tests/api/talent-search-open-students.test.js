@@ -31,12 +31,12 @@ it("shows the name, grade and talents, never a phone", async () => {
   expect(data).toMatchObject({ total: 1, openStudents: [{ id: "s1", name: "Sita Rai", grade: "Grade 8", talents: ["Singing"] }] });
   expect(JSON.stringify(data)).not.toMatch(/9800000000|9811111111/);
   const html = renderToStaticMarkup(<OpenStudent student={data.openStudents[0]} />);
-  for (const text of ["Sita Rai, Grade 8", "Singing", "/students/s1", "Contact parent"]) expect(html).toContain(text);
+  for (const text of ["Sita Rai, Grade 8", "Singing", "/people/s1", "Contact parent"]) expect(html).toContain(text);
 });
 
-it("asks only for a public profile", async () => {
+it("asks only for an open profile", async () => {
   await search();
-  expect(Student.find.mock.calls[0][0]).toMatchObject({ status: "INDEPENDENT", "publicProfile.visibility": "PUBLIC", isDeleted: { $ne: true } });
+  expect(Student.find.mock.calls[0][0]).toMatchObject({ status: "INDEPENDENT", "publicProfile.visibility": { $in: ["PRAAVYO", "PUBLIC"] }, isDeleted: { $ne: true } });
   Student.find.mockReturnValue(chain([]));
   expect((await search()).data).toMatchObject({ total: 0, openStudents: [] });
 });

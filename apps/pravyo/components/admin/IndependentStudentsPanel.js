@@ -44,7 +44,7 @@ export function StudentRow({ student }) {
       <Link href={`/admin/independent-students/${student.id}`} className="list-row">
         <PersonPhoto name={student.name} url={student.photoUrl} size={44} />
         <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-          <span className="block font-semibold text-ink">{student.name} {student.profilePublic && <span className="badge badge-success">Public profile</span>} {student.toRead > 0 && <span className="badge badge-warning">Writing to read</span>}</span>
+          <span className="block font-semibold text-ink">{student.name} {student.profilePublic && <span className="badge badge-success">Open profile</span>} {student.toRead > 0 && <span className="badge badge-warning">Writing to read</span>}</span>
           <span className="block text-sm text-muted">{[student.grade, student.schoolName].filter(Boolean).join("\u00a0· ")}&nbsp;· joined <AppDate value={student.joinedAt} /></span>
         </span>
         <ChevronRight aria-hidden className="shrink-0 text-muted" />

@@ -6,8 +6,10 @@ import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import { TOPIC_LINE, topicLine } from "@/lib/khoj/topicRules";
 import "@/models/KhojTopic";
 import { requireApiSession } from "@/lib/auth/authz";
+import { likesOfMany, sharedOnWall } from "@/lib/writing/social";
+import { readersNow } from "@/lib/writing/readers";
 import { forReaders } from "@/lib/writing/hidePhones";
-import { serializeAuthoredEra } from "@/lib/writing/writingProvenance";
+import { getAuthoredSchoolName, serializeAuthoredEra } from "@/lib/writing/writingProvenance";
 import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
 
 function studentLookup(session) {
@@ -15,6 +17,12 @@ function studentLookup(session) {
     ...buildEventStudentLookupForSession(session),
   };
 }
+
+/** Likes and shares that do not load never take the Wall with them. */
+const quiet = (instead) => (error) => {
+  console.error("[school-wall] social:", error.message);
+  return instead;
+};
 
 export async function GET() {
   try {
@@ -34,7 +42,12 @@ export async function GET() {
     }
 
     // Without a school: what every school and student shows to everyone.
-    if (!student.school) return NextResponse.json({ items: await loadPublicWritings(ON_THE_WALL, 100) });
+    const reader = { role: "STUDENT", id: String(student._id) };
+    if (!student.school) {
+      const items = await loadPublicWritings(ON_THE_WALL, 100);
+      const likes = await likesOfMany(items.map(({ id }) => ({ _id: id })), reader).catch(quiet(new Map()));
+      return NextResponse.json({ items: items.map(({ writerId, ...item }) => ({ ...item, social: { ...likes.get(item.id), everyone: true, own: writerId === reader.id } })) });
+    }
 
     const articles = await SchoolMagazineArticle.find({
       school: student.school,
@@ -48,8 +61,15 @@ export async function GET() {
       .limit(100)
       .lean();
 
+    // What classmates shared stands on top again, also from other schools.
+    const { shares, fromOthers } = await sharedOnWall(student.school, articles.map(({ _id }) => _id)).catch(quiet({ shares: new Map(), fromOthers: [] }));
+    const sharedAt = ({ _id }) => shares.get(String(_id))?.at;
+    const time = (article) => new Date(sharedAt(article) || article.submittedAt || article.updatedAt || 0).getTime();
+    const wall = [...articles, ...fromOthers].sort((a, b) => time(b) - time(a));
+    const likes = await likesOfMany(wall, reader).catch(quiet(new Map()));
+
     return NextResponse.json({
-      items: articles.map(forReaders).map((article) => ({
+      items: wall.map(forReaders).map((article) => ({
         id: String(article._id),
         title: article.title,
         content: article.content,
@@ -59,6 +79,14 @@ export async function GET() {
         publishedAt:
           article.publishedAt || article.submittedAt || article.updatedAt,
         ...serializeAuthoredEra(article),
+        ...(article.school?._id && { schoolName: getAuthoredSchoolName(article, article.school.schoolName) }),
+        sharedBy: shares.get(String(article._id))?.by || "",
+        social: {
+          ...likes.get(String(article._id)),
+          everyone: !article.school || readersNow(article) === "EVERYONE",
+          canShareOnWall: true,
+          own: String(article.authorStudent?._id || "") === reader.id,
+        },
         authorStudent: article.authorStudent
           ? {
               id: String(article.authorStudent._id),

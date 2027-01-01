@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bell, CalendarDays, GraduationCap, Home, LayoutGrid, MessageCircle, Settings, UserRound, X } from "lucide-react";
+import { Bell, CalendarCheck, CalendarDays, GraduationCap, Home, LayoutGrid, MessageCircle, Settings, UserRound, X } from "lucide-react";
 import { useParentApp } from "./ParentAppContext";
 import styles from "./ParentDesign.module.css";
 
@@ -14,12 +14,13 @@ const NOTICES = { href: "/parent/notices", icon: Bell, labelKey: "notices.title"
 const MESSAGES = { href: "/parent/messages", icon: MessageCircle, labelKey: "nav.messages" };
 const EVENTS = { href: "/parent/events", icon: CalendarDays, labelKey: "nav.events" };
 const CHILD = { href: "/parent/child", icon: UserRound, labelKey: "nav.child" };
+const ATTENDANCE = { href: "/parent/attendance", icon: CalendarCheck, labelKey: "nav.attendance" };
 const SETTINGS = { href: "/parent/settings", icon: Settings, labelKey: "settings.title" };
 
 // The phone bar holds the four daily screens; the rest open from "More".
 const TABS = [HOME, RESULTS, NOTICES, MESSAGES];
-const MORE = [CHILD, EVENTS, SETTINGS];
-const RAIL = [HOME, RESULTS, NOTICES, MESSAGES, CHILD, EVENTS];
+const MORE = [CHILD, ATTENDANCE, EVENTS, SETTINGS];
+const RAIL = [HOME, RESULTS, NOTICES, MESSAGES, CHILD, ATTENDANCE, EVENTS];
 
 const isCurrent = (item, pathname) => (item.exact ? pathname === item.href : pathname.startsWith(item.match || item.href));
 

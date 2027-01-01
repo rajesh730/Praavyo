@@ -7,6 +7,7 @@ import { ArrowLeft, Search } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
 import MagazineArticleDetail from "@/components/student/MagazineArticleDetail";
+import WritingSocial from "@/components/social/WritingSocial";
 import WritingCard from "@/components/writing/WritingCard";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 
@@ -20,6 +21,8 @@ export default function StudentMagazineArticleReader({
   relatedTitle = "More writing",
   // Inside a dashboard the phone's top bar already has a Back arrow.
   onPublicPage = false,
+  // Like, comment and share, for someone signed in: "STUDENT" or "TEACHER".
+  reader = "",
 }) {
   const [article, setArticle] = useState(null);
   const [relatedArticles, setRelatedArticles] = useState([]);
@@ -99,6 +102,8 @@ export default function StudentMagazineArticleReader({
       <MagazineArticleDetail article={article}>
         {article.topic && <Link href={`/student/khoj/research/${article.topic.id}`} className="mt-5 inline-flex min-h-10 items-center gap-2 font-semibold text-brand-strong"><Search aria-hidden size={16} className="shrink-0" /> Research: {article.topic.title}</Link>}
       </MagazineArticleDetail>
+
+      {reader && <WritingSocial key={article.id} id={article.id} teacher={reader === "TEACHER"} />}
 
       {relatedArticles.length > 0 && (
         <section>

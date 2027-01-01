@@ -323,12 +323,16 @@
   .app-backdrop { display: none; }
   /* A student has no side menu: on a laptop the screens are a row in the navy
      top bar. On a phone only the bell of that row shows. */
-  .topnav > :not(.bar-action), .topnav > .bar-action > span { display: none; }
+  .topnav > :not(.bar-action), .topnav > .bar-action > span, .topsearch { display: none; }
   @media (min-width: 1024px) {
     .app-main.has-topnav { margin-left: 0; }
     .has-topnav > .app-topbar { min-height: 4rem; border-bottom: 0; background: var(--color-bar); padding-inline: max(var(--page-x), calc((100% - 72rem) / 2)); color: #fff; }
     .has-topnav > main > .app-frame { max-width: calc(72rem + 2 * var(--page-x)); }
     .has-topnav > .app-topbar :focus-visible { outline-color: var(--color-marigold); }
+    .topsearch { position: relative; display: block; width: 13rem; flex-shrink: 1; }
+    .topsearch > svg { position: absolute; left: 0.75rem; top: 50%; width: 1.125rem; height: 1.125rem; transform: translateY(-50%); color: rgb(255 255 255 / 0.75); }
+    .topsearch > input { width: 100%; height: 2.5rem; border: 0; border-radius: var(--radius-control); background: rgb(255 255 255 / 0.14); padding: 0 0.75rem 0 2.5rem; color: #fff; }
+    .topsearch > input::placeholder { color: rgb(255 255 255 / 0.75); }
     .topnav { display: flex; align-self: stretch; }
     .topnav > .bar-action > span { display: block; }
     .topnav > :is(.topnav-item, .bar-action) {

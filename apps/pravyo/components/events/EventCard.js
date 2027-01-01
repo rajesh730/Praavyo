@@ -27,7 +27,7 @@ export default function EventCard({ event, href, logo, by, status, details = [],
               <h3 className="break-words text-base leading-snug">
                 {href ? <Link href={href} className="text-ink hover:text-brand-strong">{event.title}</Link> : event.title}
               </h3>
-              {by && <p className="text-sm text-muted">{by}</p>}
+              {by && <div className="mt-0.5 text-sm text-muted">{by}</div>}
               {when && <p className="mt-0.5 break-words text-sm text-body">{when}</p>}
               <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
                 <span className={`badge badge-${status.tone}`}>{status.label}</span>

@@ -5,6 +5,7 @@ import useShowMore from "@pravyo/ui/showMore";
 import AlertBanner from "@/components/ui/AlertBanner";
 import EmptyState from "@/components/shared/EmptyState";
 import LoadingState from "@/components/ui/LoadingState";
+import LikeBar from "@/components/social/LikeBar";
 import WritingCard from "@/components/writing/WritingCard";
 import useStudentReadingSurface from "@/lib/client/useStudentReadingSurface";
 
@@ -18,7 +19,7 @@ export default function SchoolWallFeed({
   articleHrefPrefix = "/student/school-wall/",
   feedLayout = false,
 }) {
-  const { data, loading, error } = useStudentReadingSurface({ endpoint, surface });
+  const { data, loading, error, reload } = useStudentReadingSurface({ endpoint, surface });
   const [shown, more] = useShowMore(data?.items || NONE, 10);
 
   if (loading) return <LoadingState title="Opening School Wall" message="Loading the latest student writing." />;
@@ -32,7 +33,9 @@ export default function SchoolWallFeed({
         <EmptyState icon={Feather} title="No writing on the Wall yet" description="Published writing appears here." />
       ) : (
         <div className={feedLayout ? "grid gap-4" : "grid gap-3 lg:grid-cols-2"}>
-          {shown.map((article) => <WritingCard key={article.id} article={article} href={`${articleHrefPrefix}${article.id}`} feedLayout={feedLayout} />)}
+          {shown.map((article) => <WritingCard key={article.id} article={article} href={`${articleHrefPrefix}${article.id}`} feedLayout={feedLayout} below={article.social && (
+            <LikeBar id={article.id} title={article.title} writerName={String(article.authorStudent?.name || "Student").split(" ")[0]} social={article.social} commentsHref={`${articleHrefPrefix}${article.id}#comments`} onChange={article.social.own ? undefined : () => reload({ silent: true })} />
+          )} />)}
         </div>
       )}
       {more}

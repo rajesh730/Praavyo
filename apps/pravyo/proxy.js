@@ -86,7 +86,8 @@ export default withAuth(
                 inArea(pathname, '/admin') ||
                 inArea(pathname, '/school') ||
                 inArea(pathname, '/teacher') ||
-                inArea(pathname, '/student')
+                inArea(pathname, '/student') ||
+                inArea(pathname, '/people')
             ) {
                 return NextResponse.redirect(new URL('/parent', req.url));
             }
@@ -128,6 +129,15 @@ export default withAuth(
             !inTeacherOwnArea(pathname)
         ) {
             return NextResponse.redirect(new URL('/teacher/select-school', req.url));
+        }
+
+        // A student's page for everyone on Praavyo. Parents see their own
+        // child in the Parent App; a student who left school sees their own.
+        if (inArea(pathname, '/people') && token?.lifelong) {
+            return NextResponse.redirect(new URL(dashboardForToken(token) || '/', req.url));
+        }
+        if (inArea(pathname, '/people') && token?.mustChangePassword && token?.role === 'ORGANIZER') {
+            return NextResponse.redirect(new URL(ORGANIZER_NEW_PASSWORD_PATH, req.url));
         }
 
         // Protect Admin Routes
@@ -244,5 +254,6 @@ export const config = {
         '/student/:path*',
         '/parent/:path*',
         '/organizer/:path*',
+        '/people/:path*',
     ],
 };

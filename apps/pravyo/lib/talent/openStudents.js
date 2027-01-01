@@ -1,14 +1,17 @@
 import StudentTalentProfile from "@pravyo/db/models/StudentTalentProfile";
 import Student from "@/models/Student";
+import { ON_PRAAVYO_STUDENT } from "@/lib/public/publicStudent";
 import { normalizeGradeValue } from "@/lib/academics/schoolGrades";
+
+const OPEN = { "publicProfile.visibility": ON_PRAAVYO_STUDENT["publicProfile.visibility"] };
 
 /**
  * Students without a school whom organisers can find by talent (owner,
- * 2026-12-23): only with a public profile, the one privacy choice. The page is open to everyone, so their name is shown here and
+ * 2026-12-23): only with a profile that is open on Praavyo, the one privacy choice. Their name is shown here and
  * the organiser calls the parent; no invitation is needed.
  */
 export async function findOpenStudents({ category = "", item = "", grade = "", limit = 200 } = {}) {
-  const rows = await Student.find({ status: "INDEPENDENT", "publicProfile.visibility": "PUBLIC", isDeleted: { $ne: true } })
+  const rows = await Student.find({ status: "INDEPENDENT", ...OPEN, isDeleted: { $ne: true } })
     .select("_id name grade")
     .lean();
   const students = new Map(rows.filter((row) => !grade || normalizeGradeValue(row.grade) === grade).map((row) => [String(row._id), row]));

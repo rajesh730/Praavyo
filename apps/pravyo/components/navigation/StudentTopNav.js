@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Ellipsis, LogOut } from "lucide-react";
+import { Ellipsis, LogOut, Search } from "lucide-react";
 import PersonPhoto from "@/components/profile/PersonPhoto";
 import { signOutAndForgetDevice } from "@pravyo/ui/signOutDevice";
 import OptionsMenu from "@pravyo/ui/optionsMenu";
@@ -9,10 +9,24 @@ import { PROFILE_PATH } from "@/lib/students/studentScreens";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 import { getTopLinks, linkIndicator } from "./appNavigation";
 
+const SEARCH_PATH = "/student/search";
+
+/** The box in the top bar of a laptop. */
+export function TopSearch() {
+  return (
+    <form action={SEARCH_PATH} role="search" className="topsearch">
+      <Search aria-hidden="true" />
+      <input type="search" name="q" maxLength={60} aria-label="Search students and writing" placeholder="Search" />
+    </form>
+  );
+}
+
 /** The student's menu on a laptop: a row in the top bar. Phones have AppTabBar. `children`: the bell. */
 export default function StudentTopNav({ links, isActive, name, indicatorsEnabled = true, children }) {
   const { getIndicator } = useWorkIndicators({ enabled: indicatorsEnabled });
-  const { shown, more } = getTopLinks("STUDENT", links);
+  const { shown, more: rest } = getTopLinks("STUDENT", links);
+  // The box in the bar stands for it.
+  const more = rest.filter((link) => link.href !== SEARCH_PATH);
   const me = links.find((link) => link.href === PROFILE_PATH);
   const item = (active) => `topnav-item ${active ? "is-active" : ""}`;
   const waiting = (link) => linkIndicator(link, getIndicator)?.count > 0;

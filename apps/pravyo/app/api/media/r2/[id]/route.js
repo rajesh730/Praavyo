@@ -11,6 +11,7 @@ import PortfolioEntry from "@pravyo/db/models/PortfolioEntry";
 import { HIDDEN_FROM_PUBLIC_STATUSES } from "@pravyo/db/studentStatus";
 import { buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity";
 import { isOnPublicProfile } from "@/lib/writing/independentWriting";
+import { mayOpenProfile } from "@/lib/public/signedInReader";
 import { canSeePhoto, isPublicPhoto } from "@/lib/students/studentPhotos";
 
 /** A picture in the portfolio of a public profile. */
@@ -28,6 +29,11 @@ async function canReadPrivate(session, asset) {
   if (!session?.user) return false;
   if (asset.purpose === "PROFILE_PHOTO") return canSeePhoto(session, asset);
   if (session.user.role === "SUPER_ADMIN") return true;
+  if (asset.purpose === "PORTFOLIO_IMAGE") {
+    // On a profile that is open to everyone on Praavyo.
+    const entries = await PortfolioEntry.find({ media: asset._id, isDeleted: { $ne: true } }).select("student").lean();
+    if (await mayOpenProfile(session, entries.map((entry) => entry.student))) return true;
+  }
   if (session.user.role === "SCHOOL_ADMIN") {
     return String(asset.school) === String(session.user.id);
   }

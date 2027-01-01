@@ -118,12 +118,18 @@ describe("who may see it", () => {
     expect(Student.exists.mock.calls[0][0]).toMatchObject({ _id: KID, photoUrl: url(NEW), "publicProfile.visibility": "PUBLIC" });
   });
 
-  it("a student sees only their own, a school only its students'", async () => {
+  it("is open to people on Praavyo only when the student opened the profile", async () => {
     Student.exists.mockResolvedValue({ _id: KID });
+    expect(await canSeePhoto(as("TEACHER"), asset)).toBe(true);
+    expect(Student.exists.mock.calls[0][0]).toMatchObject({ photoUrl: url(NEW), "publicProfile.visibility": { $in: ["PRAAVYO", "PUBLIC"] } });
+  });
+
+  it("otherwise a student sees only their own, a school only its students'", async () => {
+    Student.exists.mockResolvedValueOnce(null).mockResolvedValueOnce({ _id: KID }).mockResolvedValue(null);
     expect(await canSeePhoto(as("STUDENT"), asset)).toBe(true);
-    expect(Student.exists.mock.calls[0][0]).toMatchObject({ _id: KID, $or: expect.any(Array) });
+    expect(Student.exists.mock.calls[1][0]).toMatchObject({ _id: KID, $or: expect.any(Array) });
     await canSeePhoto(as("SCHOOL_ADMIN", "sch"), asset);
-    expect(Student.exists.mock.calls[1][0]).toMatchObject({ _id: KID, school: "sch" });
+    expect(Student.exists.mock.calls[3][0]).toMatchObject({ _id: KID, school: "sch" });
     expect(await canSeePhoto(as("TEACHER"), asset)).toBe(false);
   });
 

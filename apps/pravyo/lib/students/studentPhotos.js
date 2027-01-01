@@ -11,6 +11,7 @@ import { deleteMediaAssets } from "@/lib/media/mediaCleanup";
 import { pushUserNotifications } from "@/lib/notifications/devicePush";
 import { publishRealtimeEvent } from "@/lib/infrastructure/realtimeBus";
 import { publishWorkIndicatorsUpdate } from "@/lib/notifications/workIndicatorRealtime";
+import { mayOpenProfile } from "@/lib/public/signedInReader";
 import { lockMessage, photoLock } from "@/lib/students/photoLock";
 import { buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity";
 
@@ -185,13 +186,16 @@ export async function isPublicPhoto(asset) {
 }
 
 /**
- * Stricter than other private pictures: never classmates. The student, their
+ * Stricter than other private pictures: classmates only once the student opens
+ * the profile to everyone on Praavyo. The student, their
  * current school and Praavyo see any of them; a linked guardian sees the
  * approved photo unless the school switched photos off in the Parent App.
  */
 export async function canSeePhoto(session, asset) {
   const role = session?.user?.role;
   if (role === "SUPER_ADMIN") return true;
+  // The student opened their profile to everyone on Praavyo.
+  if (await mayOpenProfile(session, asset.ownerStudent, { photoUrl: urlOf(asset._id) })) return true;
   if (role === "STUDENT") return Boolean(await Student.exists({ ...buildOwnRecordsLookupForSession(session), _id: asset.ownerStudent }));
   if (role === "SCHOOL_ADMIN") return Boolean(await Student.exists({ _id: asset.ownerStudent, school: session.user.id, isDeleted: { $ne: true } }));
   if (role !== "PARENT") return false;

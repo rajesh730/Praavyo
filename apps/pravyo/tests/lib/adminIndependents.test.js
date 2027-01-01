@@ -39,10 +39,10 @@ describe("the list", () => {
 
   it("has a row for each student that opens their page", () => {
     const html = draw(<ul><StudentRow student={student({ profilePublic: true })} /></ul>);
-    const text = "Sita Gurung Public profile Grade 6 · Himal Academy · joined Dec 1, 2026";
+    const text = "Sita Gurung Open profile Grade 6 · Himal Academy · joined Dec 1, 2026";
     expect(words(html)).toContain(text);
     expect(html).toContain('href="/admin/independent-students/s1"');
-    expect(words(draw(<ul><StudentRow student={student({ schoolName: "" })} /></ul>))).not.toMatch(/Public profile|· ·/);
+    expect(words(draw(<ul><StudentRow student={student({ schoolName: "" })} /></ul>))).not.toMatch(/Open profile|· ·/);
   });
 });
 

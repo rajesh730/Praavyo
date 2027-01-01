@@ -22,6 +22,9 @@ import { selfSignupGrade } from "@pravyo/core/independentStudents";
 import { totalOf, writingToReadByStudent } from "@/lib/writing/writingToRead";
 import { PAGE_SIZE, pageNumber, searchRegex } from "@/lib/admin/trackingQuery";
 
+/** Open to others: on Praavyo, or to everyone. */
+const isOpen = (student) => ["PRAAVYO", "PUBLIC"].includes(student.publicProfile?.visibility);
+
 /**
  * Super Admin: students who joined without a school, who to help, and which
  * schools to approach. Design: docs/product/independent-student-accounts.md, 6.
@@ -69,7 +72,7 @@ function serialize(row) {
     parentPhone: parentPhoneOf(row),
     emailConfirmed: Boolean(row.recoveryEmail && row.recoveryEmailVerifiedAt),
     schoolName: row.claimedSchool?.name || "",
-    profilePublic: row.publicProfile?.visibility === "PUBLIC",
+    profilePublic: isOpen(row),
     blockReason: row.status === "BLOCKED" ? row.statusReason || "" : "",
     joinedAt: row.createdAt,
   };
@@ -107,7 +110,7 @@ export async function independentStudentDetails(id) {
     .lean());
   if (!student) throw new APIError("Student not found. A school may have connected this student.", 404, "NOT_FOUND");
   const own = { student: student._id, isDeleted: { $ne: true } };
-  const profilePublic = student.publicProfile?.visibility === "PUBLIC";
+  const profilePublic = isOpen(student);
   const publicWriting = { authorStudent: student._id, school: null, status: "APPROVED", isDeleted: { $ne: true } };
   const [entries, certificates, writing, covers, portfolio, talents, signIn, signIns, actions] = await Promise.all([
     ParticipationRequest.find({ student: student._id }).select("event status requestedAt").populate("event", "title date").sort({ requestedAt: -1 }).lean(),

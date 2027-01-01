@@ -1,0 +1,36 @@
+import { defineRoute } from "@/lib/infrastructure/routeHandler";
+import { APIError, successResponse } from "@/lib/infrastructure/apiResponse";
+import { applyRateLimit } from "@/lib/auth/rateLimit";
+import { ON_PRAAVYO_STUDENT } from "@/lib/public/publicStudent";
+import { publicWriting } from "@/lib/public/publicWritings";
+import { escapeRegex } from "@/lib/shared/pagination";
+import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { hidePhones } from "@/lib/writing/hidePhones";
+import { readableByStudent } from "@/lib/writing/readable";
+import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
+import Student from "@/models/Student";
+import "@/models/User";
+
+export const dynamic = "force-dynamic";
+const MOST = 20;
+
+/** ?q: students whose profile is open on Praavyo, and writing this student may read. */
+export const GET = defineRoute({ roles: ["STUDENT"], errorMessage: "Search did not work" }, async ({ request, session }) => {
+  const q = String(new URL(request.url).searchParams.get("q") || "").replace(/\s+/g, " ").trim().slice(0, 60);
+  if (q.length < 2) return successResponse(200, "Loaded", { students: [], writings: [] });
+  const limit = await applyRateLimit({ key: `student-search:${session.user.id}`, windowMs: 10 * 60 * 1000, max: 120 });
+  if (!limit.ok) throw new APIError("You searched many times. Wait a few minutes.", 429, "RATE_LIMITED");
+  const me = await Student.findOne(buildEventStudentLookupForSession(session)).select("school").lean();
+  if (!me) throw new APIError("Student profile not found", 404, "NOT_FOUND");
+
+  const words = new RegExp(escapeRegex(q), "i");
+  const [students, writings] = await Promise.all([
+    Student.find({ ...ON_PRAAVYO_STUDENT, _id: { $ne: me._id }, name: words }).select("name grade school photoUrl").populate("school", "schoolName").sort({ name: 1 }).limit(MOST).lean(),
+    SchoolMagazineArticle.find({ isDeleted: { $ne: true }, $and: [{ $or: [{ title: words }, { tags: words }] }, { $or: [await readableByStudent(me), await publicWriting()] }] })
+      .select("title authorStudent publishedAt submittedAt").populate("authorStudent", "name").sort({ publishedAt: -1, submittedAt: -1 }).limit(MOST).lean(),
+  ]);
+  return successResponse(200, "Loaded", {
+    students: students.map((row) => ({ id: String(row._id), name: row.name || "Student", photoUrl: row.photoUrl || "", grade: row.grade || "", school: row.school?.schoolName || "" })),
+    writings: writings.map((row) => ({ id: String(row._id), title: hidePhones(row.title), writer: row.authorStudent?.name || "Student" })),
+  });
+});

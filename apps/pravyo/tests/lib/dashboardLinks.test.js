@@ -93,10 +93,10 @@ describe("dashboardLinks — signed-in people never see the public site", () => 
   });
 
   it("opens student profiles, writing and magazines inside the role's dashboard", () => {
-    expect(resolve("/students/st1", "STUDENT")).toEqual({ action: "navigate", href: "/student/journey" });
+    expect(resolve("/students/st1", "STUDENT")).toEqual({ action: "navigate", href: "/people/st1" });
     expect(resolve("/students/st1", "PARENT")).toEqual({ action: "navigate", href: "/parent/child" });
-    expect(resolve("/students/st1")).toEqual({ action: "navigate", href: "/school/dashboard?tab=students" });
-    expect(resolve("/students/st1", "TEACHER")).toEqual({ action: "navigate", href: "/teacher/dashboard?tab=students" });
+    expect(resolve("/students/st1")).toEqual({ action: "navigate", href: "/people/st1" });
+    expect(resolve("/students/st1", "TEACHER")).toEqual({ action: "navigate", href: "/people/st1" });
     expect(resolve("/writings/w1", "STUDENT")).toEqual({ action: "navigate", href: "/student/school-wall/w1" });
     expect(resolve("/writings/w1")).toEqual({ action: "navigate", href: "/school/dashboard?tab=magazine" });
     expect(resolve("/writings/w1", "PARENT")).toEqual({ action: "navigate", href: "/parent/journey" });

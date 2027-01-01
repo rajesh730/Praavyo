@@ -1,103 +1,69 @@
 "use client";
 
-import { readJson } from "@/lib/client/readJson";
-import { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
-import { Copy, ExternalLink, Globe2, LockKeyhole } from "lucide-react";
+import { useState } from "react";
+import { Share2 } from "lucide-react";
 import Input from "@/components/ui/Input";
-import PrivacySwitch from "@/components/ui/PrivacySwitch";
+import AlertBanner from "@/components/ui/AlertBanner";
+import LoadingState from "@/components/ui/LoadingState";
+import { VisibilityChoices, WhatPeopleSee } from "@/components/student/ProfileVisibility";
+import ShareProfileSheet from "@/components/student/ShareProfileSheet";
+import { sendJson } from "@/lib/client/sendJson";
+import useAnswer from "@/lib/client/useAnswer";
 import { STUDENT_BIO_MAX_LENGTH } from "@pravyo/core/studentProfile";
-import { showMessage } from "@pravyo/ui/dialogs";
 
-export default function StudentPublicProfileCard({ initialProfile = {} }) {
-  const { data: session } = useSession();
-  const [loadedProfile, setLoadedProfile] = useState(initialProfile);
+export function ProfileForm({ profile, contactByParentPhone, onSaved }) {
   const [form, setForm] = useState({
-    visibility: initialProfile.visibility || "PRIVATE",
-    headline: initialProfile.headline || "",
-    bio: initialProfile.bio || "",
+    // Never chosen: the recommended answer stands ready, and opens only with Save.
+    visibility: profile.chosen ? profile.visibility : "PRAAVYO",
+    headline: profile.headline,
+    bio: profile.bio,
   });
-  const [contactByParentPhone, setContactByParentPhone] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState({ type: "", text: "" });
-  const path = loadedProfile.publicPath || (session?.user?.id ? `/students/${session.user.id}` : "");
-  const publicUrl = typeof window !== "undefined" && path ? `${window.location.origin}${path}` : path;
-
-  useEffect(() => {
-    let live = true;
-    fetch("/api/student/public-profile", { cache: "no-store" })
-      .then((response) => (response.ok ? readJson(response) : null))
-      .then((payload) => {
-        if (!live || !payload?.data?.publicProfile) return;
-        const next = payload.data.publicProfile;
-        setLoadedProfile(next);
-        setContactByParentPhone(Boolean(payload.data.contactByParentPhone));
-        setForm({ visibility: next.visibility || "PRIVATE", headline: next.headline || "", bio: next.bio || "" });
-      })
-      .catch(() => {});
-    return () => { live = false; };
-  }, []);
+  const [sharing, setSharing] = useState(false);
+  const [said, setSaid] = useState({});
+  const change = (part) => { setSaid({}); setForm((current) => ({ ...current, ...part })); };
 
   const save = async (event) => {
     event.preventDefault();
     setBusy(true);
-    setMessage({ type: "", text: "" });
+    setSaid({});
     try {
-      const response = await fetch("/api/student/public-profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Your public profile could not be saved.");
-      if (payload.data?.publicProfile) setLoadedProfile(payload.data.publicProfile);
-      setMessage({ type: "success", text: "Your public profile settings are saved." });
+      const { data } = await sendJson("PATCH", "/api/student/public-profile", form);
+      const now = data.publicProfile;
+      setForm((current) => ({ ...current, visibility: now.visibility }));
+      setSaid({ text: form.visibility === "PUBLIC" && now.visibility !== "PUBLIC" ? "Saved. We asked your parent. Until they say yes, everyone on Praavyo can see it." : "Saved." });
+      onSaved(now);
     } catch (reason) {
-      setMessage({ type: "error", text: reason.message });
-    } finally {
-      setBusy(false);
+      setSaid({ error: true, text: reason.message });
     }
-  };
-
-  const copyLink = async () => {
-    if (!publicUrl) return;
-    try {
-      await navigator.clipboard.writeText(publicUrl);
-      setMessage({ type: "success", text: "Public profile link copied." });
-    } catch {
-      await showMessage({ title: "Copy your public profile link", value: publicUrl });
-    }
+    setBusy(false);
   };
 
   return (
-    <section className="card overflow-hidden">
-      <div className="border-b border-line-strong p-4">
-        <h2 className="flex items-center gap-2 font-semibold text-ink">
-          {form.visibility === "PUBLIC" ? <Globe2 className="text-success" aria-hidden /> : <LockKeyhole className="text-muted" aria-hidden />}
-          Public profile
-        </h2>
+    <form onSubmit={save} className="card space-y-4 p-4 sm:p-5">
+      <VisibilityChoices value={form.visibility} internet={profile.internet} alone={profile.alone} disabled={busy} onChange={(visibility) => change({ visibility })} />
+      <WhatPeopleSee />
+      {contactByParentPhone && form.visibility !== "PRIVATE" && <p className="text-sm text-muted">Approved organisers who want to contact you see your parent&apos;s phone number, if you added it.</p>}
+      <Input label="Headline (optional)" name="student-profile-headline" value={form.headline} maxLength={160} disabled={busy} placeholder="e.g. Writer and science fan" onChange={(event) => change({ headline: event.target.value })} />
+      <div>
+        <label htmlFor="student-profile-bio" className="label">About me (optional)</label>
+        <textarea id="student-profile-bio" className="input w-full" rows={6} maxLength={STUDENT_BIO_MAX_LENGTH} value={form.bio} disabled={busy} onChange={(event) => change({ bio: event.target.value })} />
       </div>
-      <form onSubmit={save} className="space-y-3 p-4">
-        <PrivacySwitch
-          value={form.visibility}
-          disabled={busy}
-          onChange={(visibility) => setForm((current) => ({ ...current, visibility }))}
-        />
-        <Input label="Headline (optional)" name="student-profile-headline" value={form.headline} maxLength={160} disabled={busy} placeholder="e.g. Writer and science fan" onChange={(event) => setForm((current) => ({ ...current, headline: event.target.value }))} />
-        <div>
-          <label htmlFor="student-profile-bio" className="label">About me (optional)</label>
-          <textarea id="student-profile-bio" className="input w-full" rows={8} maxLength={STUDENT_BIO_MAX_LENGTH} value={form.bio} disabled={busy} onChange={(event) => setForm((current) => ({ ...current, bio: event.target.value }))} />
-        </div>
-        <p className="rounded-control bg-surface-2 px-3 py-2 text-xs font-semibold leading-5 text-muted">A public profile shows your achievements, public writing and portfolio. Marks, private writing, and your phone and email stay hidden.{contactByParentPhone && " Organisers who want to contact you see your parent's phone number, if you added it."}</p>
-        {message.text && <p className={`rounded-control px-3 py-2 text-sm ${message.type === "error" ? "bg-danger-soft text-danger" : "bg-success-soft text-ink"}`} role={message.type === "error" ? "alert" : undefined}>{message.text}</p>}
-        <div className="flex flex-wrap gap-2">
-          <button type="submit" disabled={busy} className="btn btn-primary btn-sm">{busy ? "Saving..." : "Save profile"}</button>
-          {loadedProfile.visibility === "PUBLIC" && path && <>
-            <button type="button" onClick={copyLink} disabled={busy} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"><Copy aria-hidden size={15} /> Copy public link</button>
-            <a href={path} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm inline-flex items-center gap-1.5"><ExternalLink aria-hidden size={15} /> Open profile</a>
-          </>}
-        </div>
-      </form>
-    </section>
+      {said.text && <p className={`rounded-control px-3 py-2 text-sm ${said.error ? "bg-danger-soft text-danger" : "bg-success-soft text-ink"}`} role={said.error ? "alert" : "status"}>{said.text}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" disabled={busy} className="btn btn-primary">{busy ? "Saving…" : "Save"}</button>
+        {profile.visibility !== "PRIVATE" && <button type="button" disabled={busy} onClick={() => setSharing(true)} className="btn btn-secondary inline-flex items-center gap-2"><Share2 aria-hidden size={16} /> Share</button>}
+      </div>
+      {sharing && <ShareProfileSheet path={profile.publicPath} name="My profile" everyone={profile.visibility === "PUBLIC"} onClose={() => setSharing(false)} />}
+    </form>
   );
+}
+
+/** Manage profile: who sees it, and the student's own words. */
+export default function StudentPublicProfileCard() {
+  const { answer, error } = useAnswer("/api/student/public-profile");
+  const [saved, setSaved] = useState(null);
+  if (error) return <AlertBanner type="error" message={error} />;
+  if (!answer) return <LoadingState title="Loading your profile" />;
+  return <ProfileForm profile={saved || answer.data.publicProfile} contactByParentPhone={answer.data.contactByParentPhone} onSaved={setSaved} />;
 }

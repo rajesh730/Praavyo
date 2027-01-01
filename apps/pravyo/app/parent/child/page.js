@@ -9,6 +9,7 @@ import {
   useParentResource,
 } from "@/components/parent/ParentAppContext";
 import ChildAvatar from "@/components/parent/ChildAvatar";
+import ParentPermissions from "@/components/parent/ParentPermissions";
 import ParentEmptyState from "@/components/parent/ParentEmptyState";
 import ChildJourney from "@/components/parent/ChildJourney";
 import WritingReader from "@/components/parent/WritingReader";
@@ -122,6 +123,7 @@ function ParentChildPortfolio() {
         })}
       </div>
 
+      {tab === "profile" ? <ParentPermissions open childName={child.name} /> : null}
       {tab === "profile" ? (
         <ProfileTab
           child={child}

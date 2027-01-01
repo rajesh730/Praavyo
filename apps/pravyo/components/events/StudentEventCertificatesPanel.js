@@ -3,8 +3,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Download } from "lucide-react";
+import { CircleCheck, Download } from "lucide-react";
 import { formatPlacement as formatLabel } from "@/lib/shared/displayFormat";
+import { PROFILE_PATH } from "@/lib/students/studentScreens";
 import AppDate from "@/components/common/AppDate";
 import PdfDownloadLink from "@pravyo/cas/components/report/PdfDownloadLink";
 
@@ -63,8 +64,14 @@ export default function StudentEventCertificatesPanel({ eventId }) {
   if (error) return <p role="alert" className="rounded-control bg-danger-soft px-3 py-2.5 text-sm font-medium text-danger">{error}</p>;
   if (certificates.length === 0) return <p className="text-sm text-muted">{resultState || "You have no certificate for this event yet."}</p>;
   return (
-    <ul className="m-0 list-none divide-y divide-line p-0">
-      {certificates.map((certificate) => <EventCertificateRow key={certificate._id} certificate={certificate} />)}
-    </ul>
+    <>
+      <ul className="m-0 list-none divide-y divide-line p-0">
+        {certificates.map((certificate) => <EventCertificateRow key={certificate._id} certificate={certificate} />)}
+      </ul>
+      <p className="mt-3 flex gap-2 border-t border-line pt-3 text-sm text-ink">
+        <CircleCheck aria-hidden size={18} className="mt-0.5 shrink-0 text-success" />
+        <span>It is already on <Link href={PROFILE_PATH} className="font-semibold text-brand-strong">My Profile</Link>. You do not need to add it.</span>
+      </p>
+    </>
   );
 }

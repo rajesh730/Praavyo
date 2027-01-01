@@ -37,7 +37,7 @@ import StudentRecords from "@/components/student/StudentRecords";
 import StudentTodo from "@/components/student/StudentTodo";
 import StudentWritingWorkspace, { writingTab } from "@/components/student/StudentWritingWorkspace";
 import MyPortfolio, { portfolioFields, SharePortfolio } from "@/components/portfolio/MyPortfolio";
-import StudentPublicProfileCard from "@/components/student/StudentPublicProfileCard";
+import { ProfileForm } from "@/components/student/StudentPublicProfileCard";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
 import { INDEPENDENT_STUDENT_NAV_LINKS, LIFELONG_STUDENT_NAV_LINKS, STUDENT_NAV_LINKS, groupNavLinks, isNavLinkActive } from "@/components/navigation/appNavigation";
 
@@ -170,7 +170,7 @@ describe("each page says its name once", () => {
 
   it("asks for a headline with an example that fits on a phone", () => {
     signIn();
-    const example = /placeholder="(e\.g\.[^"]*)"/.exec(renderToStaticMarkup(<StudentPublicProfileCard />))[1];
+    const example = /placeholder="(e\.g\.[^"]*)"/.exec(renderToStaticMarkup(<ProfileForm profile={{ visibility: "PRIVATE", chosen: false, headline: "", bio: "" }} onSaved={() => {}} />))[1];
     expect(example.length).toBeLessThanOrEqual(28);
   });
 });
@@ -235,7 +235,7 @@ it("keeps the Magazine in the menu, apart from the Wall", () => {
   expect(lit("/student/magazine/issues/1")).toEqual(["Magazine"]);
   expect(lit("/student/events/e1")).toEqual(["Events"]);
   expect(lit("/student/school-events")).toEqual(["My School"]);
-  expect(STUDENT_NAV_LINKS).toHaveLength(11);
+  expect(STUDENT_NAV_LINKS).toHaveLength(12);
   expect(groupNavLinks("STUDENT", STUDENT_NAV_LINKS).some((group) => group.title === "Other")).toBe(false);
 });
 
@@ -251,4 +251,5 @@ it("gives a portfolio link only when it would open", () => {
   const draw = (sharing) => renderToStaticMarkup(<SharePortfolio sharing={{ publicPath: "/students/s1", ...sharing }} />);
   expect(draw({ profilePublic: false })).toContain("/student/journey/manage");
   expect(draw({ profilePublic: true })).toContain("Copy public link");
+  expect(draw({ onPraavyo: true })).toContain("Everyone on Praavyo");
 });

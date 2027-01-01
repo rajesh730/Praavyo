@@ -8,6 +8,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import EventInfoHeader from "./EventInfoHeader";
 import ManagementTabs from "./ManagementTabs";
 import EventManagersPanel from "./EventManagersPanel";
+import StudentEventStanding from "./StudentEventStanding";
 import EventEditorForm from "./EventEditorForm";
 import Modal from "@/components/shared/Modal";
 import { canChangeEvent, isEventOver } from "@/lib/events/eventPage";
@@ -212,10 +213,13 @@ function EventDetail() {
         // A student with no school is not told how many schools join.
         capacityInfo={independentViewer ? { ...capacityInfo, schoolCount: 0 } : capacityInfo}
         showNextStep={role !== "STUDENT"}
+        tellHost={role === "STUDENT"}
         canChange={canChangeEvent(event, role)}
         onEdit={() => setEditingEvent(event)}
         onArchive={() => setArchiveTarget(event)}
       />
+
+      {role === "STUDENT" && <StudentEventStanding eventId={event._id} onChange={fetchEventData} />}
 
       {/* Main Content */}
       <div className="mt-4">

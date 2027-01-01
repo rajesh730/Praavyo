@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Award, Download, Eye, Feather, Medal, School, Trophy } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import EmptyState from "@/components/shared/EmptyState";
+import ReportMistake from "@/components/student/ReportMistake";
 import AddToPortfolioButton from "@/components/portfolio/AddToPortfolioButton";
 import CalendarToggle from "@/components/common/CalendarToggle";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
@@ -162,6 +163,7 @@ function Certificates({ rows, calendar }) {
             <a href={`${row.certificateUrl}?download=pdf`} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm inline-flex items-center justify-center gap-1.5"><Download aria-hidden size={16} /> Download</a>
           </div>
           <AddToPortfolioButton id={row.id} portfolio={portfolio} className="mt-2 w-full" />
+          <ReportMistake kind="CERTIFICATE" id={row.id} title={row.eventTitle || row.title} className="btn btn-ghost btn-sm mt-1 w-full" />
         </li>
       ))}
     </ul>

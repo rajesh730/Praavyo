@@ -21,7 +21,7 @@ export default function StudentFeedbackPage() {
   if (status === "loading") {
     return (
       <DashboardLayout>
-        <LoadingState title="Opening feedback" message="Preparing feedback form." />
+        <LoadingState title="Opening" message="One moment." />
       </DashboardLayout>
     );
   }
@@ -32,7 +32,7 @@ export default function StudentFeedbackPage() {
         <AlertBanner
           type="error"
           title="Student access required"
-          message="Please sign in with a student account to send feedback."
+          message="Please sign in with a student account to write to your school."
         />
       </DashboardLayout>
     );
@@ -43,8 +43,7 @@ export default function StudentFeedbackPage() {
       <div className="mx-auto max-w-5xl">
         <PageHeader
           icon={FaCommentDots}
-          eyebrow="Feedback"
-          title="Feedback to your school"
+          title="Write to my school"
           description="Your school reads every message."
         />
         <div className="mt-5">

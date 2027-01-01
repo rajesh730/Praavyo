@@ -3,15 +3,17 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { ChevronRight, Eye, FileUser, Globe2, LockKeyhole, Pencil, Plus, Share2, Star, Target } from "lucide-react";
+import { ChevronRight, Eye, FileUser, Pencil, Plus, Share2, Star, Target } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
 import CareerPage from "@/components/career/CareerPage";
+import FirstProfileCard from "@/components/student/FirstProfileCard";
+import { VISIBILITY_NAMES } from "@/components/student/ProfileVisibility";
+import ShareProfileSheet from "@/components/student/ShareProfileSheet";
 import PhotoLock from "@/components/student/PhotoLock";
 import useAnswer from "@/lib/client/useAnswer";
 import { plural } from "@/lib/shared/plural";
 import { PROFILE_PATH } from "@/lib/students/studentScreens";
-import { showMessage } from "@pravyo/ui/dialogs";
 
 const Line = ({ href, icon: Icon, title, text, plain = false }) => {
   const Tag = plain ? "a" : Link;
@@ -27,50 +29,42 @@ const Line = ({ href, icon: Icon, title, text, plain = false }) => {
 /** My Profile: the student's career page, with what only they see around it. */
 export default function StudentProfileOverview() {
   const { data: session } = useSession();
-  const { answer, error } = useAnswer("/api/student/career");
+  const { answer, error, again } = useAnswer("/api/student/career");
   // Each on its own: the page stays whole when one of them fails.
   const photo = useAnswer("/api/student/photo").answer?.data.photo;
   const points = useAnswer("/api/student/points").answer?.data;
-  const [copied, setCopied] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   if (error) return <AlertBanner type="error" message={error} />;
   if (!answer) return <LoadingState title="Loading your profile" />;
 
   const { page, steps = [], visibility, publicPath } = answer.data;
-  const isPublic = visibility === "PUBLIC";
+  const isOpen = visibility !== "PRIVATE";
+  const { icon: Who, name: who } = VISIBILITY_NAMES[visibility];
   // The count is said there, so not twice.
   const locked = photo && !photo.url && !photo.request ? photo.lock : null;
-  const share = async () => {
-    const link = `${window.location.origin}${publicPath}`;
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      await showMessage({ title: "Copy your profile link", value: link });
-    }
-  };
 
   return (
     <div className="space-y-4">
       {page.missing?.length > 0 && <AlertBanner type="error" message={`Some parts could not be loaded: ${page.missing.join(", ")}. Nothing is lost. Try again in a moment.`} />}
+      <FirstProfileCard name={page.name} photoUrl={photo?.url || page.photoUrl} onOpened={again} />
       <CareerPage
         owner
         page={page}
         photoUrl={photo?.request?.status === "PENDING" ? photo.request.url : photo?.url || page.photoUrl}
         badge={(
           <span className="flex items-center gap-2">
-            <Link href={`${PROFILE_PATH}/manage`} className={`badge inline-flex items-center gap-1 text-xs ${isPublic ? "badge-success" : "badge-neutral"}`}>
-            {isPublic ? <Globe2 aria-hidden size={12} /> : <LockKeyhole aria-hidden size={12} />} {isPublic ? "Public" : "Private"}
+            <Link href={`${PROFILE_PATH}/manage`} className={`badge inline-flex items-center gap-1 text-xs ${isOpen ? "badge-success" : "badge-neutral"}`}>
+            <Who aria-hidden size={12} /> {who}
           </Link>
-          {isPublic && <button type="button" onClick={share} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"><Share2 aria-hidden size={16} /> {copied ? "Link copied" : "Share"}</button>}
-          </span>
+                    </span>
         )}
         actions={(
           <>
             <Link href={`${PROFILE_PATH}/portfolio?add=1`} className="btn btn-primary btn-sm inline-flex items-center gap-1.5"><Plus aria-hidden size={16} /> Add</Link>
             <Link href={`${PROFILE_PATH}/manage`} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"><Pencil aria-hidden size={16} /> Edit</Link>
             <Link href={`${PROFILE_PATH}/preview`} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"><Eye aria-hidden size={16} /> Preview</Link>
+            {isOpen && <button type="button" onClick={() => setSharing(true)} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"><Share2 aria-hidden size={16} /> Share</button>}
           </>
         )}
         steps={steps.length > 0 && (
@@ -98,6 +92,7 @@ export default function StudentProfileOverview() {
           </div>
         )}
       />
+      {sharing && <ShareProfileSheet path={publicPath} name={page.name} everyone={visibility === "PUBLIC"} onClose={() => setSharing(false)} />}
     </div>
   );
 }

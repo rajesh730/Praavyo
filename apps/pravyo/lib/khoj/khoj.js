@@ -26,13 +26,13 @@ const tidy = (value) => String(value ?? "").normalize("NFC").replace(/\s+/g, " "
 /** The same word, however it is typed. */
 export const keyOf = (word) => tidy(word).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
 
-const LINK = /https?:|www\.|@|\b[a-z0-9-]+\.(?:com|org|net|np|io|me|tv|xyz|info|ly)\b/i;
+export const LINK = /https?:|www\.|@|\b[a-z0-9-]+\.(?:com|org|net|np|io|me|tv|xyz|info|ly)\b/i;
 const BAD = new Set([
   "fuck", "fucking", "shit", "bitch", "asshole", "bastard", "dick", "pussy", "porn", "sex", "sexy",
   "muji", "mujhi", "machikne", "machikni", "chikne", "randi", "rando", "lado", "puti", "gandu", "bhalu",
   "मुजी", "माचिक्ने", "चिक्ने", "रन्डी", "रण्डी", "रन्डो", "लाडो", "पुती", "गाँडु", "गाँडू", "सेक्स",
 ]);
-const isBad = (text) => (text.toLowerCase().match(/[\p{L}\p{M}]+/gu) || []).some((part) => BAD.has(part));
+export const isBad = (text) => (text.toLowerCase().match(/[\p{L}\p{M}]+/gu) || []).some((part) => BAD.has(part));
 
 /** What a student typed: { value } to save, or { error } in words they understand. */
 export function checkWord(input) {

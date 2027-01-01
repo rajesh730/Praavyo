@@ -25,4 +25,5 @@ export const PROFILE_SECTIONS = {
   recommendations: "Recommendations",
   preview: "What a visitor sees",
   manage: "Manage profile",
+  mistakes: "Mistakes I reported",
 };

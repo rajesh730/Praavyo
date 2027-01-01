@@ -7,7 +7,8 @@ import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import { publicWriting } from "@/lib/public/publicWritings";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
-import MagazineIssue from "@/models/MagazineIssue";
+import "@/models/MagazineIssue";
+import { readableByStudent } from "@/lib/writing/readable";
 import { serializeMagazineIssue } from "@/lib/writing/magazineIssues";
 import { forReaders } from "@/lib/writing/hidePhones";
 import { serializeAuthoredEra } from "@/lib/writing/writingProvenance";
@@ -17,18 +18,6 @@ function buildStudentLookup(session) {
   return {
     ...buildEventStudentLookupForSession(session),
   };
-}
-
-const ON_SCHOOL_SCREENS = [
-  { isMagazinePublished: true },
-  { status: { $in: ["SUBMITTED", "APPROVED"] }, showOnSchoolWall: { $ne: false } },
-];
-
-/** What this student may read of others: their school's wall and magazine, or without a school what is public. */
-async function readable(student) {
-  if (student.school) return { school: student.school, $or: ON_SCHOOL_SCREENS };
-  const openIssues = await MagazineIssue.distinct("_id", { status: "PUBLISHED", showOnHome: true });
-  return { $or: [await publicWriting(), { isMagazinePublished: true, magazineIssue: { $in: openIssues } }] };
 }
 
 function serializeArticle(written, school = null) {
@@ -85,7 +74,7 @@ export async function GET(_request, props) {
       );
     }
 
-    const others = await readable(student);
+    const others = await readableByStudent(student);
     // What the student's school shares, or the student's OWN published
     // writing from any school (My Journey lists writing from earlier schools,
     // and signed-in students read it here, not on the public site).

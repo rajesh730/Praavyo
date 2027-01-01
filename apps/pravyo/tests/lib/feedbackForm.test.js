@@ -20,7 +20,8 @@ describe("the form", () => {
     const text = words(draw(<FeedbackForm audience="student" />));
     expect(text).not.toContain("My Feedback");
     expect(text).not.toContain("No feedback");
-    expect(text).toContain("Send feedback");
+    expect(text).toContain("Send to my school");
+    expect(text).not.toContain("Title");
   });
 });
 

@@ -18,8 +18,9 @@ function hashtagLine(tags = []) {
  * One piece of student writing in a list: who wrote it, its title and its first
  * lines. A tap anywhere opens it: `href` for a page, `onOpen` to read it here.
  * `article.schoolName` is for a list of many schools, `badge` for the person who checks it.
+ * `below`: buttons under a feed card, outside the link; `sharedBy`: who put it on the Wall.
  */
-export default function WritingCard({ article, href, onOpen, badge, feedLayout = false }) {
+export default function WritingCard({ article, href, onOpen, badge, feedLayout = false, below }) {
   const writer = article.authorStudent?.name || "Student";
   const about = [writtenIn(article), article.schoolName].filter(Boolean).join("\u00a0· ");
   const Card = href ? Link : "button";
@@ -28,9 +29,11 @@ export default function WritingCard({ article, href, onOpen, badge, feedLayout =
     const previewLimit = 220;
     const hasMore = stripWritingMarkup(article.content || "").replace(/\s+/g, " ").trim().length > previewLimit;
     return (
+      <article className="card overflow-hidden transition-colors hover:border-brand-line">
+      {article.sharedBy && <p className="border-b border-line px-4 py-2 text-sm text-muted sm:px-5"><strong className="text-ink">{article.sharedBy}</strong> shared this</p>}
       <Card
         {...(href ? { href } : { type: "button", onClick: () => onOpen(article) })}
-        className="card block w-full overflow-hidden text-left text-ink no-underline transition-colors hover:border-brand-line"
+        className="block w-full text-left text-ink no-underline"
       >
         <span className="flex items-center gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
           <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand-strong">{initials(writer)}</span>
@@ -49,6 +52,8 @@ export default function WritingCard({ article, href, onOpen, badge, feedLayout =
         </div>
         <WritingCover coverImage={article.coverImage} title={article.title} className="w-full !rounded-none" imageClassName="max-h-[34rem] w-full object-contain bg-surface-2" />
       </Card>
+      {below}
+      </article>
     );
   }
 

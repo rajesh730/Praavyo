@@ -698,3 +698,18 @@ Status: verified locally. Owner: the app did not look like the demo for a signed
 - No database change.
 
 Checks: see verification.md.
+
+## T-035 - The rest of the student side: who sees a profile, likes and comments, attendance, events, mistakes - 2027-01-01
+
+Status: verified locally. Owner: complete everything that is in the demo and missing in the app. Phases 4, 6, 7 and 8 of docs/product/student-side-plan.md.
+
+- Who can see a profile: Everyone on Praavyo, The whole internet (a parent says yes in their own account), Only me. Nobody's page opens by itself; a student who never chose is asked once. Pages that were public stay public. A student without a school still decides alone (owner, 2026-12-23). For a school's student without a parent account, Everyone on Praavyo is the widest choice.
+- `/people/[id]` for signed-in people; organisers can invite through the school there. Student search in the top bar finds open profiles and readable writing.
+- Likes, ready sentences, own words after the writer's yes, sharing on the school's Wall, and reports that hide a comment at once. The school decides on its own students' writing, Praavyo on the rest.
+- Attendance tab for students and screen for parents. I will be absent: the parent says yes, the class teacher accepts, the day is Leave.
+- Events say who runs them and are grouped: my school, Praavyo, organisations.
+- Report a mistake on a certificate or a result goes to who issued it; the answer comes back. The student's Feedback is now Write to my school, with one box.
+- Found and fixed before release: an organiser's request list used a function that was not imported.
+- No database change is needed: new fields are optional and new collections start empty.
+
+Checks: see verification.md.

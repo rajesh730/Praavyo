@@ -40,23 +40,25 @@ export function RatingStars({ value, onChange, t }) {
 }
 
 /** What this person sent before, newest first. Nothing sent, nothing shown. */
-export function SentFeedback({ items, t }) {
+export function SentFeedback({ items, t, student = false }) {
   const [shown, more] = useShowMore(items, 10, (count) => t("common.showMore", { count }));
   if (!items.length) return null;
   return (
     <section>
-      <h2 className="mb-2">{t("feedback.mine")}</h2>
+      <h2 className="mb-2">{student ? "What I wrote" : t("feedback.mine")}</h2>
       <ul className="list">
         {shown.map((item) => (
           <li key={item.id} className="list-row items-start">
             <span className="min-w-0 flex-1">
               <span className="flex items-start justify-between gap-2">
-                <span className="min-w-0 font-semibold">{item.title}</span>
+                {/* A student wrote no title: the message says it once. */}
+                <span className="min-w-0 font-semibold">{student ? item.message : item.title}</span>
                 <span className="badge badge-brand shrink-0">{t(`feedback.status.${item.status}`)}</span>
               </span>
-              <span className="mt-0.5 block whitespace-pre-line text-sm text-muted">{item.message}</span>
+              {!student && <span className="mt-0.5 block whitespace-pre-line text-sm text-muted">{item.message}</span>}
+              {item.answer && <span className="mt-2 block whitespace-pre-line rounded-control bg-surface-2 p-3 text-sm text-ink"><span className="block text-muted">Answer</span>{item.answer}</span>}
               <span className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted">
-                {t(`feedback.${item.type}`)}
+                {!student && t(`feedback.${item.type}`)}
                 {item.rating && <span className="inline-flex items-center gap-1"><Star aria-hidden size={13} className="fill-current text-warning" /> {item.rating}</span>}
                 <AppDate value={item.createdAt} mode="dateTime" />
               </span>
@@ -88,7 +90,8 @@ export default function FeedbackForm({ audience = "school", studentId = "", t = 
       const res = await fetch("/api/feedback", { cache: "no-store" });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(payload.message || "Failed to load feedback");
-      setFeedback(Array.isArray(payload.feedback) ? payload.feedback : []);
+      // A reported mistake has its own screen.
+      setFeedback(Array.isArray(payload.feedback) ? payload.feedback.filter(({ type }) => type !== "MISTAKE") : []);
     } catch (loadError) {
       setError(loadError.message || "Failed to load feedback");
     }
@@ -138,7 +141,8 @@ export default function FeedbackForm({ audience = "school", studentId = "", t = 
       )}
 
       <form onSubmit={submit} className="card grid gap-4 p-4 sm:grid-cols-2">
-        <label>
+        {/* A student only writes: no kind, stars or title to fill in. */}
+        {audience !== "student" && <><label>
           <span className="label">{t("feedback.type")}</span>
           <select value={form.type} onChange={(event) => update("type", event.target.value)} className="input">
             {TYPES.map((value) => <option key={value} value={value}>{t(`feedback.${value}`)}</option>)}
@@ -153,7 +157,7 @@ export default function FeedbackForm({ audience = "school", studentId = "", t = 
         <label className="sm:col-span-2">
           <span className="label">{t("feedback.titleField")}</span>
           <input required value={form.title} onChange={(event) => update("title", event.target.value)} className="input" />
-        </label>
+        </label></>}
 
         <label className="sm:col-span-2">
           <span className="label">{t("feedback.message")}</span>
@@ -161,11 +165,11 @@ export default function FeedbackForm({ audience = "school", studentId = "", t = 
         </label>
 
         <button type="submit" disabled={saving} className="btn btn-primary w-full sm:col-span-2 sm:w-auto sm:justify-self-end">
-          <Send aria-hidden /> {t(saving ? "feedback.sending" : "feedback.send")}
+          <Send aria-hidden /> {audience === "student" ? (saving ? "Sending…" : "Send to my school") : t(saving ? "feedback.sending" : "feedback.send")}
         </button>
       </form>
 
-      <SentFeedback items={feedback} t={t} />
+      <SentFeedback student={audience === "student"} items={feedback} t={t} />
     </div>
   );
 }

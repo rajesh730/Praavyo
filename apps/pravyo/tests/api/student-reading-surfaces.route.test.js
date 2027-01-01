@@ -17,6 +17,8 @@ jest.mock("@/models/MagazineIssue", () => ({
 jest.mock("@/lib/public/publicWritings", () => ({ ON_THE_WALL: "wall", loadPublicWritings: jest.fn(async () => [{ id: "w1" }]), publicWriting: jest.fn(async () => ({ open: true })) }));
 jest.mock("@/lib/public/publicMagazines", () => ({ loadPublicMagazines: jest.fn(async () => [{ id: "m1" }]) }));
 
+jest.mock("@/lib/writing/social", () => ({ likesOfMany: jest.fn(async () => new Map()), sharedOnWall: jest.fn(async () => ({ shares: new Map(), fromOthers: [] })) }));
+
 import { getServerSession } from "next-auth";
 import Student from "@/models/Student";
 import MagazineIssue from "@/models/MagazineIssue";
@@ -51,7 +53,7 @@ describe("student reading surface isolation", () => {
 
   it("shows a student without a school only what is public, and no roll number", async () => {
     Student.findOne.mockReturnValue({ select: () => ({ lean: async () => ({ _id: "student-1", name: "Sita", grade: "Grade 8" }) }) });
-    expect((await (await getSchoolWall()).json()).items).toEqual([{ id: "w1" }]);
+    expect((await (await getSchoolWall()).json()).items).toMatchObject([{ id: "w1", social: { everyone: true, own: false } }]);
     expect((await (await getMagazine()).json()).issues).toEqual([{ id: "m1" }]);
     expect(SchoolMagazineArticle.find).not.toHaveBeenCalled();
 

@@ -61,7 +61,7 @@ export function StudentView({ student, onDone, onChanged }) {
             {student.grade}
             {student.status === "BLOCKED"
               ? <span className="badge badge-danger">Blocked</span>
-              : <span className={`badge ${student.profilePublic ? "badge-success" : "badge-neutral"}`}>{student.profilePublic ? "Public profile" : "Private profile"}</span>}
+              : <span className={`badge ${student.profilePublic ? "badge-success" : "badge-neutral"}`}>{student.profilePublic ? "Open profile" : "Private profile"}</span>}
           </p>
           {student.blockReason && <p className="mt-1 text-sm text-danger">{student.blockReason}</p>}
         </div>

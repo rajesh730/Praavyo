@@ -5,7 +5,7 @@ const entry = new mongoose.Schema({
   name: { type: String, required: true },
   rollNumber: { type: String, default: "" },
   section: { type: String, default: "" },
-  status: { type: String, enum: ["PRESENT", "ABSENT"], required: true },
+  status: { type: String, enum: ["PRESENT", "ABSENT", "LEAVE"], required: true },
 }, { _id: false });
 
 const schema = new mongoose.Schema({
@@ -18,4 +18,5 @@ const schema = new mongoose.Schema({
   revision: { type: Number, default: 0 },
 }, { timestamps: true });
 schema.index({ school: 1, grade: 1, day: 1 }, { unique: true });
+schema.index({ "entries.student": 1, day: 1 });
 export default mongoose.models.DailyAttendance || mongoose.model("DailyAttendance", schema);

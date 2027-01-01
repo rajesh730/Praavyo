@@ -1,12 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { Archive, ArchiveRestore, MailOpen, Star } from "lucide-react";
 import OptionsMenu from "@pravyo/ui/optionsMenu";
 import AppDate from "@/components/common/AppDate";
 import DatedRow, { DatedRowText } from "@/components/shared/DatedRow";
 
 const SENDERS = [["SCHOOL_ADMIN", "Schools"], ["STUDENT", "Students"], ["PARENT", "Parents"], ["TEACHER", "Teachers"]];
-const KIND = { BUG: "Problem", SUGGESTION: "Suggestion", EXPERIENCE: "Experience" };
+const KIND = { BUG: "Problem", SUGGESTION: "Suggestion", EXPERIENCE: "Experience", MISTAKE: "Mistake in a certificate or result" };
 
 /** The inbox's tabs, as in Inquiries: "New" is part of the inbox, what is archived is not. */
 export const feedbackTabs = (items) => {
@@ -44,8 +45,21 @@ function sentBy({ submitterName, submitterRole, aboutStudentName, grade, schoolN
   return [[submitterName || "Someone", role].join(", "), grade, showSchool && schoolName].filter(Boolean).join("\u00a0· ");
 }
 
+/** A short answer the student reads in their account. Sent once. */
+function Answer({ item, busy, onAnswer }) {
+  const [text, setText] = useState("");
+  if (item.answer) return <p className="mt-3 whitespace-pre-line rounded-control bg-surface-2 p-3 text-sm text-ink"><span className="block text-muted">Your answer</span>{item.answer}</p>;
+  return (
+    <form className="mt-3 space-y-2" onSubmit={(event) => { event.preventDefault(); onAnswer(text); }}>
+      <label className="label" htmlFor={`answer-${item.id}`}>Answer the student</label>
+      <textarea id={`answer-${item.id}`} className="input w-full" rows={2} maxLength={1000} value={text} onChange={(event) => setText(event.target.value)} />
+      <button type="submit" className="btn btn-primary btn-sm" disabled={busy || text.trim().length < 2}>Send answer</button>
+    </form>
+  );
+}
+
 /** What one person wrote. Opening it shows the rest. `showSchool`: for Praavyo, who reads many schools. */
-export function FeedbackRow({ item, open, busy = false, showSchool = false, onToggle, onStatus }) {
+export function FeedbackRow({ item, open, busy = false, showSchool = false, onToggle, onStatus, onAnswer }) {
   const fresh = item.status === "NEW";
   const archived = item.status === "ARCHIVED";
   return (
@@ -67,7 +81,7 @@ export function FeedbackRow({ item, open, busy = false, showSchool = false, onTo
         />
       )}
     >
-      <DatedRowText title={item.title} text={item.message} open={open} onToggle={onToggle} hasMenu />
+      <DatedRowText title={item.title} text={item.message === item.title ? "" : item.message} open={open} onToggle={onToggle} hasMenu />
       <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
         {fresh && <span className="badge badge-brand">New</span>}
         {KIND[item.type] && <span className="badge badge-neutral">{KIND[item.type]}</span>}
@@ -78,6 +92,7 @@ export function FeedbackRow({ item, open, busy = false, showSchool = false, onTo
         )}
         <span>{sentBy(item, showSchool)}</span>
       </p>
+      {open && onAnswer && item.submitterRole === "STUDENT" && <Answer item={item} busy={busy} onAnswer={onAnswer} />}
       {open && <p className="mt-2 text-xs text-muted"><AppDate value={item.createdAt} mode="dateTime" /></p>}
     </DatedRow>
   );

@@ -95,7 +95,7 @@ describe("what an independent student reaches", () => {
     expect(open[0]).toBe("/student/school-wall");
     expect(getTabLinks("STUDENT", INDEPENDENT_STUDENT_NAV_LINKS).map(({ tab }) => tab)).toEqual(["Wall", "Khoj", "Events", "My Profile"]);
     expect(getTabLinks("STUDENT", STUDENT_NAV_LINKS).map(({ tab }) => tab)).toEqual(["Wall", "Khoj", "My School", "My Profile"]);
-    expect(open.sort()).toEqual(["/student/account", "/student/events", "/student/journey", "/student/journey/certificates", "/student/khoj", "/student/learn", "/student/magazine", "/student/notices", "/student/school-wall", "/student/writing"]);
+    expect(open.sort()).toEqual(["/student/account", "/student/events", "/student/journey", "/student/journey/certificates", "/student/khoj", "/student/learn", "/student/magazine", "/student/notices", "/student/school-wall", "/student/search", "/student/writing"]);
     expect(getRoleNavigationLinks("STUDENT", { independent: true })).toBe(INDEPENDENT_STUDENT_NAV_LINKS);
     expect(getRoleNavigationLinks("STUDENT", { lifelong: true })).toBe(LIFELONG_STUDENT_NAV_LINKS);
     expect(getRoleNavigationLinks("STUDENT", { independent: undefined })).toBe(STUDENT_NAV_LINKS);

@@ -29,6 +29,7 @@ export default async function StudentSchoolWallArticlePage({ params, searchParam
     <DashboardLayout>
       <div className="mx-auto max-w-7xl">
         <StudentMagazineArticleReader
+          reader="STUDENT"
           articleId={resolvedParams.id}
           backHref={fromTopic ? `/student/khoj/research/${topic}` : "/student/school-wall"}
           backLabel={fromTopic ? "Back to the topic" : "Back to school wall"}

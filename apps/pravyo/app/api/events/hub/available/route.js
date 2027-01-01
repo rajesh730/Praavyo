@@ -14,6 +14,10 @@ import { getEquivalentGradeValues } from "@/lib/academics/schoolGrades";
 import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
 import { entryRequirement, isOpenToIndependents } from "@/lib/events/independentEntry";
 import { getRegistrationCloseReason } from "@pravyo/core/eventWorkflow";
+import { dreamItFits, eventHost } from "@/lib/events/eventHost";
+import { loadOrganizerBrands, organizerBrandFor } from "@/lib/talent/organizerBranding";
+import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
+import User from "@/models/User";
 
 /**
  * GET /api/events/hub/available
@@ -139,7 +143,7 @@ export async function GET(req) {
     // Anyone can open an independent account: no staff emails, school contacts
     // or lists of other students.
     const events = await (independent
-      ? eventQuery.select("-participants -targeting -assignedMentors -createdBy -ownerId")
+      ? eventQuery.select("-participants -targeting -assignedMentors")
       : eventQuery.populate("createdBy", "name email")
     ).lean();
 
@@ -168,6 +172,19 @@ export async function GET(req) {
         .sort({ publishedAt: -1, createdAt: -1 })
         .lean(),
     ]);
+
+    // Who organises each one: the school, Praavyo or an organisation.
+    const [brands, ownSchool, showcase] = await Promise.all([
+      loadOrganizerBrands(events),
+      student.school ? User.findById(student.school).select("schoolName name").lean() : null,
+      student.school ? SchoolShowcaseProfile.findOne({ school: student.school }).select("logoUrl").lean() : null,
+    ]);
+    const hostOf = (event) =>
+      eventHost(event, {
+        brand: organizerBrandFor(event, brands),
+        school: ownSchool && String(event.school || "") === String(student.school) && { name: ownSchool.schoolName || ownSchool.name, logoUrl: showcase?.logoUrl },
+      });
+    const dreams = student.publicProfile?.dreams || [];
 
     const requestMap = new Map();
     // An entry that counts wins over one the student left.
@@ -244,6 +261,9 @@ export async function GET(req) {
 
       return {
         ...presentedEvent,
+        ...(independent && { createdBy: undefined, ownerId: undefined }),
+        host: hostOf(event),
+        fits: dreamItFits(event, dreams),
         // Taken off by the school: only the school can put them back.
         canRequest: selfRegistrationAllowed && gradeEligible && request?.status !== "REJECTED",
         canWithdraw:

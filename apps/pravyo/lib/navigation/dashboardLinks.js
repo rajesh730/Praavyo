@@ -18,7 +18,7 @@
  * and proxy.js can share them.
  */
 
-export const DASHBOARD_PREFIXES = ["/admin", "/school", "/teacher", "/student", "/parent"];
+export const DASHBOARD_PREFIXES = ["/admin", "/school", "/teacher", "/student", "/parent", "/people"];
 
 // Not dashboards, but not public pages either: auth screens and system
 // paths keep their normal behaviour.
@@ -117,12 +117,11 @@ const ROLE_NOTICES = {
   PARENT: "/parent/notices",
 };
 
-// A student's profile, writing and certificates make up their journey.
+// Roles that open a student's profile at /people/<id>.
+const PEOPLE_ROLES = ["STUDENT", "TEACHER", "SCHOOL_ADMIN", "SUPER_ADMIN"];
+
+// Everyone else: their own child.
 const ROLE_STUDENT_PROFILE = {
-  SUPER_ADMIN: "/admin/dashboard?tab=schools",
-  SCHOOL_ADMIN: "/school/dashboard?tab=students",
-  TEACHER: "/teacher/dashboard?tab=students",
-  STUDENT: "/student/journey",
   PARENT: "/parent/child",
 };
 
@@ -170,6 +169,8 @@ export function dashboardHrefForPublicPath(path, { role, userId, hash = "" } = {
     case "notices":
       return ROLE_NOTICES[role];
     case "students":
+      // The same page, inside the dashboard, for everyone who may open one.
+      if (id && PEOPLE_ROLES.includes(role)) return `/people/${encodeURIComponent(decodeURIComponent(id))}`;
       return id ? ROLE_STUDENT_PROFILE[role] : home;
     case "teachers":
       return home;

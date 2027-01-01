@@ -158,14 +158,16 @@ export const STUDENT_NAV_LINKS = [
     name: "My School", href: "/student/my-school", icon: FaSchool,
     // Each result has its own address and keeps the tabs above it. A third
     // address in a tab is a page reached from it: progress, from the results.
-    tabs: [["Today", "/student/my-school"], ["Notices", "/student/notices"], ["Results", "/student/learning/cas", "/student/learning/progress"], ["Events", "/student/school-events"]],
+    tabs: [["Today", "/student/my-school"], ["Notices", "/student/notices"], ["Results", "/student/learning/cas", "/student/learning/progress"], ["Attendance", "/student/attendance"], ["Events", "/student/school-events"]],
     keepTabs: true, also: ["/student/learning/progress"],
   },
   { name: "My Profile", href: "/student/journey", except: ["/student/journey/certificates"], icon: UserRound },
   { name: "My Writing", href: "/student/writing", icon: FaFeatherAlt },
   { name: "Certificates", href: "/student/journey/certificates", icon: FaCertificate },
   { name: "Magazine", href: "/student/magazine", icon: FaBookOpen },
-  { name: "Feedback", href: "/student/feedback", icon: FaCommentDots },
+  // On a laptop it is the box in the top bar.
+  { name: "Search", href: "/student/search", icon: FaSearch },
+  { name: "Write to my school", href: "/student/feedback", icon: FaCommentDots },
   // Personal info, My school, Security, Notifications.
   { name: "Settings", href: "/student/account", icon: FaCog },
 ];
@@ -242,9 +244,9 @@ const NAV_LAYOUT = {
     tabs: [["Wall"], ["Praavyo Khoj", "Khoj"], ["My School", "", "Events"], ["My Profile"]],
     top: [["Wall"], ["Praavyo Khoj", "Khoj"], ["Learn with video", "Learn"], ["Events"], ["My School"], ["My Results", "Results"]],
     groups: [
-      ["Read and learn", ["Wall", "Praavyo Khoj", "Learn with video", "Magazine", "Events"]],
+      ["Read and learn", ["Search", "Wall", "Praavyo Khoj", "Learn with video", "Magazine", "Events"]],
       ["Me", ["My Profile", "My School", "My Results", "My Writing", "Certificates", "Notices"]],
-      ["Help", ["Feedback", "Settings"]],
+      ["Help", ["Write to my school", "Settings"]],
     ],
   },
   ORGANIZER: {

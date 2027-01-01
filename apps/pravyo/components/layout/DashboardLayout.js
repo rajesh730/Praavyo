@@ -14,7 +14,7 @@ import PravyoLogo from '@/components/brand/PravyoLogo';
 import IemisReminder from '@/components/school/IemisReminder';
 import AppTabBar from '@/components/navigation/AppTabBar';
 import ScreenTabs from '@/components/navigation/ScreenTabs';
-import StudentTopNav from '@/components/navigation/StudentTopNav';
+import StudentTopNav, { TopSearch } from '@/components/navigation/StudentTopNav';
 import InstallAppButton from '@pravyo/ui/installApp';
 import SchoolNotificationCenter from '@/components/school/SchoolNotificationCenter';
 import StudentNotificationCenter from '@/components/student/StudentNotificationCenter';
@@ -117,6 +117,7 @@ export default function DashboardLayout({ children, isPending = false }) {
         {/* On desktop only the roles with a notification bell keep this bar. */}
         <header className={`app-topbar cas-print-hide ${NotificationCenter || isStudent ? '' : 'lg:hidden'}`}>
           {isStudent && <Link href={homeHref} className="bar-logo hidden lg:grid" aria-label="Praavyo, first screen"><PravyoLogo variant="icon" compact /></Link>}
+          {isStudent && !isLifelong && <TopSearch />}
           {onTabScreen || isPending ? (
             <span className="lg:hidden"><span className="bar-logo"><PravyoLogo variant="icon" compact /></span></span>
           ) : (

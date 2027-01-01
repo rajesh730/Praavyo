@@ -28,7 +28,7 @@ describe("the student's row in the top bar", () => {
       const { shown, more } = getTopLinks("STUDENT", links);
       expect([...shown, ...more].map(({ href }) => href).concat("/student/journey").sort()).toEqual(links.map(({ href }) => href).sort());
     }
-    expect(getTopLinks("STUDENT", STUDENT_NAV_LINKS).more.map(({ name }) => name)).toEqual(["My Writing", "Certificates", "Magazine", "Feedback", "Settings"]);
+    expect(getTopLinks("STUDENT", STUDENT_NAV_LINKS).more.map(({ name }) => name)).toEqual(["My Writing", "Certificates", "Magazine", "Search", "Write to my school", "Settings"]);
   });
 
   it("marks one place at a time", () => {

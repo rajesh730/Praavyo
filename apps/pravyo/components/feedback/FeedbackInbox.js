@@ -46,18 +46,19 @@ export default function FeedbackInbox({ platform = false }) {
     };
   }, [platform]);
 
-  const setItemStatus = async (item, status) => {
+  const setItemStatus = (item, status) => change(item, { status });
+  const change = async (item, sent) => {
     setBusyId(item.id);
     setError("");
     try {
       const res = await fetch(`/api/feedback/${item.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify(sent),
       });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(payload.message || "Could not update feedback");
-      setItems((current) => current.map((row) => (row.id === item.id ? { ...row, status } : row)));
+      setItems((current) => current.map((row) => (row.id === item.id ? { ...row, status: "REVIEWED", ...sent } : row)));
     } catch (updateError) {
       setError(updateError.message);
     } finally {
@@ -99,7 +100,7 @@ export default function FeedbackInbox({ platform = false }) {
         <div>
           <ul className="list m-0 list-none divide-y divide-line p-0">
             {shown.map((item) => (
-              <FeedbackRow key={item.id} item={item} open={openId === item.id} busy={busyId === item.id} showSchool={platform} onToggle={() => toggle(item)} onStatus={(status) => setItemStatus(item, status)} />
+              <FeedbackRow key={item.id} item={item} open={openId === item.id} busy={busyId === item.id} showSchool={platform} onToggle={() => toggle(item)} onStatus={(status) => setItemStatus(item, status)} onAnswer={(answer) => change(item, { answer })} />
             ))}
           </ul>
           {more}

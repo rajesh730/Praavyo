@@ -1,7 +1,8 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- the logo comes from a runtime media address. */
-import { CircleCheck, School } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, CircleCheck, MessageSquareText, School } from "lucide-react";
 import EmptyState from "@/components/shared/EmptyState";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
@@ -48,6 +49,9 @@ export default function MySchoolToday() {
           <Rows id="school-waiting" title="Waiting" rows={waiting} />
         </div>
       ) : !data.missing && <EmptyState icon={CircleCheck} title="Nothing is waiting" description="New notices, results and events from your school appear here." />}
+      <div className="list">
+        <Link href="/student/feedback" className="list-row"><MessageSquareText aria-hidden /><span className="min-w-0 flex-1">Write to my school</span><ChevronRight aria-hidden /></Link>
+      </div>
     </div>
   );
 }

@@ -29,6 +29,7 @@ function serializeFeedback(feedback) {
     title: feedback.title,
     message: feedback.message,
     status: feedback.status,
+    answer: feedback.answer || "",
     createdAt: feedback.createdAt,
     reviewedAt: feedback.reviewedAt,
   };
@@ -122,8 +123,9 @@ export async function POST(request) {
     await connectDB();
 
     const body = await request.json();
-    const title = clean(body.title);
     const message = clean(body.message);
+    // A student writes only the message: its first words stand for a title.
+    const title = clean(body.title) || (session.user.role === "STUDENT" ? message.replace(/\s+/g, " ").slice(0, 60) : "");
     const type = clean(body.type).toUpperCase() || "GENERAL";
     const rating = Number(body.rating) || null;
 
