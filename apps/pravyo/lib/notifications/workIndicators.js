@@ -23,6 +23,8 @@ import UserNotification from "@/models/UserNotification";
 import TalentOrganizerApplication from "@pravyo/db/models/TalentOrganizerApplication";
 import { countPendingReviews } from "@/lib/talent/organizerReviews";
 import { waitingPhotosQuery } from "@/lib/students/studentPhotos";
+import { unreadChats } from "@/lib/chat/chat";
+import { reportedMessages } from "@/lib/chat/schoolChat";
 import { STUDENTS_SEEN } from "@/lib/notifications/adminNotifications";
 import { totalOf, writingToReadByStudent } from "@/lib/writing/writingToRead";
 
@@ -180,6 +182,7 @@ async function getSchoolAdminIndicators(session) {
     waitingAbsenceNotes,
     unansweredMessages,
     waitingPhotos,
+    reportedChats,
   ] = await Promise.all([
     SchoolMagazineArticle.countDocuments({
       school: { $in: schoolIds },
@@ -281,6 +284,7 @@ async function getSchoolAdminIndicators(session) {
   });
   addIndicator(indicators, "school.parentMessages", unansweredMessages);
   addIndicator(indicators, "school.absenceNotes", waitingAbsenceNotes);
+  addIndicator(indicators, "school.studentMessages", reportedChats);
   addIndicator(indicators, "school.studentPhotos", waitingPhotos);
   addIndicator(indicators, "school.studentTransfers", pendingTransfers, {
     label: `${pendingTransfers} student transfer${
@@ -374,7 +378,7 @@ async function getStudentIndicators(session) {
         )
       : Promise.resolve();
 
-  const [newSchoolWallPosts, newMagazineIssues, newStudentResults] =
+  const [newSchoolWallPosts, newMagazineIssues, newStudentResults, newChats] =
     await Promise.all([
       // No school: never count another school's posts or issues.
       !student.school ? 0 : SchoolMagazineArticle.countDocuments({
@@ -397,6 +401,8 @@ async function getStudentIndicators(session) {
         training: null,
         awardedAt: { $gt: eventResultsSeenAt },
       }),
+      // The other numbers still show when this one cannot be counted.
+      !student.school ? 0 : unreadChats(session).catch(() => 0),
       baselineWrite,
     ]);
 
@@ -421,6 +427,9 @@ async function getStudentIndicators(session) {
     tone: "new",
   });
   addIndicator(indicators, "student.schoolWall", newSchoolWallPosts + unreadDesk.length, {
+    tone: "new",
+  });
+  addIndicator(indicators, "student.messages", newChats, {
     tone: "new",
   });
   addIndicator(indicators, "student.schoolMagazine", newMagazineIssues, {

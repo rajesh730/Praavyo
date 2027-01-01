@@ -450,6 +450,7 @@
     .tabs { display: flex; }
     .tabs .tab { flex: 1 1 auto; height: 2.625rem; justify-content: center; padding: 0 0.5rem; }
     .tabs-fill .tab { flex: 1 1 0; padding: 0 0.3125rem; }
+    .tabs-long .tab { padding: 0 0.1875rem; font-size: var(--text-xs); }
   }
 
   /* What can be done with one thing (@pravyo/ui/optionsMenu): a small menu by

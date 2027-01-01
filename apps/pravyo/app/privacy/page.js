@@ -74,6 +74,12 @@ export default function PrivacyPolicyPage() {
             and Praavyo can delete it.
           </li>
           <li>
+            Students of the same class and school can write text messages to
+            each other. A school reads only a message that a student reports,
+            with the few before it, and can turn messages off. Messages are
+            deleted after one year.
+          </li>
+          <li>
             A student with public writing may be named on the home page with
             their grade, school and the title. Their photo appears there only
             if their profile is public.

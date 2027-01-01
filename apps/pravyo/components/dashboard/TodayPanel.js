@@ -16,6 +16,7 @@ const WAITING = {
   SCHOOL_ADMIN: [
     ["school.parentMessages", ["parent message to answer", "parent messages to answer"], "/school/messages", MessageSquareText],
     ["school.absenceNotes", ["absence note to answer", "absence notes to answer"], "/school/dashboard?tab=absence-notes", CalendarX2],
+    ["school.studentMessages", ["reported message to check", "reported messages to check"], "/school/dashboard?tab=student-messages", MessageSquareText],
     ["school.studentTransfers", ["student transfer to decide", "student transfers to decide"], "/school/dashboard?tab=student-transfers", ArrowLeftRight],
     ["school.studentPhotos", ["student photo to approve", "student photos to approve"], "/school/student-photos", Camera],
     ["school.inquiries", ["new inquiry", "new inquiries"], "/school/dashboard?tab=inquiries", Inbox],

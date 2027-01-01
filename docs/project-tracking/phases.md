@@ -58,3 +58,4 @@ Prioritize confirmed access/data failures and blocked user journeys before polis
 - T-039: the attendance register has names on the left and the status on the right.
 - T-040: a class teacher can fill in a forgotten attendance day, up to 7 days back.
 - T-041: the Free Training list shows emails, for the owner's own mail to registered students.
+- T-042: text messages between classmates: the class, groups and one to one. A school sees reports and can turn it off.

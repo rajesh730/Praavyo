@@ -775,3 +775,13 @@ Status: verified locally. Owner: the class time is not fixed; will email the reg
 - The notice "Registration is open" was sent the same day with the owner's yes: 488 alerts.
 
 Checks: see verification.md.
+
+## T-042 - Messages between classmates - 2027-01-01
+
+Status: verified locally. Owner: students of a school can message their class, make groups and write one to one in their grade; text only for now.
+
+- Only the same grade of the same school. No phone numbers, links or bad words; at most 500 letters.
+- A reported message is hidden at once. The school deletes it, keeps it, or stops that student for 7 days, and can turn messages off.
+- Phones ring once per unread chat, never with the words, and not from 20:00 to 7:00.
+
+Checks: see verification.md.

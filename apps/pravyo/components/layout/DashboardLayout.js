@@ -14,7 +14,8 @@ import PravyoLogo from '@/components/brand/PravyoLogo';
 import IemisReminder from '@/components/school/IemisReminder';
 import AppTabBar from '@/components/navigation/AppTabBar';
 import ScreenTabs from '@/components/navigation/ScreenTabs';
-import StudentTopNav, { TopSearch } from '@/components/navigation/StudentTopNav';
+import StudentTopNav, { MessagesSign, TopSearch } from '@/components/navigation/StudentTopNav';
+import { MESSAGES_PATH } from '@/lib/chat/chatRules';
 import InstallAppButton from '@pravyo/ui/installApp';
 import SchoolNotificationCenter from '@/components/school/SchoolNotificationCenter';
 import StudentNotificationCenter from '@/components/student/StudentNotificationCenter';
@@ -129,6 +130,7 @@ export default function DashboardLayout({ children, isPending = false }) {
           </div>
           {/* The side menu has it on desktop. */}
           <span className="lg:hidden"><InstallAppButton /></span>
+          {isStudent && <MessagesSign link={navLinks.find((link) => link.href === MESSAGES_PATH)} />}
           {isStudent ? (
             <StudentTopNav links={navLinks} isActive={isActive} name={userName} indicatorsEnabled={hasAlerts}>
               {NotificationCenter && <div className="bar-action"><NotificationCenter /><span aria-hidden="true">Alerts</span></div>}

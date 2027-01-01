@@ -20,10 +20,10 @@ export function mayUseOwnWords({ role, grade, school }, writingSchool) {
 }
 
 /** What was typed: { value } to save, or { error } in plain words. */
-export function checkOwnWords(input) {
+export function checkOwnWords(input, { most = MAX_WORDS, least = 2 } = {}) {
   const text = String(input ?? "").normalize("NFC").replace(/\s+/g, " ").trim();
-  if (text.length < 2) return { error: "Write something first." };
-  if (text.length > MAX_WORDS) return { error: `Make it shorter: ${MAX_WORDS} letters at most.` };
+  if (text.length < least) return { error: "Write something first." };
+  if (text.length > most) return { error: `Make it shorter: ${most} letters at most.` };
   if (hidePhones(text) !== text) return { error: "Phone numbers are not allowed here." };
   if (LINK.test(text)) return { error: "Links and email addresses are not allowed here." };
   if (isBad(text)) return { error: "Please use kind words." };

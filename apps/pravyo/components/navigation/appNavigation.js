@@ -1,4 +1,4 @@
-import { Bell as FaBell, BookOpen as FaBookOpen, BookOpenText, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, Star, MessageSquareText as FaCommentDots, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, ChartColumn, Globe, House as FaHome, Newspaper, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, Inbox as FaInbox, Lightbulb, UserRound, Search as FaSearch, TriangleAlert } from "lucide-react";
+import { Bell as FaBell, BookOpen as FaBookOpen, BookOpenText, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, Star, MessageSquareText as FaCommentDots, MessageCircle, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, ChartColumn, Globe, House as FaHome, Newspaper, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, Inbox as FaInbox, Lightbulb, UserRound, Search as FaSearch, TriangleAlert } from "lucide-react";
 import { isOpenWithoutSchool } from "../../lib/navigation/studentAreas.js";
 
 export const PUBLIC_NAV_LINKS = [
@@ -69,7 +69,7 @@ export const SCHOOL_NAV_LINKS = [
   // (not signed in), and feedback from students, parents and teachers.
   {
     name: "Inbox", href: "/school/messages", icon: FaInbox,
-    tabs: [["Messages", "/school/messages"], ["Absences", "/school/dashboard?tab=absence-notes"], ["Inquiries", "/school/dashboard?tab=inquiries"], ["Feedback", "/school/dashboard?tab=feedback"]],
+    tabs: [["Messages", "/school/messages"], ["Absences", "/school/dashboard?tab=absence-notes"], ["Reports", "/school/dashboard?tab=student-messages"], ["Inquiries", "/school/dashboard?tab=inquiries"], ["Feedback", "/school/dashboard?tab=feedback"]],
   },
   { name: "Teachers", href: "/school/dashboard?tab=teachers", also: ["/school/dashboard?tab=register-teacher"], icon: FaChalkboardTeacher },
   // Guardian access to the Parent App is authorised here — see §19/§27 in
@@ -161,6 +161,8 @@ export const STUDENT_NAV_LINKS = [
     tabs: [["Today", "/student/my-school"], ["Notices", "/student/notices"], ["Results", "/student/learning/cas", "/student/learning/progress"], ["Attendance", "/student/attendance"], ["Events", "/student/school-events"]],
     keepTabs: true, also: ["/student/learning/progress"],
   },
+  // Text messages between classmates (owner, 2027-01-01). On a phone also the sign beside the bell.
+  { name: "Messages", href: "/student/messages", icon: MessageCircle },
   { name: "My Profile", href: "/student/journey", except: ["/student/journey/certificates"], icon: UserRound },
   { name: "My Writing", href: "/student/writing", icon: FaFeatherAlt },
   { name: "Certificates", href: "/student/journey/certificates", icon: FaCertificate },
@@ -242,10 +244,10 @@ const NAV_LAYOUT = {
   },
   STUDENT: {
     tabs: [["Wall"], ["Praavyo Khoj", "Khoj"], ["My School", "", "Events"], ["My Profile"]],
-    top: [["Wall"], ["Praavyo Khoj", "Khoj"], ["Learn with video", "Learn"], ["Events"], ["My School"], ["My Results", "Results"]],
+    top: [["Wall"], ["Praavyo Khoj", "Khoj"], ["Learn with video", "Learn"], ["Events"], ["My School"], ["Messages"], ["My Results", "Results"]],
     groups: [
       ["Read and learn", ["Search", "Wall", "Praavyo Khoj", "Learn with video", "Magazine", "Events"]],
-      ["Me", ["My Profile", "My School", "My Results", "My Writing", "Certificates", "Notices"]],
+      ["Me", ["My Profile", "My School", "Messages", "My Results", "My Writing", "Certificates", "Notices"]],
       ["Help", ["Write to my school", "Settings"]],
     ],
   },
@@ -312,6 +314,8 @@ export const HREF_INDICATOR_KEYS = {
   "/school/dashboard?tab=inquiries": "school.inquiries",
   "/school/messages": "school.parentMessages",
   "/school/dashboard?tab=absence-notes": "school.absenceNotes",
+  "/school/dashboard?tab=student-messages": "school.studentMessages",
+  "/student/messages": "student.messages",
   "/organizer/events": "organizer.events",
   "/organizer/trainings": "organizer.trainings",
   "/organizer/talent-discovery?tab=invitations": "organizer.acceptedStudents",

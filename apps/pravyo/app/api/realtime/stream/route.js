@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionSchoolId, requireApiSession, sameId } from "@/lib/auth/authz";
 import { subscribeRealtimeEvent } from "@/lib/infrastructure/realtimeBus";
+import { canHearChat, isChatChannel } from "@/lib/chat/chatRules";
 import {
   isMessagingChannel,
   canAccessChannel,
@@ -51,6 +52,7 @@ function filterAllowedChannels(channels, session) {
     // conversation with the school, so "unknown channel = public" would let a
     // stranger tail it by guessing an id.
     if (isMessagingChannel(channel)) return canAccessChannel(channel, session);
+    if (isChatChannel(channel)) return canHearChat(channel, session?.user);
     if (isNotificationChannel(channel)) {
       return canAccessNotificationChannel(channel, session);
     }

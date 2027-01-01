@@ -75,6 +75,9 @@ const SchoolGalleryManager = dynamic(
 const AbsenceNotes = dynamic(() => import("@/components/attendance/AbsenceNotes"), {
   loading: () => <LoadingState title="Opening absence notes" message="One moment." />,
 });
+const SchoolChats = dynamic(() => import("@/components/chat/SchoolChats"), {
+  loading: () => <LoadingState title="Opening student messages" message="One moment." />,
+});
 // Questions visitors send from the school's public page.
 const SchoolInquiryInbox = dynamic(
   () => import("@/components/school/SchoolInquiryInbox"),
@@ -297,6 +300,12 @@ function SchoolDashboardContent() {
               <>
                 <PageHeader title="Absence notes" />
                 <AbsenceNotes school />
+              </>
+            )}
+            {activeTab === "student-messages" && (
+              <>
+                <PageHeader title="Messages between students" />
+                <SchoolChats />
               </>
             )}
             {activeTab === "inquiries" && <SchoolInquiryInbox />}

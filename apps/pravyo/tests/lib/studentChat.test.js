@@ -1,0 +1,100 @@
+import { RoomView } from "@/components/chat/ChatRoom";
+import { SchoolChatsView } from "@/components/chat/SchoolChats";
+import { ChatList } from "@/components/chat/StudentChats";
+import { canHearChat, chatChannel, classKey, isChatChannel, isUnread, maySee, pairKey, whoRings } from "@/lib/chat/chatRules";
+import { checkOwnWords } from "@/lib/writing/kindWords";
+import { actions, buttonOf, draw, words } from "../helpers/drawnScreen";
+
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn() }) }));
+jest.mock("next-auth/react", () => ({ useSession: () => ({ data: null }) }));
+
+const me = { _id: "me", school: "s1", grade: "Grade 8" };
+const mates = new Map([["asmi", "Asmi Rai"], ["bikash", "Bikash Thapa"]]);
+const at = (minute) => new Date(Date.UTC(2027, 0, 1, 10, minute));
+
+describe("who sees a chat", () => {
+  it("is one class chat for a grade, however the grade is written", () => {
+    expect(classKey({ school: "s1", grade: "8" })).toBe(classKey(me));
+    expect(classKey({ school: "s2", grade: "Grade 8" })).not.toBe(classKey(me));
+    expect(pairKey("a", "b")).toBe(pairKey("b", "a"));
+  });
+
+  it("never opens the chat of another class or another school", () => {
+    const room = (school, grade) => ({ kind: "CLASS", school, key: classKey({ school, grade }), members: [] });
+    expect(maySee(room("s1", "Grade 8"), me, mates)).toBe(true);
+    expect(maySee(room("s1", "Grade 9"), me, mates)).toBe(false);
+    expect(maySee(room("s2", "Grade 8"), me, mates)).toBe(false);
+  });
+
+  it("opens a group or a pair only to its own people, while they are classmates", () => {
+    const group = (members, school = "s1") => ({ kind: "GROUP", school, members });
+    expect(maySee(group(["me", "asmi"]), me, mates)).toBe(true);
+    expect(maySee(group(["asmi", "bikash"]), me, mates)).toBe(false);
+    expect(maySee(group(["me", "left-school"]), me, mates)).toBe(false);
+    expect(maySee(group(["me", "asmi"], "s2"), me, mates)).toBe(false);
+  });
+});
+
+it("sends the live signal only to signed-in students of the same school", () => {
+  const channel = chatChannel("s1");
+  expect(isChatChannel(channel)).toBe(true);
+  expect(canHearChat(channel, { role: "STUDENT", schoolId: "s1" })).toBe(true);
+  for (const user of [undefined, { role: "STUDENT" }, { role: "STUDENT", schoolId: "s2" }, { role: "SCHOOL_ADMIN", schoolId: "s1" }]) expect(canHearChat(channel, user)).toBe(false);
+  expect(canHearChat(chatChannel(""), { role: "STUDENT", schoolId: "" })).toBe(false);
+});
+
+describe("new messages", () => {
+  const last = { sender: "asmi", at: at(5) };
+  it("are marked until they are opened, and never one's own", () => {
+    expect(isUnread({ last }, me, mates)).toBe(true);
+    expect(isUnread({ last, reads: { me: at(6) } }, me, mates)).toBe(false);
+    expect(isUnread({ last: { sender: "me", at: at(5) } }, me, mates)).toBe(false);
+    expect(isUnread({ last: { sender: "left-school", at: at(5) } }, me, mates)).toBe(false);
+  });
+
+  it("ring a phone once, not at every message", () => {
+    expect(whoRings({}, ["asmi", "bikash"])).toEqual(["asmi", "bikash"]);
+    expect(whoRings({ last, reads: { bikash: at(6) } }, ["asmi", "bikash", "sita"])).toEqual(["asmi", "bikash"]);
+  });
+});
+
+it("lets words be short, but without a phone number or a link", () => {
+  const check = (text) => checkOwnWords(text, { most: 500, least: 1 });
+  expect(check("K").value).toBe("K");
+  for (const text of ["", "call 9841000000", "see www.example.com", "a".repeat(501)]) expect([text.slice(0, 20), Boolean(check(text).error)]).toEqual([text.slice(0, 20), true]);
+});
+
+describe("the screens", () => {
+  const chat = (more) => ({
+    id: "c1", kind: "GROUP", name: "Science project", people: 3, owner: true, stopped: "", members: [], canAdd: [], more: false,
+    messages: [{ id: "1", text: "Hello", createdAt: at(1), mine: false, name: "Asmi Rai" }, { id: "2", text: "Hi Asmi", createdAt: at(2), mine: true, name: "" }], ...more,
+  });
+  const room = (more) => draw(<RoomView chat={chat(more)} act={jest.fn()}><form><button>Send</button></form></RoomView>);
+
+  it("lists chats with their last words", () => {
+    const html = draw(<ChatList open="" chats={[{ id: "a", kind: "CLASS", name: "Grade 8 class", unread: true, last: { text: "Exam is on Sunday", at: at(1), by: "Asmi" } }, { id: "b", kind: "GROUP", name: "Science project", last: null }]} />);
+    expect(words(html)).toContain("Asmi: Exam is on Sunday");
+    expect(words(html)).toContain("No messages yet");
+    expect(html).toContain('href="/student/messages?chat=a"');
+    expect(html.match(/aria-label="New"/g)).toHaveLength(1);
+  });
+
+  it("names the writer in a group, and not between two", () => {
+    expect(words(room())).toContain("Asmi Rai Hello");
+    expect(words(room({ kind: "PAIR", name: "Asmi Rai" }))).not.toContain("Asmi Rai Hello");
+  });
+
+  it("has no writing box for someone stopped or blocked", () => {
+    expect(actions(room())).toContain("Send");
+    for (const stopped of ["PAUSED", "I_BLOCKED", "BLOCKED", "ALONE"]) expect(actions(room({ stopped, until: at(1) }))).not.toContain("Send");
+    expect(buttonOf(room({ kind: "PAIR", stopped: "I_BLOCKED" }), "Unblock")).toBeTruthy();
+    // The other one is never told about a block.
+    expect(words(room({ kind: "PAIR", name: "Asmi Rai", stopped: "BLOCKED" }))).not.toContain("block");
+  });
+
+  it("gives the school what was reported, and three answers", () => {
+    const html = draw(<SchoolChatsView busy={false} decide={jest.fn()} data={{ off: false, paused: [{ id: "p", name: "Hari", grade: "Grade 7", until: at(1) }], messages: [{ id: "m", name: "Bikash Thapa", grade: "Grade 8", text: "Unkind words", at: at(2), where: "In the class chat", reason: "It is unkind", before: [{ id: "b", name: "Asmi Rai", text: "Hello" }] }] }} />);
+    expect(words(html)).toContain("Asmi Rai: Hello");
+    for (const name of ["Delete it", "It is fine", "Stop messages for 7 days", "Allow again"]) expect(buttonOf(html, name)).toBeTruthy();
+  });
+});

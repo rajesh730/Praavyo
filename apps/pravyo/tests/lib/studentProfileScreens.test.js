@@ -235,7 +235,7 @@ it("keeps the Magazine in the menu, apart from the Wall", () => {
   expect(lit("/student/magazine/issues/1")).toEqual(["Magazine"]);
   expect(lit("/student/events/e1")).toEqual(["Events"]);
   expect(lit("/student/school-events")).toEqual(["My School"]);
-  expect(STUDENT_NAV_LINKS).toHaveLength(12);
+  expect(STUDENT_NAV_LINKS).toHaveLength(13);
   expect(groupNavLinks("STUDENT", STUDENT_NAV_LINKS).some((group) => group.title === "Other")).toBe(false);
 });
 

@@ -21,6 +21,19 @@ export function TopSearch() {
   );
 }
 
+/** Messages beside the bell on a phone. Nothing for a student without a class. */
+export function MessagesSign({ link }) {
+  const { getCount } = useWorkIndicators({ enabled: Boolean(link) });
+  if (!link) return null;
+  const count = getCount("student.messages");
+  return (
+    <Link href={link.href} aria-label={count ? `Messages, ${count} new` : "Messages"} className="bar-back relative !mx-0 lg:hidden">
+      <link.icon aria-hidden="true" />
+      {count > 0 && <span className="count-badge absolute right-0 top-0">{count > 9 ? "9+" : count}</span>}
+    </Link>
+  );
+}
+
 /** The student's menu on a laptop: a row in the top bar. Phones have AppTabBar. `children`: the bell. */
 export default function StudentTopNav({ links, isActive, name, indicatorsEnabled = true, children }) {
   const { getIndicator } = useWorkIndicators({ enabled: indicatorsEnabled });
