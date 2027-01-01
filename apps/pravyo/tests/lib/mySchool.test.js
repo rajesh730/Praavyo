@@ -18,7 +18,7 @@ describe("the student's row in the top bar", () => {
   const names = (links) => getTopLinks("STUDENT", links).shown.map(({ tab }) => tab);
 
   it("has the daily screens, by what the student has", () => {
-    expect(names(STUDENT_NAV_LINKS)).toEqual(["Wall", "Khoj", "Learn", "Events", "My School", "Messages"]);
+    expect(names(STUDENT_NAV_LINKS)).toEqual(["Wall", "Khoj", "Learn", "Events", "My School"]);
     expect(names(INDEPENDENT_STUDENT_NAV_LINKS)).toEqual(["Wall", "Khoj", "Learn", "Events"]);
     expect(names(LIFELONG_STUDENT_NAV_LINKS)).toEqual(["Results"]);
   });
@@ -28,7 +28,7 @@ describe("the student's row in the top bar", () => {
       const { shown, more } = getTopLinks("STUDENT", links);
       expect([...shown, ...more].map(({ href }) => href).concat("/student/journey").sort()).toEqual(links.map(({ href }) => href).sort());
     }
-    expect(getTopLinks("STUDENT", STUDENT_NAV_LINKS).more.map(({ name }) => name)).toEqual(["My Writing", "Certificates", "Magazine", "Search", "Write to my school", "Settings"]);
+    expect(getTopLinks("STUDENT", STUDENT_NAV_LINKS).more.map(({ name }) => name)).toEqual(["Messages", "My Writing", "Certificates", "Magazine", "Search", "Write to my school", "Settings"]);
   });
 
   it("marks one place at a time", () => {

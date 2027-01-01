@@ -14,6 +14,7 @@ import PravyoLogo from '@/components/brand/PravyoLogo';
 import IemisReminder from '@/components/school/IemisReminder';
 import AppTabBar from '@/components/navigation/AppTabBar';
 import ScreenTabs from '@/components/navigation/ScreenTabs';
+import MessagesDock from '@/components/chat/MessagesDock';
 import StudentTopNav, { MessagesSign, TopSearch } from '@/components/navigation/StudentTopNav';
 import { MESSAGES_PATH } from '@/lib/chat/chatRules';
 import InstallAppButton from '@pravyo/ui/installApp';
@@ -85,6 +86,8 @@ export default function DashboardLayout({ children, isPending = false }) {
   const isIndependent = Boolean(session?.user?.independent);
   const navLinks = isPending ? [] : getRoleNavigationLinks(role, { lifelong: isLifelong, independent: isIndependent, messages: Boolean(session?.user?.messages) });
   const tabLinks = getTabLinks(role, navLinks);
+  const messagesLink = navLinks.find((link) => link.href === MESSAGES_PATH);
+  const hasDock = Boolean(messagesLink) && pathname !== MESSAGES_PATH;
   const isActive = (link) => isNavLinkActive(link, pathname, currentTab);
   const hasSchoolWork = !isPending && !isLifelong && !isIndependent && !session?.error;
   const hasAlerts = hasSchoolWork || (!isPending && isIndependent && !session?.error);
@@ -130,7 +133,7 @@ export default function DashboardLayout({ children, isPending = false }) {
           </div>
           {/* The side menu has it on desktop. */}
           <span className="lg:hidden"><InstallAppButton /></span>
-          {isStudent && <MessagesSign link={navLinks.find((link) => link.href === MESSAGES_PATH)} />}
+          {isStudent && <MessagesSign link={messagesLink} />}
           {isStudent ? (
             <StudentTopNav links={navLinks} isActive={isActive} name={userName} indicatorsEnabled={hasAlerts}>
               {NotificationCenter && <div className="bar-action"><NotificationCenter /><span aria-hidden="true">Alerts</span></div>}
@@ -139,7 +142,7 @@ export default function DashboardLayout({ children, isPending = false }) {
         </header>
 
         <main className="min-h-dvh overflow-x-hidden">
-          <div className="app-frame">
+          <div className={`app-frame ${hasDock ? 'lg:!pb-20' : ''}`}>
             {/* Keeps the device's alerts working (lib/devicePush.js); a popup asks
                 to turn them on after signing in. Not on the pages that show the full card. */}
             {DEVICE_PUSH_ROLES.has(role) && hasAlerts &&
@@ -152,6 +155,8 @@ export default function DashboardLayout({ children, isPending = false }) {
           </div>
         </main>
       </div>
+
+      {hasDock && <MessagesDock />}
 
       <AppTabBar
         links={tabLinks}

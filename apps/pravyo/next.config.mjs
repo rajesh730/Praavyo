@@ -41,8 +41,8 @@ const nextConfig = {
   poweredByHeader: false, // Remove X-Powered-By header for security
 
   // The dev-only route indicator defaults to bottom-left, where it covers the
-  // sidebar's Log out button on every dashboard.
-  devIndicators: { position: 'bottom-right' },
+  // sidebar's Log out button; bottom-right is the students' Messages window.
+  devIndicators: { position: 'top-left' },
 
   async redirects() {
     return [

@@ -5,6 +5,7 @@ import { Ellipsis, LogOut, Search } from "lucide-react";
 import PersonPhoto from "@/components/profile/PersonPhoto";
 import { signOutAndForgetDevice } from "@pravyo/ui/signOutDevice";
 import OptionsMenu from "@pravyo/ui/optionsMenu";
+import { MESSAGES_PATH } from "@/lib/chat/chatRules";
 import { PROFILE_PATH } from "@/lib/students/studentScreens";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 import { getTopLinks, linkIndicator } from "./appNavigation";
@@ -38,8 +39,8 @@ export function MessagesSign({ link }) {
 export default function StudentTopNav({ links, isActive, name, indicatorsEnabled = true, children }) {
   const { getIndicator } = useWorkIndicators({ enabled: indicatorsEnabled });
   const { shown, more: rest } = getTopLinks("STUDENT", links);
-  // The box in the bar stands for it.
-  const more = rest.filter((link) => link.href !== SEARCH_PATH);
+  // The box in the bar stands for one, the corner of the screen for the other.
+  const more = rest.filter((link) => link.href !== SEARCH_PATH && link.href !== MESSAGES_PATH);
   const me = links.find((link) => link.href === PROFILE_PATH);
   const item = (active) => `topnav-item ${active ? "is-active" : ""}`;
   const waiting = (link) => linkIndicator(link, getIndicator)?.count > 0;

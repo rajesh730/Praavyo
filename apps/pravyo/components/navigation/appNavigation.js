@@ -161,7 +161,7 @@ export const STUDENT_NAV_LINKS = [
     tabs: [["Today", "/student/my-school"], ["Notices", "/student/notices"], ["Results", "/student/learning/cas", "/student/learning/progress"], ["Attendance", "/student/attendance"], ["Events", "/student/school-events"]],
     keepTabs: true, also: ["/student/learning/progress"],
   },
-  // Text messages between classmates (owner, 2027-01-01). On a phone also the sign beside the bell.
+  // Text messages between classmates (owner, 2027-01-01). On a phone the sign beside the bell, on a laptop the corner (MessagesDock.js).
   { name: "Messages", href: "/student/messages", icon: MessageCircle },
   { name: "My Profile", href: "/student/journey", except: ["/student/journey/certificates"], icon: UserRound },
   { name: "My Writing", href: "/student/writing", icon: FaFeatherAlt },
@@ -247,7 +247,7 @@ const NAV_LAYOUT = {
   },
   STUDENT: {
     tabs: [["Wall"], ["Praavyo Khoj", "Khoj"], ["My School", "", "Events"], ["My Profile"]],
-    top: [["Wall"], ["Praavyo Khoj", "Khoj"], ["Learn with video", "Learn"], ["Events"], ["My School"], ["Messages"], ["My Results", "Results"]],
+    top: [["Wall"], ["Praavyo Khoj", "Khoj"], ["Learn with video", "Learn"], ["Events"], ["My School"], ["My Results", "Results"]],
     groups: [
       ["Read and learn", ["Search", "Wall", "Praavyo Khoj", "Learn with video", "Magazine", "Events"]],
       ["Me", ["My Profile", "My School", "Messages", "My Results", "My Writing", "Certificates", "Notices"]],

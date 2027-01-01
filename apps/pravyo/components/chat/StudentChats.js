@@ -15,7 +15,7 @@ import { MESSAGES_PATH, chatChannel } from "@/lib/chat/chatRules";
 import { sendJson } from "@/lib/client/sendJson";
 import useAnswer from "@/lib/client/useAnswer";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
-import { reloadWorkIndicators } from "@/lib/client/workIndicatorsStore";
+import { setWorkIndicator } from "@/lib/client/workIndicatorsStore";
 import { formatRelativeShort } from "@/lib/parents/parentFormat";
 import ChatFace from "./ChatFace";
 import ChatRoom from "./ChatRoom";
@@ -24,12 +24,17 @@ import NewGroup, { matching } from "./NewGroup";
 // Where the live signal does not reach, an open screen still looks again.
 const LOOK_AGAIN = 10000;
 
-export function ChatList({ chats, open }) {
+/** With `onOpen` a chat opens where the list stands; without it, at its own address. */
+export function ChatList({ chats, open, onOpen }) {
+  const row = (chat) => {
+    const look = { "aria-current": chat.id === open ? "true" : undefined, className: `flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2 ${chat.id === open ? "bg-brand-soft" : ""}` };
+    return onOpen ? { as: "button", type: "button", onClick: () => onOpen(chat.id), ...look } : { as: Link, href: `${MESSAGES_PATH}?chat=${chat.id}`, ...look };
+  };
   return (
     <ul className="m-0 list-none divide-y divide-line p-0">
-      {chats.map((chat) => (
+      {chats.map((chat) => { const { as: Row, ...given } = row(chat); return (
         <li key={chat.id}>
-          <Link href={`${MESSAGES_PATH}?chat=${chat.id}`} aria-current={chat.id === open ? "true" : undefined} className={`flex items-center gap-3 px-4 py-3 hover:bg-surface-2 ${chat.id === open ? "bg-brand-soft" : ""}`}>
+          <Row {...given}>
             <ChatFace kind={chat.kind} name={chat.name} />
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline gap-2">
@@ -39,9 +44,9 @@ export function ChatList({ chats, open }) {
               <span className={`block truncate text-sm ${chat.unread ? "font-semibold text-ink" : "text-muted"}`}>{chat.last ? `${chat.last.by ? `${chat.last.by}: ` : ""}${chat.last.text}` : "No messages yet"}</span>
             </span>
             {chat.unread && <span role="img" aria-label="New" className="h-2.5 w-2.5 shrink-0 rounded-full bg-danger" />}
-          </Link>
+          </Row>
         </li>
-      ))}
+      ); })}
     </ul>
   );
 }
@@ -71,8 +76,12 @@ export function Classmates({ people, canGroup, busy, onPerson, onGroup }) {
   );
 }
 
-/** Messages between classmates: the chats on the left, the open one on the right; on a phone one at a time. */
-export default function StudentChats({ open = "" }) {
+/**
+ * Messages between classmates: the chats on the left, the open one on the
+ * right; on a phone one at a time. `onOpen`: inside the small window in the
+ * corner (MessagesDock.js), also one at a time.
+ */
+export default function StudentChats({ open = "", onOpen }) {
   const router = useRouter();
   const { data: session } = useSession();
   const { answer, error, again } = useAnswer("/api/student/messages");
@@ -81,7 +90,6 @@ export default function StudentChats({ open = "" }) {
   const [busy, setBusy] = useState(false);
 
   const look = useCallback(() => { again(); setVersion((now) => now + 1); }, [again]);
-  const changed = useCallback(() => { again(); reloadWorkIndicators({ silent: true }); }, [again]);
   useRealtimeChannel(session?.user?.schoolId ? chatChannel(session.user.schoolId) : "", (message) => {
     const { chat, started } = message?.payload || message || {};
     if (started || answer?.data.chats.some(({ id }) => id === chat)) look();
@@ -91,6 +99,11 @@ export default function StudentChats({ open = "" }) {
     return () => clearInterval(timer);
   }, [look]);
 
+  // Read here means read on the menu too, without asking the server again.
+  const chats = answer?.data.chats;
+  useEffect(() => { if (chats) setWorkIndicator("student.messages", chats.filter(({ unread }) => unread).length); }, [chats]);
+
+  const go = onOpen || ((id) => (id ? router.push(`${MESSAGES_PATH}?chat=${id}`) : router.replace(MESSAGES_PATH)));
   const data = answer?.data;
   if (error && !data) return <AlertBanner type="error" title="Messages did not open" message={error} />;
   if (!data) return <LoadingState title="Opening messages" message="One moment." />;
@@ -100,7 +113,7 @@ export default function StudentChats({ open = "" }) {
     const { data: made } = await sendJson("POST", "/api/student/messages", body);
     setGrouping(false);
     again();
-    router.push(`${MESSAGES_PATH}?chat=${made.id}`);
+    go(made.id);
   };
   const writeTo = async (person) => {
     setBusy(true);
@@ -109,21 +122,26 @@ export default function StudentChats({ open = "" }) {
   };
   const started = new Set(data.chats.map(({ person }) => person));
 
+  const list = (
+    <>
+      <ChatList chats={data.chats} open={open} onOpen={onOpen} />
+      <Classmates people={data.classmates.filter(({ id }) => !started.has(id))} canGroup={data.classmates.length > 1} busy={busy} onPerson={writeTo} onGroup={() => setGrouping(true)} />
+    </>
+  );
+  const room = open && <ChatRoom key={open} id={open} version={version} onChanged={again} onLeft={() => { again(); go(""); }} onBack={onOpen && (() => go(""))} />;
+  const group = grouping && <NewGroup classmates={data.classmates} start={start} onClose={() => setGrouping(false)} />;
+  if (onOpen) return <>{room || <div className="h-full overflow-y-auto overscroll-contain">{list}</div>}{group}</>;
+
   return (
     <div className="mx-auto max-w-5xl">
       <h1 className="sr-only">Messages</h1>
       <div className="grid gap-4 lg:h-[calc(100dvh-7rem)] lg:min-h-96 lg:grid-cols-[20rem_minmax(0,1fr)]">
-        <section aria-label="Chats" className="card overflow-hidden lg:overflow-y-auto">
-          <ChatList chats={data.chats} open={open} />
-          <Classmates people={data.classmates.filter(({ id }) => !started.has(id))} canGroup={data.classmates.length > 1} busy={busy} onPerson={writeTo} onGroup={() => setGrouping(true)} />
-        </section>
+        <section aria-label="Chats" className="card overflow-hidden lg:overflow-y-auto">{list}</section>
         <section aria-label="Open chat" className={`card flex-col overflow-hidden lg:static lg:z-auto lg:flex lg:rounded-card lg:border ${open ? "fixed inset-0 z-[60] flex h-dvh rounded-none border-0 lg:h-auto" : "hidden"}`}>
-          {open
-            ? <ChatRoom key={open} id={open} version={version} onChanged={changed} onLeft={() => { again(); router.replace(MESSAGES_PATH); }} />
-            : <p className="m-auto text-muted">Choose a chat</p>}
+          {room || <p className="m-auto text-muted">Choose a chat</p>}
         </section>
       </div>
-      {grouping && <NewGroup classmates={data.classmates} start={start} onClose={() => setGrouping(false)} />}
+      {group}
     </div>
   );
 }

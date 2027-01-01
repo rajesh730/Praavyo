@@ -95,7 +95,7 @@ function Stopped({ chat, act }) {
 }
 
 /** Everything of an open chat that is drawn from what the server said. */
-export function RoomView({ chat, loading, act, onMore, onLeft, scroller, children }) {
+export function RoomView({ chat, loading, act, onMore, onLeft, onBack, scroller, children }) {
   const [sheet, setSheet] = useState("");
   const [reported, setReported] = useState(null);
   const isGroup = chat.kind === "GROUP";
@@ -117,7 +117,9 @@ export function RoomView({ chat, loading, act, onMore, onLeft, scroller, childre
   return (
     <div className="flex h-full min-h-0 w-full flex-col">
       <header className="flex shrink-0 items-center gap-3 border-b border-line px-3 py-2.5">
-        <Link href={MESSAGES_PATH} replace aria-label="Back to all messages" className="btn-icon btn-ghost lg:hidden"><ArrowLeft aria-hidden size={20} /></Link>
+        {onBack
+          ? <button type="button" onClick={onBack} aria-label="Back to all messages" className="btn-icon btn-ghost"><ArrowLeft aria-hidden size={20} /></button>
+          : <Link href={MESSAGES_PATH} replace aria-label="Back to all messages" className="btn-icon btn-ghost lg:hidden"><ArrowLeft aria-hidden size={20} /></Link>}
         <ChatFace kind={chat.kind} name={chat.name} size={40} />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-base">{chat.name}</h2>
@@ -143,7 +145,7 @@ export function RoomView({ chat, loading, act, onMore, onLeft, scroller, childre
 }
 
 /** One open chat. `version` changes when something happened in it. */
-export default function ChatRoom({ id, version, onChanged, onLeft }) {
+export default function ChatRoom({ id, version, onChanged, onLeft, onBack }) {
   const [take, setTake] = useState(STEP);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -189,11 +191,11 @@ export default function ChatRoom({ id, version, onChanged, onLeft }) {
 
   if (!chat) {
     return error
-      ? <div className="p-6 text-center"><p className="text-ink">{error}</p><Link href={MESSAGES_PATH} replace className="btn btn-secondary mt-3">All messages</Link></div>
+      ? <div className="p-6 text-center"><p className="text-ink">{error}</p>{onBack ? <button type="button" onClick={onBack} className="btn btn-secondary mt-3">All messages</button> : <Link href={MESSAGES_PATH} replace className="btn btn-secondary mt-3">All messages</Link>}</div>
       : <LoadingState title="Opening the chat" message="One moment." />;
   }
   return (
-    <RoomView chat={chat} loading={loading} act={act} onMore={() => setTake((now) => now + STEP)} onLeft={onLeft} scroller={scroller}>
+    <RoomView chat={chat} loading={loading} act={act} onMore={() => setTake((now) => now + STEP)} onLeft={onLeft} onBack={onBack} scroller={scroller}>
       <form onSubmit={send} className="shrink-0 border-t border-line bg-surface p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:pb-3">
         {problem && <p role="alert" className="mb-2 text-sm font-medium text-danger">{problem}</p>}
         <div className="flex items-end gap-2">

@@ -781,6 +781,7 @@ Checks: see verification.md.
 Status: verified locally. Owner: students of a school can message their class, make groups and write one to one in their grade; text only for now.
 
 - From Grade 6 (owner). Only the same grade of the same school. No phone numbers, links or bad words; at most 500 letters.
+- On a laptop Messages is a small window in the bottom corner of every student screen (owner); on a phone the sign beside the bell.
 - A reported message is hidden at once. The school deletes it, keeps it, or stops that student for 7 days, and can turn messages off.
 - Phones ring once per unread chat, never with the words, and not from 20:00 to 7:00.
 

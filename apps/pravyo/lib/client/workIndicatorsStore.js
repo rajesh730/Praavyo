@@ -92,6 +92,12 @@ export function reloadWorkIndicators(options) {
   return load(options);
 }
 
+/** A number the open screen knows better than the last answer: right at once, until the next one. */
+export function setWorkIndicator(key, count) {
+  if (Number(state.indicators?.[key]?.count || 0) === count) return;
+  setState({ indicators: { ...state.indicators, [key]: { tone: "new", ...state.indicators?.[key], count } } });
+}
+
 export async function markWorkSurfaceSeen(surface) {
   if (!surface) return;
   await fetch("/api/me/work-indicators/seen", {

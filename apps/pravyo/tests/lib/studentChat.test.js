@@ -88,6 +88,12 @@ describe("the screens", () => {
     expect(html.match(/aria-label="New"/g)).toHaveLength(1);
   });
 
+  it("opens a chat in the corner without leaving the screen", () => {
+    const html = draw(<ChatList open="" onOpen={jest.fn()} chats={[{ id: "b", kind: "GROUP", name: "Science project", last: null }]} />);
+    expect(html).not.toContain("href");
+    expect(buttonOf(html, "Science project No messages yet")).toBeTruthy();
+  });
+
   it("has every classmate one tap away", () => {
     const html = draw(<Classmates people={[{ id: "asmi", name: "Asmi Rai" }]} canGroup busy={false} onPerson={jest.fn()} onGroup={jest.fn()} />);
     expect(actions(html)).toEqual(["Make a group", "AR Asmi Rai"]);

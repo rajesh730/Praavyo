@@ -11,7 +11,7 @@ This inventory reads directory/file names only. It does not load environment fil
 | Maintained area | File paths |
 | --- | ---: |
 | App API routes | 391 |
-| App components | 426 |
+| App components | 427 |
 | App helpers | 324 |
 | App layouts | 10 |
 | App models and compatibility exports | 56 |
@@ -20,14 +20,14 @@ This inventory reads directory/file names only. It does not load environment fil
 | Application configuration and other maintained files | 16 |
 | CI configuration | 2 |
 | Curriculum and seed data | 30 |
-| Documentation and business references | 525 |
+| Documentation and business references | 527 |
 | Load testing | 7 |
 | Public assets | 114 |
 | Repository controls | 8 |
 | Scripts and operational tools | 38 |
 | Tests and test support | 334 |
 | Workspace implementations and assets | 214 |
-| **Total** | **2720** |
+| **Total** | **2723** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -433,7 +433,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App components
 
-<details><summary>Show 426 paths</summary>
+<details><summary>Show 427 paths</summary>
 
 - [apps/pravyo/components/admin/AccountManager.js](../../apps/pravyo/components/admin/AccountManager.js)
 - [apps/pravyo/components/admin/AddedTalentRow.js](../../apps/pravyo/components/admin/AddedTalentRow.js)
@@ -499,6 +499,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/components/certificates/fonts/GreatVibes-latin.woff2](../../apps/pravyo/components/certificates/fonts/GreatVibes-latin.woff2)
 - [apps/pravyo/components/chat/ChatFace.js](../../apps/pravyo/components/chat/ChatFace.js)
 - [apps/pravyo/components/chat/ChatRoom.js](../../apps/pravyo/components/chat/ChatRoom.js)
+- [apps/pravyo/components/chat/MessagesDock.js](../../apps/pravyo/components/chat/MessagesDock.js)
 - [apps/pravyo/components/chat/NewGroup.js](../../apps/pravyo/components/chat/NewGroup.js)
 - [apps/pravyo/components/chat/SchoolChats.js](../../apps/pravyo/components/chat/SchoolChats.js)
 - [apps/pravyo/components/chat/StudentChats.js](../../apps/pravyo/components/chat/StudentChats.js)
@@ -1585,7 +1586,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Documentation and business references
 
-<details><summary>Show 525 paths</summary>
+<details><summary>Show 527 paths</summary>
 
 - [docs/README.md](../../docs/README.md)
 - [docs/architecture/iemis-identity.md](../../docs/architecture/iemis-identity.md)
@@ -2050,7 +2051,9 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [docs/design/student-experience/source/screens/school.mjs](../../docs/design/student-experience/source/screens/school.mjs)
 - [docs/design/student-experience/source/screens/social.mjs](../../docs/design/student-experience/source/screens/social.mjs)
 - [docs/design/student-messages/LOOK.html](../../docs/design/student-messages/LOOK.html)
-- [docs/design/student-messages/laptop-class.png](../../docs/design/student-messages/laptop-class.png)
+- [docs/design/student-messages/laptop-corner-chat.png](../../docs/design/student-messages/laptop-corner-chat.png)
+- [docs/design/student-messages/laptop-corner-closed.png](../../docs/design/student-messages/laptop-corner-closed.png)
+- [docs/design/student-messages/laptop-corner-list.png](../../docs/design/student-messages/laptop-corner-list.png)
 - [docs/design/student-messages/laptop-school.png](../../docs/design/student-messages/laptop-school.png)
 - [docs/design/student-messages/phone-group.png](../../docs/design/student-messages/phone-group.png)
 - [docs/design/student-messages/phone-list.png](../../docs/design/student-messages/phone-list.png)
