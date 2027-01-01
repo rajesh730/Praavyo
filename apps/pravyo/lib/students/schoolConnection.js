@@ -228,8 +228,8 @@ export async function mergeIntoSchoolRecord({ student, codeId, schoolId, schoolN
   const outcome = await inTransaction(async (session) => {
     await spendCode(codeId, session);
     const [from, kept] = [
-      await Student.findOne({ _id: student._id, status: "INDEPENDENT" }).session(session).lean(),
-      await Student.findOne({ _id: keptId, school: schoolId, status: "ACTIVE", isDeleted: { $ne: true } }).session(session).lean(),
+      await Student.findOne({ _id: student._id, status: "INDEPENDENT" }).select("+cv").session(session).lean(),
+      await Student.findOne({ _id: keptId, school: schoolId, status: "ACTIVE", isDeleted: { $ne: true } }).select("+cv").session(session).lean(),
     ];
     if (!from) throw new APIError(NOT_VALID, 404, "CODE_NOT_VALID");
     if (!kept) throw new APIError("This student is not in your current student list.", 404, "NOT_FOUND");
@@ -264,6 +264,7 @@ export async function mergeIntoSchoolRecord({ student, codeId, schoolId, schoolN
           ...(!kept.phone && from.phone ? { phone: from.phone } : {}),
           ...(!kept.photoUrl && from.photoUrl ? { photoUrl: from.photoUrl } : {}),
           ...wordsToKeep(from.publicProfile, kept.publicProfile),
+          ...(!kept.cv && from.cv ? { cv: from.cv } : {}),
           ...(!kept.photoRequest && from.photoRequest ? { photoRequest: from.photoRequest } : {}),
         },
         // Anyone signed in with the old school password is signed out.

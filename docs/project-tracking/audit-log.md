@@ -713,3 +713,15 @@ Status: verified locally. Owner: complete everything that is in the demo and mis
 - No database change is needed: new fields are optional and new collections start empty.
 
 Checks: see verification.md.
+
+## T-036 - My CV and new certificate cards - 2027-01-01
+
+Status: verified locally. Owner: My CV was empty, must start filled with real data and be changeable; the certificate cards did not look good.
+
+- My CV was a list of portfolio entries only. It is now made from the whole profile: school, prizes, projects, roles, skills, writing and recommendations.
+- The student changes the words beside it, adds languages, interests and contact details, and chooses what to show. Empty parts show a marked example on the screen, never in the PDF.
+- Certificates: a small copy of the real certificate, one View button, Download, and the rest behind three dots.
+- No database change is needed: the new field is optional.
+
+Checks: see verification.md.
+- Also fixed: a certificate said "School" when the student had no saved school history; it now shows the real name.

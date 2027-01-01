@@ -15,8 +15,9 @@ import { PROFILE_PATH } from "@/lib/students/studentScreens";
 const MISTAKES_PATH = `${PROFILE_PATH}/mistakes`;
 
 /** A student never changes an official record: they tell who issued it. `kind`: CERTIFICATE or RESULT. */
-export default function ReportMistake({ kind, id, title, className = "btn btn-ghost btn-sm" }) {
-  const [open, setOpen] = useState(false);
+export default function ReportMistake({ kind, id, title, className = "btn btn-ghost btn-sm", onClose }) {
+  // `onClose`: opened from a menu, so it has no button of its own.
+  const [open, setOpen] = useState(Boolean(onClose));
   const [message, setMessage] = useState("");
   const [sent, setSent] = useState("");
   const [error, setError] = useState("");
@@ -36,9 +37,9 @@ export default function ReportMistake({ kind, id, title, className = "btn btn-gh
 
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)}>Report a mistake</button>
+      {!onClose && <button type="button" className={className} onClick={() => setOpen(true)}>Report a mistake</button>}
       {open && (
-        <Modal title="Report a mistake" about={title} size="sm" onClose={() => { setOpen(false); setSent(""); setError(""); setMessage(""); }}>
+        <Modal title="Report a mistake" about={title} size="sm" onClose={() => { onClose?.(); setOpen(false); setSent(""); setError(""); setMessage(""); }}>
           {sent ? (
             <div className="text-center">
               <CircleCheck aria-hidden size={40} className="mx-auto text-success" />

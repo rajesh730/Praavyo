@@ -294,6 +294,22 @@ const StudentSchema = new mongoose.Schema(
       best: { type: [String], default: undefined },
       updatedAt: { type: Date, default: null },
     },
+    // What the student changed on their own CV (lib/students/cv.js). It may hold
+    // their phone and email, so no other query gets it by accident.
+    cv: {
+      type: new mongoose.Schema({
+        line: { type: String, maxlength: 160 },
+        about: { type: String, maxlength: 600 },
+        phone: { type: String, maxlength: 20 },
+        email: { type: String, maxlength: 120 },
+        address: { type: String, maxlength: 120 },
+        languages: { type: [String], default: undefined },
+        interests: { type: [String], default: undefined },
+        hidden: { type: [String], default: undefined },
+      }, { _id: false }),
+      default: undefined,
+      select: false,
+    },
     // Super Admin took them out of Star Students on the home page. Not set otherwise.
     hiddenFromStars: { type: Boolean, default: undefined },
     bloodGroup: {

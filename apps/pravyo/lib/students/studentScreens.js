@@ -24,6 +24,7 @@ export const PROFILE_SECTIONS = {
   best: "My best work",
   recommendations: "Recommendations",
   preview: "What a visitor sees",
+  cv: "My CV",
   manage: "Manage profile",
   mistakes: "Mistakes I reported",
 };

@@ -69,17 +69,6 @@ export async function GET() {
       ? student.enrollments
       : [];
 
-    // Resolve any missing school-name snapshots in one batch.
-    const schoolIds = Array.from(
-      new Set(enrollments.map((entry) => String(entry.school)).filter(Boolean))
-    );
-    const schools = await User.find({ _id: { $in: schoolIds } })
-      .select("schoolName name")
-      .lean();
-    const schoolNameById = new Map(
-      schools.map((s) => [String(s._id), s.schoolName || s.name || "School"])
-    );
-
     const [achievementsRaw, writingsRaw] = await Promise.all([
       Achievement.find({ student: student._id })
         .sort({ awardedAt: -1 })
@@ -97,6 +86,17 @@ export async function GET() {
         .select("title school publishedAt updatedAt coverImage")
         .lean(),
     ]);
+
+    // Every school named on these pages, also when the school history is empty.
+    const schoolIds = Array.from(
+      new Set([...enrollments, ...achievementsRaw, ...writingsRaw].filter((entry) => entry.school).map((entry) => String(entry.school)))
+    );
+    const schools = await User.find({ _id: { $in: schoolIds } })
+      .select("schoolName name")
+      .lean();
+    const schoolNameById = new Map(
+      schools.map((s) => [String(s._id), s.schoolName || s.name || "School"])
+    );
 
     const journey = enrollments
       .map((entry) => ({

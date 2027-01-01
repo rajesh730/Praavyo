@@ -15,16 +15,13 @@ import useAnswer from "@/lib/client/useAnswer";
 import { plural } from "@/lib/shared/plural";
 import { PROFILE_PATH } from "@/lib/students/studentScreens";
 
-const Line = ({ href, icon: Icon, title, text, plain = false }) => {
-  const Tag = plain ? "a" : Link;
-  return (
-    <Tag href={href} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2">
+const Line = ({ href, icon: Icon, title, text }) => (
+    <Link href={href} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2">
       <Icon aria-hidden size={20} className="shrink-0 text-body" />
       <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{title}</span><span className="block text-sm text-muted">{text}</span></span>
       <ChevronRight aria-hidden size={18} className="shrink-0 text-subtle" />
-    </Tag>
-  );
-};
+    </Link>
+);
 
 /** My Profile: the student's career page, with what only they see around it. */
 export default function StudentProfileOverview() {
@@ -84,7 +81,7 @@ export default function StudentProfileOverview() {
         aside={(
           <div className="space-y-4">
             <div className="card divide-y divide-line overflow-hidden">
-              <Line plain href="/portfolio/export" icon={FileUser} title="My CV" text="Made from this page" />
+              <Line href={`${PROFILE_PATH}/cv`} icon={FileUser} title="My CV" text="Ready to download" />
               {points && <Line href={`${PROFILE_PATH}/points`} icon={Star} title={locked || !points.total ? "My points" : plural(points.total, "point")} text="How to earn more" />}
               {!session?.user?.independent && <Line href={`${PROFILE_PATH}/talent`} icon={Target} title="Talent Discovery" text="Let opportunities find you" />}
             </div>

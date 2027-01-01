@@ -3,12 +3,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Award, Download, Eye, Feather, Medal, School, Trophy } from "lucide-react";
+import { Award, Download, Feather, Medal, Plus, School, TriangleAlert, Trophy } from "lucide-react";
 import AlertBanner from "@/components/ui/AlertBanner";
 import EmptyState from "@/components/shared/EmptyState";
 import ReportMistake from "@/components/student/ReportMistake";
-import AddToPortfolioButton from "@/components/portfolio/AddToPortfolioButton";
-import CalendarToggle from "@/components/common/CalendarToggle";
+import MiniCertificate from "@/components/certificates/MiniCertificate";
+import OptionsMenu from "@pravyo/ui/optionsMenu";
 import useCalendarPreference from "@/lib/client/useCalendarPreference";
 import usePortfolioCertificates from "@/lib/client/usePortfolioCertificates";
 import { readJson } from "@/lib/client/readJson";
@@ -80,18 +80,16 @@ export default function StudentRecords({ kind, lifelong = false, independent = f
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {years.length > 1 ? (
-          <select aria-label="School year" className="input w-auto" value={year} onChange={(event) => setYear(event.target.value)}>
-            <option value="ALL">All years</option>
-            {years.map((row) => <option key={row.yearStart} value={String(row.yearStart)}>{yearText(row.yearStart, row.year, calendar)}</option>)}
-          </select>
-        ) : <span />}
-        <CalendarToggle />
-      </div>
+      {/* The calendar itself is chosen in Settings. */}
+      {years.length > 1 && (
+        <select aria-label="School year" className="input w-auto" value={year} onChange={(event) => setYear(event.target.value)}>
+          <option value="ALL">All years</option>
+          {years.map((row) => <option key={row.yearStart} value={String(row.yearStart)}>{yearText(row.yearStart, row.year, calendar)}</option>)}
+        </select>
+      )}
       {kind === "schools" && <Schools rows={rows} calendar={calendar} />}
       {kind === "achievements" && <Achievements rows={rows} calendar={calendar} />}
-      {kind === "certificates" && <Certificates rows={rows} calendar={calendar} />}
+      {kind === "certificates" && <Certificates rows={rows} calendar={calendar} name={data.student?.name || ""} />}
       {kind === "writing" && <Writing rows={rows} calendar={calendar} />}
     </div>
   );
@@ -143,30 +141,42 @@ function Achievements({ rows, calendar }) {
 
 const CERTIFICATE_KIND = { TRAINING: "Training", PERFORMANCE: "Performance" };
 
-function Certificates({ rows, calendar }) {
+function Certificates({ rows, calendar, name }) {
   const portfolio = usePortfolioCertificates();
+  const [reporting, setReporting] = useState(null);
   return (
     <>
-    {portfolio.error && <AlertBanner type="error" message={portfolio.error} />}
-    <ul className="grid gap-3 sm:grid-cols-2">
-      {rows.map((row) => (
-        <li key={row.id} className="card flex flex-col p-3">
-          {/* Drawn like the paper: a framed sheet with a seal. */}
-          <div className="flex flex-1 flex-col items-center justify-center rounded-control border-4 border-double border-brand-line bg-surface-2 px-4 py-6 text-center">
-            <Award aria-hidden size={32} className="text-warning" />
-            <p className="mt-2 text-sm font-semibold text-brand-strong">{CERTIFICATE_KIND[row.kind] || formatPlacement(row.placement || "PARTICIPANT")}</p>
-            <h2 className="mt-1 text-base [overflow-wrap:anywhere]">{row.eventTitle || row.title}</h2>
-            <p className="mt-1 text-sm text-muted">{[row.schoolName, row.awardedAt && formatMonthYear(row.awardedAt, calendar)].filter(Boolean).join("\u00a0· ")}</p>
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <a href={row.certificateUrl} target="_blank" rel="noreferrer" className="btn btn-primary btn-sm inline-flex items-center justify-center gap-1.5"><Eye aria-hidden size={16} /> View</a>
-            <a href={`${row.certificateUrl}?download=pdf`} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm inline-flex items-center justify-center gap-1.5"><Download aria-hidden size={16} /> Download</a>
-          </div>
-          <AddToPortfolioButton id={row.id} portfolio={portfolio} className="mt-2 w-full" />
-          <ReportMistake kind="CERTIFICATE" id={row.id} title={row.eventTitle || row.title} className="btn btn-ghost btn-sm mt-1 w-full" />
-        </li>
-      ))}
-    </ul>
+      {portfolio.error && <AlertBanner type="error" message={portfolio.error} />}
+      <ul className="grid gap-3 md:grid-cols-2">
+        {rows.map((row) => {
+          const title = row.eventTitle || row.title;
+          const result = CERTIFICATE_KIND[row.kind] || formatPlacement(row.placement || "PARTICIPANT");
+          const won = PODIUM.includes(String(row.placement || "").toUpperCase());
+          const canAdd = portfolio.certificates?.some((item) => item.id === row.id && !item.added);
+          return (
+            <li key={row.id} className="card flex gap-4 p-3 sm:p-4">
+              <a href={row.certificateUrl} target="_blank" rel="noreferrer" tabIndex={-1} aria-hidden className="w-28 shrink-0 self-start sm:w-32"><MiniCertificate name={name} result={result} title={title} /></a>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <div className="flex items-start justify-between gap-1">
+                  <p className={`flex min-h-10 items-center gap-1.5 text-sm font-semibold ${won ? "text-warning" : "text-brand-strong"}`}>{won ? <Trophy aria-hidden size={16} /> : <Award aria-hidden size={16} />} {result}</p>
+                  <OptionsMenu label={`Options for ${title}`} title={title} options={[
+                    canAdd && { label: "Add to portfolio", icon: Plus, disabled: portfolio.busy, onSelect: () => portfolio.add([row.id]) },
+                    { label: "Report a mistake", icon: TriangleAlert, onSelect: () => setReporting({ id: row.id, title }) },
+                  ]} />
+                </div>
+                <h2 className="text-lg [overflow-wrap:anywhere] first-letter:uppercase">{title}</h2>
+                {row.schoolName && <p className="mt-1 text-sm text-body">{row.schoolName}</p>}
+                {row.awardedAt && <p className="text-sm text-muted">{formatMonthYear(row.awardedAt, calendar)}</p>}
+                <div className="mt-auto flex gap-2 pt-3">
+                  <a href={row.certificateUrl} target="_blank" rel="noreferrer" className="btn btn-primary btn-sm flex-1 sm:flex-none">View</a>
+                  <a href={`${row.certificateUrl}?download=pdf`} target="_blank" rel="noreferrer" aria-label={`Download ${title}`} title="Download" className="btn btn-secondary btn-sm"><Download aria-hidden size={17} /></a>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {reporting && <ReportMistake key={reporting.id} kind="CERTIFICATE" id={reporting.id} title={reporting.title} onClose={() => setReporting(null)} />}
     </>
   );
 }

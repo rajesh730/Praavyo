@@ -23,7 +23,7 @@ export function WriteSomething({ me }) {
 const MINE = [
   ["My Writing", "/student/writing", Feather],
   ["Certificates", `${PROFILE_PATH}/certificates`, Award],
-  ["My CV", "/portfolio/export", FileUser],
+  ["My CV", "/student/journey/cv", FileUser],
 ];
 
 /** Left of the Wall on a laptop: the student's own card. */

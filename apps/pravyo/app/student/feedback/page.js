@@ -44,7 +44,7 @@ export default function StudentFeedbackPage() {
         <PageHeader
           icon={FaCommentDots}
           title="Write to my school"
-          description="Your school reads every message."
+          description="Ask a question, tell a problem or share an idea. Your school reads it and can answer here."
         />
         <div className="mt-5">
           <FeedbackForm audience="student" />

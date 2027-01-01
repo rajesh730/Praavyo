@@ -10,6 +10,7 @@ import CareerDirectionForm from "@/components/student/CareerDirectionForm";
 import CareerPreview from "@/components/student/CareerPreview";
 import { ReportedMistakes } from "@/components/student/ReportMistake";
 import StudentRecommendations from "@/components/student/StudentRecommendations";
+import MyCv from "@/components/student/MyCv";
 import MyPortfolio from "@/components/portfolio/MyPortfolio";
 import StudentPhotoEditor from "@/components/student/StudentPhotoEditor";
 import StudentPublicProfileCard from "@/components/student/StudentPublicProfileCard";
@@ -21,8 +22,8 @@ import { PROFILE_PATH, PROFILE_SECTIONS } from "@/lib/students/studentScreens";
 export const metadata = { title: "My Profile" };
 
 /** The parts that are about the career page itself. */
-const CAREER_PARTS = { direction: CareerDirectionForm, best: BestWorkPicker, recommendations: StudentRecommendations, preview: CareerPreview, mistakes: ReportedMistakes };
-const WIDTHS = { mistakes: "max-w-2xl", manage: "max-w-2xl", direction: "max-w-2xl", recommendations: "max-w-3xl", preview: "max-w-6xl" };
+const CAREER_PARTS = { cv: MyCv, direction: CareerDirectionForm, best: BestWorkPicker, recommendations: StudentRecommendations, preview: CareerPreview, mistakes: ReportedMistakes };
+const WIDTHS = { cv: "max-w-6xl", mistakes: "max-w-2xl", manage: "max-w-2xl", direction: "max-w-2xl", recommendations: "max-w-3xl", preview: "max-w-6xl" };
 
 /** One part of My Profile on its own page. */
 export default async function StudentProfileSectionPage({ params, searchParams }) {
@@ -36,12 +37,15 @@ export default async function StudentProfileSectionPage({ params, searchParams }
 
   const CareerPart = Object.hasOwn(CAREER_PARTS, section) ? CAREER_PARTS[section] : null;
   // "Add a role" on the profile opens the form for a role.
-  const add = section === "portfolio" ? String((await searchParams)?.add || "") : "";
+  const query = section === "portfolio" ? await searchParams : null;
+  const add = String(query?.add || "");
+  // Something added for the CV leads back to it.
+  const back = query?.from === "cv" ? "cv" : "";
 
   return (
     <DashboardLayout>
       <div className={`mx-auto ${WIDTHS[section] || "max-w-5xl"}`}>
-        <Link href={PROFILE_PATH} className="mb-2 hidden items-center gap-1.5 text-sm font-semibold text-brand-strong lg:inline-flex"><ArrowLeft aria-hidden size={16} /> My Profile</Link>
+        <Link href={back ? `${PROFILE_PATH}/${back}` : PROFILE_PATH} className={`mb-2 items-center gap-1.5 text-sm font-semibold text-brand-strong ${back ? "inline-flex min-h-10" : "hidden lg:inline-flex"}`}><ArrowLeft aria-hidden size={16} /> {back ? PROFILE_SECTIONS[back] : "My Profile"}</Link>
         <PageHeader title={PROFILE_SECTIONS[section]} />
         {CareerPart ? <CareerPart /> : section === "manage" ? (
           <div className="space-y-4"><StudentPhotoEditor /><StudentPublicProfileCard /></div>

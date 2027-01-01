@@ -70,3 +70,9 @@ Each phase is tested, put live and checked before the next one.
 
 - Only signed-in people. The number of likes is for the writer only and gives no points.
 - Comments: ready-made sentences first. Own words only from Grade 6, after the writer's yes. A report hides a comment at once.
+
+### My CV and certificates (T-036)
+
+- My CV is made from the profile. The student changes the words, adds languages, interests and contact details, and chooses what to show. Examples are never in the PDF.
+- Phone and email are only on the CV, never on the profile.
+- A certificate card shows a small copy of the certificate, View and Download.
