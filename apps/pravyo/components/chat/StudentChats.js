@@ -7,10 +7,10 @@ import { useSession } from "next-auth/react";
 import { MessageCircle, Search, Users } from "lucide-react";
 import PersonPhoto from "@/components/profile/PersonPhoto";
 import EmptyState from "@/components/shared/EmptyState";
-import ListSearch from "@/components/shared/ListSearch";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
 import { showMessage } from "@pravyo/ui/dialogs";
+import OptionsMenu from "@pravyo/ui/optionsMenu";
 import { MESSAGES_PATH, chatChannel, houseOf } from "@/lib/chat/chatRules";
 import { sendJson } from "@/lib/client/sendJson";
 import useAnswer from "@/lib/client/useAnswer";
@@ -52,28 +52,32 @@ export function ChatList({ chats, open, onOpen }) {
   );
 }
 
-/** Under the chats: a new group, and every classmate without a chat yet. A tap on a name opens one. */
-export function Classmates({ people, canGroup, busy, onPerson, onGroup }) {
-  const [search, setSearch] = useState("");
-  const row = "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left text-ink hover:bg-surface-2";
+/** On top of the list: search, and the three dots with "Make a group" (owner, 2027-01-01). */
+export function ListTop({ search, onSearch, canGroup, onGroup }) {
   return (
-    <div className="border-t border-line">
-      {canGroup && (
-        <button type="button" onClick={onGroup} className={`${row} font-semibold`}>
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-strong"><Users aria-hidden size={20} /></span> Make a group
-        </button>
-      )}
-      {people.length > 8 && <div className="px-4 py-2"><ListSearch label="Search a friend" search={search} onSearch={setSearch} onClear={() => setSearch("")} /></div>}
-      <ul aria-label="Classmates" className="m-0 list-none divide-y divide-line border-t border-line p-0">
-        {matching(people, search).map((person) => (
-          <li key={person.id}>
-            <button type="button" disabled={busy} onClick={() => onPerson(person.id)} className={row}>
-              <PersonPhoto name={person.name} size={44} /><span className="min-w-0 flex-1 truncate">{person.name}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+    <div className="flex items-center gap-1 border-b border-line py-2 pl-3 pr-1">
+      <label className="relative min-w-0 flex-1">
+        <span className="sr-only">Search a friend</span>
+        <Search aria-hidden size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+        <input type="search" placeholder="Search a friend" value={search} onChange={(event) => onSearch(event.target.value)} className="input w-full !pl-10" />
+      </label>
+      {canGroup && <OptionsMenu label="More in Messages" title="Messages" options={[{ label: "Make a group", icon: Users, onSelect: onGroup }]} />}
     </div>
+  );
+}
+
+/** Under the chats: everyone without a chat yet. A tap on a name opens one. */
+export function Classmates({ people, busy, onPerson }) {
+  return (
+    <ul aria-label="Classmates" className="m-0 list-none divide-y divide-line border-t border-line p-0">
+      {people.map((person) => (
+        <li key={person.id}>
+          <button type="button" disabled={busy} onClick={() => onPerson(person.id)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left text-ink hover:bg-surface-2">
+            <PersonPhoto name={person.name} size={44} /><span className="min-w-0 flex-1 truncate">{person.name}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -87,6 +91,7 @@ export default function StudentChats({ open = "", onOpen }) {
   const { data: session } = useSession();
   const { answer, error, again } = useAnswer("/api/student/messages");
   const [version, setVersion] = useState(0);
+  const [search, setSearch] = useState("");
   const [grouping, setGrouping] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -123,11 +128,16 @@ export default function StudentChats({ open = "", onOpen }) {
   };
   const started = new Set(data.chats.map(({ person }) => person));
 
+  const chats = matching(data.chats, search);
+  const others = matching(data.classmates.filter(({ id }) => !started.has(id)), search);
+
   const list = (
     <>
+      {!data.alone && <ListTop search={search} onSearch={setSearch} canGroup={data.classmates.length > 1} onGroup={() => setGrouping(true)} />}
       <FollowAsks asks={data.asks} onDone={again} />
-      <ChatList chats={data.chats} open={open} onOpen={onOpen} />
-      <Classmates people={data.classmates.filter(({ id }) => !started.has(id))} canGroup={!data.alone && data.classmates.length > 1} busy={busy} onPerson={writeTo} onGroup={() => setGrouping(true)} />
+      <ChatList chats={chats} open={open} onOpen={onOpen} />
+      <Classmates people={others} busy={busy} onPerson={writeTo} />
+      {search && !chats.length && !others.length && <p className="p-4 text-center text-muted">Nobody found</p>}
       {data.alone && (
         <>
           <StudentsToFollow className="border-t border-line" />

@@ -826,3 +826,12 @@ Status: verified locally. Owner: students need to search and follow.
 - Before anything is typed, the search screen shows students to follow.
 
 Checks: see verification.md.
+
+## T-047 - Three dots in Messages - 2027-01-01
+
+Status: verified locally. Owner: three dots in Messages, with making a group behind them, and make it clear.
+
+- On top of the list: a search box for chats and classmates, and three dots with "Make a group".
+- No demo page this time: the owner does not need one for each change.
+
+Checks: see verification.md.

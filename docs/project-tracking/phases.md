@@ -63,3 +63,4 @@ Prioritize confirmed access/data failures and blocked user journeys before polis
 - T-044: students to follow are shown as a list.
 - T-045: a piece of writing can be sent in Messages.
 - T-046: Follow in the search results.
+- T-047: three dots on top of Messages make a group.

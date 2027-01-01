@@ -89,4 +89,5 @@ T-025 (F-21, student Khoj): compact divided word list implemented locally for pu
 - T-044: students without a school see students to follow as a list with a Follow button (owner: like LinkedIn).
 - T-045: Share on student writing has "Send in Messages" (owner): class chat, groups and friends.
 - T-046: a student without a school can search a student and follow from the results (owner).
+- T-047: Messages has a search box and three dots with "Make a group" on top (owner); the row in the list is gone.
 - T-034: the "registration is open" notice of the free training is ready in lib/freeTraining/announceTraining.js (not sent), and the page description follows the day.

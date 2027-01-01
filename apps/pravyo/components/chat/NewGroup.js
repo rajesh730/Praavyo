@@ -51,7 +51,7 @@ export default function NewGroup({ classmates, start, onClose }) {
   };
   return (
     <Modal
-      title="New group" size="sm" keepOpen={busy || Boolean(name)} onClose={onClose}
+      title="Make a group" size="sm" keepOpen={busy || Boolean(name)} onClose={onClose}
       footer={<button type="button" disabled={busy || !name.trim() || picked.length < 2} onClick={make} className="btn btn-primary w-full">{busy ? "Making…" : "Make group"}</button>}
     >
       {error && <p role="alert" className="mb-2 text-sm font-medium text-danger">{error}</p>}

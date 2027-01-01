@@ -3,7 +3,7 @@ import { getRoleNavigationLinks } from "@/components/navigation/appNavigation";
 import { RoomView } from "@/components/chat/ChatRoom";
 import { SchoolChatsView } from "@/components/chat/SchoolChats";
 import { ReceiverRows, receivers } from "@/components/chat/SendInMessage";
-import { ChatList, Classmates } from "@/components/chat/StudentChats";
+import { ChatList, Classmates, ListTop } from "@/components/chat/StudentChats";
 import { canHearChat, chatChannel, classKey, isChatChannel, isUnread, maySee, pairKey, whoRings } from "@/lib/chat/chatRules";
 import { checkOwnWords } from "@/lib/writing/kindWords";
 import { actions, buttonOf, draw, words } from "../helpers/drawnScreen";
@@ -112,9 +112,14 @@ describe("the screens", () => {
   });
 
   it("has every classmate one tap away", () => {
-    const html = draw(<Classmates people={[{ id: "asmi", name: "Asmi Rai" }]} canGroup busy={false} onPerson={jest.fn()} onGroup={jest.fn()} />);
-    expect(actions(html)).toEqual(["Make a group", "AR Asmi Rai"]);
-    expect(actions(draw(<Classmates people={[]} canGroup={false} />))).toEqual([]);
+    const html = draw(<Classmates people={[{ id: "asmi", name: "Asmi Rai" }]} busy={false} onPerson={jest.fn()} />);
+    expect(actions(html)).toEqual(["AR Asmi Rai"]);
+  });
+
+  it("makes a group from the three dots on top, when there are classmates for one", () => {
+    const top = (canGroup) => draw(<ListTop search="" onSearch={jest.fn()} canGroup={canGroup} onGroup={jest.fn()} />);
+    expect(top(true)).toContain('aria-label="More in Messages"');
+    expect(actions(top(false))).toEqual([]);
   });
 
   it("names the writer in a group, and not between two", () => {
