@@ -72,3 +72,4 @@ Daily attendance (F-30, T-026): school and class derive from the signed-in activ
 - T-040: a forgotten day starts with the class as it is now; accepted absence notes of that day are already Leave.
 - T-041: emails of registered students are sent only to SUPER_ADMIN (`/api/admin/free-training`), never to the public training route.
 - T-042: from Grade 6, only students of the same school and the same grade today can write to each other; whoever leaves the class loses the chat. A school reads only a reported message and the 3 before it. Messages are deleted after one year. The live channel `student-chat:<school>` carries no words or names.
+- T-043: independent students write only when both follow (`StudentTie`) and both are on one level (Grades 6-8, 9-12, bachelor). Their chats carry `PRAAVYO_HOUSE` in place of a school; only SUPER_ADMIN sees reports. Connecting a school ends these chats.

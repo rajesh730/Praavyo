@@ -7,13 +7,16 @@ import { APIError } from "@/lib/infrastructure/apiResponse";
 import { publishRealtimeEvent } from "@/lib/infrastructure/realtimeBus";
 import { upsertNotifications } from "@/lib/notifications/trainingNotifications";
 import { nepalHour } from "@/lib/shared/nepalTime";
-import { buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { notifyAdminsOfReportedMessage } from "@/lib/notifications/adminNotifications";
+import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
 import { REPORT_REASONS, checkOwnWords } from "@/lib/writing/kindWords";
 import Chat from "@/models/Chat";
 import ChatMessage from "@/models/ChatMessage";
 import ChatRule from "@/models/ChatRule";
 import Student from "@/models/Student";
 import { MESSAGES_PATH, MOST_A_MINUTE, MOST_GROUPS, MOST_LETTERS, NAME_LETTERS, chatChannel, classKey, isUnread, maySee, pairKey, whoRings } from "./chatRules";
+import { PRAAVYO_HOUSE, namesOtherApp } from "./followRules";
+import { circleAlone } from "./follows";
 
 const text = (value) => String(value?._id || value || "");
 const firstName = (name) => String(name || "").trim().split(/\s+/)[0];
@@ -21,11 +24,17 @@ const isId = (value) => /^[a-f0-9]{24}$/i.test(String(value || ""));
 const GONE = () => new APIError("This chat is not here any more.", 404, "NOT_FOUND");
 const PAGE = 50;
 
-/** The signed-in student, and everyone in the same grade of the same school today. */
+/**
+ * The signed-in student, and everyone in the same grade of the same school
+ * today. Without a school: the students who follow each other, with Praavyo in
+ * the place of the school.
+ */
 async function circleOf(session) {
-  const me = await Student.findOne(buildStudentLookupForSession(session)).select("name grade school").lean();
-  if (!me?.school || !me.grade) throw new APIError("Messages are for students of a school.", 403, "FORBIDDEN");
+  const me = await Student.findOne(buildEventStudentLookupForSession(session)).select("name grade school status").lean();
+  const alone = me?.status === "INDEPENDENT";
+  if (!me?.grade || !(alone || (me.school && me.status === "ACTIVE"))) throw new APIError("Messages are for students of a school.", 403, "FORBIDDEN");
   if (!mayWriteToOthers(me.grade)) throw new APIError("Messages are for Grade 6 and above.", 403, "TOO_YOUNG");
+  if (alone) return { me: { ...me, school: PRAAVYO_HOUSE, alone }, ...await circleAlone(me) };
   const rows = await Student.find({ school: me.school, status: "ACTIVE", isDeleted: { $ne: true }, grade: { $in: getEquivalentGradeValues(me.grade) }, _id: { $ne: me._id } })
     .select("name").sort({ name: 1 }).lean();
   return { me, mates: new Map(rows.map((row) => [text(row), row.name])) };
@@ -42,9 +51,9 @@ const myChats = (me) => Chat.find({ $or: [{ key: classKey(me) }, { members: me._
 
 /** How many chats have something new: the number on the menu. */
 export async function unreadChats(session) {
-  const { me, mates } = await circleOf(session);
+  const { me, mates, asks = [] } = await circleOf(session);
   const [rule, chats] = await Promise.all([ruleFor(me), myChats(me)]);
-  return rule.off ? 0 : chats.filter((chat) => maySee(chat, me, mates) && isUnread(chat, me, mates)).length;
+  return rule.off ? 0 : asks.length + chats.filter((chat) => maySee(chat, me, mates) && isUnread(chat, me, mates)).length;
 }
 
 const nameOf = (chat, me, mates) => {
@@ -71,16 +80,19 @@ function rowOf(chat, { me, mates }) {
 /** The list of chats, the class first, and the classmates one can write to. */
 export async function chatList(session) {
   const circle = await circleOf(session);
-  const { me, mates } = circle;
+  const { me, mates, asks = [] } = circle;
+  const alone = Boolean(me.alone);
   const rule = await ruleFor(me);
-  if (rule.off) return { off: true, chats: [], classmates: [] };
+  if (rule.off) return { off: true, alone, chats: [], classmates: [], asks: [] };
   const key = classKey(me);
-  await Chat.updateOne({ key }, { $setOnInsert: { key, kind: "CLASS", school: me.school, reads: {} } }, { upsert: true });
+  if (!alone) await Chat.updateOne({ key }, { $setOnInsert: { key, kind: "CLASS", school: me.school, reads: {} } }, { upsert: true });
   const chats = (await myChats(me)).filter((chat) => maySee(chat, me, mates));
   // A pair that nobody wrote in yet is only a name; the classmates list has it.
   const rows = chats.filter((chat) => chat.kind !== "PAIR" || chat.last).map((chat) => rowOf(chat, circle));
   return {
     off: false,
+    alone,
+    asks,
     until: rule.until,
     chats: [...rows.filter(({ kind }) => kind === "CLASS"), ...rows.filter(({ kind }) => kind !== "CLASS")],
     classmates: [...mates].map(([id, name]) => ({ id, name })),
@@ -92,7 +104,7 @@ async function chatFor(session, id) {
   if (!isId(id)) throw GONE();
   const circle = await circleOf(session);
   const [chat, rule] = await Promise.all([Chat.findById(id).lean(), ruleFor(circle.me)]);
-  if (rule.off) throw new APIError("Your school has turned messages off.", 403, "OFF");
+  if (rule.off) throw new APIError("Messages are turned off.", 403, "OFF");
   if (!chat || !maySee(chat, circle.me, circle.mates)) throw GONE();
   return { ...circle, chat, rule };
 }
@@ -119,6 +131,7 @@ export async function openChat(session, id, { take = PAGE } = {}) {
   ]);
   return {
     ...rowOf(chat, context),
+    alone: Boolean(me.alone),
     stopped: stopped(context),
     until: rule.until,
     owner: text(chat.owner) === text(me),
@@ -137,7 +150,8 @@ export async function openChat(session, id, { take = PAGE } = {}) {
 }
 
 /** Open screens look again. No words, and no names, travel with it. */
-const tellScreens = (chat, started = false) => publishRealtimeEvent(chatChannel(chat.school), { chat: text(chat), started });
+// `started` makes every screen of the school look; too many for all of Praavyo, where new chats come with the next look.
+const tellScreens = (chat, started = false) => publishRealtimeEvent(chatChannel(chat.school), { chat: text(chat), started: started && text(chat.school) !== PRAAVYO_HOUSE });
 
 async function ring({ chat, me, mates }) {
   const hour = nepalHour(new Date());
@@ -170,8 +184,9 @@ const wordsOr = (input, options) => {
 async function send(context, body) {
   const { chat, me, mates } = context;
   const reason = stopped(context);
-  if (reason) throw new APIError(reason === "PAUSED" ? "Your school has stopped your messages for now." : "You cannot write here now.", 403, reason);
+  if (reason) throw new APIError(reason === "PAUSED" ? "Your messages are stopped for now." : "You cannot write here now.", 403, reason);
   const words = wordsOr(body.text, { most: MOST_LETTERS, least: 1 });
+  if (me.alone && namesOtherApp(words)) throw new APIError("Stay on Praavyo. Names of other chat apps are not allowed here.", 400, "VALIDATION_ERROR");
   const lately = await ChatMessage.countDocuments({ sender: me._id, createdAt: { $gt: new Date(Date.now() - 60000) } });
   if (lately >= MOST_A_MINUTE) throw new APIError("You are writing very fast. Wait a minute.", 429, "TOO_FAST");
   const row = await ChatMessage.create({ chat: chat._id, school: chat.school, sender: me._id, text: words });
@@ -191,9 +206,10 @@ async function report({ chat, me, mates }, { messageId, reason }) {
     { _id: messageId, chat: chat._id, status: "SHOWN", sender: { $in: seen }, keptAt: null },
     { $set: { status: "REPORTED", report: { by: me._id, reason, at: new Date() } } }, { new: true }
   ).lean();
-  if (!row) throw new APIError("This message is not here any more, or your school has checked it.", 409, "ALREADY_DONE");
+  if (!row) throw new APIError("This message is not here any more, or it was checked already.", 409, "ALREADY_DONE");
   await refreshLast(chat._id);
   await tellScreens(chat);
+  if (me.alone) return runAfterResponse(() => notifyAdminsOfReportedMessage({ id: text(row) }));
   runAfterResponse(async () => {
     try {
       await upsertNotifications([{
@@ -222,7 +238,7 @@ const groupOnly = (context, mustOwn = true) => {
 /** The chosen people, all of them classmates. */
 const chosen = (people, mates, left = []) => {
   const wanted = [...new Set((Array.isArray(people) ? people : []).map(String))];
-  if (!wanted.length || wanted.some((one) => !mates.has(one))) throw new APIError("Choose friends from your class.", 400, "VALIDATION_ERROR");
+  if (!wanted.length || wanted.some((one) => !mates.has(one))) throw new APIError("You cannot write to this student.", 400, "VALIDATION_ERROR");
   if (wanted.some((one) => left.map(text).includes(one))) throw new APIError("Someone you chose has left this group.", 409, "LEFT");
   return wanted;
 };
@@ -281,14 +297,16 @@ export async function actInChat(session, id, body) {
 export async function startChat(session, body) {
   const { me, mates } = await circleOf(session);
   const rule = await ruleFor(me);
-  if (rule.off) throw new APIError("Your school has turned messages off.", 403, "OFF");
+  if (rule.off) throw new APIError("Messages are turned off.", 403, "OFF");
   if (body?.person) {
     const [person] = chosen([body.person], mates);
     const key = pairKey(me, person);
     const chat = await Chat.findOneAndUpdate({ key }, { $setOnInsert: { key, kind: "PAIR", members: [me._id, person], reads: {} }, $set: { school: me.school } }, { upsert: true, new: true }).lean();
     return text(chat);
   }
-  if (rule.until) throw new APIError("Your school has stopped your messages for now.", 403, "PAUSED");
+  if (rule.until) throw new APIError("Your messages are stopped for now.", 403, "PAUSED");
+  // In a group, strangers would meet who never followed each other.
+  if (me.alone) throw new APIError("Groups are for students of a school.", 403, "FORBIDDEN");
   const people = chosen(body?.people, mates);
   if (people.length < 2) throw new APIError("Choose at least two friends.", 400, "VALIDATION_ERROR");
   const name = wordsOr(body.name, { most: NAME_LETTERS });

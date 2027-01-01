@@ -15,7 +15,7 @@ import { reloadWorkIndicators } from "@/lib/client/workIndicatorsStore";
 const ADDRESS = "/api/school/student-messages";
 
 /** What the school sees and decides, drawn from what the server said. */
-export function SchoolChatsView({ data, busy, decide }) {
+export function SchoolChatsView({ data, busy, decide, praavyo = false }) {
   const on = !data.off;
   const turn = async () => {
     if (on && !(await askConfirm({ title: "Turn student messages off?", message: "Students cannot open their chats until you turn it on again. Nothing is deleted.", confirmLabel: "Turn off" }))) return;
@@ -28,14 +28,14 @@ export function SchoolChatsView({ data, busy, decide }) {
     <div className="max-w-3xl space-y-4">
       <section className="card flex items-center gap-4 p-4">
         <div className="min-w-0 flex-1">
-          <h2 className="text-base">Student messages are {on ? "on" : "off"}</h2>
-          <p className="text-sm text-muted">From Grade 6, students write only to their own class. You see only a reported message and the few before it.</p>
+          <h2 className="text-base">{praavyo ? "Messages without a school" : "Student messages"} are {on ? "on" : "off"}</h2>
+          <p className="text-sm text-muted">{praavyo ? "Students without a school write to each other after both follow." : "From Grade 6, students write only to their own class."} You see only a reported message and the few before it.</p>
         </div>
         <button type="button" role="switch" aria-checked={on} aria-label="Student messages" disabled={busy} onClick={turn} className={`relative inline-flex h-9 w-16 shrink-0 items-center rounded-full border transition-colors disabled:opacity-60 ${on ? "border-success bg-success" : "border-line-strong bg-line"}`}>
           <span aria-hidden className={`inline-block h-7 w-7 rounded-full bg-white transition-transform ${on ? "translate-x-8" : "translate-x-1"}`} />
         </button>
       </section>
-      <section aria-labelledby="reported-messages">
+      {(!praavyo || data.messages.length > 0) && <section aria-labelledby="reported-messages">
         <h2 id="reported-messages" className="mb-2">Reported messages</h2>
         {data.messages.length === 0 ? <div className="card"><EmptyState icon={MessageCircle} title="Nothing is reported" /></div> : (
           <ul className="m-0 list-none space-y-3 p-0">
@@ -55,7 +55,7 @@ export function SchoolChatsView({ data, busy, decide }) {
             ))}
           </ul>
         )}
-      </section>
+      </section>}
       {data.paused.length > 0 && (
         <section aria-labelledby="stopped-students">
           <h2 id="stopped-students" className="mb-2">Stopped</h2>
@@ -73,13 +73,15 @@ export function SchoolChatsView({ data, busy, decide }) {
   );
 }
 
-export default function SchoolChats() {
-  const { answer, error, again } = useAnswer(ADDRESS);
+/** For a school its own students; `praavyo`: the students without a school. */
+export default function SchoolChats({ praavyo = false }) {
+  const address = praavyo ? "/api/admin/student-messages" : ADDRESS;
+  const { answer, error, again } = useAnswer(address);
   const [busy, setBusy] = useState(false);
   const decide = async (body) => {
     setBusy(true);
     try {
-      await sendJson("POST", ADDRESS, body);
+      await sendJson("POST", address, body);
     } catch (reason) {
       await showMessage({ title: reason.message });
     }
@@ -89,5 +91,5 @@ export default function SchoolChats() {
   };
   if (error && !answer) return <AlertBanner type="error" title="Student messages did not open" message={error} />;
   if (!answer) return <LoadingState title="Opening student messages" message="One moment." />;
-  return <SchoolChatsView data={answer.data} busy={busy} decide={decide} />;
+  return <SchoolChatsView data={answer.data} busy={busy} decide={decide} praavyo={praavyo} />;
 }

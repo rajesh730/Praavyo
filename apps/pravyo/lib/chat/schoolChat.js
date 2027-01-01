@@ -5,6 +5,7 @@ import ChatMessage from "@/models/ChatMessage";
 import ChatRule from "@/models/ChatRule";
 import Student from "@/models/Student";
 import { PAUSE_DAYS, chatChannel } from "./chatRules";
+import { PRAAVYO_HOUSE } from "./followRules";
 
 const WHERE = { CLASS: "In the class chat", GROUP: "In a group", PAIR: "Between two students" };
 const PERSON = { path: "sender", select: "name grade" };
@@ -59,11 +60,11 @@ export async function decideChat(school, { action, id } = {}) {
       // Back under the name in the list, if nothing newer stands there.
       await Chat.updateOne({ _id: row.chat, $or: [{ last: null }, { "last.at": { $lt: row.createdAt } }] }, { $set: { last: { message: row._id, sender: row.sender, text: row.text, at: row.createdAt } } });
     }
-    if (action === "STOP" && await Student.exists({ _id: row.sender, school })) await pause(school, row.sender);
+    if (action === "STOP" && await Student.exists({ _id: row.sender, ...(school === PRAAVYO_HOUSE ? { status: "INDEPENDENT" } : { school }) })) await pause(school, row.sender);
     await publishRealtimeEvent(chatChannel(school), { chat: String(row.chat), started: false });
     return;
   } else {
     throw new APIError("Choose what to do.", 400, "VALIDATION_ERROR");
   }
-  await publishRealtimeEvent(chatChannel(school), { chat: "", started: true });
+  await publishRealtimeEvent(chatChannel(school), { chat: "", started: school !== PRAAVYO_HOUSE });
 }

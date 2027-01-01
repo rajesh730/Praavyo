@@ -4,9 +4,11 @@ import { redirect } from "next/navigation";
 import { LockKeyhole } from "lucide-react";
 import CareerPage from "@/components/career/CareerPage";
 import DashboardLayout from "@/components/layout/DashboardLayout";
+import FollowButton from "@/components/chat/FollowButton";
 import OrganiserActions from "@/components/people/OrganiserActions";
 import EmptyState from "@/components/shared/EmptyState";
 import { authOptions } from "@/lib/auth/authOptions";
+import { followState } from "@/lib/chat/follows";
 import connectDB from "@/lib/infrastructure/db";
 import { CAREER_FIELDS, loadCareerPage } from "@/lib/portfolio/careerPage";
 import { ON_PRAAVYO_ROLES, ON_PRAAVYO_STUDENT } from "@/lib/public/publicStudent";
@@ -42,10 +44,12 @@ export default async function PersonPage({ params }) {
     ? await Student.findOne({ ...ON_PRAAVYO_STUDENT, _id: id }).select(CAREER_FIELDS).populate("school", "schoolName").lean()
     : null;
   const page = student && await loadCareerPage(student);
+  const follow = page && await followState(session, student);
+  const actions = session.user.role === "ORGANIZER" ? page && <OrganiserActions {...await invitation(student)} /> : follow && <FollowButton person={id} name={page.name} start={follow} />;
   return (
     <DashboardLayout>
       {page ? (
-        <CareerPage page={page} signedIn actions={session.user.role === "ORGANIZER" ? <OrganiserActions {...await invitation(student)} /> : null} />
+        <CareerPage page={page} signedIn actions={actions} />
       ) : (
         <div className="card mx-auto max-w-xl"><EmptyState icon={LockKeyhole} title="This profile is not open" description="The student decides who can see it." /></div>
       )}

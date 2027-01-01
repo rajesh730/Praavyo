@@ -15,6 +15,8 @@ const OPEN_WITHOUT_SCHOOL = [
   "/student/search",
   "/student/events",
   "/student/notices",
+  // With students who follow each other.
+  "/student/messages",
   "/student/writing",
   "/student/journey",
   "/student/account",

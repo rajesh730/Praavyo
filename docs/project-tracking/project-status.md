@@ -85,4 +85,5 @@ T-025 (F-21, student Khoj): compact divided word list implemented locally for pu
 - T-040: a forgotten attendance day of the last 7 days can be filled in; older days cannot be started, saved days can always be changed.
 - T-041: Free Training shows each registered student's email and copies those with a seat. The class time is not fixed; the owner emails them.
 - T-042: students of a school write text messages to their class, in groups they make and one to one. No photos, voice or calls (owner).
+- T-043: following and messages for students without a school (owner). Not open to everyone: both must follow, and levels are kept apart.
 - T-034: the "registration is open" notice of the free training is ready in lib/freeTraining/announceTraining.js (not sent), and the page description follows the day.

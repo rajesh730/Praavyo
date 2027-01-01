@@ -1,4 +1,5 @@
 import { normalizeGradeValue } from "@/lib/academics/schoolGrades";
+import { PRAAVYO_HOUSE } from "./followRules";
 
 /** The rules of messages between classmates. No database: screens and the server share them. */
 export const MESSAGES_PATH = "/student/messages";
@@ -18,7 +19,9 @@ export const pairKey = (one, other) => `pair:${[id(one), id(other)].sort().join(
 const CHANNEL = "student-chat:";
 export const chatChannel = (school) => `${CHANNEL}${id(school)}`;
 export const isChatChannel = (channel) => String(channel || "").startsWith(CHANNEL);
-export const canHearChat = (channel, user) => user?.role === "STUDENT" && Boolean(user.schoolId) && channel === chatChannel(user.schoolId);
+/** The school of a signed-in student, or Praavyo for one without a school. */
+export const houseOf = (user) => user?.schoolId || (user?.independent ? PRAAVYO_HOUSE : "");
+export const canHearChat = (channel, user) => user?.role === "STUDENT" && Boolean(houseOf(user)) && channel === chatChannel(houseOf(user));
 
 /**
  * Whether `me` may see this chat. `mates`: the people of my class today, by id.

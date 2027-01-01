@@ -23,6 +23,7 @@ import UserNotification from "@/models/UserNotification";
 import TalentOrganizerApplication from "@pravyo/db/models/TalentOrganizerApplication";
 import { countPendingReviews } from "@/lib/talent/organizerReviews";
 import { waitingPhotosQuery } from "@/lib/students/studentPhotos";
+import { PRAAVYO_HOUSE } from "@/lib/chat/followRules";
 import { unreadChats } from "@/lib/chat/chat";
 import { reportedMessages } from "@/lib/chat/schoolChat";
 import { STUDENTS_SEEN } from "@/lib/notifications/adminNotifications";
@@ -81,6 +82,7 @@ async function getSuperAdminIndicators(session) {
     organizerApplications,
     newStudents,
     writingToRead,
+    reportedChats,
   ] = await Promise.all([
     User.countDocuments({ role: "SCHOOL_ADMIN", status: "PENDING" }),
     // Organisation events are decided in Approvals with their other offers.
@@ -99,13 +101,14 @@ async function getSuperAdminIndicators(session) {
     TalentOrganizerApplication.countDocuments({ status: "PENDING" }),
     Student.countDocuments({ status: "INDEPENDENT", createdAt: { $gt: since } }),
     writingToReadByStudent(),
+    reportedMessages(PRAAVYO_HOUSE),
   ]);
 
   addIndicator(indicators, "admin.organizerApplications", organizerApplications);
   addIndicator(indicators, "admin.approvals", pendingSchools + pendingOffers);
   addIndicator(indicators, "admin.events", pendingEvents + unfinishedEvents);
   addIndicator(indicators, "admin.feedback", newFeedback);
-  addIndicator(indicators, STUDENTS_SEEN, newStudents + totalOf(writingToRead), { tone: "new" });
+  addIndicator(indicators, STUDENTS_SEEN, newStudents + totalOf(writingToRead) + reportedChats, { tone: "new" });
 
   return indicators;
 }
@@ -402,7 +405,7 @@ async function getStudentIndicators(session) {
         awardedAt: { $gt: eventResultsSeenAt },
       }),
       // The other numbers still show when this one cannot be counted.
-      !student.school ? 0 : unreadChats(session).catch(() => 0),
+      unreadChats(session).catch(() => 0),
       baselineWrite,
     ]);
 

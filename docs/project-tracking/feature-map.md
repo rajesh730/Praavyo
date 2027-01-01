@@ -94,3 +94,4 @@ These are inspection prompts, not permission to modify every listed feature. Rec
 - T-040: the limit is `FILL_BACK` in `lib/attendance/absenceWords.js`, checked in `lib/attendance/dailyAttendance.js`.
 - T-041: `components/freeTraining/FreeTrainingList.js`, `listForAdmin` in `lib/freeTraining/seats.js`.
 - T-042: messages: `lib/chat/`, `components/chat/`, `models/Chat.js`, `ChatMessage.js`, `ChatRule.js`, `app/api/student/messages`, `app/api/school/student-messages`, `/student/messages`, school Inbox > Reports.
+- T-043: following: `lib/chat/followRules.js`, `lib/chat/follows.js`, `models/StudentTie.js`, `components/chat/FollowButton.js` on `/people/[id]`; Praavyo's reports on `/admin/independent-students` (`app/api/admin/student-messages`).

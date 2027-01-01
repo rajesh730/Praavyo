@@ -786,3 +786,14 @@ Status: verified locally. Owner: students of a school can message their class, m
 - Phones ring once per unread chat, never with the words, and not from 20:00 to 7:00.
 
 Checks: see verification.md.
+
+## T-043 - Following and messages without a school - 2027-01-01
+
+Status: verified locally. Owner: independent students can follow each other and then text, like LinkedIn.
+
+- "Anyone can text anyone" was narrowed to "both follow": nobody checks the age or identity of someone who joins alone.
+- Grades 6-8, Grades 9-12 and bachelor are kept apart. No groups, phone numbers, links or names of other chat apps.
+- A No is never told, and the same person cannot ask again. At most 20 new follows a day.
+- Praavyo sees reports, can stop a student for 7 days, and can turn it all off.
+
+Checks: see verification.md.

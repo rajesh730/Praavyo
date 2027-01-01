@@ -59,5 +59,9 @@ export const notifyAdminsOfTopic = ({ id, title, name }) =>
 export const notifyAdminsOfReportedComment = ({ id, title }) =>
   ringAdmins({ notificationId: `comment-report-${id}`, title: "A comment was reported", body: `Under “${title}”`, href: "/admin/independent-students" });
 
+/** Between students without a school: hidden until Praavyo looks. */
+export const notifyAdminsOfReportedMessage = ({ id }) =>
+  ringAdmins({ notificationId: `chat-report-${id}`, title: "A student reported a message", body: "It is hidden until you look at it", href: "/admin/independent-students" });
+
 export const notifyAdminsOfKhojReport = ({ id, word }) =>
   ringAdmins({ notificationId: `khoj-report-${id}`, title: "A student reported a word", body: word, href: "/admin/khoj?view=reported" });

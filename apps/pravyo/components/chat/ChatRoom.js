@@ -20,11 +20,11 @@ import { PickPeople } from "./NewGroup";
 
 const STEP = 50;
 
-function Bubble({ message, named, onReport, onTakeBack }) {
+function Bubble({ message, named, alone, onReport, onTakeBack }) {
   const { mine } = message;
   const options = mine
     ? [{ label: "Delete", icon: Trash2, onSelect: () => onTakeBack(message), danger: true }]
-    : [!message.checked && { label: "Report to my school", icon: Flag, onSelect: () => onReport(message), danger: true }];
+    : [!message.checked && { label: alone ? "Report to Praavyo" : "Report to my school", icon: Flag, onSelect: () => onReport(message), danger: true }];
   return (
     <li className={`flex items-center gap-1 ${mine ? "flex-row-reverse" : ""}`}>
       <div className={`max-w-[78%] rounded-card px-3.5 py-2 ${mine ? "rounded-br-control bg-brand text-white" : "rounded-bl-control border border-line bg-surface text-ink"}`}>
@@ -86,7 +86,7 @@ function Stopped({ chat, act }) {
   const first = chat.name.split(" ")[0];
   return (
     <div className="border-t border-line bg-surface p-4 text-center text-sm text-ink">
-      {chat.stopped === "PAUSED" && <p>Your school has stopped your messages until <AppDate value={chat.until} />.</p>}
+      {chat.stopped === "PAUSED" && <p>{chat.alone ? "Praavyo" : "Your school"} has stopped your messages until <AppDate value={chat.until} />.</p>}
       {chat.stopped === "I_BLOCKED" && <><p>You blocked {first}.</p><button type="button" onClick={() => act({ action: "UNBLOCK" })} className="btn btn-secondary btn-sm mt-2">Unblock</button></>}
       {chat.stopped === "BLOCKED" && <p>You cannot write to {first} now.</p>}
       {chat.stopped === "ALONE" && <p>Nobody else is here yet.</p>}
@@ -129,11 +129,12 @@ export function RoomView({ chat, loading, act, onMore, onLeft, onBack, scroller,
       </header>
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-surface-2 px-3 py-4">
         {chat.more && <div className="mb-3 text-center"><button type="button" disabled={loading} onClick={onMore} className="btn btn-secondary btn-sm">Show earlier</button></div>}
-        {chat.messages.length === 0 && <p className="py-8 text-center text-sm text-muted">Say hello. Use kind words.<br />If someone is unkind, report the message and your school will look at it.</p>}
+        {chat.alone && <p className="mx-auto mb-3 max-w-md rounded-control bg-accent-soft px-3 py-2 text-center text-sm text-ink">Praavyo does not know who someone really is. Never give your address, photos or money, and do not meet alone. If something feels wrong, report it and tell an adult.</p>}
+        {!chat.alone && chat.messages.length === 0 && <p className="py-8 text-center text-sm text-muted">Say hello. Use kind words.<br />If someone is unkind, report the message and your school will look at it.</p>}
         <ul className="m-0 list-none space-y-2 p-0">
           {withDayBreaks(chat.messages).map((item) => item.type === "day"
             ? <li key={item.key} className="py-1 text-center text-xs text-muted">{item.label}</li>
-            : <Bubble key={item.key} message={item.message} named={chat.kind !== "PAIR"} onReport={setReported} onTakeBack={takeBack} />)}
+            : <Bubble key={item.key} message={item.message} named={chat.kind !== "PAIR"} alone={chat.alone} onReport={setReported} onTakeBack={takeBack} />)}
         </ul>
       </div>
       {chat.stopped ? <Stopped chat={chat} act={act} /> : children}

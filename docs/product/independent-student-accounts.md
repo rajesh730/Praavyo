@@ -245,3 +245,10 @@ Set targets after the first 100. There is no reliable evidence for them yet.
 
 Grade 11 and above, team events, trainings, Google sign-in,
 phone sign-in, payments, and a separate app or student database.
+
+## Following and messages (T-043, 2027-01-01)
+
+- From Grade 6, two independent students can write to each other once both follow. Text only, one to one, no groups.
+- Three levels never mix: Grades 6-8, Grades 9-12, bachelor.
+- Both profiles must be open on Praavyo. Connecting to a school ends these chats.
+- Reports come to Praavyo on `/admin/independent-students`, where messages can also be stopped or turned off.

@@ -4,14 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { MessageCircle, Users } from "lucide-react";
+import { MessageCircle, Search, Users } from "lucide-react";
 import PersonPhoto from "@/components/profile/PersonPhoto";
 import EmptyState from "@/components/shared/EmptyState";
 import ListSearch from "@/components/shared/ListSearch";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
 import { showMessage } from "@pravyo/ui/dialogs";
-import { MESSAGES_PATH, chatChannel } from "@/lib/chat/chatRules";
+import { MESSAGES_PATH, chatChannel, houseOf } from "@/lib/chat/chatRules";
 import { sendJson } from "@/lib/client/sendJson";
 import useAnswer from "@/lib/client/useAnswer";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
@@ -19,6 +19,7 @@ import { setWorkIndicator } from "@/lib/client/workIndicatorsStore";
 import { formatRelativeShort } from "@/lib/parents/parentFormat";
 import ChatFace from "./ChatFace";
 import ChatRoom from "./ChatRoom";
+import { FollowAsks } from "./FollowButton";
 import NewGroup, { matching } from "./NewGroup";
 
 // Where the live signal does not reach, an open screen still looks again.
@@ -90,7 +91,7 @@ export default function StudentChats({ open = "", onOpen }) {
   const [busy, setBusy] = useState(false);
 
   const look = useCallback(() => { again(); setVersion((now) => now + 1); }, [again]);
-  useRealtimeChannel(session?.user?.schoolId ? chatChannel(session.user.schoolId) : "", (message) => {
+  useRealtimeChannel(houseOf(session?.user) ? chatChannel(houseOf(session.user)) : "", (message) => {
     const { chat, started } = message?.payload || message || {};
     if (started || answer?.data.chats.some(({ id }) => id === chat)) look();
   });
@@ -100,14 +101,14 @@ export default function StudentChats({ open = "", onOpen }) {
   }, [look]);
 
   // Read here means read on the menu too, without asking the server again.
-  const chats = answer?.data.chats;
-  useEffect(() => { if (chats) setWorkIndicator("student.messages", chats.filter(({ unread }) => unread).length); }, [chats]);
+  const seen = answer?.data;
+  useEffect(() => { if (seen) setWorkIndicator("student.messages", seen.asks.length + seen.chats.filter(({ unread }) => unread).length); }, [seen]);
 
   const go = onOpen || ((id) => (id ? router.push(`${MESSAGES_PATH}?chat=${id}`) : router.replace(MESSAGES_PATH)));
   const data = answer?.data;
   if (error && !data) return <AlertBanner type="error" title="Messages did not open" message={error} />;
   if (!data) return <LoadingState title="Opening messages" message="One moment." />;
-  if (data.off) return <div className="card mx-auto max-w-2xl"><EmptyState icon={MessageCircle} title="Your school has turned messages off" /></div>;
+  if (data.off) return <div className="card mx-auto max-w-2xl"><EmptyState icon={MessageCircle} title={data.alone ? "Messages are closed for now" : "Your school has turned messages off"} /></div>;
 
   const start = async (body) => {
     const { data: made } = await sendJson("POST", "/api/student/messages", body);
@@ -124,8 +125,14 @@ export default function StudentChats({ open = "", onOpen }) {
 
   const list = (
     <>
+      <FollowAsks asks={data.asks} onDone={again} />
       <ChatList chats={data.chats} open={open} onOpen={onOpen} />
-      <Classmates people={data.classmates.filter(({ id }) => !started.has(id))} canGroup={data.classmates.length > 1} busy={busy} onPerson={writeTo} onGroup={() => setGrouping(true)} />
+      {data.alone && (
+        <Link href="/student/search" className="flex min-h-14 items-center gap-3 border-t border-line px-4 py-2 font-semibold text-ink hover:bg-surface-2">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-strong"><Search aria-hidden size={20} /></span> Find students to follow
+        </Link>
+      )}
+      <Classmates people={data.classmates.filter(({ id }) => !started.has(id))} canGroup={!data.alone && data.classmates.length > 1} busy={busy} onPerson={writeTo} onGroup={() => setGrouping(true)} />
     </>
   );
   const room = open && <ChatRoom key={open} id={open} version={version} onChanged={again} onLeft={() => { again(); go(""); }} onBack={onOpen && (() => go(""))} />;

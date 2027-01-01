@@ -80,6 +80,13 @@ export default function PrivacyPolicyPage() {
             deleted after one year.
           </li>
           <li>
+            Students without a school can write to each other only after both
+            follow each other, from Grade 6 and on the same level: Grades 6 to
+            8, Grades 9 to 12, or bachelor. Praavyo reads only a message that a
+            student reports, with the few before it. We do not check the age or
+            identity of someone who joins without a school.
+          </li>
+          <li>
             A student with public writing may be named on the home page with
             their grade, school and the title. Their photo appears there only
             if their profile is public.

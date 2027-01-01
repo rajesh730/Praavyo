@@ -209,6 +209,7 @@ export const LIFELONG_STUDENT_NAV_LINKS = [
 export const INDEPENDENT_STUDENT_NAV_LINKS = STUDENT_NAV_LINKS
   .map((link) => (link.name === "My School" ? { name: "Notices", href: "/student/notices", icon: FaBell } : link))
   .filter((link) => isOpenWithoutSchool(link.href));
+const YOUNG_INDEPENDENT_NAV_LINKS = INDEPENDENT_STUDENT_NAV_LINKS.filter((link) => link.href !== "/student/messages");
 
 /**
  * How each role's links are laid out.
@@ -330,7 +331,7 @@ export const HREF_INDICATOR_KEYS = {
 };
 
 export function getRoleNavigationLinks(role, { lifelong = false, independent = false, messages = true } = {}) {
-  if (role === "STUDENT" && independent) return INDEPENDENT_STUDENT_NAV_LINKS;
+  if (role === "STUDENT" && independent) return messages ? INDEPENDENT_STUDENT_NAV_LINKS : YOUNG_INDEPENDENT_NAV_LINKS;
   if (role === "STUDENT" && lifelong) return LIFELONG_STUDENT_NAV_LINKS;
   if (role === "TEACHER" && lifelong) return LIFELONG_TEACHER_NAV_LINKS;
   if (role === "SUPER_ADMIN") return ADMIN_NAV_LINKS;

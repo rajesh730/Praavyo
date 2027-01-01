@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth/authOptions";
 import DashboardLayout from "@/components/layout/DashboardLayout";
+import SchoolChats from "@/components/chat/SchoolChats";
 import ReportedComments from "@/components/social/ReportedComments";
 import IndependentStudentsPanel, { SchoolsToApproachPanel } from "@/components/admin/IndependentStudentsPanel";
 
@@ -17,7 +18,7 @@ export default async function AdminIndependentStudentsPage({ searchParams }) {
   const only = typeof school === "string" ? school : "";
   return (
     <DashboardLayout>
-      {tab === "schools" ? <SchoolsToApproachPanel /> : <div className="space-y-4"><ReportedComments /><IndependentStudentsPanel key={only} school={only} /></div>}
+      {tab === "schools" ? <SchoolsToApproachPanel /> : <div className="space-y-4"><ReportedComments /><SchoolChats praavyo /><IndependentStudentsPanel key={only} school={only} /></div>}
     </DashboardLayout>
   );
 }
