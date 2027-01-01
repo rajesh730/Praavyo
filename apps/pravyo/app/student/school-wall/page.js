@@ -6,7 +6,7 @@ import StudentDesk from "@/components/desk/StudentDesk";
 import KhojWallCard from "@/components/khoj/KhojWallCard";
 import FirstProfileCard from "@/components/student/FirstProfileCard";
 import SchoolWallFeed from "@/components/student/SchoolWallFeed";
-import { WallAround, WallMe, WriteSomething } from "@/components/student/WallSides";
+import { WallAround, WallMe, WallSearch, WriteSomething } from "@/components/student/WallSides";
 import { khojCard } from "@/lib/khoj/words";
 import { wallCard } from "@/lib/students/mySchool";
 
@@ -34,6 +34,7 @@ export default async function StudentSchoolWallPage() {
       <div className="mx-auto grid max-w-2xl items-start gap-5 lg:max-w-none lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_18rem]">
         <WallMe me={me} />
         <div className="min-w-0 space-y-3">
+          <WallSearch />
           <FirstProfileCard name={me?.name} photoUrl={me?.photoUrl} />
           <WriteSomething me={me} />
           <StudentDesk canWrite />

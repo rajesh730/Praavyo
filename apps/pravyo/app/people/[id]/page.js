@@ -14,6 +14,7 @@ import { CAREER_FIELDS, loadCareerPage } from "@/lib/portfolio/careerPage";
 import { ON_PRAAVYO_ROLES, ON_PRAAVYO_STUDENT } from "@/lib/public/publicStudent";
 import { isOnPraavyo } from "@/lib/public/signedInReader";
 import { buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity";
+import { profileIdOf } from "@/lib/students/profileId";
 import { isTalentProfileDiscoverable } from "@/lib/talent/talentDiscovery";
 import StudentTalentProfile from "@pravyo/db/models/StudentTalentProfile";
 import Student from "@/models/Student";
@@ -43,6 +44,7 @@ export default async function PersonPage({ params }) {
   const student = valid && await isOnPraavyo(session)
     ? await Student.findOne({ ...ON_PRAAVYO_STUDENT, _id: id }).select(CAREER_FIELDS).populate("school", "schoolName").lean()
     : null;
+  if (student) student.profileId = await profileIdOf(student);
   const page = student && await loadCareerPage(student);
   const follow = page && await followState(session, student);
   const actions = session.user.role === "ORGANIZER" ? page && <OrganiserActions {...await invitation(student)} /> : follow && <FollowButton person={id} name={page.name} start={follow} />;

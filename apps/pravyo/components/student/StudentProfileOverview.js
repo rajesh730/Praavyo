@@ -48,6 +48,7 @@ export default function StudentProfileOverview() {
       <CareerPage
         owner
         page={page}
+        idNote={!isOpen && page.profileId && "Friends can find you by this ID after you open your profile."}
         photoUrl={photo?.request?.status === "PENDING" ? photo.request.url : photo?.url || page.photoUrl}
         badge={(
           <span className="flex items-center gap-2">

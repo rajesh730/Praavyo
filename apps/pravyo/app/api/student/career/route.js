@@ -5,6 +5,7 @@ import "@/models/User";
 import Recommendation from "@pravyo/db/models/Recommendation";
 import { LIFELONG_STATUSES } from "@pravyo/db/studentStatus";
 import { buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity";
+import { profileIdOf } from "@/lib/students/profileId";
 import { cleanCareerInput, dreamWords, plannedSteps } from "@/lib/students/career";
 import { CAREER_FIELDS, loadCareerPage, nextSteps } from "@/lib/portfolio/careerPage";
 import { serializeStudentPublicProfile } from "@/lib/portfolio/studentPublicProfile";
@@ -20,6 +21,7 @@ async function ownStudent(session) {
 /** The student's own career page. `?as=visitor`: exactly what a visitor gets. */
 export const GET = defineRoute({ roles: ["STUDENT"], errorMessage: "Could not load your profile" }, async ({ request, session }) => {
   const student = await ownStudent(session);
+  student.profileId = await profileIdOf(student);
   const { visibility, publicPath } = serializeStudentPublicProfile(student);
   if (new URL(request.url).searchParams.get("as") === "visitor") {
     return successResponse(200, "Loaded", { page: await loadCareerPage(student), visibility, publicPath });

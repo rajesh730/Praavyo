@@ -82,3 +82,4 @@ T-026 daily attendance: six focused mocked service tests passed (access, roster,
 - T-046: the search results in `tests/lib/studentFollow.test.js`; all web tests, ESLint, structure, tracking, the isolated build and the preview.
 - T-047: the top of the list in `tests/lib/studentChat.test.js`; all web tests, ESLint, structure, tracking, the isolated build and the preview.
 - T-048: the like line in `tests/lib/writingSocial.test.js`; all web tests, ESLint, structure, tracking, the isolated build and the preview.
+- T-049: IDs and search words in `tests/lib/profileId.test.js`; all web tests, ESLint, structure, tracking, the isolated build and the preview.

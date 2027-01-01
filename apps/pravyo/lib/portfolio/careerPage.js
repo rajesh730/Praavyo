@@ -14,7 +14,7 @@ import { forReaders, hidePhones } from "@/lib/writing/hidePhones";
  * this one place, so the two can never show different things. What only the
  * owner may see is added with `owner: true` and nowhere else.
  */
-export const CAREER_FIELDS = "name grade school status enrollments publicProfile photoUrl";
+export const CAREER_FIELDS = "name grade school status enrollments publicProfile photoUrl profileId";
 
 const ROLES = ["LEADERSHIP", "VOLUNTEERING", "INTERNSHIP", "JOB", "EXPERIENCE"];
 const AWARDS = ["AWARD", "COMPETITION", "COURSE"];
@@ -188,6 +188,7 @@ export async function loadCareerPage(student, { owner = false } = {}) {
 
   return {
     id: String(student._id),
+    profileId: student.profileId || "",
     name: student.name || "Student",
     grade: lifelong ? "" : student.grade || "",
     school: lifelong ? null : school,

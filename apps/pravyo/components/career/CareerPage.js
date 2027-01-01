@@ -8,6 +8,7 @@ import ExpandableStoryText from "@/components/public/ExpandableStoryText";
 import WritingContent from "@/components/writing/WritingContent";
 import { PROFILE_PATH } from "@/lib/students/studentScreens";
 import CareerCover from "./CareerCover";
+import ProfileIdLine from "./ProfileIdLine";
 
 /**
  * A student's career page. The student and the visitor see this same page;
@@ -212,7 +213,7 @@ export function Direction({ page, tool }) {
   );
 }
 
-export default function CareerPage({ page, owner = false, signedIn = false, photoUrl, badge, actions, steps, aside }) {
+export default function CareerPage({ page, owner = false, signedIn = false, photoUrl, badge, actions, steps, aside, idNote }) {
   const edit = (href, label) => owner && <Tool href={href} label={label} icon={PencilLine} />;
   const add = (kind, label) => owner && <Tool href={`portfolio?add=${kind}`} label={label} icon={Plus} />;
   const where = [page.grade, page.school?.name].filter(Boolean).join(" at ");
@@ -232,6 +233,8 @@ export default function CareerPage({ page, owner = false, signedIn = false, phot
                 <h1>{page.name}</h1>
                 {page.headline && <p className="mt-0.5 text-lg text-ink">{page.headline}</p>}
                 {where && <p className="mt-0.5 text-muted">{page.school && !owner && !signedIn ? <>{page.grade && `${page.grade} at `}<Link href={`/schools/${page.school.id}`} className="hover:text-brand-strong hover:underline">{page.school.name}</Link></> : where}</p>}
+                {page.profileId && <ProfileIdLine id={page.profileId} />}
+                {idNote && <p className="text-sm text-muted">{idNote}</p>}
             </div>
             {actions && <div className="mt-4 flex flex-wrap gap-2">{actions}</div>}
             {(page.dreams.length > 0 || page.lookingFor) && (

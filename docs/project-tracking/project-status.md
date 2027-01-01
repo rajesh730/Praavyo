@@ -91,4 +91,5 @@ T-025 (F-21, student Khoj): compact divided word list implemented locally for pu
 - T-046: a student without a school can search a student and follow from the results (owner).
 - T-047: Messages has a search box and three dots with "Make a group" on top (owner); the row in the list is gone.
 - T-048: everyone who can read a piece sees how many likes it has (owner; before, only the writer).
+- T-049: every student has a short ID on the profile (`kiran-4821`) to share and search (owner). It is not the sign-in ID.
 - T-034: the "registration is open" notice of the free training is ready in lib/freeTraining/announceTraining.js (not sent), and the page description follows the day.

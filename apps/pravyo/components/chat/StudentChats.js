@@ -134,18 +134,16 @@ export default function StudentChats({ open = "", onOpen }) {
   const list = (
     <>
       {!data.alone && <ListTop search={search} onSearch={setSearch} canGroup={data.classmates.length > 1} onGroup={() => setGrouping(true)} />}
+      {data.alone && (
+        <Link href="/student/search" className="flex min-h-14 items-center gap-3 border-b border-line px-4 py-2 font-semibold text-ink hover:bg-surface-2">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-strong"><Search aria-hidden size={20} /></span> Search by name or ID
+        </Link>
+      )}
       <FollowAsks asks={data.asks} onDone={again} />
       <ChatList chats={chats} open={open} onOpen={onOpen} />
       <Classmates people={others} busy={busy} onPerson={writeTo} />
       {search && !chats.length && !others.length && <p className="p-4 text-center text-muted">Nobody found</p>}
-      {data.alone && (
-        <>
-          <StudentsToFollow className="border-t border-line" />
-          <Link href="/student/search" className="flex min-h-14 items-center gap-3 border-t border-line px-4 py-2 font-semibold text-ink hover:bg-surface-2">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-strong"><Search aria-hidden size={20} /></span> Search a student
-          </Link>
-        </>
-      )}
+      {data.alone && <StudentsToFollow className={chats.length ? "border-t border-line" : ""} />}
     </>
   );
   const room = open && <ChatRoom key={open} id={open} version={version} onChanged={again} onLeft={() => { again(); go(""); }} onBack={onOpen && (() => go(""))} />;

@@ -65,3 +65,4 @@ Prioritize confirmed access/data failures and blocked user journeys before polis
 - T-046: Follow in the search results.
 - T-047: three dots on top of Messages make a group.
 - T-048: the number of likes is shown to every reader.
+- T-049: an ID to share, and easier search.

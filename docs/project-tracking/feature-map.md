@@ -100,3 +100,4 @@ These are inspection prompts, not permission to modify every listed feature. Rec
 - T-046: follow from search: `followStates` in `lib/chat/follows.js`, used by `app/api/student/search` and `components/student/StudentSearch.js`.
 - T-047: top of Messages: `ListTop` in `components/chat/StudentChats.js`.
 - T-048: the like line: `likeLine` in `lib/writing/kindWords.js`, counted in `lib/writing/social.js`.
+- T-049: ID to share: `models/ProfileId.js`, `lib/students/profileId.js`, `lib/students/profileIdRules.js`, `components/career/ProfileIdLine.js`; search in `app/api/student/search`; search box on the phone's Wall (`WallSearch`).

@@ -265,6 +265,7 @@ export async function mergeIntoSchoolRecord({ student, codeId, schoolId, schoolN
           ...(!kept.photoUrl && from.photoUrl ? { photoUrl: from.photoUrl } : {}),
           ...wordsToKeep(from.publicProfile, kept.publicProfile),
           ...(!kept.cv && from.cv ? { cv: from.cv } : {}),
+          ...(!kept.profileId && from.profileId ? { profileId: from.profileId } : {}),
           ...(!kept.photoRequest && from.photoRequest ? { photoRequest: from.photoRequest } : {}),
         },
         // Anyone signed in with the old school password is signed out.

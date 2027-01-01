@@ -114,6 +114,9 @@ const StudentSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    // "kiran-4821", to be found by others. Never used to sign in, unlike
+    // platformStudentId, so it may stand on a profile (lib/students/profileId.js).
+    profileId: { type: String, trim: true, default: undefined },
     
     // Login Credentials (Auto-generated)
     username: {

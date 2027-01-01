@@ -844,3 +844,13 @@ Status: verified locally. Owner: let them see the count of likes as well.
 - How many read it stays with the writer. Likes give no points.
 
 Checks: see verification.md.
+
+## T-049 - ID to share, and easier search - 2027-01-01
+
+Status: verified locally. Owner: show each student's ID on the profile, to share and to search, and make search easier.
+
+- The Praavyo ID signs in, so it stays private. Profiles show a new short ID that only finds people.
+- Search takes an ID, words of a name in any order, a grade, or words from the line under the name.
+- On a phone the Wall has a search box on top.
+
+Checks: see verification.md.

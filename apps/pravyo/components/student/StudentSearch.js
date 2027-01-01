@@ -46,14 +46,14 @@ export default function StudentSearch({ start = "", alone = false }) {
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="sr-only">Search</h1>
       <label className="relative block">
-        <span className="sr-only">Search students and writing</span>
+        <span className="sr-only">Search by name, ID, grade or writing</span>
         <Search aria-hidden size={20} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
-        <input type="search" className="input w-full !pl-11" autoFocus maxLength={60} placeholder="Students and writing" value={words} onChange={(event) => setWords(event.target.value)} />
+        <input type="search" className="input w-full !pl-11" autoFocus maxLength={60} placeholder="Name, ID or writing" value={words} onChange={(event) => setWords(event.target.value)} />
       </label>
       {error && <AlertBanner type="error" message={error} />}
       <div className={`space-y-5 ${loading ? "opacity-60" : ""}`} aria-busy={loading} aria-live="polite">
         {!asked && alone && <StudentsToFollow className="list" />}
-        {asked && <Found title="Students" rows={students.map((row) => ({ id: row.id, href: `/people/${row.id}`, follow: row.follow, name: row.name, about: [row.grade, row.school].filter(Boolean).join("\u00a0· "), mark: <PersonPhoto name={row.name} url={row.photoUrl} size={40} /> }))} />}
+        {asked && <Found title="Students" rows={students.map((row) => ({ id: row.id, href: `/people/${row.id}`, follow: row.follow, name: row.name, about: row.me ? "This is you" : [row.grade, row.school].filter(Boolean).join("\u00a0· "), mark: <PersonPhoto name={row.name} url={row.photoUrl} size={40} /> }))} />}
         {asked && <Found title="Writing" rows={writings.map((row) => ({ id: row.id, href: `/student/school-wall/${row.id}`, name: row.title, about: row.writer, mark: <Feather aria-hidden size={20} className="shrink-0 text-body" /> }))} />}
         {asked && !loading && !error && !students.length && !writings.length && <EmptyState icon={Search} title="Nothing found" description="You find students whose profile is open, and writing you may read." />}
       </div>
