@@ -116,6 +116,7 @@ export const TEACHER_NAV_LINKS = [
   // Exams: a chooser between CAS and the Internal Exam, as on the school
   // dashboard. Each opens the teacher's exam workspace (/teacher/exams/...).
   { name: "Exams", href: "/teacher/dashboard?tab=exams", icon: FaClipboardCheck },
+  { name: "Attendance", href: "/teacher/attendance", icon: FaClipboardCheck },
   {
     name: "Students", href: "/teacher/dashboard?tab=students", icon: FaUsers,
     // Verifications: portfolio entries waiting for this teacher to confirm.
@@ -224,7 +225,7 @@ const NAV_LAYOUT = {
   TEACHER: {
     tabs: [["Home"], ["Exams"], ["Students"], ["Notices"]],
     groups: [
-      ["Teaching", ["Home", "Exams", "Students", "Notices", "Events", "Publishing Desk"]],
+      ["Teaching", ["Home", "Attendance", "Exams", "Students", "Notices", "Events", "Publishing Desk"]],
       ["School", ["Wall & Magazine", "Feedback"]],
       ["Me", ["My Profile", "Settings"]],
     ],

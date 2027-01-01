@@ -52,6 +52,7 @@ export const SCHOOLS = {
     id: String(row._id),
     name: row.schoolName || row.email,
     sub: "",
+    iemisNumber: row.iemisNumber || "",
     person: row.principalName || "",
     phone: row.schoolPhone || "",
     email: row.email || "",

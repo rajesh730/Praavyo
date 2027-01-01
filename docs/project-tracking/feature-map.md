@@ -28,6 +28,7 @@ Paths starting with `app/`, `components/`, `lib/`, `models/`, or `proxy.js` are 
 | F-06 Guardians/links/cards/rosters/import/access | School guardian APIs, `app/api/parent/link/`, `lib/parents/`, `packages/auth/parentAccess.js` | Parent/link/activation/invitation, child permissions and communications | `guardianLinking.test.js`, `parentAccess.test.js`, `parent-link.route.test.js`, `guardian-import.route.test.js`, `school-assisted-access.route.test.js` |
 | F-07 Academic years/promotion/correction/undo | `app/api/school/academic-year/`, `lib/academics/` | Enrollment history, promotion runs, grade changes, assessments and prior-school readers | `academicYear.test.js`, `promotionCorrection.test.js`, `academic-year-promote.route.test.js`, `undo-promotion.route.test.js` |
 | F-08 Transfers/transfer-out | `app/parent/transfer/`, student/school transfer APIs, `lib/students/studentTransfers.js`, `studentTransferOut.js` in that folder | StudentTransfer, enrollment history, former-school records, family state | `student-transfer.route.test.js`, `students-transfer-id.route.test.js`, `studentTransferOut.test.js`, `studentEnrollment.test.js` |
+| F-30 Daily class attendance | `app/teacher/attendance/`, `app/api/teacher/attendance/`, `lib/attendance/`, `components/teacher/DailyAttendance.js` | App-owned DailyAttendance, class-teacher membership and grade access; independent of exam summaries | `dailyAttendance.test.js` |
 
 ## School life, communication, and content
 
@@ -76,3 +77,7 @@ Paths starting with `app/`, `components/`, `lib/`, `models/`, or `proxy.js` are 
 Before changing shared CSS/layout, inspect the target and a representative other role/affected CAS/print consumer. Before identity/enrollment changes, inspect current/historical readers, guardians, portfolios, and published reports. Before notification changes, inspect audiences, persistence/delivery order, unread/seen state, and transports. Before package exports/DB initialization changes, inspect direct importers, native tools, registration, and the isolated build.
 
 These are inspection prompts, not permission to modify every listed feature. Record actual affected IDs and consumers in the [change brief](change-template.md). Add new responsibilities here and in project status; regenerate the inventory for path changes. Domain guides are linked from [architecture](architecture.md) and [data/access](data-and-access.md).
+
+- T-028 school support: `components/admin/SchoolAccounts.js`, `components/admin/SchoolSupport.js`, `app/api/admin/school-support/`, `lib/admin/schoolSupport.js`, `models/SchoolSupportCase.js`; tests `school-support.route.test.js`, `schoolSupport.test.js`, `schoolSupportView.test.js`.
+
+- T-029 safe preview: `scripts/verification/preview-isolated.mjs`, `scripts/verification/preview-people.mjs`.

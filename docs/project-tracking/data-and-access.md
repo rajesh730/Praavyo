@@ -52,3 +52,10 @@ Filenames shown without a full prefix are relative to the schema folder named in
 For a data/access change, name the affected contract and IDs in the change brief, exercise allowed and denied cases, identify historical/published readers, and record any required migration separately. Routine verification uses disposable local data. Read [IEMIS](../architecture/iemis-identity.md), [academic years](../product/academic-year-and-portfolio.md), and [parent behavior](../product/parent-app.md) for domain intent; older path examples in those notes may need the current feature/inventory map.
 
 T-024: independent bachelor year is stored in the existing Student grade string as a full bachelor-year label. School enrollment and authorization are unchanged; event eligibility for bachelor levels requires separate acceptance verification.
+
+
+Daily attendance (F-30, T-026): school and class derive from the signed-in active teacher membership and class-teacher responsibility. One school/class/day record stores the roster snapshot and the last teacher to update it. The register is separate from published exam snapshots; new registers start only on the current Nepal day.
+
+- T-027: the Super Admin schools list includes only the IEMIS number from each school configuration, alongside the existing school account projection.
+
+- T-028: only Super Admin can view or change support cases. The overview uses school-admin sign-in events, school-associated visit summaries from the past 30 days, and feedback submitted by school admins to the platform. Private school inbox feedback and family content are excluded. Failed sign-ins currently have no school association. Case edits require matching school and revision.

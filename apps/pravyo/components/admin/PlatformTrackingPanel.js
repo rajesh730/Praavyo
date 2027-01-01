@@ -100,11 +100,11 @@ export function TrackingNumbers({ kind, data, period, chosen, onPeriod, onChoose
 }
 
 /** One of the three lists of Activity & Sign-ins (`kind`: a key of TRACKING). */
-export default function PlatformTrackingPanel({ kind }) {
+export default function PlatformTrackingPanel({ kind, initialSchool = "" }) {
   const { label, search: hint, url, filters: filtersOf, row, chart, byDay: dayByDay } = TRACKING[kind];
   const { calendar } = useCalendarPreference();
   const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState({});
+  const [filters, setFilters] = useState(() => initialSchool ? { school: initialSchool } : {});
   const [page, setPage] = useState(1);
   const [period, setPeriod] = useState("day");
   const [at, setAt] = useState("");

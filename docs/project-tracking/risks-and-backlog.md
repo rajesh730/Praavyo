@@ -34,3 +34,12 @@ T-023: Verify ellipsis, Read more and opening the full writing on the student Wa
 - T-024: verify bachelor-year signup, editing, and event eligibility on preview; existing school-grade event filters may not include bachelor levels.
 
 - T-025: check Khoj compact rows, long content, menus and toolbar on phone and desktop in student and public journeys.
+
+
+T-026 daily attendance: validate authenticated teacher journeys at phone and desktop sizes and deployed behavior. A day must be started on that Nepal day; saved roster snapshots do not automatically add later enrollments. Review historical entry and roster corrections before broad rollout.
+
+- T-027: check Super Admin school IEMIS display on desktop and phone in an authenticated browser and after deployment.
+
+- T-028: failed sign-ins have no school attribution; design and verify safe attribution before displaying school-specific counts. Validate support UI on phone and desktop, audit support-note retention and access, evaluate aggregate-query cost at scale, and check deployment before rollout.
+
+- T-029: failed sign-ins still have no school; the school visit counts were not tried with many schools.

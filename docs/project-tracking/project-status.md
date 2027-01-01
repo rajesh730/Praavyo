@@ -44,6 +44,7 @@ All rows below are **source present** as indexed from the current tree and exist
 | F-27 | Published learning records and report printing | Students, linked guardians, permitted school/teacher readers | Published-only access, identity/history checks, and print output. Unpublished CAS marks hidden from families: T-004, `E-T004-RESULTS`. One alert per family and corrected cards: T-005, `E-T005-PUBLISHING`; no real device or paper seen |
 | F-28 | Platform activity/sign-ins, audit, diagnostics | Platform admin | Privileged gates, filters, Nepal dates, safe details, service diagnostics |
 | F-29 | Feedback, FAQs, contact, privacy, terms | Public, authenticated users, platform admin as applicable | Public/private submission/read permissions and correct published information |
+| F-30 | Daily class attendance | Active class teachers | Daily roster, school/class access, concurrent corrections; browser and deployment acceptance pending |
 
 ## Shared systems and operating responsibilities
 
@@ -65,3 +66,9 @@ When a feature changes, add its task/evidence reference and remaining issue to t
 T-024 (F-01, F-04): independent signup and self-edit now accept bachelor years 1–4 locally; browser, event eligibility and deployed acceptance require recheck.
 
 T-025 (F-21, student Khoj): compact divided word list implemented locally for public and student readers; phone, desktop and deployed visual acceptance need recheck.
+
+- T-027 (F-02/F-03): school list exposes the saved school IEMIS number to Super Admin; browser and deployed acceptance remain pending.
+
+- T-028 (F-02/F-28/F-29): school support overview and follow-up available locally; school-specific failed sign-in attribution, browser and deployed acceptance remain unverified.
+
+- T-029 (F-02/F-28/F-29/F-30): daily attendance, school IEMIS and school support checked in a local browser at phone and laptop size.

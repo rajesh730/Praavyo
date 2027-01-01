@@ -54,3 +54,12 @@ T-023 (2026-12-29): 25 focused writing-card/reader tests, targeted lint, structu
 - T-024: prior independent-signup acceptance predates bachelor-year support and needs browser/preview recheck. Focused automated results are recorded in the audit log.
 
 - T-025: prior Khoj visual acceptance predates the compact list and needs desktop, phone and preview recheck; focused tests are recorded in the audit log.
+
+
+T-026 daily attendance: six focused mocked service tests passed (access, roster, input validation, concurrency and correction), focused app ESLint and structure/tracking checks passed. Isolated production build passed with disposable local MongoDB. Browser and deployed acceptance are unverified.
+
+- T-027: school list IEMIS tests: 18 passed across route and admin account suites; targeted lint, structure and tracking passed. Isolated production build passed. Authenticated browser and deployment remain unverified.
+
+- T-028: focused support access, scope, concurrency, presentation and existing admin regression tests; browser and deployed verification remain pending. See audit log for exact checks and build result.
+
+- T-029: 2,541 web tests, ESLint, structure, tracking and isolated build passed; attendance and school support used in a real browser on a throwaway database (`scripts/verification/preview-isolated.mjs`).

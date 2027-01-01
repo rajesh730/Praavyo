@@ -41,14 +41,14 @@ describe("menus", () => {
 
   it("is shorter, and every earlier screen is still reachable", () => {
     expect(SCHOOL_NAV_LINKS).toHaveLength(13);
-    expect(TEACHER_NAV_LINKS).toHaveLength(10);
+    expect(TEACHER_NAV_LINKS).toHaveLength(11);
     const school = SCHOOL_NAV_LINKS.flatMap(linkHrefs);
     for (const tab of ["students", "sections", "subjects", "student-transfers", "inquiries", "teachers", "talent-discovery", "school-events", "platform-events", "notices", "magazine", "gallery", "showcase", "feedback", "settings", "history"]) {
       expect(school).toContain(`/school/dashboard?tab=${tab}`);
     }
     for (const path of ["/school/dashboard", "/school/exams", "/school/guardians", "/school/messages", "/school/certificates"]) expect(school).toContain(path);
     const teacher = TEACHER_NAV_LINKS.flatMap(linkHrefs);
-    for (const path of ["/teacher/verifications", "/teacher/magazine", "/teacher/school-wall", "/teacher/journey", "/teacher/settings"]) expect(teacher).toContain(path);
+    for (const path of ["/teacher/attendance", "/teacher/verifications", "/teacher/magazine", "/teacher/school-wall", "/teacher/journey", "/teacher/settings"]) expect(teacher).toContain(path);
   });
 
   it("puts every item in a named group, and four on the phone bar", () => {

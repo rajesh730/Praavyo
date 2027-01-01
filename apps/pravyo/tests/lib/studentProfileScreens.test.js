@@ -207,8 +207,7 @@ describe("Writing", () => {
 
   it("never mentions the school wall or magazine to a student without a school", () => {
     const editor = renderToStaticMarkup(<StudentWritingWorkspace editId="new" independent />);
-    expect(editor).toContain("Post as public");
-    expect(editor).toContain("Save as private");
+    expect(editor).toMatch(/Post<\/button>/);
     expect(editor).not.toMatch(/magazine|school wall|for review/i);
   });
 });

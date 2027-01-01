@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireApiSession } from "@/lib/auth/authz";
 import connectDB from '@/lib/infrastructure/db';
 import User from '@/models/User';
+import SchoolConfig from '@pravyo/db/models/SchoolConfig';
 
 export async function GET(req) {
     try {
@@ -19,7 +20,13 @@ export async function GET(req) {
             .sort({ createdAt: -1 })
             .lean();
 
-        return NextResponse.json({ schools }, { status: 200 });
+        const configs = await SchoolConfig.find({ school: { $in: schools.map((school) => school._id) } })
+            .select("school iemisNumber").lean();
+        const iemisBySchool = new Map(configs.map((config) => [String(config.school), config.iemisNumber || ""]));
+        return NextResponse.json({ schools: schools.map((school) => ({
+            ...school,
+            iemisNumber: iemisBySchool.get(String(school._id)) || "",
+        })) }, { status: 200 });
     } catch (error) {
         return NextResponse.json({ message: 'Error fetching schools' }, { status: 500 });
     }

@@ -25,6 +25,8 @@ const eslintConfig = defineConfig([
     ".jetro/**",
     ".agents/**",
     ".cursor/**",
+    // Three.js itself, copied in as one file. It is not our code.
+    "public/desk-films/engine3d/three.js",
   ]),
 
   // --- Dependency rule: arrows point down --------------------------------

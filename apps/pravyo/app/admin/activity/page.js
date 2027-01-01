@@ -15,12 +15,12 @@ export default async function AdminActivityPage({ searchParams }) {
   if (!session || session.user.role !== "SUPER_ADMIN") {
     redirect("/login");
   }
-  const { tab } = await searchParams;
+  const { tab, school } = await searchParams;
   const kind = Object.hasOwn(TRACKING, tab) ? tab : "activity";
 
   return (
     <DashboardLayout>
-      <PlatformTrackingPanel key={kind} kind={kind} />
+      <PlatformTrackingPanel key={`${kind}:${school || ""}`} kind={kind} initialSchool={typeof school === "string" ? school : ""} />
     </DashboardLayout>
   );
 }

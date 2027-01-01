@@ -70,6 +70,12 @@ describe("a list of accounts", () => {
     expect(list(SCHOOLS, many)).toContain('placeholder="Search schools"');
   });
 
+  it("shows each school's IEMIS number or that it is not set", () => {
+    expect(words(list(SCHOOLS, [school({ iemisNumber: "123456789" })]))).toContain("IEMIS: 123456789");
+    expect(words(list(SCHOOLS, [school()]))).toContain("IEMIS: Not set");
+    expect(words(list(ORGANIZERS, [organiser()]))).not.toContain("IEMIS:");
+  });
+
   it("names the kind of organisation under its name", () => {
     expect(words(list(ORGANIZERS, [organiser()]))).toContain("Everest Dance Studio Dance school");
   });

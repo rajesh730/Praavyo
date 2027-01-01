@@ -4,6 +4,8 @@ Last updated: 2026-12-26, task `T-019`. This is the compact whole-project handof
 
 ## Current focus
 
+- T-026: daily class attendance implemented locally for active class teachers; independent of exam summaries. Browser and deployment acceptance pending. See audit log.
+
 - T-023, student Wall previews: shortened feed posts show an ellipsis and Read more locally; browser and deployment acceptance remain unverified. See [audit entry](audit-log.md#t-023---student-wall-writing-previews---2026-12-29).
 
 - T-022, recovery email confirmation: fixed a MongoDB projection collision locally; synthetic database reproduction and focused route tests passed. Live deployment, email delivery and authenticated browser verification remain pending. See [audit entry](audit-log.md#t-022---recovery-email-confirmation---2026-12-29).
@@ -67,3 +69,9 @@ Last updated: 2026-12-26, task `T-019`. This is the compact whole-project handof
 - T-024: independent student signup and details support bachelor years 1–4 locally; signup availability remains governed by the existing switch. Browser and deployed acceptance remain unverified.
 
 - T-025: approved compact Khoj list and toolbar implemented locally for student and public feeds. Browser and deployed acceptance remain unverified.
+
+- T-027: Super Admin school list shows the saved school IEMIS number or Not set locally; browser and deployment acceptance pending.
+
+- T-028: admin school list and school support view implemented locally. Recent activity is an approximate visit signal; failed sign-ins cannot be attributed to a school from current records. Browser and deployment checks remain pending.
+
+- T-029: attendance (T-026), school IEMIS (T-027) and school support (T-028) finished and checked in a browser on a local database. The student side is now being built in phases: docs/product/student-side-plan.md.

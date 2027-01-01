@@ -38,3 +38,11 @@ Prioritize confirmed access/data failures and blocked user journeys before polis
 - T-024: bachelor signup implemented locally; verify the signup and details journeys in a browser and on preview before release.
 
 - T-025: Khoj compact list implemented locally; verify student and public layouts on desktop and phone.
+
+- T-026: daily class attendance implemented locally; next verify authenticated teacher journeys on desktop and phone, then review historical roster limitations before release.
+
+- T-027: school IEMIS displayed in Super Admin school list locally; verify the list on desktop and phone before release.
+
+- T-028: school support overview and follow-up implemented locally; validate authenticated desktop/phone journeys and investigate school-level failed sign-in attribution and query scale before release.
+
+- T-029: T-026 to T-028 finished. Next: phase 2 of docs/product/student-side-plan.md (Khoj research and the school's review).

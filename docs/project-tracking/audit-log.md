@@ -621,3 +621,29 @@ In progress. Approved clean-list reference: one compact divided surface, words a
 
 Implemented the approved divided word list and compact student toolbar in KhojFeed and WordCard; public Khoj shares the list. Preserved existing initials, privacy, count and actions. Focused Khoj tests: 21 passed; app lint, structure and inventory checks passed. Browser visual and authenticated interaction checks not performed; desktop/phone and preview acceptance remain pending. No deployment or production data changes.
 Isolated production build passed using disposable local MongoDB. Task diff reviewed; existing T-024 edits preserved.
+
+## T-026 - Daily class attendance - 2027-01-01
+
+In progress. Outcome: one daily register per class, entered and corrected by its active class teacher. Scope: teacher attendance screen, API, app-owned record, navigation, focused tests and tracking. Existing assignments, exam attendance and published snapshots remain unchanged; additional attendance permissions are deferred. Protect school/teacher/grade access and concurrent edits. Check focused tests, lint, structure, tracking, isolated build and browser where feasible. Starting worktree: clean.
+
+Implementation: teacher daily attendance screen and API, one record per school/class/day with deterministic identity and revision checks. Active class teachers can mark present or absent and correct saved entries. New registers start on the current Nepal date; saved days can be reopened. Past rosters are snapshots, independent of exam attendance. Other roles and additional permissions are deferred. Focused tests: six passed. Targeted app-workspace ESLint, structure and tracking passed. Browser and deployment acceptance not checked. Isolated production build passed with disposable local MongoDB. No production data, deployment, or assignment changes.
+
+## T-027 - School IEMIS in admin list - 2027-01-01
+
+In progress. F-02/F-03. Outcome: show each school's saved IEMIS number, or that it is not set, in Super Admin's Schools list. Expected: schools list API, school account mapping/list and focused tests. Shared consumers: school approvals and organiser account list; preserve their behavior, authorization and edit flows. Excludes changing IEMIS values or other screens. Starting worktree includes T-026 attendance and tracking changes; preserve them. Checks: focused tests, lint, structure, tracking, isolated build and browser where possible.
+
+Implemented: Super Admin school list loads each school's IEMIS number from SchoolConfig and shows it beneath the name, or Not set. Organiser rows and editing remain unchanged. Validation: 18 focused tests, targeted lint, structure, tracking and isolated production build passed. Authenticated browser and deployed acceptance remain unverified. No production data or deployment changes. Reviewed task paths and preserved the pre-existing T-026 worktree.
+
+## T-028 - School support overview - 2027-01-01
+
+In progress. F-02/F-28/F-29/S-01. Outcome: Super Admin can identify school sign-ins, recent activity and support follow-up from school list and a school detail view. Scope: admin-only read projections, school-level signals, support follow-up records and admin UI/tests/tracking. Preserve existing sign-in, feedback, privacy boundaries, school/organiser list actions and uncommitted T-026/T-027 work. Exclude messages, private student content, automatic outreach and production data changes. Checks: scoped tests for access, correct attribution and validation, lint, structure/tracking, isolated build and browser where possible.
+
+Implemented: school list shows recorded school-admin sign-in, approximate school community activity within 30 days, new school-to-platform feedback and open follow-up counts. Support dialog includes editable school-scoped cases, notes, owner, status and follow-up date, recent platform feedback and school-filtered activity/sign-in links. Last visit is not live presence. Existing failed sign-in events carry no school association, so school-specific failure counts show unavailable; global faults cannot be attributed automatically. Super Admin-only APIs validate input and protect concurrent edits with revisions. Focused suites: 40 tests passed with mocked services/routes; targeted lint, structure, tracking and isolated production build passed. Browser, real database behavior, aggregate query scale, note retention and deployed acceptance remain unverified. T-026/T-027 work preserved; no production data or deployment changes.
+
+## T-029 - Finish daily attendance, school IEMIS and school support - 2027-01-01
+
+F-02/F-28/F-29/F-30. Finished the three tasks above (T-026, T-027, T-028), which were left uncommitted. Approved with the student side plan (docs/product/student-side-plan.md, phase 1).
+
+Changed: a student who joins after the day was saved is added to today's list (older days keep their own list); attendance and school support use the shared calendar field, lists and plain words; broken "?" signs removed. Fixed two tests that were behind the app (teacher menu count, the "Post" button) and told ESLint to skip the copied Three.js file. Added scripts/verification/preview-isolated.mjs: it runs the last isolated build on an empty local database with invented people.
+
+Checked: all web tests (2,541), ESLint, structure, tracking and the isolated build passed. In a real browser on the local database: a class teacher marked and saved a day, and a Super Admin opened a school and added a follow-up, at 390 and 1366 pixels. Not done: failed sign-ins still cannot be tied to one school.
