@@ -41,11 +41,18 @@ const personFor = (row, state, me) => ({
   canWrite: Boolean(me) && sameLevel(me.grade, row.grade),
 });
 
-/** Who a student may write to: both follow, and they are on one level. */
+/**
+ * `mates`: who a student may write to: both follow, and they are on one level.
+ * `followers`: everyone else who follows them, for the search in Messages.
+ */
 export async function circleAlone(me) {
-  const ties = (await tiesOf(me)).filter((tie) => tieState(tie, me) === "CONNECTED");
-  const rows = await Student.find({ ...ALONE, _id: { $in: ties.map((tie) => otherOf(tie, me)) } }).select("name grade").sort({ name: 1 }).lean();
-  return { mates: new Map(rows.filter((row) => sameLevel(row.grade, me.grade)).map((row) => [text(row), row.name])) };
+  const states = new Map((await tiesOf(me)).map((tie) => [otherOf(tie, me), tieState(tie, me)]).filter(([, state]) => ["CONNECTED", "FOLLOWER"].includes(state)));
+  const rows = await Student.find({ ...ALONE, _id: { $in: [...states.keys()] } }).select(CARD).sort({ name: 1 }).lean();
+  const isMate = (row) => states.get(text(row)) === "CONNECTED" && sameLevel(row.grade, me.grade);
+  return {
+    mates: new Map(rows.filter(isMate).map((row) => [text(row), row.name])),
+    followers: rows.filter((row) => !isMate(row)).map((row) => personFor(row, states.get(text(row)), me)),
+  };
 }
 
 /** Everything on the Connections screen. `closed`: my own profile is not open, so I cannot follow. */

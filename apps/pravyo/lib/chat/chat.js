@@ -103,6 +103,7 @@ export async function chatList(session) {
     until: rule.until,
     chats: [...rows.filter(({ kind }) => kind === "CLASS"), ...rows.filter(({ kind }) => kind !== "CLASS")],
     classmates: [...mates].map(([id, name]) => ({ id, name })),
+    followers: circle.followers || [],
   };
 }
 

@@ -19,6 +19,7 @@ import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
 import { setWorkIndicator } from "@/lib/client/workIndicatorsStore";
 import { formatRelativeShort } from "@/lib/parents/parentFormat";
 import ChatFace from "./ChatFace";
+import { PeopleRows } from "./FollowButton";
 import ChatRoom from "./ChatRoom";
 import NewGroup, { matching } from "./NewGroup";
 
@@ -55,7 +56,7 @@ export function ChatList({ chats, open, onOpen }) {
 /** On top of the list: search, and the three dots with "Make a group" (owner, 2027-01-01). */
 export function ListTop({ search, onSearch, canGroup, onGroup }) {
   return (
-    <div className="flex items-center gap-1 border-b border-line py-2 pl-3 pr-1">
+    <div className={`flex items-center gap-1 border-b border-line py-2 pl-3 ${canGroup ? "pr-1" : "pr-3"}`}>
       <label className="relative min-w-0 flex-1">
         <span className="sr-only">Search a friend</span>
         <Search aria-hidden size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
@@ -78,6 +79,17 @@ export function Classmates({ people, busy, onPerson }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Followers the search found, who cannot be written to yet: Follow back stands right there. */
+export function FollowersFound({ people, onDone }) {
+  if (!people.length) return null;
+  return (
+    <section aria-label="Followers" className="border-t border-line">
+      <p className="px-4 pt-3 text-sm text-muted">You can write to followers near your grade after you follow back.</p>
+      <PeopleRows people={people} plain onDone={onDone} />
+    </section>
   );
 }
 
@@ -130,14 +142,17 @@ export default function StudentChats({ open = "", onOpen }) {
 
   const chats = matching(data.chats, search);
   const others = matching(data.classmates.filter(({ id }) => !started.has(id)), search);
+  // Without a search they stand in Connections only.
+  const followers = search.trim() ? matching(data.followers || [], search) : [];
 
   const list = (
     <>
-      {!data.alone && <ListTop search={search} onSearch={setSearch} canGroup={data.classmates.length > 1} onGroup={() => setGrouping(true)} />}
+      {(!data.alone || data.chats.length + data.classmates.length + data.followers.length > 0) && <ListTop search={search} onSearch={setSearch} canGroup={!data.alone && data.classmates.length > 1} onGroup={() => setGrouping(true)} />}
       <ChatList chats={chats} open={open} onOpen={onOpen} />
       <Classmates people={others} busy={busy} onPerson={writeTo} />
-      {search && !chats.length && !others.length && <p className="p-4 text-center text-muted">Nobody found</p>}
-      {data.alone && !chats.length && !others.length && <EmptyState icon={MessageCircle} title="Nobody to write to yet" description="You can write to students near your grade once you follow each other." action={<Link href={CONNECTIONS_PATH} className="btn btn-primary">Connections</Link>} />}
+      <FollowersFound people={followers} onDone={again} />
+      {search && !chats.length && !others.length && !followers.length && <p className="p-4 text-center text-muted">Nobody found</p>}
+      {data.alone && !search && !chats.length && !others.length && <EmptyState icon={MessageCircle} title="Nobody to write to yet" description="You can write to students near your grade once you follow each other." action={<Link href={CONNECTIONS_PATH} className="btn btn-primary">Connections</Link>} />}
     </>
   );
   const room = open && <ChatRoom key={open} id={open} version={version} onChanged={again} onLeft={() => { again(); go(""); }} onBack={onOpen && (() => go(""))} />;

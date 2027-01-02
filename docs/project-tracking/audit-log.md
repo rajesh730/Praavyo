@@ -902,3 +902,7 @@ Status: verified locally. Owner: leave students of a school as they are, and fix
 - The owner asked for a message option inside every profile. Each open student profile now has Message, for every student who reads it. On the public page it asks to sign in first.
 - Who may write to whom did not change (T-043, T-051). Where two students may not write, the button says why: `whyNotWrite` in `lib/chat/chatRules.js`; `startChat` still decides.
 - On a profile, Following now stays visible beside Message. Teachers, schools and organisations have no Message button.
+
+## T-062 - Search followers in Messages - 2027-01-02
+
+- Students without a school had no search in Messages. Now they have it, and it also finds followers they cannot write to yet, with Follow back beside the name (`circleAlone`, `FollowersFound`). Without a search the followers stand in Connections only. Who may write to whom did not change.

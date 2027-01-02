@@ -3,6 +3,7 @@ import FollowNumbers from "@/components/connections/FollowNumbers";
 import { ConnectionList } from "@/components/connections/Connections";
 import WritingCard from "@/components/writing/WritingCard";
 import { PeopleRows } from "@/components/chat/FollowButton";
+import { FollowersFound } from "@/components/chat/StudentChats";
 import { Found } from "@/components/student/StudentSearch";
 import { RoomView } from "@/components/chat/ChatRoom";
 import { canHearChat, chatChannel, maySee } from "@/lib/chat/chatRules";
@@ -10,6 +11,7 @@ import { PRAAVYO_HOUSE, levelOf, namesOtherApp, sameLevel, tieState, waitsForMe 
 import { followedFirst } from "@/lib/writing/writers";
 import { actions, draw, words } from "../helpers/drawnScreen";
 
+jest.mock("next-auth/react", () => ({ useSession: () => ({ data: null }) }));
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn() }) }));
 
 describe("students without a school", () => {
@@ -71,6 +73,13 @@ it("has Follow in the search results, only where it is possible", () => {
   const row = { href: "/people/a", mark: null, about: "Grade 9" };
   const found = draw(<Found title="Students" rows={[{ ...row, id: "a", name: "Asmi Rai", follow: "NONE" }, { ...row, id: "b", name: "Maya Lama", follow: "FOLLOWER" }, { ...row, id: "c", name: "Sita Sharma", follow: "" }]} />);
   expect(actions(found)).toEqual(["Asmi Rai Grade 9", "Follow", "Maya Lama Grade 9", "Follow back", "Sita Sharma Grade 9"]);
+});
+
+it("finds a follower in Messages, with Follow back until both follow", () => {
+  const found = draw(<FollowersFound people={[{ ...asmi, state: "FOLLOWER", canWrite: true }, { ...maya, grade: "Bachelor", state: "CONNECTED", canWrite: false }]} onDone={jest.fn()} />);
+  expect(actions(found).filter((one) => /Follow|Message/.test(one))).toEqual(["Follow back", "Following"]);
+  expect(words(found)).toContain("after you follow back");
+  expect(draw(<FollowersFound people={[]} />)).toBe("");
 });
 
 describe("Connections", () => {
