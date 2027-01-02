@@ -1,4 +1,4 @@
-import { Bell as FaBell, BookOpen as FaBookOpen, BookOpenText, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, Star, MessageSquareText as FaCommentDots, MessageCircle, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, ChartColumn, Globe, House as FaHome, Newspaper, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, Inbox as FaInbox, Lightbulb, UserRound, UsersRound, Search as FaSearch, TriangleAlert } from "lucide-react";
+import { Bell as FaBell, BookOpen as FaBookOpen, BookOpenText, CalendarCheck, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, Star, MessageSquareText as FaCommentDots, MessageCircle, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, ChartColumn, Globe, House as FaHome, Newspaper, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, Inbox as FaInbox, Lightbulb, UserRound, UsersRound, Search as FaSearch, TriangleAlert } from "lucide-react";
 import { isOpenWithoutSchool } from "../../lib/navigation/studentAreas.js";
 
 export const PUBLIC_NAV_LINKS = [
@@ -57,6 +57,11 @@ export const SCHOOL_NAV_LINKS = [
     name: "Students", href: "/school/dashboard?tab=students", icon: FaUsers,
     tabs: [["List", "/school/dashboard?tab=students"], ["Transfers", "/school/dashboard?tab=student-transfers"]],
     also: ["/school/dashboard?tab=register-student", "/school/register-student", "/school/student-photos"],
+  },
+  // What the class teachers save every day; the school reads it here.
+  {
+    name: "Attendance", href: "/school/attendance", icon: CalendarCheck,
+    tabs: [["Day", "/school/attendance"], ["Month report", "/school/attendance/month"]],
   },
   // Exams: a chooser between CAS (Grades 1–5, theme assessment) and the
   // Internal Exam (Grades 1–10, marks). Each opens a full-screen workspace
@@ -239,7 +244,7 @@ const NAV_LAYOUT = {
   SCHOOL_ADMIN: {
     tabs: [["Home"], ["Students"], ["Exams"], ["Notices"]],
     groups: [
-      ["Every day", ["Home", "Students", "Exams", "Notices", "Inbox"]],
+      ["Every day", ["Home", "Students", "Attendance", "Exams", "Notices", "Inbox"]],
       ["People", ["Teachers", "Parents & Guardians", "Talent"]],
       ["Activities", ["Events", "Certificates", "Publishing Desk"]],
       ["School", ["School Profile", "Settings"]],

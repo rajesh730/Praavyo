@@ -883,3 +883,9 @@ Status: verified locally. Owner: leave students of a school as they are, and fix
 - Written from the feature map, access rules, current code and the audit of 2027-01-01. Each feature is Working, Partly or Planned. Statuses come from reading the code, not from trying every feature on the live site.
 - Later the same day the owner asked for very fast pages and a website that is always available. QU-11 (answer within 1 second, main part within 2.5 seconds on a 4G phone) and QU-12 (99.9% of each month) were added; the numbers were suggested by the assistant. Public pages measured within 0.7 seconds; signed-in pages, phones and availability are not measured.
 - Not decided: number of users at one time.
+
+## T-059 - Absent alert for parents and attendance for the whole school - 2027-01-02
+
+- Parents get an alert, in their language, when the class teacher marks their child absent today. Once for each change; not when the parent already sent or agreed to an absence note; not for an earlier day filled in later. If the teacher corrects the mark to Present, the same families are told.
+- School menu, Attendance: **Day** (each class, saved or not, totals, who is absent and how many school days in a row, Remind the class teacher once a day) and **Month report** (one class, each student, printable).
+- No stored data was changed. Waiting, as the owner said: an accepted admission that becomes a student. Not built: attendance list and certificates of the free training; holidays other than Saturday.

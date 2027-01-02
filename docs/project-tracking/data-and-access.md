@@ -81,3 +81,4 @@ Daily attendance (F-30, T-026): school and class derive from the signed-in activ
 - T-049: `platformStudentId` is a sign-in name, so it is never shown to others. `profileId` only finds a profile that is open.
 - T-050: `publicProfile.openByDefault` marks a profile Praavyo opened (PRAAVYO) and the student has not decided about; any choice clears it. The schema default stays PRIVATE for old records.
 - T-051: `StudentTie` has `follows`, `answered` and `blocked` by student; only INDEPENDENT students. All changes go through `changeFollow` (lib/chat/follows.js). Blocked students do not find or open each other.
+- T-059: the school reads its own registers at `/school/attendance` and never edits them. Parents with `canViewPortfolio` get the absent alert; its `metadata.absentDay` shows who must hear of a correction.

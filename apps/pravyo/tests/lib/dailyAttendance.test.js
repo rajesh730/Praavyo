@@ -3,6 +3,8 @@ jest.mock("@/models/Student", () => ({ __esModule: true, default: { find: jest.f
 jest.mock("@/lib/teachers/classParents", () => ({ classGradesOf: jest.fn() }));
 jest.mock("@/lib/shared/nepalTime", () => ({ nepalDay: () => "2027-01-01" }));
 jest.mock("@/lib/attendance/absenceNotes", () => ({ onLeave: jest.fn(async () => new Set()) }));
+jest.mock("@/lib/attendance/absentAlerts", () => ({ tellAbsences: jest.fn(async () => {}) }));
+import { tellAbsences } from "@/lib/attendance/absentAlerts";
 import { onLeave } from "@/lib/attendance/absenceNotes";
 import DailyAttendance from "@/models/DailyAttendance";
 import Student from "@/models/Student";
@@ -47,6 +49,17 @@ test("saves a correction only at the expected revision", async () => {
   DailyAttendance.updateOne.mockResolvedValue({ modifiedCount: 1 });
   await expect(saveAttendance(session, { ...request, revision: 3, entries: [{ student: id, status: "ABSENT" }] })).resolves.toBe(4);
   expect(DailyAttendance.updateOne).toHaveBeenCalledWith(expect.objectContaining({ school: "school", revision: 3 }), expect.objectContaining({ $inc: { revision: 1 } }));
+});
+test("hands the alerts what was saved before and now, and nothing when saving fails", async () => {
+  tellAbsences.mockClear();
+  const before = [{ student: id, name: "Student", status: "PRESENT" }];
+  DailyAttendance.findOne.mockReturnValue({ lean: async () => ({ revision: 3, entries: before }) });
+  DailyAttendance.updateOne.mockResolvedValueOnce({ modifiedCount: 1 }).mockResolvedValueOnce({ modifiedCount: 0 });
+  const change = { ...request, revision: 3, entries: [{ student: id, status: "ABSENT" }] };
+  await saveAttendance(session, change);
+  expect(tellAbsences).toHaveBeenCalledWith(expect.objectContaining({ school: "school", day: request.day, before, revision: 4, entries: [expect.objectContaining({ status: "ABSENT" })] }));
+  await expect(saveAttendance(session, change)).rejects.toMatchObject({ status: 409 });
+  expect(tellAbsences).toHaveBeenCalledTimes(1);
 });
 test("adds a student who joined today after the register was saved", async () => {
   const joined = "65f0c0ffee0000000000cccc";

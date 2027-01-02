@@ -120,6 +120,7 @@ export default function DailyAttendance() {
               ))}
             </ul>
           </div>
+          {day === nepalDay() && !saved && countOf("ABSENT") > 0 && <p className="text-sm text-muted">Parents of absent students get an alert when you save.</p>}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <button type="button" className="btn btn-primary w-full sm:w-auto" disabled={busy || saved} onClick={save}>{busy ? "Saving…" : record.revision === null ? "Save attendance" : "Save changes"}</button>
             {saved && <p role="status" className="flex items-center gap-1.5 text-sm text-success"><Check aria-hidden size={18} className="shrink-0" /> Attendance is saved. You can change it later.</p>}

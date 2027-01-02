@@ -37,6 +37,7 @@ Last updated: 2027-01-02. Read this page first. It says what each project is, wh
 | --- | --- | --- |
 | Results: CAS (Grades 1 to 5) and Internal Exam | Live; phases 1 and 2 built | The owner adds the Grade 5 outcomes. Local subject waits for a yes |
 | Student area: Wall first, Khoj, Writing; Learn like reels is under More | Live | - |
+| Attendance: teachers save it, parents are alerted, the school sees every class and a month report | Live from 2027-01-02 | Each school needs a class teacher for every grade; holidays other than Saturday are not known yet |
 | School, teacher and parent areas | Live | Remaining steps of the [experience plan](../product/experience-plan.md) |
 | Students without a school | Live | - |
 | Connections: open profiles and following, like LinkedIn | Steps 1 to 3 of 4 built on 2027-01-02 for students without a school: [plan](../product/connections-plan.md), [what is missing](../product/follow-and-profile-list.md) | Open the 23 older profiles without a school on Tuesday 2027-01-05; later step 4 (schools, teachers, organisations) |

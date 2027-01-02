@@ -1,6 +1,6 @@
 # Praavyo: Software Requirements Specification (SRS)
 
-Version 1.1, 2 January 2027. Product: [www.praavyo.com](https://www.praavyo.com)
+Version 1.2, 2 January 2027. Product: [www.praavyo.com](https://www.praavyo.com)
 
 This document says what Praavyo must do, for whom, and under which rules. It was written from the code and project records of this date.
 
@@ -128,7 +128,7 @@ Database (MongoDB), website hosting (Vercel), picture and file storage (Cloudfla
 | PA-02 | Reads results, progress, notices and events, in Nepali by default or in English. | Working |
 | PA-03 | Sends messages to the school office and gets answers. | Working |
 | PA-04 | Writes with the class teacher. | Planned |
-| PA-05 | Sees daily attendance and agrees to absence notes. | Partly (no alert yet when a child is marked absent) |
+| PA-05 | Sees daily attendance, agrees to absence notes, and gets an alert on the day the child is marked absent. | Working |
 | PA-06 | Asks for a transfer; the new school decides. | Working |
 | PA-07 | Sees homework, fees and receipts. | Planned |
 
@@ -158,7 +158,7 @@ Database (MongoDB), website hosting (Vercel), picture and file storage (Cloudfla
 | SC-09 | Publishes writing, a magazine and a public school page. | Working |
 | SC-10 | Can show its Praavyo content on its own website through an API kit. | Working |
 | SC-11 | Receives admission inquiries. | Partly (an accepted child is typed in again) |
-| SC-12 | Sees attendance for the whole school, with a monthly report. | Partly (teachers record it; the school has no screen yet) |
+| SC-12 | Sees attendance for the whole school, with a monthly report. | Working |
 | SC-13 | Makes timetables, holidays, ID cards, admit cards and school papers. | Planned |
 | SC-14 | Manages fees, receipts, income, spending and salaries. | Planned |
 | SC-15 | Manages teachers' leave and the library. | Planned |

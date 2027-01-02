@@ -68,8 +68,8 @@ it("does not wrap the pages of a list in a box of its own, which stays behind em
 });
 
 it("gives every table of records a layout for a phone", () => {
-  // A printed card is made smaller as a whole; the other two have few enough columns.
-  const fits = /components\/report\/|InternalGradingScale\.js|components\/cas\/Report\.js/;
+  // A printed card is made smaller as a whole; the other three have few enough columns.
+  const fits = /components\/report\/|InternalGradingScale\.js|SchoolAttendanceMonth\.js|components\/cas\/Report\.js/;
   const forPhone = /phone-rows|cas-table|isPhone|hidden [^"]*sm:block|hidden [^"]*md:table|sm:table-cell/;
   const files = [...new Set(where(/<table\b/).map((at) => at.replace(/:\d+$/, "")))];
   expect(files.filter((file) => !fits.test(file) && !forPhone.test(readFileSync(join(root, file), "utf8")))).toEqual([]);

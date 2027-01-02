@@ -3,8 +3,10 @@ import Student from "@/models/Student";
 import { classGradesOf } from "@/lib/teachers/classParents";
 import { getEquivalentGradeValues, normalizeGradeValue } from "@/lib/academics/schoolGrades";
 import { onLeave } from "./absenceNotes";
+import { tellAbsences } from "./absentAlerts";
 import { addDays, FILL_BACK } from "./absenceWords";
 import { nepalDay } from "@/lib/shared/nepalTime";
+import { runAfterResponse } from "@/lib/infrastructure/afterResponse";
 import { APIError } from "@/lib/infrastructure/apiResponse";
 
 const fail = (message, status = 400) => { throw new APIError(message, status, status === 403 ? "FORBIDDEN" : status === 409 ? "CONFLICT" : "VALIDATION_ERROR"); };
@@ -61,12 +63,15 @@ export async function saveAttendance(session, input) {
   const roster = await rosterOf(key, current);
   if (roster.length !== statuses.size || roster.some((row) => !statuses.has(row.student))) fail("The class list changed. Reload before saving.", 409);
   const entries = roster.map((row) => ({ ...row, status: statuses.get(row.student) }));
+  const tell = (revision) => runAfterResponse(() => tellAbsences({ ...key, before: current?.entries, entries, revision }));
   if (!current) {
     try { await DailyAttendance.create({ ...key, entries, updatedBy: session.user.id, revision: 0 }); }
     catch (err) { if (err.code === 11000) fail("Attendance changed. Reload before saving again.", 409); throw err; }
+    tell(0);
     return 0;
   }
   const updated = await DailyAttendance.updateOne({ ...key, revision: current.revision }, { $set: { entries, updatedBy: session.user.id }, $inc: { revision: 1 } });
   if (!updated.modifiedCount) fail("Attendance changed. Reload before saving again.", 409);
+  tell(current.revision + 1);
   return current.revision + 1;
 }

@@ -15,12 +15,15 @@ export const addDays = (day, count) => new Date(at(day) + count * 86400000).toIS
 export const daysFrom = (from, to) => Math.round((at(to) - at(from)) / 86400000) + 1;
 export const isDay = (day) => /^\d{4}-\d{2}-\d{2}$/.test(day || "") && !Number.isNaN(at(day)) && addDays(day, 0) === day;
 
-/** An accepted note shows as Leave before the day is marked. Saturday is no school day. */
+/** Saturday is no school day. */
+export const isSaturday = (day) => new Date(at(day)).getUTCDay() === 6;
+
+/** An accepted note shows as Leave before the day is marked. */
 export function withLeave(marked, notes, from, to) {
   const days = { ...marked };
   for (const note of notes.filter(({ status }) => status === "ACCEPTED")) {
     for (let day = note.from > from ? note.from : from; day <= note.to && day <= to; day = addDays(day, 1)) {
-      if (!days[day] && new Date(at(day)).getUTCDay() !== 6) days[day] = "LEAVE";
+      if (!days[day] && !isSaturday(day)) days[day] = "LEAVE";
     }
   }
   return days;

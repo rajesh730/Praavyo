@@ -40,13 +40,13 @@ describe("menus", () => {
   const active = (links, path, tab) => links.filter((link) => isNavLinkActive(link, path, tab)).map((link) => link.name);
 
   it("is shorter, and every earlier screen is still reachable", () => {
-    expect(SCHOOL_NAV_LINKS).toHaveLength(13);
+    expect(SCHOOL_NAV_LINKS).toHaveLength(14);
     expect(TEACHER_NAV_LINKS).toHaveLength(11);
     const school = SCHOOL_NAV_LINKS.flatMap(linkHrefs);
     for (const tab of ["students", "sections", "subjects", "student-transfers", "inquiries", "absence-notes", "teachers", "talent-discovery", "school-events", "platform-events", "notices", "magazine", "gallery", "showcase", "feedback", "settings", "history"]) {
       expect(school).toContain(`/school/dashboard?tab=${tab}`);
     }
-    for (const path of ["/school/dashboard", "/school/exams", "/school/guardians", "/school/messages", "/school/certificates"]) expect(school).toContain(path);
+    for (const path of ["/school/dashboard", "/school/exams", "/school/guardians", "/school/messages", "/school/certificates", "/school/attendance", "/school/attendance/month"]) expect(school).toContain(path);
     const teacher = TEACHER_NAV_LINKS.flatMap(linkHrefs);
     for (const path of ["/teacher/attendance", "/teacher/verifications", "/teacher/magazine", "/teacher/school-wall", "/teacher/journey", "/teacher/settings"]) expect(teacher).toContain(path);
   });
