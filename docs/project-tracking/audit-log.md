@@ -896,3 +896,9 @@ Status: verified locally. Owner: leave students of a school as they are, and fix
 - Wall: search is a sign on top, writing comes first, the profile card is small. My Profile up to Grade 9: one thing to do at a time, Add and Edit, the rest behind the three dots, CV and Talent Discovery folded under "For later". Empty screens say what to do next. Older students keep their profile page.
 - Writing editor: only its own back arrow is left, the one that asks before unsaved words are lost. The count of letters shows only near the limit.
 - Free training: Praavyo marks who came, day by day, from the first class (4 January). Certificates are not built.
+
+## T-061 - Message on every student profile - 2027-01-02
+
+- The owner asked for a message option inside every profile. Each open student profile now has Message, for every student who reads it. On the public page it asks to sign in first.
+- Who may write to whom did not change (T-043, T-051). Where two students may not write, the button says why: `whyNotWrite` in `lib/chat/chatRules.js`; `startChat` still decides.
+- On a profile, Following now stays visible beside Message. Teachers, schools and organisations have no Message button.

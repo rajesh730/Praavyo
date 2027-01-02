@@ -15,7 +15,7 @@ import Chat from "@/models/Chat";
 import ChatMessage from "@/models/ChatMessage";
 import ChatRule from "@/models/ChatRule";
 import Student from "@/models/Student";
-import { MESSAGES_PATH, MOST_A_MINUTE, MOST_GROUPS, MOST_LETTERS, NAME_LETTERS, chatChannel, classKey, isUnread, maySee, pairKey, whoRings } from "./chatRules";
+import { MESSAGES_PATH, MOST_A_MINUTE, MOST_GROUPS, MOST_LETTERS, NAME_LETTERS, chatChannel, classKey, isUnread, maySee, pairKey, whoRings, whyNotWrite } from "./chatRules";
 import { PRAAVYO_HOUSE, namesOtherApp } from "./followRules";
 import { circleAlone } from "./follows";
 
@@ -39,6 +39,13 @@ async function circleOf(session) {
   const rows = await Student.find({ school: me.school, status: "ACTIVE", isDeleted: { $ne: true }, grade: { $in: getEquivalentGradeValues(me.grade) }, _id: { $ne: me._id } })
     .select("name").sort({ name: 1 }).lean();
   return { me, mates: new Map(rows.map((row) => [text(row), row.name])) };
+}
+
+/** For the Message button on a profile: { why }, or null when the reader is no student with messages. */
+export async function messageState(session, them, connected) {
+  if (session?.user?.role !== "STUDENT") return null;
+  const me = await Student.findOne(buildEventStudentLookupForSession(session)).select("grade school status").lean();
+  return me && ["ACTIVE", "INDEPENDENT"].includes(me.status) ? { why: whyNotWrite(me, them, connected) } : null;
 }
 
 /** The school's decision, for this student: { off, until }. */

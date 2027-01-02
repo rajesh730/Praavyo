@@ -117,6 +117,7 @@ Database (MongoDB), website hosting (Vercel), picture and file storage (Cloudfla
 | PR-08 | A student can remove, block or report a follower. | Working |
 | PR-09 | Messages are for Grade 6 and above, and contain text only. | Working |
 | PR-10 | School students can write in a class chat, in groups and to others of the same grade. The school can turn this off and sees only reported messages. | Working |
+| PR-10a | Every open student profile has a Message button for other students. If the two may not write to each other, it says why. | Working |
 | PR-11 | Students without a school can write to each other only when both follow each other and are in the same level: Grades 6-8, 9-12 or college. | Working |
 | PR-12 | Students can follow teachers, schools and organisations. | Planned |
 

@@ -15,9 +15,10 @@ import { PROFILE_PATH } from "@/lib/students/studentScreens";
 /**
  * One student without a school and another: Follow, Follow back, Following or
  * Message. `menu`: the three dots as well (stop, remove, block, report).
- * `plain`: no Message, where the list is about following. `waits`: with "Not now".
+ * `plain`: no Message, where the list is about following. `children`: before the three dots.
+ * `waits`: with "Not now".
  */
-export default function FollowButton({ person, name, start, canWrite = false, menu = false, plain = false, waits = false, refresh = false, onDone }) {
+export default function FollowButton({ person, name, start, canWrite = false, menu = false, plain = false, waits = false, refresh = false, onDone, children }) {
   const router = useRouter();
   const [state, setState] = useState(start);
   const [seen, setSeen] = useState(start);
@@ -54,6 +55,7 @@ export default function FollowButton({ person, name, start, canWrite = false, me
           ? <button type="button" disabled={busy} onClick={stop} className={quiet}><Check aria-hidden size={17} /> Following</button>
           : <button type="button" disabled={busy} onClick={() => act("FOLLOW")} className={main}><UserPlus aria-hidden size={17} /> {state === "FOLLOWER" ? "Follow back" : "Follow"}</button>}
       {waits && state === "FOLLOWER" && <button type="button" disabled={busy} onClick={() => act("NOT_NOW")} className="btn btn-secondary btn-sm">Not now</button>}
+      {children}
       {menu && (
         <OptionsMenu
           label={`More about ${name}`}

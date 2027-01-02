@@ -1,10 +1,11 @@
 import { mayWriteToOthers } from "@pravyo/core/gradeLevels";
 import { getRoleNavigationLinks } from "@/components/navigation/appNavigation";
 import { RoomView } from "@/components/chat/ChatRoom";
+import MessageButton from "@/components/chat/MessageButton";
 import { SchoolChatsView } from "@/components/chat/SchoolChats";
 import { ReceiverRows, receivers } from "@/components/chat/SendInMessage";
 import { ChatList, Classmates, ListTop } from "@/components/chat/StudentChats";
-import { canHearChat, chatChannel, classKey, isChatChannel, isUnread, maySee, pairKey, whoRings } from "@/lib/chat/chatRules";
+import { canHearChat, chatChannel, classKey, isChatChannel, isUnread, maySee, pairKey, whoRings, whyNotWrite } from "@/lib/chat/chatRules";
 import { checkOwnWords } from "@/lib/writing/kindWords";
 import { actions, buttonOf, draw, words } from "../helpers/drawnScreen";
 
@@ -139,5 +140,28 @@ describe("the screens", () => {
     const html = draw(<SchoolChatsView busy={false} decide={jest.fn()} data={{ off: false, paused: [{ id: "p", name: "Hari", grade: "Grade 7", until: at(1) }], messages: [{ id: "m", name: "Bikash Thapa", grade: "Grade 8", text: "Unkind words", at: at(2), where: "In the class chat", reason: "It is unkind", before: [{ id: "b", name: "Asmi Rai", text: "Hello" }] }] }} />);
     expect(words(html)).toContain("Asmi Rai: Hello");
     for (const name of ["Delete it", "It is fine", "Stop messages for 7 days", "Allow again"]) expect(buttonOf(html, name)).toBeTruthy();
+  });
+});
+
+describe("Message on a profile", () => {
+  const pupil = (grade, school = "s1") => ({ name: "Asmi Rai", grade, school, status: "ACTIVE" });
+  const alone = (grade) => ({ name: "Maya Lama", grade, status: "INDEPENDENT" });
+
+  it("opens only for classmates, and for two near in grade who follow each other", () => {
+    expect(whyNotWrite(pupil("Grade 8"), pupil("8"))).toBe("");
+    // The school comes with its name on a profile.
+    expect(whyNotWrite(pupil("Grade 8"), pupil("Grade 8", { _id: "s1", schoolName: "Green School" }))).toBe("");
+    expect(whyNotWrite(alone("Grade 9"), alone("Grade 12"), true)).toBe("");
+  });
+
+  it("says why not everywhere else", () => {
+    expect(whyNotWrite(alone("Grade 9"), alone("Grade 10"))).toBe("You can write when you and Maya follow each other.");
+    for (const [me, them] of [[alone("Grade 8"), alone("Grade 9")], [alone("Grade 12"), alone("Bachelor - 1st year")], [alone("Grade 5"), alone("Grade 5")], [alone("Grade 6"), alone("Grade 5")], [alone("Grade 8"), pupil("Grade 8")], [pupil("Grade 8"), alone("Grade 8")], [pupil("Grade 8"), pupil("Grade 9")], [pupil("Grade 8"), pupil("Grade 8", "s2")], [pupil("Grade 8", null), pupil("Grade 8", null)]]) {
+      expect(whyNotWrite(me, them, true)).toMatch(/\w+\.$/);
+    }
+  });
+
+  it("is there in both cases", () => {
+    for (const why of ["", "You can write messages from Grade 6."]) expect(buttonOf(draw(<MessageButton person="a" why={why} />), "Message").disabled).toBe(false);
   });
 });

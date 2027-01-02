@@ -5,9 +5,11 @@ import { LockKeyhole } from "lucide-react";
 import CareerPage from "@/components/career/CareerPage";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import FollowButton from "@/components/chat/FollowButton";
+import MessageButton from "@/components/chat/MessageButton";
 import OrganiserActions from "@/components/people/OrganiserActions";
 import EmptyState from "@/components/shared/EmptyState";
 import { authOptions } from "@/lib/auth/authOptions";
+import { messageState } from "@/lib/chat/chat";
 import { followNumbers, followState } from "@/lib/chat/follows";
 import connectDB from "@/lib/infrastructure/db";
 import { CAREER_FIELDS, loadCareerPage } from "@/lib/portfolio/careerPage";
@@ -48,7 +50,9 @@ export default async function PersonPage({ params }) {
   const follow = student && await followState(session, student);
   // Whoever blocked this reader looks closed to them; whom they blocked themselves can be let in again.
   const page = student && !["BLOCKED", "CLOSED"].includes(follow?.state) ? { ...await loadCareerPage(student), follow: await followNumbers(student) } : null;
-  const actions = session.user.role === "ORGANIZER" ? page && <OrganiserActions {...await invitation(student)} /> : page && follow && <FollowButton person={id} name={page.name} start={follow.state} canWrite={follow.canWrite} menu />;
+  const message = page && await messageState(session, student, follow?.state === "CONNECTED");
+  const write = message && <MessageButton person={id} why={message.why} />;
+  const actions = page && (session.user.role === "ORGANIZER" ? <OrganiserActions {...await invitation(student)} /> : follow ? <FollowButton person={id} name={page.name} start={follow.state} menu plain refresh>{write}</FollowButton> : write);
   return (
     <DashboardLayout>
       {page ? (

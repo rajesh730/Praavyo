@@ -2,7 +2,7 @@ import { cache } from "react";
 import mongoose from "mongoose";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { UserPlus } from "lucide-react";
+import { MessageCircle, UserPlus } from "lucide-react";
 import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import "@/models/User";
@@ -63,6 +63,7 @@ export default async function StudentPublicPage({ params }) {
             <>
               {/* Signing in comes first, then the same profile inside Praavyo. */}
               {page.alone && <Link href={`/student/login?next=person-${page.id}`} className="btn btn-primary btn-sm inline-flex items-center gap-2"><UserPlus aria-hidden size={17} /> Follow</Link>}
+              <Link href={`/student/login?next=person-${page.id}`} className="btn btn-secondary btn-sm inline-flex items-center gap-2"><MessageCircle aria-hidden size={17} /> Message</Link>
               {page.alone && <ContactParentButton studentId={page.id} />}
               <PublicShareButton href={`/students/${page.id}`} label="Share profile" className="btn btn-secondary btn-sm inline-flex items-center gap-2" />
             </>

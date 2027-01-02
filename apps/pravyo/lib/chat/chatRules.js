@@ -1,5 +1,6 @@
 import { normalizeGradeValue } from "@/lib/academics/schoolGrades";
-import { PRAAVYO_HOUSE } from "./followRules";
+import { mayWriteToOthers } from "@pravyo/core/gradeLevels";
+import { PRAAVYO_HOUSE, sameLevel } from "./followRules";
 
 /** The rules of messages between classmates. No database: screens and the server share them. */
 export const MESSAGES_PATH = "/student/messages";
@@ -32,6 +33,25 @@ export function maySee(chat, me, mates) {
   if (chat.kind === "CLASS") return chat.key === classKey(me);
   const members = chat.members.map(id);
   return members.includes(id(me)) && members.some((one) => mates.has(one));
+}
+
+/**
+ * Why `me` cannot write to `them`, in words for a student; "" when they can.
+ * The same rules as the circle of chat.js, which has the last word.
+ */
+export function whyNotWrite(me, them, connected = false) {
+  const first = String(them.name || "This student").trim().split(/\s+/)[0];
+  const [iAmAlone, theyAreAlone] = [me, them].map(({ status }) => status === "INDEPENDENT");
+  if (!mayWriteToOthers(me.grade)) return "You can write messages from Grade 6.";
+  if (!mayWriteToOthers(them.grade)) return `${first} can get messages from Grade 6.`;
+  if (iAmAlone && theyAreAlone) {
+    if (!sameLevel(me.grade, them.grade)) return "You can only write to students near your grade.";
+    return connected ? "" : `You can write when you and ${first} follow each other.`;
+  }
+  if (theyAreAlone) return "You can only write to students of your own grade in your school.";
+  if (iAmAlone) return `${first} can only write to students of the same grade and school.`;
+  const classmates = id(me.school) && id(me.school) === id(them.school) && normalizeGradeValue(me.grade) === normalizeGradeValue(them.grade);
+  return classmates ? "" : "You can only write to students of your own grade in your school.";
 }
 
 /** Something a classmate wrote that `me` has not opened. */

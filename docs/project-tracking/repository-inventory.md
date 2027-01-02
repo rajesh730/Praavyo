@@ -11,7 +11,7 @@ This inventory reads directory/file names only. It does not load environment fil
 | Maintained area | File paths |
 | --- | ---: |
 | App API routes | 394 |
-| App components | 436 |
+| App components | 437 |
 | App helpers | 332 |
 | App layouts | 10 |
 | App models and compatibility exports | 58 |
@@ -27,7 +27,7 @@ This inventory reads directory/file names only. It does not load environment fil
 | Scripts and operational tools | 39 |
 | Tests and test support | 342 |
 | Workspace implementations and assets | 214 |
-| **Total** | **2781** |
+| **Total** | **2782** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -436,7 +436,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## App components
 
-<details><summary>Show 436 paths</summary>
+<details><summary>Show 437 paths</summary>
 
 - [apps/pravyo/components/admin/AccountManager.js](../../apps/pravyo/components/admin/AccountManager.js)
 - [apps/pravyo/components/admin/AddedTalentRow.js](../../apps/pravyo/components/admin/AddedTalentRow.js)
@@ -506,6 +506,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/components/chat/ChatFace.js](../../apps/pravyo/components/chat/ChatFace.js)
 - [apps/pravyo/components/chat/ChatRoom.js](../../apps/pravyo/components/chat/ChatRoom.js)
 - [apps/pravyo/components/chat/FollowButton.js](../../apps/pravyo/components/chat/FollowButton.js)
+- [apps/pravyo/components/chat/MessageButton.js](../../apps/pravyo/components/chat/MessageButton.js)
 - [apps/pravyo/components/chat/MessagesDock.js](../../apps/pravyo/components/chat/MessagesDock.js)
 - [apps/pravyo/components/chat/NewGroup.js](../../apps/pravyo/components/chat/NewGroup.js)
 - [apps/pravyo/components/chat/SchoolChats.js](../../apps/pravyo/components/chat/SchoolChats.js)
