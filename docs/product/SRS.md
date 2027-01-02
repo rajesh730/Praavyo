@@ -1,6 +1,6 @@
 # Praavyo: Software Requirements Specification (SRS)
 
-Version 1.0, 2 January 2027. Product: [www.praavyo.com](https://www.praavyo.com)
+Version 1.1, 2 January 2027. Product: [www.praavyo.com](https://www.praavyo.com)
 
 This document says what Praavyo must do, for whom, and under which rules. It was written from the code and project records of this date.
 
@@ -256,8 +256,14 @@ Grades given for a percentage:
 | QU-08 | **Correct records.** A change to one part must not change old results, certificates or history. |
 | QU-09 | **Tested.** Each change passes the automatic tests before release. Tests never use real school data. |
 | QU-10 | **Printing.** Report cards and certificates print cleanly in their fixed format. |
+| QU-11 | **Speed.** Pages open very fast. Target: the website starts to answer within 1 second, and the main part of a page shows within 2.5 seconds on an ordinary phone with a 4G connection. |
+| QU-12 | **Always available.** Praavyo is open day and night, every day. Target: 99.9% of each month, which allows about 43 minutes of stops in total. Updates do not close the website. |
 
-Targets for speed, number of users at one time and hours of service are **not decided yet**. The owner must set them before they can be promised to a school or partner.
+QU-11 and QU-12 are targets, not promises to a school or partner:
+
+- **Speed today:** on 2 January 2027, seven public pages were opened three times each from one computer. All were fully received within 0.7 seconds. Pages after sign-in, and the time on a phone, have not been measured.
+- **Availability today:** nothing measures it yet. A service that checks the website every few minutes and warns the Praavyo team is still needed.
+- **Number of users at one time:** not decided yet.
 
 ## 7. Limits
 

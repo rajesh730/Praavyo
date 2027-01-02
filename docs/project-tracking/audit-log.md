@@ -881,4 +881,5 @@ Status: verified locally. Owner: leave students of a school as they are, and fix
 
 - The owner asked for an SRS of Praavyo. New: `docs/product/SRS.md`, linked from `docs/README.md`. Documentation only; no app code changed.
 - Written from the feature map, access rules, current code and the audit of 2027-01-01. Each feature is Working, Partly or Planned. Statuses come from reading the code, not from trying every feature on the live site.
-- Not decided: targets for speed, number of users and hours of service.
+- Later the same day the owner asked for very fast pages and a website that is always available. QU-11 (answer within 1 second, main part within 2.5 seconds on a 4G phone) and QU-12 (99.9% of each month) were added; the numbers were suggested by the assistant. Public pages measured within 0.7 seconds; signed-in pages, phones and availability are not measured.
+- Not decided: number of users at one time.
