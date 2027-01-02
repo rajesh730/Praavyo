@@ -52,9 +52,9 @@ const myChats = (me) => Chat.find({ $or: [{ key: classKey(me) }, { members: me._
 
 /** How many chats have something new: the number on the menu. */
 export async function unreadChats(session) {
-  const { me, mates, asks = [] } = await circleOf(session);
+  const { me, mates } = await circleOf(session);
   const [rule, chats] = await Promise.all([ruleFor(me), myChats(me)]);
-  return rule.off ? 0 : asks.length + chats.filter((chat) => maySee(chat, me, mates) && isUnread(chat, me, mates)).length;
+  return rule.off ? 0 : chats.filter((chat) => maySee(chat, me, mates) && isUnread(chat, me, mates)).length;
 }
 
 const nameOf = (chat, me, mates) => {
@@ -81,10 +81,10 @@ function rowOf(chat, { me, mates }) {
 /** The list of chats, the class first, and the classmates one can write to. */
 export async function chatList(session) {
   const circle = await circleOf(session);
-  const { me, mates, asks = [] } = circle;
+  const { me, mates } = circle;
   const alone = Boolean(me.alone);
   const rule = await ruleFor(me);
-  if (rule.off) return { off: true, alone, chats: [], classmates: [], asks: [] };
+  if (rule.off) return { off: true, alone, chats: [], classmates: [] };
   const key = classKey(me);
   if (!alone) await Chat.updateOne({ key }, { $setOnInsert: { key, kind: "CLASS", school: me.school, reads: {} } }, { upsert: true });
   const chats = (await myChats(me)).filter((chat) => maySee(chat, me, mates));
@@ -93,7 +93,6 @@ export async function chatList(session) {
   return {
     off: false,
     alone,
-    asks,
     until: rule.until,
     chats: [...rows.filter(({ kind }) => kind === "CLASS"), ...rows.filter(({ kind }) => kind !== "CLASS")],
     classmates: [...mates].map(([id, name]) => ({ id, name })),

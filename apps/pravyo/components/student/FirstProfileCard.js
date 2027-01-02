@@ -9,9 +9,9 @@ import { PROFILE_PATH } from "@/lib/students/studentScreens";
 
 /**
  * Shown until the student has said who sees the profile. New students are told
- * that it is open; for the others nothing opens before they press the button.
+ * that it is open (`small`: in two lines, on top of the Wall); for the others nothing opens before they press the button.
  */
-export default function FirstProfileCard({ name, photoUrl, onOpened }) {
+export default function FirstProfileCard({ name, photoUrl, onOpened, small = false }) {
   const { answer, again } = useAnswer("/api/student/public-profile");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -32,6 +32,19 @@ export default function FirstProfileCard({ name, photoUrl, onOpened }) {
     setBusy(false);
   };
 
+  if (small) {
+    return (
+      <section aria-labelledby="first-profile" className="card border-l-4 border-l-marigold p-3.5">
+        <h2 id="first-profile" className="text-base">{isOpen ? "Your profile is open" : "Open your profile?"}</h2>
+        <p className="text-sm text-body">Everyone signed in to Praavyo {isOpen ? "sees" : "will see"} it, not Google. Never your marks, phone or address.{answer.data.contactByParentPhone && ` ${isOpen ? "After your OK, approved" : "Approved"} organisers can see your parent's phone number, if you added it.`}</p>
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={open}>{isOpen ? "OK" : busy ? "Opening…" : "Open it"}</button>
+          <Link href={`${PROFILE_PATH}/manage`} className="btn btn-secondary btn-sm">Choose who can see it</Link>
+        </div>
+        {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
+      </section>
+    );
+  }
   return (
     <section aria-labelledby="first-profile" className="card border-t-4 border-t-marigold p-5 text-center">
       <PersonPhoto name={name} url={photoUrl} size={80} className="mx-auto" />

@@ -54,7 +54,9 @@ export default function StudentLogin() {
       } else {
         // Back to where they came from; any other address is ignored.
         const next = new URLSearchParams(window.location.search).get("next");
-        window.location.assign({ "free-training": FREE_TRAINING_PATH, khoj: STUDENT_KHOJ_PATH }[next] || "/student/school-wall");
+        // "person-<id>": from Follow on a public profile.
+        const person = next?.match(/^person-([a-f0-9]{24})$/)?.[1];
+        window.location.assign({ "free-training": FREE_TRAINING_PATH, khoj: STUDENT_KHOJ_PATH }[next] || (person ? `/people/${person}` : "/student/school-wall"));
       }
     } catch {
       setError("An unexpected error occurred. Please try again.");

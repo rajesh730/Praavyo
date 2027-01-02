@@ -1,6 +1,8 @@
 import { cache } from "react";
 import mongoose from "mongoose";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { UserPlus } from "lucide-react";
 import connectDB from "@/lib/infrastructure/db";
 import Student from "@/models/Student";
 import "@/models/User";
@@ -8,6 +10,7 @@ import CareerPage from "@/components/career/CareerPage";
 import ContactParentButton from "@/components/public/ContactParentButton";
 import PublicShareButton from "@/components/public/PublicShareButton";
 import PublicSiteNav from "@/components/public/PublicSiteNav";
+import { followNumbers } from "@/lib/chat/follows";
 import { CAREER_FIELDS, loadCareerPage } from "@/lib/portfolio/careerPage";
 import { publicStudentHref } from "@/lib/public/publicStudent";
 import { plural } from "@/lib/shared/plural";
@@ -21,7 +24,7 @@ const openPage = cache(async (id) => {
   await connectDB();
   const student = await Student.findOne({ _id: id, isDeleted: { $ne: true } }).select(CAREER_FIELDS).populate("school", "schoolName").lean();
   // A certificate or published writing never opens a profile by itself.
-  return publicStudentHref(student) ? loadCareerPage(student) : null;
+  return publicStudentHref(student) ? { ...await loadCareerPage(student), follow: await followNumbers(student) } : null;
 });
 
 export async function generateMetadata({ params }) {
@@ -58,6 +61,8 @@ export default async function StudentPublicPage({ params }) {
           page={page}
           actions={(
             <>
+              {/* Signing in comes first, then the same profile inside Praavyo. */}
+              {page.alone && <Link href={`/student/login?next=person-${page.id}`} className="btn btn-primary btn-sm inline-flex items-center gap-2"><UserPlus aria-hidden size={17} /> Follow</Link>}
               {page.alone && <ContactParentButton studentId={page.id} />}
               <PublicShareButton href={`/students/${page.id}`} label="Share profile" className="btn btn-secondary btn-sm inline-flex items-center gap-2" />
             </>

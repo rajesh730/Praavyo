@@ -1,6 +1,6 @@
 # Follow and profiles like LinkedIn: what is missing
 
-Checked in the code on 2027-01-02. Ticked lines are built (step 1, 2027-01-02). 1.2 is ready and waits for the owner's yes to the notice; until then 2.1 stays true for older students.
+Checked in the code on 2027-01-02. Ticked lines are built (steps 1 to 3, 2027-01-02, following only for students without a school). 1.2 is ready and waits for the owner's yes to the notice; until then 2.1 stays true for older students.
 
 The goal (owner, 2027-01-02): profiles are open by default, students without a school follow each other easily, everyone sees how many followers a person has, search finds people by ID, and Follow is on the Wall.
 
@@ -22,18 +22,18 @@ The goal (owner, 2027-01-02): profiles are open by default, students without a s
 
 ## 3. Follow
 
-- [ ] **3.1 No numbers.** No profile shows followers or following. Change: "12 followers · 8 following" under the name.
-- [ ] **3.2 No list of followers.** A tap on the number should show the people, each with a Follow button.
-- [ ] **3.3 No Follow on the Wall.** Change: a Follow button beside the writer's name on each piece of writing, and on the page of the piece.
-- [ ] **3.4 The writer's name on the Wall does not open the profile.** It opens the writing. The name and picture should open the profile.
+- [x] **3.1 No numbers.** No profile shows followers or following. Change: "12 followers · 8 following" under the name.
+- [x] **3.2 No list of followers.** A tap on the number should show the people, each with a Follow button.
+- [x] **3.3 No Follow on the Wall.** Change: a Follow button beside the writer's name on each piece of writing, and on the page of the piece.
+- [x] **3.4 The writer's name on the Wall does not open the profile.** It opens the writing. The name and picture should open the profile.
 - [ ] **3.5 The name beside a comment does not open the profile.**
-- [ ] **3.6 Following changes nothing on the Wall.** Writing by people one follows should stand first, and a new piece could send an alert.
-- [ ] **3.7 Following works like a friend request.** The other person is asked to "Follow back" or say "Not now". Change: following counts at once, and following back is a free choice.
-- [ ] **3.8 "Not now" or "Stop following" can close the door for good.** The other person cannot follow again. Change: a separate Block for that.
-- [ ] **3.9 Only the same level can follow.** Grades 6-8, 9-12 and bachelor are kept apart, and below Grade 6 nobody can follow. Change: following across levels.
-- [ ] **3.10 One's own profile must be open before following.** 1.1 solves it for most.
-- [ ] **3.11 No Follow on the public profile page.** A visitor who is not signed in sees no way to follow. Change: a Follow button that leads to signing in.
-- [ ] **3.12 Students in a school cannot follow at all**, and have no Follow button anywhere.
+- [x] **3.6 Following changes nothing on the Wall.** Writing by people one follows should stand first, and a new piece could send an alert.
+- [x] **3.7 Following works like a friend request.** The other person is asked to "Follow back" or say "Not now". Change: following counts at once, and following back is a free choice.
+- [x] **3.8 "Not now" or "Stop following" can close the door for good.** The other person cannot follow again. Change: a separate Block for that.
+- [x] **3.9 Only the same level can follow.** Grades 6-8, 9-12 and bachelor are kept apart, and below Grade 6 nobody can follow. Change: following across levels.
+- [x] **3.10 One's own profile must be open before following.** 1.1 solves it for most.
+- [x] **3.11 No Follow on the public profile page.** A visitor who is not signed in sees no way to follow. Change: a Follow button that leads to signing in.
+- [ ] **3.12 (left out by the owner on 2027-01-02) Students in a school cannot follow at all**, and have no Follow button anywhere.
 - [ ] **3.13 Schools, teachers and organisations cannot be followed.**
 
 ## 4. Small things LinkedIn has

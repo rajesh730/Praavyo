@@ -55,6 +55,10 @@ export const notifyAdminsOfKhojWord = ({ id, name, grade, word, meaning }) =>
 export const notifyAdminsOfTopic = ({ id, title, name }) =>
   ringAdmins({ notificationId: `khoj-topic-${id}`, title: "Research topic to approve", body: `${name}: ${title}`, href: "/admin/khoj?view=research" });
 
+/** Reported in Connections; the report stands in Feedback. */
+export const notifyAdminsOfReportedStudent = ({ id, name }) =>
+  ringAdmins({ notificationId: `student-report-${id}`, title: "A student was reported", body: name, href: "/admin/feedback" });
+
 /** Under writing by a student without a school: hidden until Praavyo looks. */
 export const notifyAdminsOfReportedComment = ({ id, title }) =>
   ringAdmins({ notificationId: `comment-report-${id}`, title: "A comment was reported", body: `Under “${title}”`, href: "/admin/independent-students" });

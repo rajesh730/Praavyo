@@ -24,6 +24,7 @@ import TalentOrganizerApplication from "@pravyo/db/models/TalentOrganizerApplica
 import { countPendingReviews } from "@/lib/talent/organizerReviews";
 import { waitingPhotosQuery } from "@/lib/students/studentPhotos";
 import { PRAAVYO_HOUSE } from "@/lib/chat/followRules";
+import { waitingFollowers } from "@/lib/chat/follows";
 import { unreadChats } from "@/lib/chat/chat";
 import { reportedMessages } from "@/lib/chat/schoolChat";
 import { STUDENTS_SEEN } from "@/lib/notifications/adminNotifications";
@@ -381,7 +382,7 @@ async function getStudentIndicators(session) {
         )
       : Promise.resolve();
 
-  const [newSchoolWallPosts, newMagazineIssues, newStudentResults, newChats] =
+  const [newSchoolWallPosts, newMagazineIssues, newStudentResults, newChats, newFollowers] =
     await Promise.all([
       // No school: never count another school's posts or issues.
       !student.school ? 0 : SchoolMagazineArticle.countDocuments({
@@ -406,6 +407,7 @@ async function getStudentIndicators(session) {
       }),
       // The other numbers still show when this one cannot be counted.
       unreadChats(session).catch(() => 0),
+      session.user.independent ? waitingFollowers(student).catch(() => 0) : 0,
       baselineWrite,
     ]);
 
@@ -433,6 +435,9 @@ async function getStudentIndicators(session) {
     tone: "new",
   });
   addIndicator(indicators, "student.messages", newChats, {
+    tone: "new",
+  });
+  addIndicator(indicators, "student.connections", newFollowers, {
     tone: "new",
   });
   addIndicator(indicators, "student.schoolMagazine", newMagazineIssues, {

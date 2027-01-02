@@ -2,7 +2,7 @@ jest.mock("next-auth", () => ({ getServerSession: jest.fn(async () => ({ user: {
 jest.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
 jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/lib/auth/rateLimit", () => ({ applyRateLimit: jest.fn(async () => ({ ok: true })) }));
-jest.mock("@/lib/chat/follows", () => ({ followStates: jest.fn(async () => new Map()) }));
+jest.mock("@/lib/chat/follows", () => ({ blockedFor: jest.fn(async () => []), followStates: jest.fn(async () => new Map()) }));
 jest.mock("@/lib/public/publicWritings", () => ({ publicWriting: jest.fn(async () => ({})) }));
 jest.mock("@/lib/writing/readable", () => ({ readableByStudent: jest.fn(async () => ({})) }));
 jest.mock("@/lib/students/profileId", () => ({ studentOfProfileId: jest.fn(async () => null) }));

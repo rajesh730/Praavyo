@@ -12,6 +12,7 @@ import LoadingState from "@/components/ui/LoadingState";
 import { showMessage } from "@pravyo/ui/dialogs";
 import OptionsMenu from "@pravyo/ui/optionsMenu";
 import { MESSAGES_PATH, chatChannel, houseOf } from "@/lib/chat/chatRules";
+import { CONNECTIONS_PATH } from "@/lib/chat/followRules";
 import { sendJson } from "@/lib/client/sendJson";
 import useAnswer from "@/lib/client/useAnswer";
 import useRealtimeChannel from "@/lib/client/useRealtimeChannel";
@@ -19,7 +20,6 @@ import { setWorkIndicator } from "@/lib/client/workIndicatorsStore";
 import { formatRelativeShort } from "@/lib/parents/parentFormat";
 import ChatFace from "./ChatFace";
 import ChatRoom from "./ChatRoom";
-import { FollowAsks, StudentsToFollow } from "./FollowButton";
 import NewGroup, { matching } from "./NewGroup";
 
 // Where the live signal does not reach, an open screen still looks again.
@@ -107,7 +107,7 @@ export default function StudentChats({ open = "", onOpen }) {
 
   // Read here means read on the menu too, without asking the server again.
   const seen = answer?.data;
-  useEffect(() => { if (seen) setWorkIndicator("student.messages", seen.asks.length + seen.chats.filter(({ unread }) => unread).length); }, [seen]);
+  useEffect(() => { if (seen) setWorkIndicator("student.messages", seen.chats.filter(({ unread }) => unread).length); }, [seen]);
 
   const go = onOpen || ((id) => (id ? router.push(`${MESSAGES_PATH}?chat=${id}`) : router.replace(MESSAGES_PATH)));
   const data = answer?.data;
@@ -134,16 +134,10 @@ export default function StudentChats({ open = "", onOpen }) {
   const list = (
     <>
       {!data.alone && <ListTop search={search} onSearch={setSearch} canGroup={data.classmates.length > 1} onGroup={() => setGrouping(true)} />}
-      {data.alone && (
-        <Link href="/student/search" className="flex min-h-14 items-center gap-3 border-b border-line px-4 py-2 font-semibold text-ink hover:bg-surface-2">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-strong"><Search aria-hidden size={20} /></span> Search by name or ID
-        </Link>
-      )}
-      <FollowAsks asks={data.asks} onDone={again} />
       <ChatList chats={chats} open={open} onOpen={onOpen} />
       <Classmates people={others} busy={busy} onPerson={writeTo} />
       {search && !chats.length && !others.length && <p className="p-4 text-center text-muted">Nobody found</p>}
-      {data.alone && <StudentsToFollow className={chats.length ? "border-t border-line" : ""} />}
+      {data.alone && !chats.length && !others.length && <EmptyState icon={MessageCircle} title="Nobody to write to yet" description="You can write to students near your grade once you follow each other." action={<Link href={CONNECTIONS_PATH} className="btn btn-primary">Connections</Link>} />}
     </>
   );
   const room = open && <ChatRoom key={open} id={open} version={version} onChanged={again} onLeft={() => { again(); go(""); }} onBack={onOpen && (() => go(""))} />;

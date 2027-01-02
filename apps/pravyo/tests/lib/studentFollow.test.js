@@ -1,9 +1,13 @@
 import { getRoleNavigationLinks } from "@/components/navigation/appNavigation";
-import { FollowAsks, PeopleRows } from "@/components/chat/FollowButton";
+import FollowNumbers from "@/components/connections/FollowNumbers";
+import { ConnectionList } from "@/components/connections/Connections";
+import WritingCard from "@/components/writing/WritingCard";
+import { PeopleRows } from "@/components/chat/FollowButton";
 import { Found } from "@/components/student/StudentSearch";
 import { RoomView } from "@/components/chat/ChatRoom";
 import { canHearChat, chatChannel, maySee } from "@/lib/chat/chatRules";
-import { PRAAVYO_HOUSE, levelOf, namesOtherApp, sameLevel, tieState } from "@/lib/chat/followRules";
+import { PRAAVYO_HOUSE, levelOf, namesOtherApp, sameLevel, tieState, waitsForMe } from "@/lib/chat/followRules";
+import { followedFirst } from "@/lib/writing/writers";
 import { actions, draw, words } from "../helpers/drawnScreen";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn() }) }));
@@ -18,13 +22,15 @@ describe("students without a school", () => {
     expect(sameLevel("Grade 5", "Grade 5")).toBe(false);
   });
 
-  it("are friends only when both follow, and a No is never told", () => {
+  it("follow at once, are connected when both do, and a Not now is never told", () => {
     const view = (tie) => [tieState(tie, "me"), tieState(tie, "you")];
     expect(view(null)).toEqual(["NONE", "NONE"]);
-    expect(view({ follows: ["me"] })).toEqual(["ASKED", "ASKS"]);
-    expect(view({ follows: ["me", "you"] })).toEqual(["FRIENDS", "FRIENDS"]);
-    expect(view({ follows: ["me"], saidNo: ["you"] })).toEqual(["ASKED", "NONE"]);
-    expect(view({ follows: [], saidNo: ["you"] })).toEqual(["CLOSED", "NONE"]);
+    expect(view({ follows: ["me"] })).toEqual(["FOLLOWING", "FOLLOWER"]);
+    expect(view({ follows: ["me", "you"] })).toEqual(["CONNECTED", "CONNECTED"]);
+    expect(view({ follows: ["me"], answered: ["you"] })).toEqual(["FOLLOWING", "FOLLOWER"]);
+    expect([waitsForMe({ follows: ["me"] }, "you"), waitsForMe({ follows: ["me"], answered: ["you"] }, "you"), waitsForMe({ follows: ["me"] }, "me")]).toEqual([true, false, false]);
+    // A block is over everything else.
+    expect(view({ follows: ["me", "you"], blocked: ["you"] })).toEqual(["CLOSED", "BLOCKED"]);
   });
 
   it("lose the chat as soon as one stops following", () => {
@@ -52,22 +58,68 @@ describe("students without a school", () => {
   });
 });
 
+const person = { grade: "Grade 9", headline: "", photoUrl: "" };
+const asmi = { ...person, id: "a", name: "Asmi Rai" };
+const maya = { ...person, id: "b", name: "Maya Lama" };
+
 it("lists students to follow, each with the button", () => {
-  const person = { grade: "Grade 9", headline: "", photoUrl: "" };
-  const rows = draw(<PeopleRows people={[{ ...person, id: "a", name: "Asmi Rai", state: "NONE" }, { ...person, id: "b", name: "Maya Lama", state: "ASKED" }]} />);
+  const rows = draw(<PeopleRows people={[{ ...asmi, state: "NONE" }, { ...maya, state: "FOLLOWING" }]} />);
   expect(actions(rows).filter((one) => /Follow/.test(one))).toEqual(["Follow", "Following"]);
 });
 
 it("has Follow in the search results, only where it is possible", () => {
   const row = { href: "/people/a", mark: null, about: "Grade 9" };
-  const found = draw(<Found title="Students" rows={[{ ...row, id: "a", name: "Asmi Rai", follow: "NONE" }, { ...row, id: "b", name: "Maya Lama", follow: "ASKS" }, { ...row, id: "c", name: "Sita Sharma", follow: "" }]} />);
-  expect(actions(found)).toEqual(["Asmi Rai Grade 9", "Follow", "Maya Lama Grade 9", "Follow back", "Not now", "Sita Sharma Grade 9"]);
+  const found = draw(<Found title="Students" rows={[{ ...row, id: "a", name: "Asmi Rai", follow: "NONE" }, { ...row, id: "b", name: "Maya Lama", follow: "FOLLOWER" }, { ...row, id: "c", name: "Sita Sharma", follow: "" }]} />);
+  expect(actions(found)).toEqual(["Asmi Rai Grade 9", "Follow", "Maya Lama Grade 9", "Follow back", "Sita Sharma Grade 9"]);
 });
 
-it("answers a follow in the list, and warns about strangers in every chat", () => {
-  const asks = draw(<FollowAsks asks={[{ id: "a", name: "Asmi Rai", grade: "Grade 9" }]} onDone={jest.fn()} />);
-  expect(words(asks)).toContain("Asmi Rai followed you Grade 9");
-  expect(actions(asks)).toEqual(["Asmi Rai", "Follow back", "Not now"]);
+describe("Connections", () => {
+  const data = { closed: false, blocked: [], fresh: [{ ...asmi, state: "FOLLOWER", waits: true }], followers: [{ ...asmi, state: "FOLLOWER" }, { ...maya, state: "CONNECTED", canWrite: true }], following: [{ ...maya, state: "CONNECTED", canWrite: true }] };
+  const list = (tab, more) => draw(<ConnectionList tab={tab} data={{ ...data, ...more }} onDone={jest.fn()} />);
+
+  it("has a place for each: answer, followers, following", () => {
+    expect(actions(list("new")).slice(1)).toEqual(["Follow back", "Not now"]);
+    expect(actions(list("followers")).filter((one) => /Follow|Message/.test(one))).toEqual(["Follow back", "Message"]);
+    expect(words(list("followers"))).toContain("Connected");
+    expect(actions(list("following")).filter((one) => /^Follow|Message/.test(one))).toEqual(["Following"]);
+  });
+
+  it("has no Message where the two may not write", () => {
+    expect(actions(list("followers", { followers: [{ ...maya, state: "CONNECTED", canWrite: false }] })).join()).not.toContain("Message");
+  });
+
+  it("says what to do when a list is empty, and keeps the blocked ones apart", () => {
+    expect(words(list("new", { fresh: [] }))).toContain("Nobody new");
+    expect(words(list("followers", { followers: [], blocked: [{ ...asmi, state: "BLOCKED" }] }))).toContain("Blocked (1)");
+  });
+
+  it("stands in the menu of students without a school only", () => {
+    const has = (options) => getRoleNavigationLinks("STUDENT", options).some(({ href }) => href === "/student/connections");
+    expect([has({ independent: true }), has({ independent: true, messages: false }), has({})]).toEqual([true, true, false]);
+  });
+});
+
+it("shows both numbers, and links them only for whoever may open the lists", () => {
+  expect(words(draw(<FollowNumbers numbers={{ followers: 1, following: 8 }} />))).toBe("1 follower 8 following");
+  expect(actions(draw(<FollowNumbers numbers={{ followers: 12, following: 8 }} hrefs={{ followers: "/a", following: "/b" }} />))).toEqual(["12 followers", "8 following"]);
+  expect(draw(<FollowNumbers numbers={null} />)).toBe("");
+});
+
+it("has the name and Follow on the Wall, and nothing of it for a school's student", () => {
+  const article = { id: "w", title: "Rain", content: "It rained.", authorStudent: { name: "Asmi Rai", grade: "Grade 9" } };
+  const card = (writer) => actions(draw(<WritingCard feedLayout href="/w" article={{ ...article, writer }} />));
+  expect(card({ id: "a", href: "/people/a", state: "NONE" })).toEqual(["AR Asmi Rai Grade 9", "Follow", "Rain It rained."]);
+  expect(card(undefined)).toHaveLength(1);
+});
+
+it("puts new writing by followed people first, and only that", () => {
+  const now = Date.parse("2027-01-02T00:00:00Z");
+  const card = (id, state, publishedAt) => ({ id, writer: { state }, publishedAt });
+  const cards = [card("1", "NONE", "2027-01-01"), card("2", "FOLLOWER", "2027-01-01"), card("3", "FOLLOWING", "2026-12-30"), card("4", "CONNECTED", "2026-11-01")];
+  expect(followedFirst(cards, now).map(({ id }) => id)).toEqual(["3", "1", "2", "4"]);
+});
+
+it("warns about strangers in every chat", () => {
   const room = (alone) => words(draw(<RoomView act={jest.fn()} chat={{ id: "c", kind: "PAIR", name: "Asmi Rai", people: 2, stopped: "", members: [], canAdd: [], alone, messages: [{ id: "1", text: "Hello", createdAt: "2027-01-01T05:00:00Z", mine: false, name: "Asmi Rai" }] }} />));
   expect(room(true)).toContain("do not meet alone");
   expect(room(false)).not.toContain("do not meet alone");

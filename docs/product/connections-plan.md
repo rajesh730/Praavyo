@@ -1,6 +1,6 @@
 # Connections: the plan
 
-Status: step 1 is built (2027-01-02), except opening the older profiles, which waits for the owner. Steps 2 to 4 are not built. What is missing today is in the [list](follow-and-profile-list.md); the numbers in brackets below point to it.
+Status: steps 1 to 3 are built (2027-01-02) for students without a school. The owner said to leave students of a school as they are: they do not follow, and their older profiles stay closed. Step 4 is not built. What is missing today is in the [list](follow-and-profile-list.md); the numbers in brackets below point to it.
 
 ## The vision
 
@@ -28,7 +28,7 @@ Today the parts exist, but they are scattered: Follow is on one page, the answer
 | **Wall** | Follow beside the writer's name. The name opens the profile |
 | **Messages** | Only chats. The follow questions move out of it |
 
-On a phone, Connections is in the bottom bar for students without a school. Students in a school have My School there, so they open Connections from More, from the numbers on their profile, or from an alert. On a laptop it is in the top bar for everyone.
+On a phone, Connections is in the bottom bar for students without a school. It took the place of Events, which is under More. On a laptop it is in the top bar.
 
 ## The rules
 
@@ -53,7 +53,7 @@ Each step is complete, tested and live before the next one starts.
 
 ## For the builder
 
-- Today one `StudentTie` row stands for two people. Replace it with one row for each direction: who, whom, when, and when it was answered. A separate row for a block. "Connected" is two rows.
+- One `StudentTie` row stands for two people: who follows, who answered, who blocked. "Connected" is both in `follows`.
 - Carry over every existing follow. An old "Not now" becomes an answered follow, not a block. Chats of people who both follow keep working.
 - `mayWrite` keeps its own check of level and school. It must never read "connected" alone.
 - Numbers are counted from the rows, with an index for each direction.

@@ -121,7 +121,8 @@ export default function PrivacyPolicyPage() {
         <p>
           A student up to Grade 12 may also join without a school, for
           learning. Their details are used only for learning, events,
-          certificates and their portfolio. Their profile starts open to people
+          certificates and their portfolio. They can follow each other, and
+          people signed in to Praavyo see who follows whom. Their profile starts open to people
           signed in to Praavyo, and the student decides if it is closed or
           public. A public profile also
           shows the portfolio, and approved organisers can find them by the talents

@@ -8,7 +8,7 @@ import FollowButton from "@/components/chat/FollowButton";
 import OrganiserActions from "@/components/people/OrganiserActions";
 import EmptyState from "@/components/shared/EmptyState";
 import { authOptions } from "@/lib/auth/authOptions";
-import { followState } from "@/lib/chat/follows";
+import { followNumbers, followState } from "@/lib/chat/follows";
 import connectDB from "@/lib/infrastructure/db";
 import { CAREER_FIELDS, loadCareerPage } from "@/lib/portfolio/careerPage";
 import { ON_PRAAVYO_ROLES, ON_PRAAVYO_STUDENT } from "@/lib/public/publicStudent";
@@ -45,13 +45,16 @@ export default async function PersonPage({ params }) {
     ? await Student.findOne({ ...ON_PRAAVYO_STUDENT, _id: id }).select(CAREER_FIELDS).populate("school", "schoolName").lean()
     : null;
   if (student) student.profileId = await profileIdOf(student);
-  const page = student && await loadCareerPage(student);
-  const follow = page && await followState(session, student);
-  const actions = session.user.role === "ORGANIZER" ? page && <OrganiserActions {...await invitation(student)} /> : follow && <FollowButton person={id} name={page.name} start={follow} />;
+  const follow = student && await followState(session, student);
+  // Whoever blocked this reader looks closed to them; whom they blocked themselves can be let in again.
+  const page = student && !["BLOCKED", "CLOSED"].includes(follow?.state) ? { ...await loadCareerPage(student), follow: await followNumbers(student) } : null;
+  const actions = session.user.role === "ORGANIZER" ? page && <OrganiserActions {...await invitation(student)} /> : page && follow && <FollowButton person={id} name={page.name} start={follow.state} canWrite={follow.canWrite} menu />;
   return (
     <DashboardLayout>
       {page ? (
         <CareerPage page={page} signedIn actions={actions} />
+      ) : follow?.state === "BLOCKED" ? (
+        <div className="card mx-auto max-w-xl"><EmptyState icon={LockKeyhole} title={`You blocked ${student.name}`} action={<FollowButton person={id} name={student.name} start="BLOCKED" refresh />} /></div>
       ) : (
         <div className="card mx-auto max-w-xl"><EmptyState icon={LockKeyhole} title="This profile is not open" description="The student decides who can see it." /></div>
       )}

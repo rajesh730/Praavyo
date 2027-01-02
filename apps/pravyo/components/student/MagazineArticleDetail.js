@@ -13,10 +13,10 @@ function minutesToRead(content = "") {
 
 /**
  * One piece of writing, ready to read: title, writer, picture, text. `top` is
- * the way back, `writerHref` the public page of the writer; what follows the
+ * the way back, `writerHref` the page of the writer, `follow` the button; what follows the
  * text is given inside.
  */
-export default function MagazineArticleDetail({ article, top, writerHref, children }) {
+export default function MagazineArticleDetail({ article, top, writerHref, follow, children }) {
   const grade = writtenIn(article);
   const writer = article.authorStudent?.name || "Student";
   return (
@@ -30,6 +30,7 @@ export default function MagazineArticleDetail({ article, top, writerHref, childr
         {`\u00a0· ${minutesToRead(article.content)} min read`}
         {article.magazineIssue?.title && `\u00a0· ${article.magazineIssue.title}`}
       </p>
+      {follow && <div className="mt-2">{follow}</div>}
       <WritingCover coverImage={article.coverImage} title={article.title} className="mt-4" imageClassName="max-h-[28rem] w-full object-contain" />
       <WritingContent content={article.content} className="mt-4 text-base leading-7 text-ink md:text-lg" />
       <WritingTags tags={article.tags} className="mt-5" />

@@ -94,8 +94,8 @@ export const notifyStudentOfDecision = (student, entry, { verified, byName }) =>
   href: "/student/journey/portfolio",
 });
 
-/** One alert in a student's bell, and a push to their devices. Never throws. */
-export async function tellStudent(student, { title, message, href }) {
+/** One alert in a student's bell, and a push to their devices (`ring: false`: only the bell). Never throws. */
+export async function tellStudent(student, { title, message, href }, { ring = true } = {}) {
   try {
     if (!student?._id) return;
     const rows = await UserNotification.insertMany([{
@@ -108,7 +108,7 @@ export async function tellStudent(student, { title, message, href }) {
       message,
       href,
     }]);
-    await pushUserNotifications(rows);
+    if (ring) await pushUserNotifications(rows);
   } catch (error) {
     console.error("[portfolioVerification] student notice failed:", error.message);
   }

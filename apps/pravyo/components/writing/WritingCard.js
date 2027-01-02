@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import FollowButton from "@/components/chat/FollowButton";
 import AppDate from "@/components/common/AppDate";
 import { WritingPreview, stripWritingMarkup } from "@/components/writing/WritingContent";
 import { WritingCover } from "@/components/writing/WritingMedia";
@@ -18,9 +19,10 @@ function hashtagLine(tags = []) {
  * One piece of student writing in a list: who wrote it, its title and its first
  * lines. A tap anywhere opens it: `href` for a page, `onOpen` to read it here.
  * `article.schoolName` is for a list of many schools, `badge` for the person who checks it.
+ * `article.writer`: { id, href, state, canWrite }, where the name opens the profile and has Follow beside it.
  * `below`: buttons under a feed card, outside the link; `sharedBy`: who put it on the Wall.
  */
-export default function WritingCard({ article, href, onOpen, badge, feedLayout = false, below }) {
+export default function WritingCard({ article, href, onOpen, badge, feedLayout = false, below, onFollow }) {
   const writer = article.authorStudent?.name || "Student";
   const about = [writtenIn(article), article.schoolName].filter(Boolean).join("\u00a0· ");
   const Card = href ? Link : "button";
@@ -28,21 +30,33 @@ export default function WritingCard({ article, href, onOpen, badge, feedLayout =
   if (feedLayout) {
     const previewLimit = 220;
     const hasMore = stripWritingMarkup(article.content || "").replace(/\s+/g, " ").trim().length > previewLimit;
+    const person = article.writer?.href || article.writer?.state ? article.writer : null;
+    const byline = (
+      <>
+        <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand-strong">{initials(writer)}</span>
+        <span className="min-w-0 flex-1 text-xs text-muted">
+          <span className="block truncate text-sm font-semibold text-ink">{writer}</span>
+          {about}{about && article.publishedAt && "\u00a0\u00b7 "}{article.publishedAt && <AppDate value={article.publishedAt} />}
+        </span>
+      </>
+    );
     return (
       <article className="card overflow-hidden transition-colors hover:border-brand-line">
       {article.sharedBy && <p className="border-b border-line px-4 py-2 text-sm text-muted sm:px-5"><strong className="text-ink">{article.sharedBy}</strong> shared this</p>}
+      {person && (
+        <div className="flex items-center gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
+          {person.href ? <Link href={person.href} className="flex min-w-0 flex-1 items-center gap-3 no-underline">{byline}</Link> : <span className="flex min-w-0 flex-1 items-center gap-3">{byline}</span>}
+          {person.state && <FollowButton person={person.id} name={writer} start={person.state} plain onDone={onFollow} />}
+        </div>
+      )}
       <Card
         {...(href ? { href } : { type: "button", onClick: () => onOpen(article) })}
         className="block w-full text-left text-ink no-underline"
       >
-        <span className="flex items-center gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
-          <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand-strong">{initials(writer)}</span>
-          <span className="min-w-0 flex-1 text-xs text-muted">
-            <span className="block truncate text-sm font-semibold text-ink">{writer}</span>
-            {about}{about && article.publishedAt && "\u00a0\u00b7 "}{article.publishedAt && <AppDate value={article.publishedAt} />}
-          </span>
+        {!person && <span className="flex items-center gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
+          {byline}
           {badge && <span className="badge badge-warning shrink-0">{badge}</span>}
-        </span>
+        </span>}
         <div className="px-4 py-4 sm:px-5">
           <span className="block text-base font-semibold leading-snug">{article.title || "Student writing"}</span>
           <WritingPreview content={article.content} maxLength={previewLimit} preserveFormatting={false} className="mt-2 break-words text-sm leading-6 text-muted" />

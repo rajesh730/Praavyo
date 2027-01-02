@@ -864,3 +864,15 @@ Status: verified locally. Owner: profiles open by default, and easy to find by I
 - A parent's phone is not shown to organisers while only the default opened the profile.
 - Search takes a part of an ID, and says when the profile behind a right ID is closed. The public search finds IDs too, and no longer needs public writing.
 - Every student gets the ID when they open the Wall.
+
+## T-051 - Connections, steps 2 and 3, for students without a school - 2027-01-02
+
+Status: verified locally. Owner: leave students of a school as they are, and fix the rest: one place for following, numbers, Follow on the Wall, a calmer Wall.
+
+- `/student/connections`: New, Followers, Following, Find; in the bottom bar in the place of Events, which is under More. Search and the answers left Messages and the menu.
+- Following counts at once, in any grade. "Not now" keeps the follower. Remove, Block and Report (to Feedback, and Super Admin rings) are never told to the other one.
+- Messages did not open wider: both follow, one level, from Grade 6.
+- Numbers on every profile of a student without a school; signed-in people open the lists, where a closed profile is counted but not named.
+- Wall: the writer's name opens the profile, Follow beside it; new writing (14 days) by followed people first. The search box left the phone's Wall and the profile card is small.
+- New followers of one day are one alert; no ring from 20:00 to 7:00.
+- `StudentTie` keeps one row for each two people; no row existed on the live site, so nothing was moved.

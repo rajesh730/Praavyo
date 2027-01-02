@@ -1,6 +1,7 @@
 // Student profiles are open on Praavyo by default (owner, 2027-01-02). New
 // students start that way; this opens the older ones, for signed-in people only.
-// Shows the counts; add --apply to do it, after the students were told.
+// `--without-school`: only students who joined alone (owner, 2027-01-02: leave
+// students of a school as they are). Shows the counts; add --apply to do it, after the students were told.
 //
 // Only profiles nobody ever decided about. Left closed and counted: whoever
 // chose "Only me", and whoever saved their profile before choices were dated,
@@ -13,7 +14,8 @@ import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
 import { HIDDEN_FROM_PUBLIC_STATUSES } from "@pravyo/db/studentStatus";
 
-const CLOSED = { isDeleted: { $ne: true }, status: { $nin: HIDDEN_FROM_PUBLIC_STATUSES }, "publicProfile.visibility": { $in: [null, "PRIVATE"] } };
+const STATUS = process.argv.includes("--without-school") ? "INDEPENDENT" : { $nin: HIDDEN_FROM_PUBLIC_STATUSES };
+const CLOSED = { isDeleted: { $ne: true }, status: STATUS, "publicProfile.visibility": { $in: [null, "PRIVATE"] } };
 const NEVER_DECIDED = { ...CLOSED, "publicProfile.chosenAt": null, "publicProfile.updatedAt": null, "publicProfile.internet": null };
 
 async function main() {

@@ -19,7 +19,7 @@ describe("the student's row in the top bar", () => {
 
   it("has the daily screens, by what the student has", () => {
     expect(names(STUDENT_NAV_LINKS)).toEqual(["Wall", "Khoj", "Learn", "Events", "My School"]);
-    expect(names(INDEPENDENT_STUDENT_NAV_LINKS)).toEqual(["Wall", "Khoj", "Learn", "Events"]);
+    expect(names(INDEPENDENT_STUDENT_NAV_LINKS)).toEqual(["Wall", "Khoj", "Learn", "Events", "Connections"]);
     expect(names(LIFELONG_STUDENT_NAV_LINKS)).toEqual(["Results"]);
   });
 

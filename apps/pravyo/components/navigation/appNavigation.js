@@ -1,4 +1,4 @@
-import { Bell as FaBell, BookOpen as FaBookOpen, BookOpenText, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, Star, MessageSquareText as FaCommentDots, MessageCircle, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, ChartColumn, Globe, House as FaHome, Newspaper, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, Inbox as FaInbox, Lightbulb, UserRound, Search as FaSearch, TriangleAlert } from "lucide-react";
+import { Bell as FaBell, BookOpen as FaBookOpen, BookOpenText, Megaphone as FaBullhorn, Target as FaBullseye, CalendarDays as FaCalendarAlt, Presentation as FaChalkboardTeacher, CircleCheck as FaCheckCircle, ClipboardCheck as FaClipboardCheck, BadgeCheck as FaCertificate, Settings as FaCog, Star, MessageSquareText as FaCommentDots, MessageCircle, Feather as FaFeatherAlt, GraduationCap as FaGraduationCap, HeartPulse as FaHeartbeat, History as FaHistory, ChartColumn, Globe, House as FaHome, Newspaper, School as FaSchool, Trophy as FaTrophy, Users as FaUsers, ShieldUser as FaUserShield, Inbox as FaInbox, Lightbulb, UserRound, UsersRound, Search as FaSearch, TriangleAlert } from "lucide-react";
 import { isOpenWithoutSchool } from "../../lib/navigation/studentAreas.js";
 
 export const PUBLIC_NAV_LINKS = [
@@ -203,12 +203,19 @@ export const LIFELONG_STUDENT_NAV_LINKS = [
   ...STUDENT_NAV_LINKS.filter((link) => ["/student/journey/certificates", "/student/account"].includes(link.href)),
 ];
 
+// Followers, following and finding people, in one place (owner, 2027-01-02).
+const CONNECTIONS = {
+  name: "Connections", href: "/student/connections", icon: UsersRound,
+  tabs: [["New", "/student/connections"], ["Followers", "/student/connections?tab=followers"], ["Following", "/student/connections?tab=following"], ["Find", "/student/connections?tab=find"]],
+};
+
 // A student with no school connected yet: the same menu without the school's
 // own screens (owner, 2026-12-23: hidden, not locked). They appear once a
 // school connects. Notices, a tab of My School, stands by itself here.
 export const INDEPENDENT_STUDENT_NAV_LINKS = STUDENT_NAV_LINKS
-  .map((link) => (link.name === "My School" ? { name: "Notices", href: "/student/notices", icon: FaBell } : link))
-  .filter((link) => isOpenWithoutSchool(link.href));
+  .flatMap((link) => (link.name === "My School" ? [CONNECTIONS, { name: "Notices", href: "/student/notices", icon: FaBell }] : [link]))
+  // Search is the tab "Find" of Connections.
+  .filter((link) => isOpenWithoutSchool(link.href) && link.name !== "Search");
 const YOUNG_INDEPENDENT_NAV_LINKS = INDEPENDENT_STUDENT_NAV_LINKS.filter((link) => link.href !== "/student/messages");
 
 /**
@@ -216,7 +223,7 @@ const YOUNG_INDEPENDENT_NAV_LINKS = INDEPENDENT_STUDENT_NAV_LINKS.filter((link) 
  *
  * `tabs`: the four daily screens in the phone tab bar, as [name, label];
  * everything is under "More" (and in the desktop side menu), in `groups`. A
- * third name takes the place of a screen this person does not have.
+ * third name (and a fourth) takes the place of a screen this person does not have.
  * `top`: the row in the top bar, for the role with no side menu.
  * A link missing from `groups` still shows, under "Other".
  */
@@ -247,11 +254,11 @@ const NAV_LAYOUT = {
     ],
   },
   STUDENT: {
-    tabs: [["Wall"], ["Praavyo Khoj", "Khoj"], ["My School", "", "Events"], ["My Profile"]],
-    top: [["Wall"], ["Praavyo Khoj", "Khoj"], ["Learn with video", "Learn"], ["Events"], ["My School"], ["My Results", "Results"]],
+    tabs: [["Wall"], ["Praavyo Khoj", "Khoj"], ["My School", "", "Connections", "Events"], ["My Profile"]],
+    top: [["Wall"], ["Praavyo Khoj", "Khoj"], ["Learn with video", "Learn"], ["Events"], ["My School", "", "Connections"], ["My Results", "Results"]],
     groups: [
       ["Read and learn", ["Search", "Wall", "Praavyo Khoj", "Learn with video", "Magazine", "Events"]],
-      ["Me", ["My Profile", "My School", "Messages", "My Results", "My Writing", "Certificates", "Notices"]],
+      ["Me", ["My Profile", "My School", "Connections", "Messages", "My Results", "My Writing", "Certificates", "Notices"]],
       ["Help", ["Write to my school", "Settings"]],
     ],
   },
@@ -266,9 +273,9 @@ const NAV_LAYOUT = {
 
 /** The links of these names, in this order, each with its short `tab` label. */
 function named(names = [], links) {
-  return names.flatMap(([name, tab, instead]) => {
-    const link = links.find((item) => item.name === name) || links.find((item) => item.name === instead);
-    return link ? [{ ...link, tab: link.name === name ? tab || name : instead }] : [];
+  return names.flatMap(([name, tab, ...instead]) => {
+    const link = [name, ...instead].map((one) => links.find((item) => item.name === one)).find(Boolean);
+    return link ? [{ ...link, tab: link.name === name ? tab || name : link.name }] : [];
   });
 }
 
@@ -320,6 +327,7 @@ export const HREF_INDICATOR_KEYS = {
   "/school/dashboard?tab=absence-notes": "school.absenceNotes",
   "/school/dashboard?tab=student-messages": "school.studentMessages",
   "/student/messages": "student.messages",
+  "/student/connections": "student.connections",
   "/organizer/events": "organizer.events",
   "/organizer/trainings": "organizer.trainings",
   "/organizer/talent-discovery?tab=invitations": "organizer.acceptedStudents",

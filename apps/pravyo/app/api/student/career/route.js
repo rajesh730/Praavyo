@@ -5,6 +5,7 @@ import "@/models/User";
 import Recommendation from "@pravyo/db/models/Recommendation";
 import { LIFELONG_STATUSES } from "@pravyo/db/studentStatus";
 import { buildOwnRecordsLookupForSession } from "@/lib/students/studentIdentity";
+import { followNumbers } from "@/lib/chat/follows";
 import { profileIdOf } from "@/lib/students/profileId";
 import { cleanCareerInput, dreamWords, plannedSteps } from "@/lib/students/career";
 import { CAREER_FIELDS, loadCareerPage, nextSteps } from "@/lib/portfolio/careerPage";
@@ -24,17 +25,19 @@ export const GET = defineRoute({ roles: ["STUDENT"], errorMessage: "Could not lo
   student.profileId = await profileIdOf(student);
   const { visibility, publicPath } = serializeStudentPublicProfile(student);
   if (new URL(request.url).searchParams.get("as") === "visitor") {
-    return successResponse(200, "Loaded", { page: await loadCareerPage(student), visibility, publicPath });
+    const [page, follow] = await Promise.all([loadCareerPage(student), followNumbers(student)]);
+    return successResponse(200, "Loaded", { page: { ...page, follow }, visibility, publicPath });
   }
   const lifelong = LIFELONG_STATUSES.includes(student.status);
-  const [page, waiting, asked] = await Promise.all([
+  const [page, follow, waiting, asked] = await Promise.all([
     loadCareerPage(student, { owner: true }),
+    followNumbers(student),
     Recommendation.countDocuments({ student: student._id, status: "WRITTEN" }),
     Recommendation.exists({ student: student._id, status: { $in: ["ASKED", "WRITTEN", "HIDDEN"] } }),
   ]);
   const { dreams = [], lookingFor = "", after10 = "", after12 = "" } = student.publicProfile || {};
   return successResponse(200, "Loaded", {
-    page,
+    page: { ...page, follow },
     visibility,
     publicPath,
     steps: nextSteps(page, { waiting, asked: Boolean(asked), lifelong }),

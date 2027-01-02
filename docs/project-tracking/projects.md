@@ -39,7 +39,7 @@ Last updated: 2027-01-02. Read this page first. It says what each project is, wh
 | Student area: Wall first, Khoj, Writing; Learn like reels is under More | Live | - |
 | School, teacher and parent areas | Live | Remaining steps of the [experience plan](../product/experience-plan.md) |
 | Students without a school | Live | - |
-| Connections: open profiles and following, like LinkedIn | Step 1 of 4 built on 2027-01-02: [plan](../product/connections-plan.md), [what is missing](../product/follow-and-profile-list.md) | The owner says yes to the notice and to opening the older profiles, then step 2 |
+| Connections: open profiles and following, like LinkedIn | Steps 1 to 3 of 4 built on 2027-01-02 for students without a school: [plan](../product/connections-plan.md), [what is missing](../product/follow-and-profile-list.md) | Open the 23 older profiles without a school on Tuesday 2027-01-05; later step 4 (schools, teachers, organisations) |
 | Organisations and their public pages | Live | Promote and contact buttons, if wanted |
 | Free UI/UX training: pop-up, countdown, `/free-training` (dates in `lib/freeTraining/training.js`) | Live from 2026-12-28. Registration opens Friday 2027-01-01 at 10:00, class Monday 2027-01-04 | Class hour and link from the owner; "It's open" and "one hour before" notices, each after a yes; attendance and certificates |
 | Praavyo Khoj: students save old words of Nepal (`lib/khoj`), controlled in Praavyo Desk > Khoj camp | Live from 2026-12-28, open until Praavyo stops it | Watch the first words; later a second camp, "My village 40 years ago" |

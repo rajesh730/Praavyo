@@ -1,6 +1,6 @@
 import { defineRoute } from "@/lib/infrastructure/routeHandler";
 import { APIError, successResponse } from "@/lib/infrastructure/apiResponse";
-import { followStates } from "@/lib/chat/follows";
+import { blockedFor, followStates } from "@/lib/chat/follows";
 import { applyRateLimit } from "@/lib/auth/rateLimit";
 import { HIDDEN_FROM_PUBLIC_STATUSES } from "@pravyo/db/studentStatus";
 import { ON_PRAAVYO_STUDENT } from "@/lib/public/publicStudent";
@@ -31,21 +31,23 @@ export const GET = defineRoute({ roles: ["STUDENT"], errorMessage: "Search did n
   const byId = await studentOfProfileId(q);
   const own = String(byId || "") === String(me._id);
   const part = profileIdPart(q);
+  const blocked = await blockedFor(session);
   const fits = byId ? { _id: byId } : { $or: [{ $and: studentWords(q) }, ...(part ? [{ profileId: part }] : [])] };
-  const who = own ? { _id: me._id } : { $and: [ON_PRAAVYO_STUDENT, fits], _id: { $ne: me._id } };
+  const who = own ? { _id: me._id } : { $and: [ON_PRAAVYO_STUDENT, fits], _id: { $nin: [me._id, ...blocked] } };
   const [students, writings] = await Promise.all([
     Student.find(who).select("name grade school photoUrl status profileId").populate("school", "schoolName").sort({ name: 1 }).limit(MOST).lean(),
     SchoolMagazineArticle.find({ isDeleted: { $ne: true }, $and: [{ $or: [{ title: words }, { tags: words }] }, { $or: [await readableByStudent(me), await publicWriting()] }] })
       .select("title authorStudent publishedAt submittedAt").populate("authorStudent", "name").sort({ publishedAt: -1, submittedAt: -1 }).limit(MOST).lean(),
   ]);
   // A right ID of a closed profile: say so, and never whose it is.
-  const closed = Boolean(byId && !students.length && await Student.exists({ _id: byId, isDeleted: { $ne: true }, status: { $nin: HIDDEN_FROM_PUBLIC_STATUSES } }));
+  const closed = Boolean(byId && !students.length && !blocked.includes(String(byId)) && await Student.exists({ _id: byId, isDeleted: { $ne: true }, status: { $nin: HIDDEN_FROM_PUBLIC_STATUSES } }));
   const follow = await followStates(session, students);
+  const button = (row) => follow.get(String(row._id)) || { state: "", canWrite: false };
   // Whoever one can follow stands first.
   const near = [...students.filter((row) => follow.has(String(row._id))), ...students.filter((row) => !follow.has(String(row._id)))];
   return successResponse(200, "Loaded", {
     closed,
-    students: near.map((row) => ({ id: String(row._id), name: row.name || "Student", photoUrl: row.photoUrl || "", grade: row.grade || "", school: row.school?.schoolName || "", follow: follow.get(String(row._id)) || "", ...(part?.test(row.profileId || "") && { profileId: row.profileId }), ...(own && { me: true }) })),
+    students: near.map((row) => ({ id: String(row._id), name: row.name || "Student", photoUrl: row.photoUrl || "", grade: row.grade || "", school: row.school?.schoolName || "", follow: button(row).state, canWrite: button(row).canWrite, ...(part?.test(row.profileId || "") && { profileId: row.profileId }), ...(own && { me: true }) })),
     writings: writings.map((row) => ({ id: String(row._id), title: hidePhones(row.title), writer: row.authorStudent?.name || "Student" })),
   });
 });

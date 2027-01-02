@@ -6,6 +6,7 @@ jest.mock("@/lib/infrastructure/db", () => jest.fn());
 jest.mock("@/lib/talent/organizerBranding", () => ({ loadOrganizerBrands: async () => new Map(), organizerBrandFor: () => null }));
 jest.mock("@/models/Student", () => mockModel());
 jest.mock("@/models/User", () => mockModel());
+jest.mock("@/models/StudentTie", () => mockModel());
 jest.mock("@/models/Achievement", () => mockModel());
 jest.mock("@/models/SchoolMagazineArticle", () => mockModel());
 jest.mock("@pravyo/db/models/PortfolioEntry", () => mockModel());
@@ -108,6 +109,9 @@ it("stands when one part cannot be read", async () => {
 it("offers the parent's phone without printing it, and only without a school", async () => {
   const alone = await draw(student({ school: null, status: "INDEPENDENT", parentContactNumber: "9841000000" }));
   expect(alone).toContain("Contact parent");
+  // Follow leads to the same profile inside Praavyo, after signing in.
+  expect(alone).toContain(`href="/student/login?next=person-${id}"`);
+  expect(alone).toMatch(/0<\/strong> followers/);
   expect(alone).not.toContain("9841000000");
   expect(await draw()).not.toContain("Contact parent");
 });

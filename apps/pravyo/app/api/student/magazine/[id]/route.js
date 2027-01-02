@@ -11,6 +11,7 @@ import "@/models/MagazineIssue";
 import { readableByStudent } from "@/lib/writing/readable";
 import { serializeMagazineIssue } from "@/lib/writing/magazineIssues";
 import { forReaders } from "@/lib/writing/hidePhones";
+import { writersFor } from "@/lib/writing/writers";
 import { serializeAuthoredEra } from "@/lib/writing/writingProvenance";
 import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
 
@@ -114,8 +115,12 @@ export async function GET(_request, props) {
       .limit(3)
       .lean();
 
+    // Without a school: the name opens the profile, with Follow beside it.
+    const writerId = String(article.authorStudent?._id || "");
+    const writer = student.school || !writerId ? null : (await writersFor(session, [writerId]).catch(() => new Map())).get(writerId);
+
     return NextResponse.json({
-      article: serializeArticle(article, student.school),
+      article: { ...serializeArticle(article, student.school), ...(writer && { writer }) },
       relatedArticles: relatedArticles.map((related) => serializeArticle(related, student.school)),
       student: {
         id: String(student._id),

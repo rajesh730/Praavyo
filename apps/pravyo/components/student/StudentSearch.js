@@ -15,13 +15,13 @@ export function Found({ title, rows }) {
     <section aria-label={title}>
       <h2 className="mb-2">{title}</h2>
       <div className="list">
-        {rows.map(({ id, href, mark, name, about, follow }) => (follow ? (
+        {rows.map(({ id, href, mark, name, about, follow, canWrite }) => (follow ? (
           <div key={id} className="list-row">
             <Link href={href} className="flex min-w-0 flex-1 items-center gap-3">
               {mark}
               <span className="min-w-0 flex-1 [overflow-wrap:anywhere]"><span className="block font-semibold text-ink">{name}</span>{about && <span className="block text-sm text-muted">{about}</span>}</span>
             </Link>
-            <FollowButton person={id} name={name} start={follow} />
+            <FollowButton person={id} name={name} start={follow} canWrite={canWrite} />
           </div>
         ) : (
           <Link key={id} href={href} className="list-row">
@@ -53,7 +53,7 @@ export default function StudentSearch({ start = "", alone = false }) {
       {error && <AlertBanner type="error" message={error} />}
       <div className={`space-y-5 ${loading ? "opacity-60" : ""}`} aria-busy={loading} aria-live="polite">
         {!asked && alone && <StudentsToFollow className="list" />}
-        {asked && <Found title="Students" rows={students.map((row) => ({ id: row.id, href: `/people/${row.id}`, follow: row.follow, name: row.name, about: row.me ? "This is you" : [row.grade, row.school, row.profileId].filter(Boolean).join("\u00a0· "), mark: <PersonPhoto name={row.name} url={row.photoUrl} size={40} /> }))} />}
+        {asked && <Found title="Students" rows={students.map((row) => ({ id: row.id, href: `/people/${row.id}`, follow: row.follow, canWrite: row.canWrite, name: row.name, about: row.me ? "This is you" : [row.grade, row.school, row.profileId].filter(Boolean).join("\u00a0· "), mark: <PersonPhoto name={row.name} url={row.photoUrl} size={40} /> }))} />}
         {asked && <Found title="Writing" rows={writings.map((row) => ({ id: row.id, href: `/student/school-wall/${row.id}`, name: row.title, about: row.writer, mark: <Feather aria-hidden size={20} className="shrink-0 text-body" /> }))} />}
         {asked && !loading && !error && !students.length && !writings.length && (closed
           ? <EmptyState icon={LockKeyhole} title="This profile is closed" description="The ID is right, but only this student sees the profile. Ask your friend to open it." />

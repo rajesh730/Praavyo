@@ -7,6 +7,8 @@ import PersonPhoto from "@/components/profile/PersonPhoto";
 import ExpandableStoryText from "@/components/public/ExpandableStoryText";
 import WritingContent from "@/components/writing/WritingContent";
 import { PROFILE_PATH } from "@/lib/students/studentScreens";
+import FollowNumbers from "@/components/connections/FollowNumbers";
+import { CONNECTIONS_PATH } from "@/lib/chat/followRules";
 import CareerCover from "./CareerCover";
 import ProfileIdLine from "./ProfileIdLine";
 
@@ -234,6 +236,7 @@ export default function CareerPage({ page, owner = false, signedIn = false, phot
                 {page.headline && <p className="mt-0.5 text-lg text-ink">{page.headline}</p>}
                 {where && <p className="mt-0.5 text-muted">{page.school && !owner && !signedIn ? <>{page.grade && `${page.grade} at `}<Link href={`/schools/${page.school.id}`} className="hover:text-brand-strong hover:underline">{page.school.name}</Link></> : where}</p>}
                 {page.profileId && <ProfileIdLine id={page.profileId} />}
+                <FollowNumbers numbers={page.follow} hrefs={owner ? { followers: `${CONNECTIONS_PATH}?tab=followers`, following: `${CONNECTIONS_PATH}?tab=following` } : signedIn ? { followers: `/people/${page.id}/followers`, following: `/people/${page.id}/followers?tab=following` } : undefined} />
                 {idNote && <p className="text-sm text-muted">{idNote}</p>}
             </div>
             {actions && <div className="mt-4 flex flex-wrap gap-2">{actions}</div>}

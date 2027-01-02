@@ -48,8 +48,8 @@ function writingForCard(written) {
   };
 }
 
-/** Published writing as cards, the newest first. */
-export async function loadPublicWritings(where = {}, limit = 50) {
+/** Published writing as cards, the newest first. `authors`: with `authorId`, for a route that takes it off again. */
+export async function loadPublicWritings(where = {}, limit = 50, { authors = false } = {}) {
   const articles = await SchoolMagazineArticle.find({ ...(await publicWriting()), ...where })
     .select("title content coverImage tags publishedAt updatedAt authorSchoolNameSnapshot authorGrade authorStudent school")
     .sort({ publishedAt: -1, updatedAt: -1 })
@@ -57,7 +57,7 @@ export async function loadPublicWritings(where = {}, limit = 50) {
     .populate("authorStudent", "name grade")
     .populate("school", "schoolName")
     .lean();
-  return articles.map(writingForCard);
+  return articles.map((article) => ({ ...writingForCard(article), ...(authors && { authorId: String(article.authorStudent?._id || "") }) }));
 }
 
 /** Magazines, then writing, `all` cards at most. A magazine keeps its place however much newer writing there is. */

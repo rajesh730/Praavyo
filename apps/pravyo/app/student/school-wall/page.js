@@ -26,6 +26,7 @@ export default async function StudentSchoolWallPage() {
     redirect("/");
   }
 
+  const alone = Boolean(session.user.independent);
   // A student who left school never comes here (proxy.js).
   const [me, camp] = await Promise.all([wallCard(session).catch(() => null), khojCard().catch(() => null)]);
 
@@ -34,9 +35,11 @@ export default async function StudentSchoolWallPage() {
       <div className="mx-auto grid max-w-2xl items-start gap-5 lg:max-w-none lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_18rem]">
         <WallMe me={me} />
         <div className="min-w-0 space-y-3">
-          <WallSearch />
-          <FirstProfileCard name={me?.name} photoUrl={me?.photoUrl} />
+          {/* Without a school, Connections in the bar below finds people; the Wall starts with writing. */}
+          {!alone && <WallSearch />}
+          {!alone && <FirstProfileCard name={me?.name} photoUrl={me?.photoUrl} />}
           <WriteSomething me={me} />
+          {alone && <FirstProfileCard small />}
           <StudentDesk canWrite />
           <KhojWallCard camp={camp} student />
           <SchoolWallFeed feedLayout surface={session.user.independent ? null : undefined} />

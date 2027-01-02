@@ -8,6 +8,7 @@ import "@/models/KhojTopic";
 import { requireApiSession } from "@/lib/auth/authz";
 import { likesOfMany, sharedOnWall } from "@/lib/writing/social";
 import { readersNow } from "@/lib/writing/readers";
+import { followedFirst, writersFor } from "@/lib/writing/writers";
 import { forReaders } from "@/lib/writing/hidePhones";
 import { getAuthoredSchoolName, serializeAuthoredEra } from "@/lib/writing/writingProvenance";
 import { buildEventStudentLookupForSession } from "@/lib/students/studentIdentity";
@@ -44,9 +45,11 @@ export async function GET() {
     // Without a school: what every school and student shows to everyone.
     const reader = { role: "STUDENT", id: String(student._id) };
     if (!student.school) {
-      const items = await loadPublicWritings(ON_THE_WALL, 100);
+      const items = await loadPublicWritings(ON_THE_WALL, 100, { authors: true });
       const likes = await likesOfMany(items.map(({ id }) => ({ _id: id })), reader).catch(quiet(new Map()));
-      return NextResponse.json({ items: items.map(({ writerId, ...item }) => ({ ...item, social: { ...likes.get(item.id), everyone: true, own: writerId === reader.id } })) });
+      const writers = await writersFor(session, items.map(({ authorId }) => authorId)).catch(quiet(new Map()));
+      const cards = items.map(({ writerId, authorId, ...item }) => ({ ...item, writer: writers.get(authorId), social: { ...likes.get(item.id), everyone: true, own: writerId === reader.id } }));
+      return NextResponse.json({ items: followedFirst(cards) });
     }
 
     const articles = await SchoolMagazineArticle.find({
