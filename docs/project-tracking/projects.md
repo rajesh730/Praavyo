@@ -1,6 +1,6 @@
 # All projects on one page
 
-Last updated: 2026-12-28. Read this page first. It says what each project is, where it is kept, where it stands and what comes next. It is updated at the end of every task; details of each change are in the [audit log](audit-log.md).
+Last updated: 2027-01-02. Read this page first. It says what each project is, where it is kept, where it stands and what comes next. It is updated at the end of every task; details of each change are in the [audit log](audit-log.md).
 
 **Status words:** *Live* = on www.praavyo.com. *Being made* = work is going on now. *Waiting* = needs an answer or a step from the owner. *Later* = agreed, not started.
 
@@ -39,6 +39,7 @@ Last updated: 2026-12-28. Read this page first. It says what each project is, wh
 | Student area: Wall first, Khoj, Writing; Learn like reels is under More | Live | - |
 | School, teacher and parent areas | Live | Remaining steps of the [experience plan](../product/experience-plan.md) |
 | Students without a school | Live | - |
+| Follow and open profiles, like LinkedIn | List of what is missing made on 2027-01-02, nothing built: [list](../product/follow-and-profile-list.md) | The owner answers two questions, then the work starts |
 | Organisations and their public pages | Live | Promote and contact buttons, if wanted |
 | Free UI/UX training: pop-up, countdown, `/free-training` (dates in `lib/freeTraining/training.js`) | Live from 2026-12-28. Registration opens Friday 2027-01-01 at 10:00, class Monday 2027-01-04 | Class hour and link from the owner; "It's open" and "one hour before" notices, each after a yes; attendance and certificates |
 | Praavyo Khoj: students save old words of Nepal (`lib/khoj`), controlled in Praavyo Desk > Khoj camp | Live from 2026-12-28, open until Praavyo stops it | Watch the first words; later a second camp, "My village 40 years ago" |
