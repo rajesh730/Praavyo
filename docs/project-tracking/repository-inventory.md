@@ -24,10 +24,10 @@ This inventory reads directory/file names only. It does not load environment fil
 | Load testing | 7 |
 | Public assets | 114 |
 | Repository controls | 8 |
-| Scripts and operational tools | 38 |
-| Tests and test support | 336 |
+| Scripts and operational tools | 39 |
+| Tests and test support | 338 |
 | Workspace implementations and assets | 214 |
-| **Total** | **2758** |
+| **Total** | **2761** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -2303,7 +2303,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Scripts and operational tools
 
-<details><summary>Show 38 paths</summary>
+<details><summary>Show 39 paths</summary>
 
 - [scripts/curriculum/build-curriculum-books.mjs](../../scripts/curriculum/build-curriculum-books.mjs)
 - [scripts/curriculum/create-theme-library.mjs](../../scripts/curriculum/create-theme-library.mjs)
@@ -2321,6 +2321,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [scripts/database/load-grade3-demo-cas.mjs](../../scripts/database/load-grade3-demo-cas.mjs)
 - [scripts/database/migrate-academic-year-indexes.mjs](../../scripts/database/migrate-academic-year-indexes.mjs)
 - [scripts/database/migrate-cas-global-exams.mjs](../../scripts/database/migrate-cas-global-exams.mjs)
+- [scripts/database/open-student-profiles.mjs](../../scripts/database/open-student-profiles.mjs)
 - [scripts/database/remove-pulse-data.mjs](../../scripts/database/remove-pulse-data.mjs)
 - [scripts/database/remove-support-ticket-data.mjs](../../scripts/database/remove-support-ticket-data.mjs)
 - [scripts/database/remove-writing-category.mjs](../../scripts/database/remove-writing-category.mjs)
@@ -2348,7 +2349,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Tests and test support
 
-<details><summary>Show 336 paths</summary>
+<details><summary>Show 338 paths</summary>
 
 - [apps/pravyo/tests/api/academic-year-promote.route.test.js](../../apps/pravyo/tests/api/academic-year-promote.route.test.js)
 - [apps/pravyo/tests/api/added-by-school-emails.route.test.js](../../apps/pravyo/tests/api/added-by-school-emails.route.test.js)
@@ -2418,6 +2419,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/tests/api/student-private-images.route.test.js](../../apps/pravyo/tests/api/student-private-images.route.test.js)
 - [apps/pravyo/tests/api/student-reading-surfaces.route.test.js](../../apps/pravyo/tests/api/student-reading-surfaces.route.test.js)
 - [apps/pravyo/tests/api/student-recovery-email.route.test.js](../../apps/pravyo/tests/api/student-recovery-email.route.test.js)
+- [apps/pravyo/tests/api/student-search.route.test.js](../../apps/pravyo/tests/api/student-search.route.test.js)
 - [apps/pravyo/tests/api/student-transfer.route.test.js](../../apps/pravyo/tests/api/student-transfer.route.test.js)
 - [apps/pravyo/tests/api/student-writings-id.route.test.js](../../apps/pravyo/tests/api/student-writings-id.route.test.js)
 - [apps/pravyo/tests/api/students-id-authz.route.test.js](../../apps/pravyo/tests/api/students-id-authz.route.test.js)
@@ -2540,6 +2542,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [apps/pravyo/tests/lib/notificationContext.test.js](../../apps/pravyo/tests/lib/notificationContext.test.js)
 - [apps/pravyo/tests/lib/notificationRealtimeChannels.test.js](../../apps/pravyo/tests/lib/notificationRealtimeChannels.test.js)
 - [apps/pravyo/tests/lib/openEventNotifications.test.js](../../apps/pravyo/tests/lib/openEventNotifications.test.js)
+- [apps/pravyo/tests/lib/openProfiles.test.js](../../apps/pravyo/tests/lib/openProfiles.test.js)
 - [apps/pravyo/tests/lib/optionsMenu.test.js](../../apps/pravyo/tests/lib/optionsMenu.test.js)
 - [apps/pravyo/tests/lib/organizerIndicators.test.js](../../apps/pravyo/tests/lib/organizerIndicators.test.js)
 - [apps/pravyo/tests/lib/organizerProfileParts.test.js](../../apps/pravyo/tests/lib/organizerProfileParts.test.js)

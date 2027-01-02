@@ -83,3 +83,4 @@ T-026 daily attendance: six focused mocked service tests passed (access, roster,
 - T-047: the top of the list in `tests/lib/studentChat.test.js`; all web tests, ESLint, structure, tracking, the isolated build and the preview.
 - T-048: the like line in `tests/lib/writingSocial.test.js`; all web tests, ESLint, structure, tracking, the isolated build and the preview.
 - T-049: IDs and search words in `tests/lib/profileId.test.js`; all web tests, ESLint, structure, tracking, the isolated build and the preview.
+- T-050: `tests/lib/openProfiles.test.js`, `tests/api/student-search.route.test.js`; all web, CAS and tooling tests, ESLint, structure and the isolated build. In the preview with invented people: sign-up, a student made by a school, search by whole and part ID, a closed profile, the parent's phone before and after the choice, and the script for older profiles with its undo. Seen at 360 px.

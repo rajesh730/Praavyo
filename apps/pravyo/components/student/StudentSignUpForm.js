@@ -66,7 +66,7 @@ export default function StudentSignUpForm() {
         </div>
         <OptionalFields form={form} onChange={change} disabled={busy} />
         <p className="text-xs leading-5 text-muted">
-          We use your details only for learning, events, certificates and your portfolio. Your profile starts private.{" "}
+          We use your details only for learning, events, certificates and your portfolio. Everyone signed in to Praavyo can see your profile. You can close it at any time.{" "}
           <Link href="/privacy" target="_blank" className="font-semibold text-brand hover:underline">How we protect your information</Link>
         </p>
         <Button type="submit" fullWidth disabled={busy || !ready}>{busy ? "Creating your account..." : "Create account"}</Button>

@@ -854,3 +854,13 @@ Status: verified locally. Owner: show each student's ID on the profile, to share
 - On a phone the Wall has a search box on top.
 
 Checks: see verification.md.
+
+## T-050 - Connections, step 1: open profiles and search by ID - 2027-01-02
+
+Status: verified locally. Owner: profiles open by default, and easy to find by ID ([plan](../product/connections-plan.md)).
+
+- Every new student starts open to signed-in people (`openAtStart`, `openByDefault`), never on the internet. A card says so once, with a way to change it.
+- Older profiles stay closed until the owner says yes: `scripts/database/open-student-profiles.mjs`. It leaves everyone who may have chosen, and can be undone.
+- A parent's phone is not shown to organisers while only the default opened the profile.
+- Search takes a part of an ID, and says when the profile behind a right ID is closed. The public search finds IDs too, and no longer needs public writing.
+- Every student gets the ID when they open the Wall.

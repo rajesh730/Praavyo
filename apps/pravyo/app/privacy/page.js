@@ -16,7 +16,7 @@ export default function PrivacyPolicyPage() {
       eyebrow="Legal"
       title="Privacy Policy"
       intro="Praavyo helps schools showcase student talent, events, and verified achievements. Because we work with schools and students, we take privacy seriously. This page explains, in plain language, what information we store and how it is used."
-      updated="December 26, 2026"
+      updated="January 2, 2027"
     >
       <InfoSection title="What information we collect">
         <p>
@@ -61,9 +61,16 @@ export default function PrivacyPolicyPage() {
 
       <InfoSection title="What is public and what is private">
         <p>
-          By default, student records are <strong>private</strong> and visible
-          only to the student&apos;s own school. Information appears on public
-          pages only when it is deliberately published:
+          Marks, results, attendance, phone numbers and addresses are{" "}
+          <strong>private</strong> and never on a student&apos;s profile. The
+          profile itself (name, picture, grade, school, certificates, projects
+          and published writing) can be seen by people who are signed in to
+          Praavyo: students, teachers, schools and approved organisations. New
+          profiles start this way, and the student can close theirs at any
+          time. The whole internet sees a profile only if the student chooses
+          it, and for a student in a school only after a parent&apos;s yes.
+          Other information appears on public pages only when it is
+          deliberately published:
         </p>
         <ul>
           <li>Schools choose what appears on their public profile.</li>
@@ -114,8 +121,9 @@ export default function PrivacyPolicyPage() {
         <p>
           A student up to Grade 12 may also join without a school, for
           learning. Their details are used only for learning, events,
-          certificates and their portfolio. Their profile starts private, and
-          the student decides if it is public. A public profile also
+          certificates and their portfolio. Their profile starts open to people
+          signed in to Praavyo, and the student decides if it is closed or
+          public. A public profile also
           shows the portfolio, and approved organisers can find them by the talents
           they choose. Praavyo&apos;s team reads
           the writing they make public and can delete it. A parent&apos;s phone

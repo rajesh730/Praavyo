@@ -28,7 +28,7 @@ export function decidesAlone(student, now = new Date()) {
 /** What a choice changes. `ask`: a parent must say yes before the internet opens. */
 export function planVisibility(student, wanted, now = new Date()) {
   const profile = student.publicProfile || {};
-  const chosen = { "publicProfile.chosenAt": now };
+  const chosen = { "publicProfile.chosenAt": now, "publicProfile.openByDefault": false };
   if (wanted !== "PUBLIC") return { set: { ...chosen, "publicProfile.visibility": wanted }, drop: profile.internet?.status === "ASKED" };
   if (profile.visibility === "PUBLIC") return { set: { ...chosen, "publicProfile.visibility": "PUBLIC" } };
   if (profile.internet?.status === "YES" || decidesAlone(student, now)) return { set: { ...chosen, "publicProfile.visibility": "PUBLIC" } };

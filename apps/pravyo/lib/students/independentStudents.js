@@ -1,3 +1,4 @@
+import { openAtStart } from "@/lib/portfolio/studentPublicProfile";
 import bcrypt from "bcryptjs";
 import PlatformSetting from "@/models/PlatformSetting";
 import Student from "@/models/Student";
@@ -104,6 +105,7 @@ export async function createIndependentStudent(value) {
     gradeYearStart: currentSchoolYearStart(),
     claimedSchool,
     status: "INDEPENDENT",
+    publicProfile: openAtStart(),
   });
 }
 

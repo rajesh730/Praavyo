@@ -15,6 +15,14 @@ export function profileIdKey(typed) {
   return /^[a-z]{1,12}\d{4,8}$/.test(key) ? key : "";
 }
 
+/** A part of an ID, for the search: "4821", "kiran-48" or "kiran 48". Null when it cannot be one. */
+export function profileIdPart(typed) {
+  const [, name, number] = String(typed || "").toLowerCase().replace(/^\s*id\b[:\s]*/, "").trim().match(/^([a-z]{0,12})[\s-]*(\d{2,8})$/) || [];
+  // Two digits alone are a grade.
+  if (!number || (!name && number.length < 3) || /^(grade|class)$/.test(name)) return null;
+  return new RegExp(`^${name || "[a-z]+"}-${number}`);
+}
+
 /**
  * Every word must fit, in any order: a part of the name, the grade ("9",
  * "grade 9"), or the line under the name. Numbers never look into that line.

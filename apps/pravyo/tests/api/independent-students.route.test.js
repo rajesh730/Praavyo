@@ -140,7 +140,7 @@ describe("the parent's phone of a public profile", () => {
     const text = await (await open()).text();
     expect(text).toContain("9800000000");
     expect(text).not.toContain("9811111111");
-    expect(Student.findOne.mock.calls[0][0]).toMatchObject({ status: "INDEPENDENT", "publicProfile.visibility": { $in: ["PRAAVYO", "PUBLIC"] } });
+    expect(Student.findOne.mock.calls[0][0]).toMatchObject({ status: "INDEPENDENT", "publicProfile.visibility": { $in: ["PRAAVYO", "PUBLIC"] }, "publicProfile.openByDefault": { $ne: true } });
   });
 
   it.each([[null, 401], ["STUDENT", 403], ["PARENT", 403], ["TEACHER", 403]])("is refused to %s", async (role, status) => {

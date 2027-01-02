@@ -210,15 +210,20 @@ export async function connectAsNewStudent({ student, codeId, schoolId, schoolNam
 
 /**
  * What the student wrote about themselves goes with them, where the school's
- * record has nothing. Who can see it does not change: that stays as it is there.
+ * record has nothing. Who can see it stays as it is there, with one exception:
+ * a student who closed their profile is not opened by Praavyo's own default.
  */
-function wordsToKeep(own = {}, kept = {}) {
+export function wordsToKeep(own = {}, kept = {}) {
   const empty = (value) => !value || !value.length;
-  return Object.fromEntries(
-    ["headline", "bio", "dreams", "lookingFor", "after10", "after12", "best"]
-      .filter((field) => empty(kept?.[field]) && !empty(own?.[field]))
-      .map((field) => [`publicProfile.${field}`, own[field]])
-  );
+  const closed = kept?.openByDefault && own?.visibility !== "PRAAVYO" && own?.visibility !== "PUBLIC";
+  return {
+    ...Object.fromEntries(
+      ["headline", "bio", "dreams", "lookingFor", "after10", "after12", "best"]
+        .filter((field) => empty(kept?.[field]) && !empty(own?.[field]))
+        .map((field) => [`publicProfile.${field}`, own[field]])
+    ),
+    ...(closed && { "publicProfile.visibility": "PRIVATE", "publicProfile.openByDefault": false, ...(own?.chosenAt && { "publicProfile.chosenAt": own.chosenAt }) }),
+  };
 }
 
 /** Case 2: the school already has a record. It stays, and the student's own things move into it. */

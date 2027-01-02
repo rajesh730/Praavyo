@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Feather, Search } from "lucide-react";
+import { ChevronRight, Feather, LockKeyhole, Search } from "lucide-react";
 import FollowButton, { StudentsToFollow } from "@/components/chat/FollowButton";
 import PersonPhoto from "@/components/profile/PersonPhoto";
 import EmptyState from "@/components/shared/EmptyState";
@@ -40,7 +40,7 @@ export default function StudentSearch({ start = "", alone = false }) {
   const [words, setWords] = useState(start);
   const q = words.trim();
   const { answer, error, loading } = useAnswer(`/api/student/search?q=${encodeURIComponent(q)}`, { wait: 300 });
-  const { students = [], writings = [] } = answer?.data || {};
+  const { students = [], writings = [], closed = false } = answer?.data || {};
   const asked = q.length > 1;
   return (
     <div className="mx-auto max-w-2xl space-y-4">
@@ -53,9 +53,11 @@ export default function StudentSearch({ start = "", alone = false }) {
       {error && <AlertBanner type="error" message={error} />}
       <div className={`space-y-5 ${loading ? "opacity-60" : ""}`} aria-busy={loading} aria-live="polite">
         {!asked && alone && <StudentsToFollow className="list" />}
-        {asked && <Found title="Students" rows={students.map((row) => ({ id: row.id, href: `/people/${row.id}`, follow: row.follow, name: row.name, about: row.me ? "This is you" : [row.grade, row.school].filter(Boolean).join("\u00a0· "), mark: <PersonPhoto name={row.name} url={row.photoUrl} size={40} /> }))} />}
+        {asked && <Found title="Students" rows={students.map((row) => ({ id: row.id, href: `/people/${row.id}`, follow: row.follow, name: row.name, about: row.me ? "This is you" : [row.grade, row.school, row.profileId].filter(Boolean).join("\u00a0· "), mark: <PersonPhoto name={row.name} url={row.photoUrl} size={40} /> }))} />}
         {asked && <Found title="Writing" rows={writings.map((row) => ({ id: row.id, href: `/student/school-wall/${row.id}`, name: row.title, about: row.writer, mark: <Feather aria-hidden size={20} className="shrink-0 text-body" /> }))} />}
-        {asked && !loading && !error && !students.length && !writings.length && <EmptyState icon={Search} title="Nothing found" description="You find students whose profile is open, and writing you may read." />}
+        {asked && !loading && !error && !students.length && !writings.length && (closed
+          ? <EmptyState icon={LockKeyhole} title="This profile is closed" description="The ID is right, but only this student sees the profile. Ask your friend to open it." />
+          : <EmptyState icon={Search} title="Nothing found" description="Check the spelling or the ID. Closed profiles are not shown." />)}
       </div>
     </div>
   );

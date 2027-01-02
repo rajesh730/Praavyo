@@ -6,6 +6,7 @@ import { researchHome } from "@/lib/khoj/topics";
 import { getStudentNotificationPayload } from "@/lib/notifications/studentNotifications";
 import { dreamWords } from "@/lib/students/career";
 import { buildOwnRecordsLookupForSession, buildStudentLookupForSession } from "@/lib/students/studentIdentity";
+import { profileIdOf } from "@/lib/students/profileId";
 import { hidePhones } from "@/lib/writing/hidePhones";
 import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
@@ -22,8 +23,10 @@ const MOST_NEW = 6;
 /** The student's own card beside the Wall. */
 export async function wallCard(session) {
   await connectDB();
-  const student = await Student.findOne(buildOwnRecordsLookupForSession(session)).select("name grade photoUrl publicProfile").lean();
+  const student = await Student.findOne(buildOwnRecordsLookupForSession(session)).select("name grade photoUrl publicProfile profileId").lean();
   if (!student) return null;
+  // The first screen after signing in: from here on friends can find them by ID.
+  await profileIdOf(student);
   const profile = student.publicProfile || {};
   return {
     name: student.name || "Student",

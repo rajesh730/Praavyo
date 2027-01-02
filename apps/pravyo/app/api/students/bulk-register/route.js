@@ -1,3 +1,4 @@
+import { openAtStart } from "@/lib/portfolio/studentPublicProfile";
 import { after } from "next/server";
 import connectDB from "../../../../lib/infrastructure/db.js";
 import Student from "../../../../models/Student.js";
@@ -159,6 +160,7 @@ export async function POST(req) {
           registrationNumber: normalizedRegistrationNumber,
           iemisNumber: normalizedIemisNumber,
           status: "ACTIVE",
+          publicProfile: openAtStart(),
           email: studentData.email || undefined,
           // Set defaults for optional fields if missing
           guardianRelationship: studentData.guardianRelationship || "FATHER",

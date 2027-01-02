@@ -2,10 +2,10 @@ import Link from "next/link";
 import connectDB from "@/lib/infrastructure/db";
 import User from "@/models/User";
 import Student from "@/models/Student";
-import SchoolMagazineArticle from "@/models/SchoolMagazineArticle";
 import SchoolShowcaseProfile from "@/models/SchoolShowcaseProfile";
-import { publicWriting } from "@/lib/public/publicWritings";
-import { HIDDEN_FROM_PUBLIC_STATUSES } from "@pravyo/db/studentStatus";
+import { PUBLIC_STUDENT } from "@/lib/public/publicStudent";
+import { studentOfProfileId } from "@/lib/students/profileId";
+import { profileIdPart } from "@/lib/students/profileIdRules";
 import { ChevronRight } from "lucide-react";
 import PublicPage from "@/components/public/PublicPage";
 import SchoolLogoMark from "@/components/public/SchoolLogoMark";
@@ -59,7 +59,8 @@ async function runSearch(q) {
     ])
   );
 
-  const [schoolDocs, namedStudents] = await Promise.all([
+  const [byId, part] = [await studentOfProfileId(q), profileIdPart(q)];
+  const [schoolDocs, students] = await Promise.all([
     publicSchoolIds.length
       ? User.find({
           _id: { $in: publicSchoolIds },
@@ -70,30 +71,16 @@ async function runSearch(q) {
           .limit(24)
           .lean()
       : [],
-    // Students matching the name; we then keep only those with a public,
-    // browsable portfolio (at least one approved + published piece).
+    // By name or ID, and only profiles that are open to the whole internet.
     Student.find({
-      name: rx,
-      isDeleted: { $ne: true },
-      status: { $nin: HIDDEN_FROM_PUBLIC_STATUSES },
-      "publicProfile.visibility": "PUBLIC",
+      ...PUBLIC_STUDENT,
+      $or: [{ name: rx }, ...(byId ? [{ _id: byId }] : []), ...(part ? [{ profileId: part }] : [])],
     })
       .select("name grade school")
       .populate("school", "schoolName")
-      .limit(80)
+      .limit(24)
       .lean(),
   ]);
-
-  const namedIds = namedStudents.map((student) => student._id);
-  const portfolioStudentIds = new Set(
-    (namedIds.length
-      ? await SchoolMagazineArticle.distinct("authorStudent", {
-          ...(await publicWriting()),
-          authorStudent: { $in: namedIds },
-        })
-      : []
-    ).map(String)
-  );
 
   return {
     schools: schoolDocs.map((school) => ({
@@ -102,15 +89,12 @@ async function runSearch(q) {
       location: school.schoolLocation || "",
       cover: coverBySchool.get(String(school._id)) || "",
     })),
-    students: namedStudents
-      .filter((student) => portfolioStudentIds.has(String(student._id)))
-      .slice(0, 24)
-      .map((student) => ({
-        id: String(student._id),
-        name: student.name || "Student",
-        grade: student.grade || "",
-        school: student.school?.schoolName || "",
-      })),
+    students: students.map((student) => ({
+      id: String(student._id),
+      name: student.name || "Student",
+      grade: student.grade || "",
+      school: student.school?.schoolName || "",
+    })),
   };
 }
 

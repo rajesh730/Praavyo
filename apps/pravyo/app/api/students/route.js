@@ -1,3 +1,4 @@
+import { openAtStart } from "@/lib/portfolio/studentPublicProfile";
 import { NextResponse } from "next/server";
 import { requireApiSession, requireInstitutionRegistrationSession } from "@/lib/auth/authz";
 import connectDB from "@/lib/infrastructure/db";
@@ -88,6 +89,7 @@ export async function POST(req) {
           school: session.user.id,
           username,
           password: hashedPassword,
+          publicProfile: openAtStart(),
         });
         createdCredentials.push({ username, password });
       }
@@ -211,7 +213,8 @@ export async function POST(req) {
         username,
         password: hashedPassword,
         school: session.user.id,
-        ...otherData
+        ...otherData,
+        publicProfile: openAtStart(),
       });
 
       // The school named this parent at the front desk, so treat that as an

@@ -1,23 +1,23 @@
 # Follow and profiles like LinkedIn: what is missing
 
-Checked in the code on 2027-01-02. Nothing on this list is built yet. Tick a line when it is live.
+Checked in the code on 2027-01-02. Ticked lines are built (step 1, 2027-01-02). 1.2 is ready and waits for the owner's yes to the notice; until then 2.1 stays true for older students.
 
 The goal (owner, 2027-01-02): profiles are open by default, students without a school follow each other easily, everyone sees how many followers a person has, search finds people by ID, and Follow is on the Wall.
 
 ## 1. Open profiles
 
-- [ ] **1.1 New profiles start closed.** Every new student is "Only me" until they press a button (`packages/db/models/Student.js`, `publicProfile.visibility`). Change: open by default.
+- [x] **1.1 New profiles start closed.** Every new student is "Only me" until they press a button (`packages/db/models/Student.js`, `publicProfile.visibility`). Change: open by default.
 - [ ] **1.2 Students who never chose are closed too.** Open them once, after telling them. Whoever chose "Only me" stays closed.
-- [ ] **1.3 The card "Your profile is ready" asks for permission.** Change: it says the profile is open, with a button to change that.
-- [ ] **1.4 The privacy page says profiles start private** (`app/privacy/page.js`, two places). It must change on the same day as 1.1.
+- [x] **1.3 The card "Your profile is ready" asks for permission.** Change: it says the profile is open, with a button to change that.
+- [x] **1.4 The privacy page says profiles start private** (`app/privacy/page.js`, two places). It must change on the same day as 1.1.
 
 ## 2. Search
 
 - [ ] **2.1 A closed profile is never found, even by its exact ID.** The search says "Nothing found". This is the main reason why searching by ID fails; 1.1 and 1.2 solve most of it.
-- [ ] **2.2 Only a whole ID works.** "kiran-4821" is found; "4821" or "kiran-48" is not.
-- [ ] **2.3 Some students have no ID yet.** It is made only when their profile is first opened. Change: make one for everybody, and at sign-up.
-- [ ] **2.4 "Nothing found" does not say why.** Change: for a correct ID of a closed profile, say that the profile is closed, without the name.
-- [ ] **2.5 The public search page does not know IDs**, and shows only students who have public writing (`app/search/page.js`).
+- [x] **2.2 Only a whole ID works.** "kiran-4821" is found; "4821" or "kiran-48" is not.
+- [x] **2.3 Some students have no ID yet.** It is made only when their profile is first opened. Change: make one for everybody, and at sign-up.
+- [x] **2.4 "Nothing found" does not say why.** Change: for a correct ID of a closed profile, say that the profile is closed, without the name.
+- [x] **2.5 The public search page does not know IDs**, and shows only students who have public writing (`app/search/page.js`).
 - [ ] **2.6 Only students can use the search inside Praavyo.** Teachers, schools and organisations cannot look up a student by name or ID there.
 
 ## 3. Follow

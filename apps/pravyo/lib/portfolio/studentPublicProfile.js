@@ -9,6 +9,9 @@ import { publicProfilePath } from "@/lib/portfolio/teacherPublicProfile";
  */
 export const STUDENT_VISIBILITIES = ["PRIVATE", "PRAAVYO", "PUBLIC"];
 
+/** How every new student starts (owner, 2027-01-02): open on Praavyo, never on the internet. */
+export const openAtStart = () => ({ visibility: "PRAAVYO", openByDefault: true });
+
 export function studentPublicProfilePath(id) {
   return publicProfilePath("students", id);
 }
@@ -37,8 +40,8 @@ export function serializeStudentPublicProfile(student) {
   const visibility = STUDENT_VISIBILITIES.includes(profile.visibility) ? profile.visibility : "PRIVATE";
   return {
     visibility,
-    // Asked once. A page that is open already was the student's own choice.
-    chosen: visibility !== "PRIVATE" || Boolean(profile.chosenAt),
+    // Told or asked once. A page that is open already was the student's own choice, unless Praavyo opened it.
+    chosen: !profile.openByDefault && (visibility !== "PRIVATE" || Boolean(profile.chosenAt)),
     // The parent's answer about the whole internet: "", ASKED, YES or NO.
     internet: profile.internet?.status || "",
     headline: profile.headline || "",

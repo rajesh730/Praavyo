@@ -1,6 +1,6 @@
 # Connections: the plan
 
-Status: plan, 2027-01-02. Nothing is built yet. What is missing today is in the [list](follow-and-profile-list.md); the numbers in brackets below point to it.
+Status: step 1 is built (2027-01-02), except opening the older profiles, which waits for the owner. Steps 2 to 4 are not built. What is missing today is in the [list](follow-and-profile-list.md); the numbers in brackets below point to it.
 
 ## The vision
 

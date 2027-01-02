@@ -270,12 +270,15 @@ const StudentSchema = new mongoose.Schema(
       ),
       default: undefined,
     },
-    // Explicit profile-level visibility. Existing and new students are private
-    // until the owner opts in; public records alone must not create a profile.
+    // Who sees the whole profile. New students start open to everyone signed in
+    // (openAtStart, lib/portfolio/studentPublicProfile.js). This default stays
+    // PRIVATE: it also fills old records, which must not open by being saved.
     publicProfile: {
       visibility: { type: String, enum: ["PRIVATE", "PRAAVYO", "PUBLIC"], default: "PRIVATE" },
       // When the student chose. Empty: still to be asked, once.
       chosenAt: { type: Date, default: undefined },
+      // Praavyo opened it, and the student has not said yet who can see it.
+      openByDefault: { type: Boolean, default: undefined },
       // A parent's answer about the whole internet (lib/students/profileVisibility.js).
       internet: {
         type: new mongoose.Schema({

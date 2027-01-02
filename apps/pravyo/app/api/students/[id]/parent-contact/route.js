@@ -13,7 +13,8 @@ export const dynamic = "force-dynamic";
 /**
  * GET: the parent's phone of a student without a school whose profile is
  * open on Praavyo. Only for approved organisers and Praavyo: printed on the open page,
- * anyone could collect families' numbers.
+ * anyone could collect families' numbers. Not while only Praavyo's default
+ * opened the profile: the student has to say first who can see it.
  */
 export const GET = defineRoute({ roles: ["ORGANIZER", "SUPER_ADMIN"], errorMessage: "Failed to load the phone number" }, async ({ params, session }) => {
   const { id: userId, role } = session.user;
@@ -32,9 +33,10 @@ export const GET = defineRoute({ roles: ["ORGANIZER", "SUPER_ADMIN"], errorMessa
     _id: params.id,
     status: "INDEPENDENT",
     "publicProfile.visibility": { $in: ["PRAAVYO", "PUBLIC"] },
+    "publicProfile.openByDefault": { $ne: true },
     isDeleted: { $ne: true },
   }).select("parentContactNumber").lean());
   const parentPhone = parentPhoneOf(student);
-  if (!parentPhone) throw new APIError("This student has not added a parent's number. Write to info@praavyo.com and we will help you.", 404, "NOT_FOUND");
+  if (!parentPhone) throw new APIError("This student has not shared a parent's number. Write to info@praavyo.com and we will help you.", 404, "NOT_FOUND");
   return successResponse(200, "Loaded", { parentPhone });
 });

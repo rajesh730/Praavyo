@@ -1,3 +1,4 @@
+import { openAtStart } from "@/lib/portfolio/studentPublicProfile";
 import { after } from "next/server";
 import connectDB from "../../../../lib/infrastructure/db.js";
 import Student from "../../../../models/Student.js";
@@ -138,6 +139,7 @@ export async function POST(req) {
 
       // Status
       status: "ACTIVE",
+      publicProfile: openAtStart(),
 
       // Journey / history — first enrollment
       enrollments: [
