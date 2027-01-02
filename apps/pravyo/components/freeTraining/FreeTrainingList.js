@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Copy } from "lucide-react";
 import EmptyState from "@/components/shared/EmptyState";
+import TrainingAttendance from "@/components/freeTraining/TrainingAttendance";
 import { readJson } from "@/lib/client/readJson";
 import { FREE_TRAINING } from "@/lib/freeTraining/training";
 
@@ -56,6 +57,7 @@ export default function FreeTrainingList() {
         </div>
       </form>
       {message && <p role="status" className="font-semibold text-ink">{message}</p>}
+      {list?.people.length > 0 && <TrainingAttendance list={list} onSaved={setList} />}
       {list && (list.people.length === 0 ? <EmptyState title="Nobody has registered yet" /> : (
         <section>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">

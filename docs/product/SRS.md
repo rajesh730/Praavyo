@@ -178,7 +178,7 @@ Database (MongoDB), website hosting (Vercel), picture and file storage (Cloudfla
 | No. | Requirement | Status |
 | --- | --- | --- |
 | AD-01 | Approves schools, organisations and their offers. | Working |
-| AD-02 | Runs platform events, trainings, notices and daily posts. | Working |
+| AD-02 | Runs platform events, trainings, notices and daily posts. Marks who came to the free training. | Working |
 | AD-03 | Manages the shared library of CAS themes that schools start from. | Working |
 | AD-04 | Sees activity, sign-ins and usage numbers. | Working |
 | AD-05 | Sees failed emails and errors in one report. | Working |

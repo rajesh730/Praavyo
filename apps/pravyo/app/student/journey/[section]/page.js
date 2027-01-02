@@ -46,7 +46,8 @@ export default async function StudentProfileSectionPage({ params, searchParams }
     <DashboardLayout>
       <div className={`mx-auto ${WIDTHS[section] || "max-w-5xl"}`}>
         <Link href={back ? `${PROFILE_PATH}/${back}` : PROFILE_PATH} className={`mb-2 items-center gap-1.5 text-sm font-semibold text-brand-strong ${back ? "inline-flex min-h-10" : "hidden lg:inline-flex"}`}><ArrowLeft aria-hidden size={16} /> {back ? PROFILE_SECTIONS[back] : "My Profile"}</Link>
-        <PageHeader title={PROFILE_SECTIONS[section]} />
+        {/* Certificates has a place in the menu, so its name is on top already. */}
+        {section !== "certificates" && <PageHeader title={PROFILE_SECTIONS[section]} />}
         {CareerPart ? <CareerPart /> : section === "manage" ? (
           <div className="space-y-4"><StudentPhotoEditor /><StudentPublicProfileCard /></div>
         ) : section === "portfolio" ? <MyPortfolio key={add} role="STUDENT" add={add} withoutSchool={Boolean(independent)} />

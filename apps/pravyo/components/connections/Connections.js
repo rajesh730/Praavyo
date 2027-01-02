@@ -52,7 +52,6 @@ function MyLists({ tab }) {
 export default function Connections({ tab, start }) {
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="sr-only">Connections</h1>
       {tab === "find" ? <StudentSearch key={start} start={start} alone /> : <MyLists tab={tab} />}
     </div>
   );

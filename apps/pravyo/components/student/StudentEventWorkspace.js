@@ -62,7 +62,7 @@ export default function StudentEventWorkspace({ independent = false, ownSchool =
 
   return (
     <div className="space-y-4 text-ink">
-        {ownSchool ? <h1 className="sr-only">School events</h1> : <PageHeader title="Events" />}
+        {ownSchool && <h1 className="sr-only">School events</h1>}
 
         {!ownSchool && <MyTrainings />}
 

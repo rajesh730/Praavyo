@@ -136,7 +136,7 @@ describe("what readers see", () => {
 describe("a signed-in student", () => {
   it("sees one card for each kind on the Wall, above the writing, with its newest post", async () => {
     const html = draw(await StudentSchoolWallPage());
-    expect(words(html)).toBe("Search friends by name or ID ? Write something Students reply A flag New the wall");
+    expect(words(html)).toBe("? Write something Students reply A flag New the wall");
     const posts = ["p1", "q1", "f1", "l1", "p2"].map((id) => post(id, `${TODAY}T07`));
     expect(words(draw(<DeskFeed posts={posts} student />))).toBe("Learn with video Title l1 New Motivation Title f1 New Students reply Title p2 New");
     expect(actions(draw(<DeskFeed posts={posts.slice(0, 2)} />))).toHaveLength(2);
@@ -152,7 +152,7 @@ describe("a signed-in student", () => {
     // Only those near the one on the screen are drawn.
     expect(words(html)).toMatch(/Title l1.*Text q1.*Title p1/);
     expect(words(html)).not.toContain("q2");
-    expect(words(draw(<DeskReels library={library(null, NOON)} />))).toBe("Nothing here yet");
+    expect(words(draw(<DeskReels library={library(null, NOON)} />))).toBe("No lessons yet Lessons with video come here.");
   });
 });
 

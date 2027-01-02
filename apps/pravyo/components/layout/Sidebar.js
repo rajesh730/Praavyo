@@ -10,6 +10,7 @@ import { LogOut as FaSignOutAlt, School as FaSchool, X as FaTimes, MessageSquare
 import PravyoLogo from "@/components/brand/PravyoLogo";
 import NavItemLink from "@/components/navigation/NavItemLink";
 import { getRoleNavigationLinks, groupNavLinks, isNavLinkActive, linkIndicator } from "@/components/navigation/appNavigation";
+import { SCREEN_LOOKS } from "@/lib/students/screenLooks";
 import useWorkIndicators from "@/lib/client/useWorkIndicators";
 import InstallAppButton from "@pravyo/ui/installApp";
 
@@ -151,6 +152,7 @@ export default function Sidebar({
                     label={link.name}
                     icon={Icon}
                     active={isActive}
+                    className={role === "STUDENT" && SCREEN_LOOKS[link.href] ? `tone-${SCREEN_LOOKS[link.href].tone}` : ""}
                     indicator={indicator}
                     onClick={() => onNavigate?.()}
                   />

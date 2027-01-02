@@ -67,13 +67,13 @@ export default function StudentRecords({ kind, lifelong = false, independent = f
     const empty = {
       schools: { icon: School, title: "No school yet", action: independent && ["Connect my school", settingsTab("school")] },
       achievements: { icon: Trophy, title: "No prizes yet", action: !lifelong && ["See events", "/student/events"] },
-      certificates: { icon: Award, title: "No certificates yet", action: !lifelong && ["See events", "/student/events"] },
+      certificates: { icon: Award, title: "Win your first certificate", text: "Join an event. Your certificate comes here by itself.", action: !lifelong && ["See events", "/student/events"] },
       writing: { icon: Feather, title: "No published writing yet", action: !lifelong && ["Write something", "/student/writing"] },
     }[kind];
     return (
       <div className="card p-4 text-center">
-        <EmptyState icon={empty.icon} title={empty.title} />
-        {empty.action && <Link href={empty.action[1]} className="btn btn-primary mb-2">{empty.action[0]}</Link>}
+        <EmptyState icon={empty.icon} title={empty.title} description={empty.text} />
+        {empty.action && <Link href={empty.action[1]} className="btn btn-primary mb-2 mt-4">{empty.action[0]}</Link>}
       </div>
     );
   }

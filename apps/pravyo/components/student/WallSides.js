@@ -2,22 +2,13 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Award, ChevronRight, Feather, FileUser, PencilLine, Search } from "lucide-react";
+import { Award, ChevronRight, Feather, FileUser, PencilLine } from "lucide-react";
 import { StudentsToFollow } from "@/components/chat/FollowButton";
 import CareerCover from "@/components/career/CareerCover";
 import PersonPhoto from "@/components/profile/PersonPhoto";
 import useAnswer from "@/lib/client/useAnswer";
 import { PROFILE_PATH } from "@/lib/students/studentScreens";
 import { SchoolRow, useEventsToJoin } from "./SchoolRows";
-
-/** On a phone, search is one tap from the first screen. A laptop has it in the top bar. */
-export function WallSearch() {
-  return (
-    <Link href="/student/search" className="flex min-h-11 items-center gap-3 rounded-full border border-line-strong bg-surface px-4 text-muted lg:hidden">
-      <Search aria-hidden size={19} className="shrink-0" /> Search friends by name or ID
-    </Link>
-  );
-}
 
 /** Top of the Wall: where a student starts to write. */
 export function WriteSomething({ me }) {

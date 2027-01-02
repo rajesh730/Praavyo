@@ -26,7 +26,6 @@ export default async function StudentAccountPage({ searchParams }) {
 
   return (
     <DashboardLayout>
-      <PageHeader title="Settings" />
       <SettingsTabs tabs={tabs} active={active} hrefOf={settingsTab} />
 
       <div className="max-w-2xl space-y-4">

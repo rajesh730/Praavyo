@@ -24,7 +24,7 @@ export default function StudentNoticeBoard({ inMySchool = false }) {
   return (
     <div>
       {/* A tab of My School already shows this name. */}
-      {inMySchool ? <h1 className="sr-only">Notices</h1> : <PageHeader title="Notices" />}
+      {inMySchool && <h1 className="sr-only">Notices</h1>}
       {notifications.length === 0
         ? <EmptyState icon={Bell} title="No notices yet" description="New notices appear here." />
         : <NoticeFeed notices={notifications} ownPage="/student/notices" />}

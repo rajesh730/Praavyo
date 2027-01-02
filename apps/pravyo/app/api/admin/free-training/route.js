@@ -1,4 +1,4 @@
-import { listForAdmin, saveClassLink } from "@/lib/freeTraining/seats";
+import { listForAdmin, saveAttendance, saveClassLink } from "@/lib/freeTraining/seats";
 import { successResponse } from "@/lib/infrastructure/apiResponse";
 import { defineRoute } from "@/lib/infrastructure/routeHandler";
 
@@ -14,3 +14,8 @@ export const POST = defineRoute({ roles: ["SUPER_ADMIN"], errorMessage: "Could n
   const { classLink } = (await request.json().catch(() => null)) || {};
   return successResponse(200, "Saved", await saveClassLink(classLink));
 });
+
+/** PUT { day, came }: who came on one day of the class. */
+export const PUT = defineRoute({ roles: ["SUPER_ADMIN"], errorMessage: "Could not save the attendance" }, async ({ request }) =>
+  successResponse(200, "Saved", await saveAttendance((await request.json().catch(() => null)) || {}))
+);

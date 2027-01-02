@@ -36,13 +36,13 @@ Last updated: 2027-01-02. Read this page first. It says what each project is, wh
 | Part | Status | What is left |
 | --- | --- | --- |
 | Results: CAS (Grades 1 to 5) and Internal Exam | Live; phases 1 and 2 built | The owner adds the Grade 5 outcomes. Local subject waits for a yes |
-| Student area: Wall first, Khoj, Writing; Learn like reels is under More | Live | - |
+| Student area: Wall first, Khoj, Writing; Learn like reels is under More; each screen has its own colour and one line (T-060) | Live | - |
 | Attendance: teachers save it, parents are alerted, the school sees every class and a month report | Live from 2027-01-02 | Each school needs a class teacher for every grade; holidays other than Saturday are not known yet |
 | School, teacher and parent areas | Live | Remaining steps of the [experience plan](../product/experience-plan.md) |
 | Students without a school | Live | - |
 | Connections: open profiles and following, like LinkedIn | Steps 1 to 3 of 4 built on 2027-01-02 for students without a school: [plan](../product/connections-plan.md), [what is missing](../product/follow-and-profile-list.md) | Open the 23 older profiles without a school on Tuesday 2027-01-05; later step 4 (schools, teachers, organisations) |
 | Organisations and their public pages | Live | Promote and contact buttons, if wanted |
-| Free UI/UX training: pop-up, countdown, `/free-training` (dates in `lib/freeTraining/training.js`) | Live from 2026-12-28. Registration opens Friday 2027-01-01 at 10:00, class Monday 2027-01-04 | Class hour and link from the owner; "It's open" and "one hour before" notices, each after a yes; attendance and certificates |
+| Free UI/UX training: pop-up, countdown, `/free-training` (dates in `lib/freeTraining/training.js`) | Live from 2026-12-28. Registration opens Friday 2027-01-01 at 10:00, class Monday 2027-01-04 | Class hour and link from the owner; "It's open" and "one hour before" notices, each after a yes; attendance is ready (mark it on each class day); certificates |
 | Praavyo Khoj: students save old words of Nepal (`lib/khoj`), controlled in Praavyo Desk > Khoj camp | Live from 2026-12-28, open until Praavyo stops it | Watch the first words; later a second camp, "My village 40 years ago" |
 | Student points: one total from five activities (`lib/points/points.js`); 1 for a piece of writing or an old word, each with a congratulation; 100 points open the profile picture | Live from 2026-12-28 | The owner may change the points of each activity |
 | The app: a pop-up offers it once a day to whoever does not have it; Updates counts the devices that do (`components/pwa/InstallPopup.js`) | Live from 2026-12-28 | Look at the count after a week |

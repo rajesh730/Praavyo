@@ -296,6 +296,25 @@
     .app-sidebar-nav .nav-item > :is(.count-badge, .badge) { position: absolute; top: 0.25rem; left: calc(50% + 0.75rem); box-shadow: 0 0 0 2px var(--color-surface); }
   }
 
+  /* A student's screens: each has a colour of its own, the same in the menu and on top of the screen. */
+  .tone-blue { --tone: #0d4093; --tone-soft: #e8eff9; }
+  .tone-green { --tone: #17703a; --tone-soft: #e3f5e9; }
+  .tone-orange { --tone: #a8480a; --tone-soft: #ffeedd; }
+  .tone-purple { --tone: #6338a8; --tone-soft: #f0e9fc; }
+  .tone-pink { --tone: #a82a62; --tone-soft: #fde8f1; }
+  .tone-teal { --tone: #0b6773; --tone-soft: #dff4f6; }
+  .tone-gold { --tone: #7a5a00; --tone-soft: #fff3cf; }
+  .tone-grey { --tone: #475569; --tone-soft: #e6ebf2; }
+  .screen-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; border-radius: var(--radius-card); background: var(--tone-soft); padding: 0.75rem; }
+  .screen-head-icon svg { width: 1.5rem; height: 1.5rem; }
+  .screen-head-icon { display: grid; width: 3rem; height: 3rem; flex-shrink: 0; place-items: center; border-radius: 1rem; background: var(--tone); color: #fff; }
+  @media (max-width: 1023px) {
+    .app-sidebar-nav .nav-item[class*="tone-"] .nav-icon { background: var(--tone-soft); }
+    .app-sidebar-nav .nav-item[class*="tone-"] svg.lucide { color: var(--tone); }
+    .app-sidebar-nav .nav-item.is-active[class*="tone-"] .nav-icon { background: var(--tone); }
+    .app-sidebar-nav .nav-item.is-active[class*="tone-"] svg.lucide { color: #fff; }
+  }
+
   .app-main { min-width: 0; }
   @media (min-width: 1024px) { .app-main { margin-left: var(--sidebar-w); } }
   .app-frame { width: 100%; max-width: var(--content-max); margin-inline: auto; padding: var(--page-y) var(--page-x) calc(var(--page-y) + 1.5rem); }

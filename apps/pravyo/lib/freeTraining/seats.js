@@ -1,11 +1,13 @@
 import { APIError } from "@/lib/infrastructure/apiResponse";
-import { FREE_TRAINING, phaseAt } from "@/lib/freeTraining/training";
+import { FREE_TRAINING, firstClassDay, phaseAt } from "@/lib/freeTraining/training";
 import FreeTrainingList from "@/models/FreeTrainingList";
+import { nepalDay } from "@/lib/shared/nepalTime";
 import Student from "@/models/Student";
 import "@/models/User";
 
 const { id, seats } = FREE_TRAINING;
-const load = () => FreeTrainingList.findById(id, "people classLink").lean();
+const load = () => FreeTrainingList.findById(id, "people classLink attendance").lean();
+const FULL_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** What a person may know: how many seats are left, and their own place. */
 export function placeOf(list, studentId, phase) {
@@ -65,6 +67,9 @@ export async function listForAdmin() {
   return {
     seats,
     classLink: list?.classLink || "",
+    firstDay: firstClassDay(),
+    today: nepalDay(),
+    attendance: Object.fromEntries(Object.entries(list?.attendance || {}).map(([day, came]) => [day, came.map(String)])),
     people: people.map((person, index) => {
       const student = byId.get(String(person.student));
       return {
@@ -79,6 +84,18 @@ export async function listForAdmin() {
       };
     }),
   };
+}
+
+/** Who came on one day of the class. Only students with a seat; saving again replaces that day. */
+export async function saveAttendance({ day, came } = {}) {
+  const real = FULL_DAY.test(day) && !Number.isNaN(Date.parse(day)) && new Date(day).toISOString().startsWith(day);
+  if (!real) throw new APIError("Choose the day of the class", 400, "BAD_DAY");
+  if (day < firstClassDay()) throw new APIError("The class has not started on that day", 400, "BAD_DAY");
+  if (day > nepalDay()) throw new APIError("That day has not come yet", 400, "BAD_DAY");
+  const seated = new Set(((await load())?.people || []).slice(0, seats).map((person) => String(person.student)));
+  if (!Array.isArray(came) || came.some((student) => !seated.has(String(student)))) throw new APIError("The list changed. Open the page again.", 409, "CHANGED");
+  await FreeTrainingList.updateOne({ _id: id }, { $set: { [`attendance.${day}`]: [...new Set(came.map(String))] } });
+  return listForAdmin();
 }
 
 export async function saveClassLink(value) {

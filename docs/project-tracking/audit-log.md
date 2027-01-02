@@ -889,3 +889,10 @@ Status: verified locally. Owner: leave students of a school as they are, and fix
 - Parents get an alert, in their language, when the class teacher marks their child absent today. Once for each change; not when the parent already sent or agreed to an absence note; not for an earlier day filled in later. If the teacher corrects the mark to Present, the same families are told.
 - School menu, Attendance: **Day** (each class, saved or not, totals, who is absent and how many school days in a row, Remind the class teacher once a day) and **Month report** (one class, each student, printable).
 - No stored data was changed. Waiting, as the owner said: an accepted admission that becomes a student. Not built: attendance list and certificates of the free training; holidays other than Saturday.
+
+## T-060 - Clear student screens and the attendance list of the free training - 2027-01-02
+
+- The owner asked to look at Praavyo as a student of 10 to 14 years. Each student screen now has its own picture, colour, name and one short line on top; the same colours are in More (`lib/students/screenLooks.js`, `components/student/ScreenHead.js`).
+- Wall: search is a sign on top, writing comes first, the profile card is small. My Profile up to Grade 9: one thing to do at a time, Add and Edit, the rest behind the three dots, CV and Talent Discovery folded under "For later". Empty screens say what to do next. Older students keep their profile page.
+- Writing editor: only its own back arrow is left, the one that asks before unsaved words are lost. The count of letters shows only near the limit.
+- Free training: Praavyo marks who came, day by day, from the first class (4 January). Certificates are not built.

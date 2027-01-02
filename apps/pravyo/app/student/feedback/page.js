@@ -41,14 +41,7 @@ export default function StudentFeedbackPage() {
   return (
     <DashboardLayout>
       <div className="mx-auto max-w-5xl">
-        <PageHeader
-          icon={FaCommentDots}
-          title="Write to my school"
-          description="Ask a question, tell a problem or share an idea. Your school reads it and can answer here."
-        />
-        <div className="mt-5">
-          <FeedbackForm audience="student" />
-        </div>
+        <FeedbackForm audience="student" />
       </div>
     </DashboardLayout>
   );

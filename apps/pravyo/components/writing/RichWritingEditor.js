@@ -350,9 +350,12 @@ export default function RichWritingEditor({
           onBeforeInput={onBeforeInput}
           className={`block w-full whitespace-pre-wrap break-words px-5 pb-10 pt-4 text-base leading-8 text-ink outline-none [&_a]:font-semibold [&_a]:text-brand [&_a]:underline [&_mark]:rounded-control [&_mark]:bg-warning-soft [&_mark]:px-1 [&_h1]:text-[1.15em] [&_h1]:font-bold [&_h2]:text-[1.15em] [&_h2]:font-bold [&_h3]:text-[1.15em] [&_h3]:font-bold [&_ul]:list-disc [&_ul]:pl-7 [&_ol]:list-decimal [&_ol]:pl-7 ${minHeightClass}`}
         />
-        <span className={`pointer-events-none absolute bottom-3 right-5 rounded-full bg-surface px-2 text-xs font-semibold ${length > maxLength ? "text-danger" : "text-muted"}`}>
-          {length} / {maxLength}
-        </span>
+        {/* Only when the writing is nearly full. */}
+        {length > maxLength * 0.9 && (
+          <span className={`pointer-events-none absolute bottom-3 right-5 rounded-full bg-surface px-2 text-xs font-semibold ${length > maxLength ? "text-danger" : "text-muted"}`}>
+            {length} / {maxLength}
+          </span>
+        )}
       </div>
     </div>
   );

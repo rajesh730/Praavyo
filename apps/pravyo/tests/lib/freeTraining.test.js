@@ -7,9 +7,10 @@ jest.mock("next-auth/react", () => ({ useSession: () => ({ data: null, status: "
 import { TrainingAction } from "@/components/freeTraining/FreeTrainingPage";
 import FreeTrainingNotice, { seenMark } from "@/components/freeTraining/FreeTrainingNotice";
 import TrainingCountdown from "@/components/freeTraining/TrainingCountdown";
+import TrainingAttendance from "@/components/freeTraining/TrainingAttendance";
 import TrainingPoster from "@/components/freeTraining/TrainingPoster";
 import { calendarLink, countdownTarget, digits, phaseAt, timeLeft, trainingWords } from "@/lib/freeTraining/training";
-import { leave, listForAdmin, placeOf, register, saveClassLink } from "@/lib/freeTraining/seats";
+import { leave, listForAdmin, placeOf, register, saveAttendance, saveClassLink } from "@/lib/freeTraining/seats";
 import FreeTrainingList from "@/models/FreeTrainingList";
 import Student from "@/models/Student";
 import { actions, buttonOf, draw, linkTo, words } from "../helpers/drawnScreen";
@@ -105,4 +106,36 @@ it("offers each person what they can do", () => {
   expect(actions(show({ role: "STUDENT", place: { ...free, mine: { seat: 3 }, classLink: "https://meet.example/x" } }))).toEqual(["Open the class", "Give my seat back"]);
   expect(words(show({ role: "STUDENT", place: { ...free, mine: { waiting: 2 } } }))).toContain("number 2 on the waiting list");
   expect(words(show({ phase: "STARTED" }))).toBe("Registration is closed.");
+});
+
+describe("who came to the class", () => {
+  afterEach(() => jest.useRealTimers());
+  const on = (text) => jest.useFakeTimers({ now: nepal(text) });
+  const id = (number) => String(number).padStart(24, "0");
+  const chain = { select: () => chain, populate: () => chain, lean: async () => [] };
+
+  it("is saved for a day of the class that has come, and only for students with a seat", async () => {
+    Student.find.mockReturnValue(chain);
+    holds({ people: Array.from({ length: 31 }, (_, i) => ({ student: id(i + 1) })) });
+    on("2027-01-05T09:00:00");
+    for (const day of ["2027-01-03", "2027-01-06", "2027-02-30", "x", undefined, { $gt: "" }]) await expect(saveAttendance({ day, came: [] })).rejects.toMatchObject({ status: 400 });
+    await expect(saveAttendance({ day: "2027-01-04", came: [id(31)] })).rejects.toMatchObject({ status: 409 });
+    await expect(saveAttendance({ day: "2027-01-04" })).rejects.toMatchObject({ status: 409 });
+    await expect(saveAttendance()).rejects.toMatchObject({ status: 400 });
+    expect(FreeTrainingList.updateOne).not.toHaveBeenCalled();
+    await saveAttendance({ day: "2027-01-04", came: [id(1), id(1), id(30)] });
+    expect(FreeTrainingList.updateOne.mock.calls[0][1]).toEqual({ $set: { "attendance.2027-01-04": [id(1), id(30)] } });
+  });
+
+  it("opens on the first day, and counts the days each student came", () => {
+    const person = (number, hasSeat = true) => ({ id: id(number), name: `P${number}`, hasSeat });
+    const list = { firstDay: "2027-01-04", today: "2027-01-05", attendance: { "2027-01-04": [id(1)], "2027-01-05": [id(1)] }, people: [person(1), person(2), person(3, false)] };
+    const html = draw(<TrainingAttendance list={list} />);
+    expect(words(html)).toMatch(/1 of 2 came.*P1 Came 2 of 2 days.*P2 Came 0 of 2 days/);
+    expect(words(html)).not.toContain("P3");
+    expect(buttonOf(html, "Save attendance").disabled).toBe(true);
+    const before = draw(<TrainingAttendance list={{ ...list, today: "2027-01-03", attendance: {} }} />);
+    expect(words(before)).toContain("Opens on the first day of the class");
+    expect(actions(before)).toEqual([]);
+  });
 });

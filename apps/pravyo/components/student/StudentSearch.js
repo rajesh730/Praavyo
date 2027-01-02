@@ -44,7 +44,6 @@ export default function StudentSearch({ start = "", alone = false }) {
   const asked = q.length > 1;
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <h1 className="sr-only">Search</h1>
       <label className="relative block">
         <span className="sr-only">Search by name, ID, grade or writing</span>
         <Search aria-hidden size={20} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />

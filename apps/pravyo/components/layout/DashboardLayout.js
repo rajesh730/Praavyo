@@ -14,6 +14,7 @@ import PravyoLogo from '@/components/brand/PravyoLogo';
 import IemisReminder from '@/components/school/IemisReminder';
 import AppTabBar from '@/components/navigation/AppTabBar';
 import ScreenTabs from '@/components/navigation/ScreenTabs';
+import ScreenHead from '@/components/student/ScreenHead';
 import MessagesDock from '@/components/chat/MessagesDock';
 import StudentTopNav, { MessagesSign, TopSearch } from '@/components/navigation/StudentTopNav';
 import { MESSAGES_PATH } from '@/lib/chat/chatRules';
@@ -100,6 +101,8 @@ export default function DashboardLayout({ children, isPending = false }) {
 
   // The screens of the bottom bar need no way back; everything deeper gets one.
   const onTabScreen = tabLinks.some((link) => isOwnScreen(link, pathname, currentTab));
+  // The writing editor has its own arrow, which asks before unsaved words are lost.
+  const hasOwnBack = pathname.startsWith('/student/writing/');
   const homeHref = (tabLinks[0] || {}).href || '/';
   const goBack = () => (window.history.length > 1 ? router.back() : router.push(homeHref));
 
@@ -122,7 +125,7 @@ export default function DashboardLayout({ children, isPending = false }) {
         <header className={`app-topbar cas-print-hide ${NotificationCenter || isStudent ? '' : 'lg:hidden'}`}>
           {isStudent && <Link href={homeHref} className="bar-logo hidden lg:grid" aria-label="Praavyo, first screen"><PravyoLogo variant="icon" compact /></Link>}
           {isStudent && !isLifelong && <TopSearch />}
-          {onTabScreen || isPending ? (
+          {onTabScreen || isPending || hasOwnBack ? (
             <span className="lg:hidden"><span className="bar-logo"><PravyoLogo variant="icon" compact /></span></span>
           ) : (
             <button type="button" onClick={goBack} className="bar-back" aria-label="Go back"><ArrowLeft aria-hidden="true" /></button>
@@ -148,6 +151,7 @@ export default function DashboardLayout({ children, isPending = false }) {
             {DEVICE_PUSH_ROLES.has(role) && hasAlerts &&
               pathname !== '/student/account' && currentTab !== 'settings' &&
               !['/teacher/settings', '/organizer/settings', '/admin/settings'].includes(pathname) && <DevicePushBanner role={role} />}
+            {isStudent && <ScreenHead link={navLinks.find((link) => link.href.split('?')[0] === pathname)} pathname={pathname} hasSearch={navLinks.some((link) => link.href === '/student/search')} />}
             <ScreenTabs links={navLinks} pathname={pathname} currentTab={currentTab} section={searchParams?.get('section')} indicatorsEnabled={hasAlerts} />
             {FREE_TRAINING_ROLES.has(role) && hasAlerts && tabLinks[0] && isOwnScreen(tabLinks[0], pathname, currentTab) && <FreeTrainingNotice />}
             {tabLinks[0] && isOwnScreen(tabLinks[0], pathname, currentTab) && <InstallPopup />}

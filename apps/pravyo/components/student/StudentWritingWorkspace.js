@@ -783,12 +783,9 @@ export default function StudentWritingWorkspace({ editId = "", idea = null, topi
 
   return (
     <div className="space-y-4 text-ink">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1>Writing</h1>
-        <Link href="/student/writing/new" className="btn btn-primary inline-flex items-center gap-2">
-          <FaPlus aria-hidden /> Write something new
-        </Link>
-      </div>
+      <Link href="/student/writing/new" className="btn btn-primary inline-flex w-full items-center justify-center gap-2 sm:w-auto">
+        <FaPlus aria-hidden /> Write something new
+      </Link>
 
       {error && <AlertBanner type="error" title="Action needed" message={error} />}
       {success && <AlertBanner type="success" message={success} />}
@@ -796,7 +793,7 @@ export default function StudentWritingWorkspace({ editId = "", idea = null, topi
       {loading ? (
         <LoadingState title="Loading your writing" message="One moment." />
       ) : writings.length === 0 ? (
-        <div className="card p-4"><EmptyState icon={FaFileAlt} title="No writing yet" /></div>
+        <div className="card p-4"><EmptyState icon={FaFileAlt} title="Write your first story" description="It can be about your family, your village, or something you like." /></div>
       ) : (
         <>
           {tabs.length > 0 && (

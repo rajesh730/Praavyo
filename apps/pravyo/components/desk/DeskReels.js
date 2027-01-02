@@ -84,7 +84,7 @@ export default function DeskReels({ library, first, canWrite = true }) {
     return <Cover post={post} done={done(post.film)} eager={place === 0} onPlay={() => { setActive(place); if (audio === undefined) setAudio(newSound()); }} />;
   };
 
-  if (order.length === 0) return <div className="card"><EmptyState icon={Lightbulb} title="Nothing here yet" /></div>;
+  if (order.length === 0) return <div className="card"><EmptyState icon={Lightbulb} title="No lessons yet" description="Lessons with video come here." /></div>;
   return (
     <div className="mx-auto w-fit lg:relative">
       <div className="lesson-reels">

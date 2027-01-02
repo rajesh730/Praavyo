@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { ChevronRight, Eye, FileUser, Pencil, Plus, Share2, Star, Target } from "lucide-react";
+import { ChevronDown, ChevronRight, Eye, FileUser, Pencil, Plus, Share2, Star, Target } from "lucide-react";
+import OptionsMenu from "@pravyo/ui/optionsMenu";
 import AlertBanner from "@/components/ui/AlertBanner";
 import LoadingState from "@/components/ui/LoadingState";
 import CareerPage from "@/components/career/CareerPage";
@@ -12,6 +13,7 @@ import { VISIBILITY_NAMES } from "@/components/student/ProfileVisibility";
 import ShareProfileSheet from "@/components/student/ShareProfileSheet";
 import PhotoLock from "@/components/student/PhotoLock";
 import useAnswer from "@/lib/client/useAnswer";
+import { isYoungStudent } from "@/lib/students/screenLooks";
 import { plural } from "@/lib/shared/plural";
 import { PROFILE_PATH } from "@/lib/students/studentScreens";
 
@@ -38,13 +40,22 @@ export default function StudentProfileOverview() {
   const { page, steps = [], visibility, publicPath } = answer.data;
   const isOpen = visibility !== "PRIVATE";
   const { icon: Who, name: who } = VISIBILITY_NAMES[visibility];
+  // Up to about 14 years: one thing to do, two buttons, and the rest folded away.
+  const young = isYoungStudent(page.grade);
+  const shownSteps = young ? steps.slice(0, 1) : steps;
+  const later = (
+    <>
+      <Line href={`${PROFILE_PATH}/cv`} icon={FileUser} title="My CV" text="Ready to download" />
+      {!session?.user?.independent && <Line href={`${PROFILE_PATH}/talent`} icon={Target} title="Talent Discovery" text="Let opportunities find you" />}
+    </>
+  );
   // The count is said there, so not twice.
   const locked = photo && !photo.url && !photo.request ? photo.lock : null;
 
   return (
     <div className="space-y-4">
       {page.missing?.length > 0 && <AlertBanner type="error" message={`Some parts could not be loaded: ${page.missing.join(", ")}. Nothing is lost. Try again in a moment.`} />}
-      <FirstProfileCard name={page.name} photoUrl={photo?.url || page.photoUrl} onOpened={again} />
+      <FirstProfileCard name={page.name} photoUrl={photo?.url || page.photoUrl} small={young} onOpened={again} />
       <CareerPage
         owner
         page={page}
@@ -61,16 +72,25 @@ export default function StudentProfileOverview() {
           <>
             <Link href={`${PROFILE_PATH}/portfolio?add=1`} className="btn btn-primary btn-sm inline-flex items-center gap-1.5"><Plus aria-hidden size={16} /> Add</Link>
             <Link href={`${PROFILE_PATH}/manage`} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"><Pencil aria-hidden size={16} /> Edit</Link>
-            <Link href={`${PROFILE_PATH}/preview`} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"><Eye aria-hidden size={16} /> Preview</Link>
-            {isOpen && <button type="button" onClick={() => setSharing(true)} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"><Share2 aria-hidden size={16} /> Share</button>}
+            {young ? (
+              <OptionsMenu label="More for my profile" options={[
+                { label: "See what others see", icon: Eye, href: `${PROFILE_PATH}/preview` },
+                isOpen && { label: "Share my profile", icon: Share2, onSelect: () => setSharing(true) },
+              ]} />
+            ) : (
+              <>
+                <Link href={`${PROFILE_PATH}/preview`} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"><Eye aria-hidden size={16} /> Preview</Link>
+                {isOpen && <button type="button" onClick={() => setSharing(true)} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"><Share2 aria-hidden size={16} /> Share</button>}
+              </>
+            )}
           </>
         )}
-        steps={steps.length > 0 && (
+        steps={shownSteps.length > 0 && (
           <section aria-labelledby="next-steps" className="card p-4 sm:p-5">
-            <h2 id="next-steps">Your next steps</h2>
+            <h2 id="next-steps">{young ? "Do this next" : "Your next steps"}</h2>
             <p className="text-sm text-muted">Only you see this.</p>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              {steps.map((step) => (
+            <div className={`mt-3 grid gap-3 ${young ? "" : "sm:grid-cols-2"}`}>
+              {shownSteps.map((step) => (
                 <div key={step.href} className="flex flex-col items-start justify-between gap-3 rounded-card border border-line p-3.5">
                   <p className="text-ink">{step.text}</p>
                   <Link href={`${PROFILE_PATH}/${step.href}`} className="btn btn-secondary btn-sm">{step.label}</Link>
@@ -82,11 +102,16 @@ export default function StudentProfileOverview() {
         aside={(
           <div className="space-y-4">
             <div className="card divide-y divide-line overflow-hidden">
-              <Line href={`${PROFILE_PATH}/cv`} icon={FileUser} title="My CV" text="Ready to download" />
+              {!young && later}
               {points && <Line href={`${PROFILE_PATH}/points`} icon={Star} title={locked || !points.total ? "My points" : plural(points.total, "point")} text="How to earn more" />}
-              {!session?.user?.independent && <Line href={`${PROFILE_PATH}/talent`} icon={Target} title="Talent Discovery" text="Let opportunities find you" />}
             </div>
             {locked && <div className="card p-4"><PhotoLock lock={locked} /></div>}
+            {young && (
+              <details className="card group overflow-hidden">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 font-semibold text-ink [&::-webkit-details-marker]:hidden">For later <ChevronDown aria-hidden size={18} className="text-subtle transition-transform group-open:rotate-180" /></summary>
+                <div className="divide-y divide-line border-t border-line">{later}</div>
+              </details>
+            )}
           </div>
         )}
       />

@@ -146,7 +146,6 @@ export default function StudentChats({ open = "", onOpen }) {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="sr-only">Messages</h1>
       <div className="grid gap-4 lg:h-[calc(100dvh-7rem)] lg:min-h-96 lg:grid-cols-[20rem_minmax(0,1fr)]">
         <section aria-label="Chats" className="card overflow-hidden lg:overflow-y-auto">{list}</section>
         <section aria-label="Open chat" className={`card flex-col overflow-hidden lg:static lg:z-auto lg:flex lg:rounded-card lg:border ${open ? "fixed inset-0 z-[60] flex h-dvh rounded-none border-0 lg:h-auto" : "hidden"}`}>

@@ -110,11 +110,24 @@ describe("My Profile", () => {
 
   it("is one page with the student's own words, and ways to change it", () => {
     const award = { key: "award:1", title: "Spelling Bee", by: "Green School", origin: "SCHOOL", url: "/certificates/c1", images: [] };
-    const html = profile({}, { awards: [award] });
+    const html = profile({}, { awards: [award], grade: "Grade 11" });
     for (const text of ["I love rivers", "I am curious about", "Science", "Spelling Bee", "Issued by school", "1 point<"]) expect(html).toContain(text);
     for (const id of ["manage", "preview", "portfolio?add=1", "certificates", "points", "talent"]) expect(html).toContain(`href="/student/journey/${id}"`);
     expect(html).not.toMatch(/Khoj|Share</);
-    expect(profile({ visibility: "PUBLIC" })).toContain("Share");
+    expect(profile({ visibility: "PUBLIC" }, { grade: "Grade 11" })).toContain("Share");
+  });
+
+  it("gives a student of about 10 to 14 one thing to do, and folds the rest away", () => {
+    const steps = ["One", "Two"].map((text, index) => ({ text, label: "Go", href: `s${index}` }));
+    const young = profile({ steps, visibility: "PUBLIC" });
+    expect(young).toContain("Do this next");
+    expect(young).not.toMatch(/Two|> Preview<|> Share</);
+    expect(young).toContain('aria-label="More for my profile"');
+    // Folded, not taken away.
+    expect(young.split("For later")[1]).toMatch(/My CV.*Talent Discovery/s);
+    const older = profile({ steps, visibility: "PUBLIC" }, { grade: "Grade 11" });
+    for (const text of ["Your next steps", "Two", "> Preview<", "> Share<"]) expect(older).toContain(text);
+    expect(older).not.toContain("For later");
   });
 
   it("says which part could not be loaded, and keeps the rest", () => {
@@ -136,7 +149,7 @@ describe("My Profile", () => {
     expect(draw(<StudentRecords kind="achievements" />, none)).toContain("No prizes yet");
     const certificates = draw(<StudentRecords kind="certificates" />, history);
     for (const text of ["Winner", "Training", "First Aid", 'href="/certificates/c2"', 'href="/certificates/c2?download=pdf"']) expect(certificates).toContain(text);
-    expect(draw(<StudentRecords kind="certificates" />, none)).toContain("No certificates yet");
+    expect(draw(<StudentRecords kind="certificates" />, none)).toContain("Win your first certificate");
     expect(draw(<StudentRecords kind="writing" lifelong />, none)).not.toContain("Write something");
     for (const name of ["schools", "achievements", "certificates", "writing", "portfolio", "talent", "direction", "best", "recommendations", "preview", "manage"]) {
       expect(renderToStaticMarkup(await section(name))).not.toBe("");

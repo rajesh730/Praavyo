@@ -19,6 +19,8 @@ const FreeTrainingListSchema = new mongoose.Schema(
     people: { type: [personSchema], default: [] },
     // Where the online class meets. Only students with a seat are told.
     classLink: { type: String, default: "", trim: true, maxlength: 500 },
+    // Who came on each day of the class: { "2027-01-04": [student ids] }.
+    attendance: { type: Map, of: [mongoose.Schema.Types.ObjectId], default: undefined },
     // Marks of the addresses already written to (lib/freeTraining/emailTraining.js), never the addresses.
     emailed: { type: [String], default: [] },
   },

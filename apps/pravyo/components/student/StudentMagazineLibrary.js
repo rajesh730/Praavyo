@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import Link from "next/link";
 import { BookOpen } from "lucide-react";
 import { useRememberedState } from "@pravyo/ui/rememberedState";
 import AlertBanner from "@/components/ui/AlertBanner";
@@ -22,7 +23,7 @@ export default function StudentMagazineLibrary({ independent = false }) {
 
   if (loading) return <LoadingState title="Opening School Magazine" message="Loading published magazine issues." />;
   if (error) return <AlertBanner type="error" title="Unable to load School Magazine" message={error} />;
-  if (!issues.length) return <EmptyState icon={BookOpen} title="No magazine yet" description="Published issues appear here." />;
+  if (!issues.length) return <EmptyState icon={BookOpen} title="No magazine yet" description="You can read stories on the Wall now." action={<Link href="/student/school-wall" className="btn btn-primary">Open the Wall</Link>} />;
 
   return (
     <div className="space-y-3">

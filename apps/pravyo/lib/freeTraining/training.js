@@ -18,6 +18,9 @@ export const FREE_TRAINING = {
 };
 export const FREE_TRAINING_PATH = "/free-training";
 
+/** The day of the first class in Nepal, as "2027-01-04". */
+export const firstClassDay = (training = FREE_TRAINING) => training.closesAt.slice(0, 10);
+
 const at = (value) => new Date(value).getTime();
 
 /** SOON: opens later. OPEN: students register. STARTED: the first day. OVER. */
