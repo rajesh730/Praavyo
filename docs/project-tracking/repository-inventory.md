@@ -20,14 +20,14 @@ This inventory reads directory/file names only. It does not load environment fil
 | Application configuration and other maintained files | 16 |
 | CI configuration | 2 |
 | Curriculum and seed data | 30 |
-| Documentation and business references | 548 |
+| Documentation and business references | 549 |
 | Load testing | 7 |
 | Public assets | 114 |
 | Repository controls | 8 |
 | Scripts and operational tools | 38 |
 | Tests and test support | 336 |
 | Workspace implementations and assets | 214 |
-| **Total** | **2757** |
+| **Total** | **2758** |
 
 All maintained files under `apps/`, `packages/`, `scripts/`, `data/`, `docs/`, and `.github/`, plus named root controls, are represented below. Generated/tool caches, dependencies, environment files, symlinks, private records, archived code, and local scanned curriculum originals are excluded. Historical discussions remain indexed as documents, not active requirements. The generated output includes its own path so first generation is stable.
 
@@ -1597,7 +1597,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 
 ## Documentation and business references
 
-<details><summary>Show 548 paths</summary>
+<details><summary>Show 549 paths</summary>
 
 - [docs/README.md](../../docs/README.md)
 - [docs/architecture/iemis-identity.md](../../docs/architecture/iemis-identity.md)
@@ -2104,6 +2104,7 @@ Run `npm run check:tracking` to check freshness without writing. The root `npm r
 - [docs/praavyo-desk/posts-02-life.md](../../docs/praavyo-desk/posts-02-life.md)
 - [docs/praavyo-desk/quotes-01.md](../../docs/praavyo-desk/quotes-01.md)
 - [docs/product/academic-year-and-portfolio.md](../../docs/product/academic-year-and-portfolio.md)
+- [docs/product/connections-plan.md](../../docs/product/connections-plan.md)
 - [docs/product/experience-plan.md](../../docs/product/experience-plan.md)
 - [docs/product/features-and-data-flows.md](../../docs/product/features-and-data-flows.md)
 - [docs/product/follow-and-profile-list.md](../../docs/product/follow-and-profile-list.md)

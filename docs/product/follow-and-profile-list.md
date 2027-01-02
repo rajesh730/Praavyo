@@ -48,14 +48,6 @@ The goal (owner, 2027-01-02): profiles are open by default, students without a s
 - Marks, phone number and address never stand on a profile.
 - "Only me" stays possible.
 
-## The owner decides first
+## Decided on 2027-01-02
 
-1. **How open is "public" by default?** Suggested: everyone signed in to Praavyo, for all students. The whole internet and Google stays the student's own choice, and for students in a school it needs a parent's yes, as today. Most of these students are children, and a page on Google is hard to take back.
-2. **Who can follow?** Suggested: students without a school first (3.1 to 3.11), then students in a school (3.12), then schools and organisations (3.13).
-
-## Suggested order
-
-1. Open profiles and search: 1.1 to 1.4, 2.1 to 2.4
-2. Numbers, lists and simple following: 3.1, 3.2, 3.7 to 3.10
-3. Follow on the Wall: 3.3 to 3.6
-4. The rest
+The owner said yes to open profiles and wants everyone to be able to follow anyone. The order of work and the rules are in the [plan](connections-plan.md).
