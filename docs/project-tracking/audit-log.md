@@ -876,3 +876,9 @@ Status: verified locally. Owner: leave students of a school as they are, and fix
 - Wall: the writer's name opens the profile, Follow beside it; new writing (14 days) by followed people first. The search box left the phone's Wall and the profile card is small.
 - New followers of one day are one alert; no ring from 20:00 to 7:00.
 - `StudentTie` keeps one row for each two people; no row existed on the live site, so nothing was moved.
+
+## T-058 - Software Requirements Specification (SRS) - 2027-01-02
+
+- The owner asked for an SRS of Praavyo. New: `docs/product/SRS.md`, linked from `docs/README.md`. Documentation only; no app code changed.
+- Written from the feature map, access rules, current code and the audit of 2027-01-01. Each feature is Working, Partly or Planned. Statuses come from reading the code, not from trying every feature on the live site.
+- Not decided: targets for speed, number of users and hours of service.

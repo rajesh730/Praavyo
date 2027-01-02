@@ -13,6 +13,7 @@ Start here for supporting files, project context, and operating instructions. Th
 | Find a command | [Commands](setup/commands.md) |
 | Browse the folder structure and trace pages, APIs, helpers, models, and packages | [Project map](architecture/project-map.md) |
 | Understand dependencies and model ownership | [System architecture](architecture/system-architecture.md) |
+| Read what Praavyo must do, for whom and under which rules | [Software requirements (SRS)](product/SRS.md) |
 | Understand what the product currently includes | [Product scope](product/scope.md) |
 | Work on parent access | [Parent app](product/parent-app.md) |
 | Follow the planned profile, menu and screen changes | [Experience plan](product/experience-plan.md) |
